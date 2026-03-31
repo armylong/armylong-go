@@ -42,12 +42,17 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *cloudDoc
 	}
 
 	postReq := &cloudDocCs.SearchBaseTablesUrlRequestJson{}
+	if req.SearchBaseTablesUrlRequestJson != nil {
+		postReq = req.SearchBaseTablesUrlRequestJson
+	}
 	postReqByte, _ := json.Marshal(postReq)
 	urlResponseByte, err := httpx.PostWithHeader(apiUrl, postReqByte, map[string]string{
 		`Authorization`: headerAuthorization,
 		`Content-Type`:  `application/json`,
 	})
-	fmt.Println(string(urlResponseByte))
+	// fmt.Println(string(urlResponseByte))
+	fmt.Println(apiUrl)
+	fmt.Println(string(postReqByte))
 	if err != nil {
 		return nil, errors.New(`请求异常`)
 	}

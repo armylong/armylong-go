@@ -17,11 +17,11 @@ type SearchBaseTablesUrlRequestParams struct {
 
 // 请求体(json格式)
 type SearchBaseTablesUrlRequestJson struct {
-	ViewID          string                                `json:"view_id"`          // 视图ID [非必填] 视图ID，多维表格中视图的唯一标识。获取方式：在多维表格的 URL 地址栏中，view_id 参数的值: vew23Yod92
-	FieldNames      []string                              `json:"field_names"`      // 字段名称 [非必填] 用于指定本次查询返回记录中包含的字段
-	Sort            []SearchBaseTablesUrlRequestJsonSort  `json:"sort"`             // 排序条件 [非必填] 数据校验规则： 长度范围：0 ～ 100
-	Filter          *SearchBaseTablesUrlRequestJsonFilter `json:"filter,omitempty"` // 过滤条件 [非必填] 包含条件筛选信息的对象。了解 filter 填写指南和使用示例（如怎样同时使用 and 和 or 逻辑链接词）
-	AutomaticFields bool                                  `json:"automatic_fields"` // 是否自动计算并返回创建时间（created_time）、修改时间（last_modified_time）、创建人（created_by）、修改人（last_modified_by）这四类字段。默认为 false，表示不返回。示例值：false
+	ViewID          string                                `json:"view_id,omitempty"`          // 视图ID [非必填] 视图ID，多维表格中视图的唯一标识。获取方式：在多维表格的 URL 地址栏中，view_id 参数的值: vew23Yod92
+	FieldNames      []string                              `json:"field_names,omitempty"`      // 字段名称 [非必填] 用于指定本次查询返回记录中包含的字段
+	Sort            []SearchBaseTablesUrlRequestJsonSort  `json:"sort,omitempty"`             // 排序条件 [非必填] 数据校验规则： 长度范围：0 ～ 100
+	Filter          *SearchBaseTablesUrlRequestJsonFilter `json:"filter,omitempty"`           // 过滤条件 [非必填] 包含条件筛选信息的对象。了解 filter 填写指南和使用示例（如怎样同时使用 and 和 or 逻辑链接词）
+	AutomaticFields bool                                  `json:"automatic_fields,omitempty"` // 是否自动计算并返回创建时间（created_time）、修改时间（last_modified_time）、创建人（created_by）、修改人（last_modified_by）这四类字段。默认为 false，表示不返回。示例值：false
 }
 type SearchBaseTablesUrlRequestJsonSort struct {
 	FieldName string `json:"field_name"` // 排序字段的名称 [必填] 示例值："字段1" 数据校验规则： 长度范围：0 字符 ～ 1000 字符
