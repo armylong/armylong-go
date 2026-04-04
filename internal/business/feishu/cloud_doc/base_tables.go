@@ -22,7 +22,7 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *cloudDoc
 	if req == nil || req.AppToken == "" || req.TableID == "" {
 		return nil, fmt.Errorf("req is nil or app_token or table_id is empty")
 	}
-	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(``, ``)
+	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(nil)
 	apiUrl := fmt.Sprintf(config.FeishuApiDocBaseTablesSearchUrl, req.AppToken, req.TableID)
 	// 拼接get参数
 	if req.SearchBaseTablesUrlRequestParams != nil {
@@ -64,7 +64,7 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *cloudDoc
 		return nil, err
 	}
 	if urlResponse.Code != 0 {
-		return nil, fmt.Errorf("code is not 0, msg is %s", urlResponse.Msg)
+		return nil, fmt.Errorf("code is not 0, msg is %v", urlResponse.Error)
 	}
 
 	return urlResponse, err
@@ -74,7 +74,7 @@ func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *cloudDoc
 	if req == nil || req.AppToken == "" || req.TableID == "" || req.RecordID == "" {
 		return nil, fmt.Errorf("req is nil or app_token or table_id or record_id is empty")
 	}
-	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(``, ``)
+	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(nil)
 	apiUrl := fmt.Sprintf(config.FeishuApiDocBaseTablesUpdateUrl, req.AppToken, req.TableID, req.RecordID)
 	// 拼接get参数
 	if req.UpdateBaseTablesUrlRequestParams != nil {
