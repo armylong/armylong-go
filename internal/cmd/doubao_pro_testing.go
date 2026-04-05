@@ -97,10 +97,10 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 	switch action {
 	case "download":
-		// go run main.go doubao_pro_testing download
+		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing download
 		downloadHandler(ctx)
 	case "upload":
-		// go run main.go doubao_pro_testing upload
+		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing upload
 		uploadHandler(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
