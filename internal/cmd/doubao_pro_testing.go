@@ -68,7 +68,7 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 	case "update":
 		updateTask(ctx)
 	default:
-		fmt.Printf("未知命令: %s\n", action)
+		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: get, update")
 	}
 
