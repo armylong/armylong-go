@@ -2,7 +2,9 @@ package cmd // 包名=目录名
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
@@ -81,10 +83,43 @@ func createWorks(ctx context.Context) {
 		fmt.Println(err.Error())
 		return
 	}
+	if feishuResp == nil || feishuResp.Data == nil {
+		fmt.Println("返回数据为空")
+		return
+	}
 
 	// 创建工作数据到工作目录(如果已存在工作目录则跳过)
 	for _, item := range feishuResp.Data.Items {
-		fmt.Println(item)
+		if item.RecordId == nil {
+			fmt.Printf("记录ID为空: %v\n", item)
+			return
+		}
+		recordId := *item.RecordId
+		// 查看工作目录下是否存在该记录的工作目录
+		workDir := WorkSpace + "/" + recordId
+		if _, err := os.Stat(workDir); os.IsNotExist(err) {
+			// 不存在则创建
+			err = os.MkdirAll(workDir, 0755)
+			if err != nil {
+				fmt.Println(err.Error())
+				return
+			}
+		}
+		if item.Fields == nil {
+			fmt.Printf("字段为空: %v\n", item)
+			return
+		}
+		itemJson, err := json.Marshal(item.Fields)
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		err = os.WriteFile(workDir+"/work_data.json", itemJson, 0644)
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		fmt.Printf("✓ 工作目录创建成功: %v 已创建 work_data.json 文件\n", workDir)
 	}
 	fmt.Println(feishuResp)
 
@@ -138,10 +173,13 @@ func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTa
 		Build()
 	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
 	if err != nil {
-		return nil, resp.CodeError
+		return nil, err
+	}
+	if resp == nil {
+		return nil, fmt.Errorf("响应为空")
 	}
 	fmt.Println(larkcore.Prettify(resp))
-	return
+	return resp, nil
 }
 
 func updateTask(ctx context.Context) {
