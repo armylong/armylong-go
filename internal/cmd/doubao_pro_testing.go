@@ -64,7 +64,7 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 	switch action {
 	case "get":
-		getTask(ctx)
+		createWorks(ctx)
 	case "update":
 		updateTask(ctx)
 	default:
@@ -74,7 +74,24 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 }
 
-func getTask(ctx context.Context) {
+func createWorks(ctx context.Context) {
+	// 读取飞书多维表格
+	feishuResp, err := getFeishuUnfinishedWorks(ctx)
+	if err != nil {
+		fmt.Println(err.Error())
+		return
+	}
+
+	// 创建工作数据到工作目录(如果已存在工作目录则跳过)
+	for _, item := range feishuResp.Data.Items {
+		fmt.Println(item)
+	}
+	fmt.Println(feishuResp)
+
+}
+
+// 获取未完成的工作
+func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTableRecordResp, err error) {
 
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(FeishuDocAppToken).
@@ -121,9 +138,10 @@ func getTask(ctx context.Context) {
 		Build()
 	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
 	if err != nil {
-		return
+		return nil, resp.CodeError
 	}
 	fmt.Println(larkcore.Prettify(resp))
+	return
 }
 
 func updateTask(ctx context.Context) {
