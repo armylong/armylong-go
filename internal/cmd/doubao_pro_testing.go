@@ -16,6 +16,43 @@ const (
 	FeishuDocViewId   = `vewGNON9rb`
 )
 
+const (
+	WorkHome  = `/root/works/doubao_testing`
+	WorkSpace = WorkHome + `/works`
+)
+
+// Filter.Conjunction 整体条件运算符
+var (
+	ConjunctionAnd string = `and`
+)
+
+// Filter.Conditions.Operator 单个条件运算符
+var (
+	OperatorIs             string = `is`             // 等于
+	OperatorNot            string = `isNot`          // 不等于（不支持日期字段，了解如何查询日期字段，参考日期字段填写说明）
+	OperatorContains       string = `contains`       // 包含（不支持日期字段）
+	OperatorDoesNotContain string = `doesNotContain` // 不包含（不支持日期字段）
+	OperatorIsEmpty        string = `isEmpty`        // 为空
+	OperatorIsNotEmpty     string = `isNotEmpty`     // 不为空
+	OperatorIsGreater      string = `isGreater`      // 大于
+	OperatorIsGreaterEqual string = `isGreaterEqual` // 大于等于（不支持日期字段）
+	OperatorIsLess         string = `isLess`         // 小于
+	OperatorIsLessEqual    string = `isLessEqual`    // 小于等于（不支持日期字段）
+	OperatorLike           string = `like`           // LIKE 运算符。暂未支持
+	OperatorIn             string = `in`             // IN 运算符。暂未支持
+)
+
+// 表格字段名称
+var (
+	TableFieldNameOpenId        string = `作业人飞书账号`
+	TableFieldNameScore1        string = `需求理解`
+	TableFieldNameScore2        string = `正确性`
+	TableFieldNameScore3        string = `完整性`
+	TableFieldNameScore4        string = `体验性`
+	TableFieldNameScoreRemark   string = `备注`
+	TableFieldNameScoreOptimize string = `优化建议`
+)
+
 // DemoHandler demo命令执行逻辑
 // go run main.go demo 张三 -m "测试消息" -e -a 25 -H 篮球 -H 编程
 func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
@@ -38,33 +75,48 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 }
 
 func getTask(ctx context.Context) {
-	// 创建请求对象
+
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(FeishuDocAppToken).
 		TableId(FeishuDocTableId).
-		// UserIdType(``).
-		// PageToken(``).
 		PageSize(10).
 		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
 			ViewId(FeishuDocViewId).
-			// FieldNames([]string{`字段1`, `字段2`}).
-			// Sort([]*larkbitable.Sort{
-			// 	larkbitable.NewSortBuilder().
-			// 		FieldName(`多行文本`).
-			// 		Desc(true).
-			// 		Build(),
-			// }).
 			Filter(&larkbitable.FilterInfo{
-				Conjunction: &string(`and`),
+				Conjunction: &ConjunctionAnd,
 				Conditions: []*larkbitable.Condition{
 					{
-						FieldName: &string(`作业人飞书账号`),
-						Operator:  &string(`is`),
+						FieldName: &TableFieldNameOpenId,
+						Operator:  &OperatorIs,
 						Value:     []string{`ou_8ba15f1ac045cca7d993b572471ca996`},
 					},
+					{
+						FieldName: &TableFieldNameScore1,
+						Operator:  &OperatorIsEmpty,
+						Value:     []string{},
+					},
+					// {
+					// 	FieldName: &TableFieldNameScore2,
+					// 	Operator:  &OperatorIsEmpty,
+					// 	Value:     []string{``},
+					// },
+					// {
+					// 	FieldName: &TableFieldNameScore3,
+					// 	Operator:  &OperatorIsEmpty,
+					// 	Value:     []string{``},
+					// },
+					// {
+					// 	FieldName: &TableFieldNameScore4,
+					// 	Operator:  &OperatorIsEmpty,
+					// 	Value:     []string{``},
+					// },
+					// {
+					// 	FieldName: &TableFieldNameScoreRemark,
+					// 	Operator:  &OperatorIsEmpty,
+					// 	Value:     []string{``},
+					// },
 				},
 			}).
-			// AutomaticFields().
 			Build()).
 		Build()
 	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
