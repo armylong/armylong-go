@@ -49,7 +49,8 @@ var (
 
 // 表格字段名称
 var (
-	TableFieldNameOpenId        string = `作业人飞书账号`
+	TableFieldNameOpenId string = `作业人飞书账号`
+
 	TableFieldNameScore1        string = `需求理解`
 	TableFieldNameScore2        string = `正确性`
 	TableFieldNameScore3        string = `完整性`
@@ -65,13 +66,24 @@ var (
 	TableFieldNameResponse string = `response`                            // ai的回复
 )
 
-var saveFields = []string{
+// 工作参考字段
+var viewFields = []string{
 	TableFieldNameSpMemory,
 	TableFieldNameContext,
 	TableFieldNameLevel1,
 	TableFieldNameLevel2,
 	TableFieldNamePrompt,
 	TableFieldNameResponse,
+}
+
+// 工作产出字段
+var saveFields = []string{
+	TableFieldNameScore1,
+	TableFieldNameScore2,
+	TableFieldNameScore3,
+	TableFieldNameScore4,
+	TableFieldNameScoreRemark,
+	TableFieldNameScoreOptimize,
 }
 
 // DemoHandler demo命令执行逻辑
@@ -85,8 +97,10 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 	switch action {
 	case "get":
+		// go run main.go doubao_pro_testing get
 		createWorksHandler(ctx)
 	case "update":
+		// go run main.go doubao_pro_testing update
 		finishedWorksHandler(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
@@ -143,11 +157,11 @@ func createWorks(ctx context.Context) {
 			return
 		}
 		// 只保存指定字段
-		saveData := make(map[string]any)
-		for _, field := range saveFields {
-			saveData[field] = item.Fields[field]
+		viewData := make(map[string]any)
+		for _, field := range viewFields {
+			viewData[field] = item.Fields[field]
 		}
-		itemJson, err := json.MarshalIndent(saveData, "", "  ")
+		itemJson, err := json.MarshalIndent(viewData, "", "  ")
 		if err != nil {
 			fmt.Println(err.Error())
 			return
@@ -279,18 +293,29 @@ func finishedWorks(ctx context.Context) {
 			fmt.Printf("工作产出文件解析失败: %v, err:%v\n", workingData, err)
 			return
 		}
-		_, err = updateFeishuDoc(ctx, recordId, workingDataMap)
+		uploadMap := make(map[string]any)
+		for _, field := range saveFields {
+			if workingDataMap[field] == nil {
+				continue
+			}
+			if workingDataMap[field] == "" {
+				continue
+			}
+			uploadMap[field] = workingDataMap[field]
+		}
+
+		_, err = uploadFeishuDoc(ctx, recordId, uploadMap)
 		if err != nil {
-			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", workingDataMap, err)
+			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", uploadMap, err)
 			return
 		}
-		fmt.Printf("✓ 工作 %v 已更新飞书多维表格记录字段: %v\n", recordId, workingDataMap)
+		fmt.Printf("✓ 工作 %v 已更新飞书多维表格记录字段: %v\n", recordId, uploadMap)
 	}
 	// fmt.Println(feishuResp)
 }
 
 // 更新飞书多维表格记录字段
-func updateFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
+func uploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
 	// 创建请求对象
 	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
 		AppToken(FeishuDocAppToken).
