@@ -9,9 +9,9 @@ const (
 const (
 	WorkHome           = `/root/works/doubao_testing`
 	WorkSpace          = WorkHome + `/works`
-	WorkFileName       = `work_data.json`    // 工作数据文件名
-	WorkingFileName    = `working_data.json` // 工作中数据文件名
-	WorkFinishFileName = `work.finish`       // 工作完成标记文件名
+	WorkFileName       = `work_data.json`   // 工作数据文件名
+	WorkingFileName    = `work_result.json` // 工作结果文件名
+	WorkFinishFileName = `work.finish`      // 工作完成标记文件名
 )
 
 // Filter.Conjunction 整体条件运算符
