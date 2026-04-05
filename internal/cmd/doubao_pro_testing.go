@@ -96,21 +96,21 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 	}
 
 	switch action {
-	case "get":
-		// go run main.go doubao_pro_testing get
-		createWorksHandler(ctx)
-	case "update":
-		// go run main.go doubao_pro_testing update
-		finishedWorksHandler(ctx)
+	case "download":
+		// go run main.go doubao_pro_testing download
+		downloadHandler(ctx)
+	case "upload":
+		// go run main.go doubao_pro_testing upload
+		uploadHandler(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
-		fmt.Println("可用命令: get, update")
+		fmt.Println("可用命令: download, upload")
 	}
 
 }
 
 // 循环拉取并创建新工作
-func createWorksHandler(ctx context.Context) {
+func downloadHandler(ctx context.Context) {
 	for {
 		createWorks(ctx)
 		time.Sleep(10 * time.Second)
@@ -229,7 +229,7 @@ func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTa
 }
 
 // 循环拉取并更新已完成的工作
-func finishedWorksHandler(ctx context.Context) {
+func uploadHandler(ctx context.Context) {
 	for {
 		finishedWorks(ctx)
 		time.Sleep(10 * time.Second)
