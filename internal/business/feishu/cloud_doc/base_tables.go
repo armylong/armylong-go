@@ -2,6 +2,7 @@ package cloud_doc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	libraryConf "github.com/armylong/go-library/service/conf"
@@ -36,6 +37,11 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *larkbita
 		return
 	}
 
+	if resp == nil {
+		fmt.Println("resp is nil")
+		return nil, errors.New("resp is nil")
+	}
+
 	// 服务端错误处理
 	if !resp.Success() {
 		fmt.Printf("logId: %s, error response: \n%s", resp.RequestId(), larkcore.Prettify(resp.CodeError))
@@ -62,6 +68,11 @@ func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbita
 	if err != nil {
 		fmt.Println(err)
 		return
+	}
+
+	if resp == nil {
+		fmt.Println("resp is nil")
+		return nil, errors.New("resp is nil")
 	}
 
 	// 服务端错误处理

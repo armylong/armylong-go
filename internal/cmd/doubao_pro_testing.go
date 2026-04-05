@@ -8,7 +8,6 @@ import (
 	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
-	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/spf13/cobra"
 )
@@ -20,8 +19,11 @@ const (
 )
 
 const (
-	WorkHome  = `/root/works/doubao_testing`
-	WorkSpace = WorkHome + `/works`
+	WorkHome           = `/root/works/doubao_testing`
+	WorkSpace          = WorkHome + `/works`
+	WorkFileName       = `work_data.json`    // 工作数据文件名
+	WorkingFileName    = `working_data.json` // 工作中数据文件名
+	WorkFinishFileName = `work.finish`       // 工作完成标记文件名
 )
 
 // Filter.Conjunction 整体条件运算符
@@ -85,7 +87,7 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 	case "get":
 		createWorksHandler(ctx)
 	case "update":
-		updateTask(ctx)
+		finishedWorksHandler(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: get, update")
@@ -104,7 +106,7 @@ func createWorksHandler(ctx context.Context) {
 
 // 一次性拉取并创建新工作
 func createWorks(ctx context.Context) {
-	// 读取飞书多维表格
+	// 读取飞书多维表格中未完成的工作
 	feishuResp, err := getFeishuUnfinishedWorks(ctx)
 	if err != nil {
 		fmt.Println(err.Error())
@@ -150,12 +152,12 @@ func createWorks(ctx context.Context) {
 			fmt.Println(err.Error())
 			return
 		}
-		err = os.WriteFile(workDir+"/work_data.json", itemJson, 0644)
+		err = os.WriteFile(workDir+"/"+WorkFileName, itemJson, 0644)
 		if err != nil {
 			fmt.Println(err.Error())
 			return
 		}
-		fmt.Printf("✓ 工作目录创建成功: %v 已创建 work_data.json 文件\n", workDir)
+		fmt.Printf("✓ 工作目录创建成功: %v 已创建 %s 文件\n", workDir, WorkFileName)
 	}
 	// fmt.Println(feishuResp)
 
@@ -208,18 +210,87 @@ func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTa
 			Build()).
 		Build()
 	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	if resp == nil {
-		return nil, fmt.Errorf("响应为空")
-	}
 	// fmt.Println(larkcore.Prettify(resp))
-	return resp, nil
+	return resp, err
 }
 
-func updateTask(ctx context.Context) {
-	recordId := "recvfHRdZHYyXb"
+// 循环拉取并更新已完成的工作
+func finishedWorksHandler(ctx context.Context) {
+	for {
+		finishedWorks(ctx)
+		time.Sleep(10 * time.Second)
+		fmt.Println()
+	}
+}
+
+// 一次性拉取并更新已完成的工作
+func finishedWorks(ctx context.Context) {
+	// 读取飞书多维表格中未完成的工作
+	feishuResp, err := getFeishuUnfinishedWorks(ctx)
+	if err != nil {
+		fmt.Println(err.Error())
+		return
+	}
+	if feishuResp == nil || feishuResp.Data == nil {
+		fmt.Println("返回数据为空")
+		return
+	}
+
+	// 创建工作数据到工作目录(如果已存在工作目录则跳过)
+	// 上传已完成的工作数据至飞书多维表格
+	for _, item := range feishuResp.Data.Items {
+		if item.RecordId == nil {
+			fmt.Printf("记录ID为空: %v\n", item)
+			return
+		}
+		recordId := *item.RecordId
+		// 查看工作目录下是否存在该记录的工作目录
+		workDir := WorkSpace + "/" + recordId
+		if _, err := os.Stat(workDir); os.IsNotExist(err) {
+			// 不存在则跳过
+			fmt.Printf("工作目录不存在, 跳过: %v\n", workDir)
+			continue
+		}
+
+		// 查看工作目录下是否存在该记录的工作文件
+		workingFile := workDir + "/" + WorkingFileName
+		if _, err := os.Stat(workingFile); os.IsNotExist(err) {
+			// 不存在则跳过
+			fmt.Printf("工作产出文件不存在, 跳过: %v\n", workingFile)
+			continue
+		}
+		workFinishFile := workDir + "/" + WorkFinishFileName
+		if _, err := os.Stat(workFinishFile); os.IsNotExist(err) {
+			// 不存在则跳过
+			fmt.Printf("工作完成标记文件不存在, 跳过: %v\n", workFinishFile)
+			continue
+		}
+
+		// 读取工作产出文件
+		workingData, err := os.ReadFile(workingFile)
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		// 转成map[string]any
+		var workingDataMap map[string]any
+		err = json.Unmarshal(workingData, &workingDataMap)
+		if err != nil {
+			fmt.Printf("工作产出文件解析失败: %v, err:%v\n", workingData, err)
+			return
+		}
+		_, err = updateFeishuDoc(ctx, recordId, workingDataMap)
+		if err != nil {
+			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", workingDataMap, err)
+			return
+		}
+		fmt.Printf("✓ 工作 %v 已更新飞书多维表格记录字段: %v\n", recordId, workingDataMap)
+	}
+	// fmt.Println(feishuResp)
+}
+
+// 更新飞书多维表格记录字段
+func updateFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
 	// 创建请求对象
 	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
 		AppToken(FeishuDocAppToken).
@@ -228,12 +299,11 @@ func updateTask(ctx context.Context) {
 		// UserIdType(`open_id`).
 		// IgnoreConsistencyCheck(true).
 		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
-			Fields(map[string]any{`正确性`: `1`, `完整性`: `2`}).
+			Fields(Fields).
 			Build()).
 		Build()
-	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
-	if err != nil {
-		return
-	}
-	fmt.Println(larkcore.Prettify(resp))
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
+
+	// fmt.Println(larkcore.Prettify(resp))
+	return
 }
