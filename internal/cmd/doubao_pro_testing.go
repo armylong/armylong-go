@@ -53,6 +53,13 @@ var (
 	TableFieldNameScore4        string = `体验性`
 	TableFieldNameScoreRemark   string = `备注`
 	TableFieldNameScoreOptimize string = `优化建议`
+
+	TableFieldNameSpMemory string = `SP_memory`                           // 系统提示词
+	TableFieldNameContext  string = `context`                             // 上下文
+	TableFieldNameLevel1   string = `message_intention_v4_offline_level1` // 一级分类
+	TableFieldNameLevel2   string = `message_intention_v4_offline_level2` // 二级分类
+	TableFieldNamePrompt   string = `prompt`                              // 用户的问题
+	TableFieldNameResponse string = `response`                            // ai的回复
 )
 
 // DemoHandler demo命令执行逻辑
@@ -109,7 +116,7 @@ func createWorks(ctx context.Context) {
 			fmt.Printf("字段为空: %v\n", item)
 			return
 		}
-		itemJson, err := json.Marshal(item.Fields)
+		itemJson, err := json.MarshalIndent(item.Fields, "", "  ")
 		if err != nil {
 			fmt.Println(err.Error())
 			return
