@@ -14,6 +14,6 @@ func (c *FeishuCloudDocController) ActionSearchBaseTables(ctx context.Context, r
 	return feishuBusiness.BaseTablesBusiness.SearchBaseTables(ctx, nil)
 }
 
-func (c *FeishuCloudDocController) ActionUpdateBaseTables(ctx context.Context, req *cloudDocCs.UpdateBaseTablesRequest) (*cloudDocCs.UpdateBaseTablesUrlResponse, error) {
+func (c *FeishuCloudDocController) ActionUpdateBaseTables(ctx context.Context, req *larkbitable.UpdateAppTableRecordReq) (*larkbitable.UpdateAppTableRecordResp, error) {
 	return feishuBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
 }

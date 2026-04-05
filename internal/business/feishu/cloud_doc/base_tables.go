@@ -2,21 +2,13 @@ package cloud_doc
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"net/url"
 
-	"github.com/armylong/armylong-go/internal/common/config"
-	cloudDocCs "github.com/armylong/armylong-go/internal/cs/feishu/cloud_doc"
 	libraryConf "github.com/armylong/go-library/service/conf"
-	feishuLibrary "github.com/armylong/go-library/service/feishu"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
-	"github.com/armylong/go-library/service/httpx"
 	lark "github.com/larksuite/oapi-sdk-go/v3"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
-	"github.com/spf13/cast"
 )
 
 type baseTablesBusiness struct{}
@@ -55,47 +47,30 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *larkbita
 	return resp, nil
 }
 
-func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *cloudDocCs.UpdateBaseTablesRequest) (*cloudDocCs.UpdateBaseTablesUrlResponse, error) {
-	if req == nil || req.AppToken == "" || req.TableID == "" || req.RecordID == "" {
-		return nil, fmt.Errorf("req is nil or app_token or table_id or record_id is empty")
-	}
-	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(nil)
-	apiUrl := fmt.Sprintf(config.FeishuApiDocBaseTablesUpdateUrl, req.AppToken, req.TableID, req.RecordID)
-	// 拼接get参数
-	if req.UpdateBaseTablesUrlRequestParams != nil {
-		params := url.Values{}
-		if req.UpdateBaseTablesUrlRequestParams.UserIDType != "" {
-			params.Add("user_id_type", req.UpdateBaseTablesUrlRequestParams.UserIDType)
-		}
-		if req.UpdateBaseTablesUrlRequestParams.IgnoreConsistencyCheck {
-			params.Add("ignore_consistency_check", cast.ToString(req.UpdateBaseTablesUrlRequestParams.IgnoreConsistencyCheck))
-		}
-		if len(params) > 0 {
-			apiUrl += "?" + params.Encode()
-		}
-	}
+func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbitable.UpdateAppTableRecordReq) (res *larkbitable.UpdateAppTableRecordResp, err error) {
+	fsConfig := libraryConf.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+	// fmt.Println("userAccessToken:", userAccessToken)
 
-	postReq := req.UpdateBaseTablesUrlRequestJson
-	postReqByte, _ := json.Marshal(postReq)
-	urlResponseByte, err := httpx.PutWithHeader(apiUrl, postReqByte, map[string]string{
-		`Authorization`: headerAuthorization,
-		`Content-Type`:  `application/json`,
-	})
-	fmt.Println(apiUrl)
-	fmt.Println(string(urlResponseByte))
+	// 创建 Client
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+
+	// 发起请求
+	resp, err := client.Bitable.V1.AppTableRecord.Update(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+
+	// 处理错误
 	if err != nil {
-		return nil, errors.New(`请求异常`)
+		fmt.Println(err)
+		return
 	}
 
-	// 处理响应
-	urlResponse := &cloudDocCs.UpdateBaseTablesUrlResponse{}
-	err = json.Unmarshal(urlResponseByte, &urlResponse)
-	if err != nil {
-		return nil, err
-	}
-	if urlResponse.Code != 0 {
-		return nil, fmt.Errorf("code is not 0, msg is %s", urlResponse.Msg)
+	// 服务端错误处理
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: \n%s", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
 	}
 
-	return urlResponse, err
+	// 业务处理
+	// fmt.Println(larkcore.Prettify(resp))
+	return resp, nil
 }

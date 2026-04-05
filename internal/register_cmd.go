@@ -39,4 +39,12 @@ func RegisterCmd(command command.BaseCommand) {
 	yangfenCmd.Flags().Int64P("expire-sec", "", 0, "过期时间（秒）")
 	yangfenCmd.Flags().StringP("transaction-id", "", "", "交易ID")
 	command.AddCliCommand(yangfenCmd)
+
+	// -----------------------------------------------------------------------------------------------------------------
+	doubaoProTestingCmd := &cobra.Command{
+		Use:   "doubao_pro_testing [action]",
+		Short: "豆包专业版测试",
+		Run:   cmd.DoubaoProTestingHandler,
+	}
+	command.AddCliCommand(doubaoProTestingCmd)
 }
