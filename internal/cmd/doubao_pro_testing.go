@@ -95,26 +95,26 @@ func getTask(ctx context.Context) {
 						Operator:  &OperatorIsEmpty,
 						Value:     []string{},
 					},
-					// {
-					// 	FieldName: &TableFieldNameScore2,
-					// 	Operator:  &OperatorIsEmpty,
-					// 	Value:     []string{``},
-					// },
-					// {
-					// 	FieldName: &TableFieldNameScore3,
-					// 	Operator:  &OperatorIsEmpty,
-					// 	Value:     []string{``},
-					// },
-					// {
-					// 	FieldName: &TableFieldNameScore4,
-					// 	Operator:  &OperatorIsEmpty,
-					// 	Value:     []string{``},
-					// },
-					// {
-					// 	FieldName: &TableFieldNameScoreRemark,
-					// 	Operator:  &OperatorIsEmpty,
-					// 	Value:     []string{``},
-					// },
+					{
+						FieldName: &TableFieldNameScore2,
+						Operator:  &OperatorIsEmpty,
+						Value:     []string{},
+					},
+					{
+						FieldName: &TableFieldNameScore3,
+						Operator:  &OperatorIsEmpty,
+						Value:     []string{},
+					},
+					{
+						FieldName: &TableFieldNameScore4,
+						Operator:  &OperatorIsEmpty,
+						Value:     []string{},
+					},
+					{
+						FieldName: &TableFieldNameScoreRemark,
+						Operator:  &OperatorIsEmpty,
+						Value:     []string{},
+					},
 				},
 			}).
 			Build()).
