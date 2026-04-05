@@ -77,7 +77,7 @@ func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbita
 
 	// 服务端错误处理
 	if !resp.Success() {
-		fmt.Printf("logId: %s, error response: \n%s", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		fmt.Printf("logId: %s, error response: %s\n", resp.RequestId(), larkcore.Prettify(resp.CodeError))
 		return nil, resp.CodeError
 	}
 

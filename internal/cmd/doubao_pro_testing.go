@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
+	libraryUtils "github.com/armylong/go-library/utils"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/spf13/cobra"
 )
@@ -66,8 +66,8 @@ var (
 	TableFieldNameResponse string = `response`                            // ai的回复
 )
 
-// 工作参考字段
-var viewFields = []string{
+// 下载字段
+var downloadFields = []string{
 	TableFieldNameSpMemory,
 	TableFieldNameContext,
 	TableFieldNameLevel1,
@@ -76,14 +76,23 @@ var viewFields = []string{
 	TableFieldNameResponse,
 }
 
-// 工作产出字段
-var saveFields = []string{
+// 上传字段
+var uploadFields = []string{
 	TableFieldNameScore1,
 	TableFieldNameScore2,
 	TableFieldNameScore3,
 	TableFieldNameScore4,
 	TableFieldNameScoreRemark,
 	TableFieldNameScoreOptimize,
+}
+
+// 上传必填字段
+var uploadRequiredFields = []string{
+	TableFieldNameScore1,
+	TableFieldNameScore2,
+	TableFieldNameScore3,
+	TableFieldNameScore4,
+	TableFieldNameScoreRemark,
 }
 
 // DemoHandler demo命令执行逻辑
@@ -98,10 +107,10 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 	switch action {
 	case "download":
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing download
-		downloadHandler(ctx)
+		downloadWorks(ctx)
 	case "upload":
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing upload
-		uploadHandler(ctx)
+		uploadWorks(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: download, upload")
@@ -109,17 +118,8 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 }
 
-// 循环拉取并创建新工作
-func downloadHandler(ctx context.Context) {
-	for {
-		createWorks(ctx)
-		time.Sleep(10 * time.Second)
-		fmt.Println()
-	}
-}
-
-// 一次性拉取并创建新工作
-func createWorks(ctx context.Context) {
+// 拉取并创建新工作
+func downloadWorks(ctx context.Context) {
 	// 读取飞书多维表格中未完成的工作
 	feishuResp, err := getFeishuUnfinishedWorks(ctx)
 	if err != nil {
@@ -157,11 +157,11 @@ func createWorks(ctx context.Context) {
 			return
 		}
 		// 只保存指定字段
-		viewData := make(map[string]any)
-		for _, field := range viewFields {
-			viewData[field] = item.Fields[field]
+		downloadData := make(map[string]any)
+		for _, field := range downloadFields {
+			downloadData[field] = item.Fields[field]
 		}
-		itemJson, err := json.MarshalIndent(viewData, "", "  ")
+		itemJson, err := json.MarshalIndent(downloadData, "", "  ")
 		if err != nil {
 			fmt.Println(err.Error())
 			return
@@ -228,17 +228,8 @@ func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTa
 	return resp, err
 }
 
-// 循环拉取并更新已完成的工作
-func uploadHandler(ctx context.Context) {
-	for {
-		finishedWorks(ctx)
-		time.Sleep(10 * time.Second)
-		fmt.Println()
-	}
-}
-
-// 一次性拉取并更新已完成的工作
-func finishedWorks(ctx context.Context) {
+// 拉取并更新已完成的工作
+func uploadWorks(ctx context.Context) {
 	// 读取飞书多维表格中未完成的工作
 	feishuResp, err := getFeishuUnfinishedWorks(ctx)
 	if err != nil {
@@ -253,11 +244,13 @@ func finishedWorks(ctx context.Context) {
 	// 创建工作数据到工作目录(如果已存在工作目录则跳过)
 	// 上传已完成的工作数据至飞书多维表格
 	for _, item := range feishuResp.Data.Items {
+		fmt.Printf("\n")
 		if item.RecordId == nil {
 			fmt.Printf("记录ID为空: %v\n", item)
-			return
+			continue
 		}
 		recordId := *item.RecordId
+		fmt.Printf("处理记录ID: %s\n", recordId)
 		// 查看工作目录下是否存在该记录的工作目录
 		workDir := WorkSpace + "/" + recordId
 		if _, err := os.Stat(workDir); os.IsNotExist(err) {
@@ -284,30 +277,45 @@ func finishedWorks(ctx context.Context) {
 		workingData, err := os.ReadFile(workingFile)
 		if err != nil {
 			fmt.Println(err.Error())
-			return
+			continue
 		}
 		// 转成map[string]any
 		var workingDataMap map[string]any
 		err = json.Unmarshal(workingData, &workingDataMap)
 		if err != nil {
 			fmt.Printf("工作产出文件解析失败: %v, err:%v\n", workingData, err)
-			return
+			continue
 		}
+
 		uploadMap := make(map[string]any)
-		for _, field := range saveFields {
-			if workingDataMap[field] == nil {
-				continue
+		var missingFields []string // 缺失字段
+		for _, field := range uploadFields {
+			if value, ok := workingDataMap[field]; !ok {
+				// 如果字段不存在, 且是必填字段, 跳过
+				if libraryUtils.InArray(field, uploadRequiredFields) {
+					missingFields = append(missingFields, field)
+					continue
+				}
+			} else {
+				// 如果字段存在, 且是必填字段, 但值为空, 跳过
+				if libraryUtils.InArray(field, uploadRequiredFields) && (value == nil || value == "") {
+					missingFields = append(missingFields, field)
+					continue
+				} else {
+					uploadMap[field] = value
+				}
 			}
-			if workingDataMap[field] == "" {
-				continue
-			}
-			uploadMap[field] = workingDataMap[field]
+		}
+
+		if len(missingFields) > 0 {
+			fmt.Printf("工作产出文件必填字段校验失败: %v, 跳过\n", missingFields)
+			continue
 		}
 
 		_, err = uploadFeishuDoc(ctx, recordId, uploadMap)
 		if err != nil {
 			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", uploadMap, err)
-			return
+			continue
 		}
 		fmt.Printf("✓ 工作 %v 已更新飞书多维表格记录字段: %v\n", recordId, uploadMap)
 	}

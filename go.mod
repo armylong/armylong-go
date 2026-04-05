@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.24.0
 
 require (
-	github.com/armylong/go-library v0.0.0-20260329075647-780e198fce30
+	github.com/armylong/go-library v0.0.0-20260405112017-47cd714bbc79
 	github.com/spf13/cast v1.10.0
 	github.com/spf13/cobra v1.10.2
 )
@@ -26,6 +26,7 @@ require (
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.3 // indirect
 	github.com/leodido/go-urn v1.2.4 // indirect
 	github.com/mattn/go-isatty v0.0.19 // indirect
+	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/pelletier/go-toml/v2 v2.0.8 // indirect
@@ -43,4 +44,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/armylong/go-library => /root/code/stepBYstep/goCode/go-library
+// replace github.com/armylong/go-library => /root/code/stepBYstep/goCode/go-library
