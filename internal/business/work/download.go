@@ -12,7 +12,7 @@ import (
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 )
 
-type downloadWorkBusiness struct {
+type downloadBusiness struct {
 	WorkHome          string
 	workSpace         string
 	DownloadFields    []string
@@ -22,9 +22,9 @@ type downloadWorkBusiness struct {
 	FilterConditions  []*larkbitable.Condition
 }
 
-var DownloadWorkBusiness = &downloadWorkBusiness{}
+var DownloadBusiness = &downloadBusiness{}
 
-func (b *downloadWorkBusiness) initWork() error {
+func (b *downloadBusiness) initWork() error {
 	if b.WorkHome == "" {
 		return errors.New("初始化失败: workHome is empty")
 	}
@@ -46,7 +46,7 @@ func (b *downloadWorkBusiness) initWork() error {
 	return nil
 }
 
-func (b *downloadWorkBusiness) DownloadWorks(ctx context.Context) (err error) {
+func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
 
 	initErr := b.initWork()
 	if initErr != nil {

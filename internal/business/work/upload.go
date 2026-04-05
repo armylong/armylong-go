@@ -13,7 +13,7 @@ import (
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 )
 
-type uploadWorkBusiness struct {
+type uploadBusiness struct {
 	WorkHome  string
 	workSpace string
 
@@ -26,9 +26,9 @@ type uploadWorkBusiness struct {
 	FilterConditions  []*larkbitable.Condition
 }
 
-var UploadWorkBusiness = &uploadWorkBusiness{}
+var UploadBusiness = &uploadBusiness{}
 
-func (b *uploadWorkBusiness) initWork() error {
+func (b *uploadBusiness) initWork() error {
 	if b.WorkHome == "" {
 		return errors.New("初始化失败: workHome is empty")
 	}
@@ -38,7 +38,7 @@ func (b *uploadWorkBusiness) initWork() error {
 	return nil
 }
 
-func (b *uploadWorkBusiness) UploadWorks(ctx context.Context) (err error) {
+func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
 	initErr := b.initWork()
 	if initErr != nil {
 		return initErr
@@ -149,7 +149,7 @@ func (b *uploadWorkBusiness) UploadWorks(ctx context.Context) (err error) {
 }
 
 // 更新飞书多维表格记录字段
-func (b *uploadWorkBusiness) uploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
+func (b *uploadBusiness) uploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
 	// 创建请求对象
 	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
 		AppToken(b.FeishuDocAppToken).

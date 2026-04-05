@@ -93,12 +93,12 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 // 拉取并创建新工作
 func downloadWorks(ctx context.Context) {
-	workBusiness.DownloadWorkBusiness.WorkHome = WorkHome
-	workBusiness.DownloadWorkBusiness.DownloadFields = downloadFields
-	workBusiness.DownloadWorkBusiness.FeishuDocAppToken = FeishuDocAppToken
-	workBusiness.DownloadWorkBusiness.FeishuDocTableId = FeishuDocTableId
-	workBusiness.DownloadWorkBusiness.FeishuDocViewId = FeishuDocViewId
-	workBusiness.DownloadWorkBusiness.FilterConditions = []*larkbitable.Condition{
+	workBusiness.DownloadBusiness.WorkHome = WorkHome
+	workBusiness.DownloadBusiness.DownloadFields = downloadFields
+	workBusiness.DownloadBusiness.FeishuDocAppToken = FeishuDocAppToken
+	workBusiness.DownloadBusiness.FeishuDocTableId = FeishuDocTableId
+	workBusiness.DownloadBusiness.FeishuDocViewId = FeishuDocViewId
+	workBusiness.DownloadBusiness.FilterConditions = []*larkbitable.Condition{
 		{
 			FieldName: &TableFieldNameOpenId,
 			Operator:  &configWork.OperatorIs,
@@ -131,21 +131,21 @@ func downloadWorks(ctx context.Context) {
 		},
 	}
 
-	err := workBusiness.DownloadWorkBusiness.DownloadWorks(ctx)
+	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
 
 	fmt.Println(err)
 }
 
 // 拉取并更新已完成的工作
 func uploadWorks(ctx context.Context) {
-	workBusiness.UploadWorkBusiness.WorkHome = WorkHome
-	workBusiness.UploadWorkBusiness.UploadFields = uploadFields
-	workBusiness.UploadWorkBusiness.UploadRequiredFields = uploadRequiredFields
-	workBusiness.UploadWorkBusiness.FeishuDocAppToken = FeishuDocAppToken
-	workBusiness.UploadWorkBusiness.FeishuDocTableId = FeishuDocTableId
-	workBusiness.UploadWorkBusiness.FeishuDocViewId = FeishuDocViewId
+	workBusiness.UploadBusiness.WorkHome = WorkHome
+	workBusiness.UploadBusiness.UploadFields = uploadFields
+	workBusiness.UploadBusiness.UploadRequiredFields = uploadRequiredFields
+	workBusiness.UploadBusiness.FeishuDocAppToken = FeishuDocAppToken
+	workBusiness.UploadBusiness.FeishuDocTableId = FeishuDocTableId
+	workBusiness.UploadBusiness.FeishuDocViewId = FeishuDocViewId
 
-	err := workBusiness.UploadWorkBusiness.UploadWorks(ctx)
+	err := workBusiness.UploadBusiness.UploadWorks(ctx)
 
 	fmt.Println(err)
 }

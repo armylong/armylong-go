@@ -10,9 +10,9 @@ var ctx = context.Background()
 
 func TestDownloadWorks(t *testing.T) {
 	WorkHome := `/root/works/doubao_testing`
-	DownloadWorkBusiness = &downloadWorkBusiness{
+	DownloadBusiness = &downloadBusiness{
 		WorkHome: WorkHome,
 	}
-	err := DownloadWorkBusiness.DownloadWorks(context.Background())
+	err := DownloadBusiness.DownloadWorks(context.Background())
 	fmt.Println(err)
 }
