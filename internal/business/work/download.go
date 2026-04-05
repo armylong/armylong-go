@@ -76,6 +76,7 @@ func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
 
 	// 创建工作数据到工作目录(如果已存在工作目录则跳过)
 	for _, item := range feishuResp.Data.Items {
+		fmt.Printf("\n")
 		if item.RecordId == nil {
 			fmt.Printf("记录ID为空: %v\n", item)
 			continue

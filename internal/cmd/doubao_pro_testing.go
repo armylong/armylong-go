@@ -132,8 +132,10 @@ func downloadWorks(ctx context.Context) {
 	}
 
 	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
-
-	fmt.Println(err)
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println()
 }
 
 // 拉取并更新已完成的工作
@@ -146,6 +148,8 @@ func uploadWorks(ctx context.Context) {
 	workBusiness.UploadBusiness.FeishuDocViewId = FeishuDocViewId
 
 	err := workBusiness.UploadBusiness.UploadWorks(ctx)
-
-	fmt.Println(err)
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println()
 }
