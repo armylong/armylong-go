@@ -62,6 +62,15 @@ var (
 	TableFieldNameResponse string = `response`                            // ai的回复
 )
 
+var saveFields = []string{
+	TableFieldNameSpMemory,
+	TableFieldNameContext,
+	TableFieldNameLevel1,
+	TableFieldNameLevel2,
+	TableFieldNamePrompt,
+	TableFieldNameResponse,
+}
+
 // DemoHandler demo命令执行逻辑
 // go run main.go demo 张三 -m "测试消息" -e -a 25 -H 篮球 -H 编程
 func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
@@ -116,7 +125,12 @@ func createWorks(ctx context.Context) {
 			fmt.Printf("字段为空: %v\n", item)
 			return
 		}
-		itemJson, err := json.MarshalIndent(item.Fields, "", "  ")
+		// 只保存指定字段
+		saveData := make(map[string]any)
+		for _, field := range saveFields {
+			saveData[field] = item.Fields[field]
+		}
+		itemJson, err := json.MarshalIndent(saveData, "", "  ")
 		if err != nil {
 			fmt.Println(err.Error())
 			return
