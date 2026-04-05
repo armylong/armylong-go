@@ -54,7 +54,16 @@ func getTask(ctx context.Context) {
 			// 		Desc(true).
 			// 		Build(),
 			// }).
-			// Filter(filter).
+			Filter(&larkbitable.FilterInfo{
+				Conjunction: &string(`and`),
+				Conditions: []*larkbitable.Condition{
+					{
+						FieldName: &string(`作业人飞书账号`),
+						Operator:  &string(`is`),
+						Value:     []string{`ou_8ba15f1ac045cca7d993b572471ca996`},
+					},
+				},
+			}).
 			// AutomaticFields().
 			Build()).
 		Build()
