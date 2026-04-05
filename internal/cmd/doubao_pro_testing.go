@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
@@ -82,7 +83,7 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 	switch action {
 	case "get":
-		createWorks(ctx)
+		createWorksHandler(ctx)
 	case "update":
 		updateTask(ctx)
 	default:
@@ -92,6 +93,16 @@ func DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
 
 }
 
+// 循环拉取并创建新工作
+func createWorksHandler(ctx context.Context) {
+	for {
+		createWorks(ctx)
+		time.Sleep(10 * time.Second)
+		fmt.Println()
+	}
+}
+
+// 一次性拉取并创建新工作
 func createWorks(ctx context.Context) {
 	// 读取飞书多维表格
 	feishuResp, err := getFeishuUnfinishedWorks(ctx)
@@ -120,6 +131,10 @@ func createWorks(ctx context.Context) {
 				fmt.Println(err.Error())
 				return
 			}
+		} else {
+			// 已存在则跳过
+			fmt.Printf("工作目录已存在, 跳过: %v\n", workDir)
+			continue
 		}
 		if item.Fields == nil {
 			fmt.Printf("字段为空: %v\n", item)
@@ -142,7 +157,7 @@ func createWorks(ctx context.Context) {
 		}
 		fmt.Printf("✓ 工作目录创建成功: %v 已创建 work_data.json 文件\n", workDir)
 	}
-	fmt.Println(feishuResp)
+	// fmt.Println(feishuResp)
 
 }
 
@@ -199,7 +214,7 @@ func getFeishuUnfinishedWorks(ctx context.Context) (res *larkbitable.SearchAppTa
 	if resp == nil {
 		return nil, fmt.Errorf("响应为空")
 	}
-	fmt.Println(larkcore.Prettify(resp))
+	// fmt.Println(larkcore.Prettify(resp))
 	return resp, nil
 }
 
