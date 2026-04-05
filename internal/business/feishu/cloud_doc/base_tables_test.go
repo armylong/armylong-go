@@ -2,9 +2,12 @@ package cloud_doc
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	cloudDocCs "github.com/armylong/armylong-go/internal/cs/feishu/cloud_doc"
+	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
+	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 )
 
 var (
@@ -20,14 +23,38 @@ var (
 	recordId = "recveSGMtiDhu0"
 )
 
+const (
+	FeishuDocAppToken = `CE3BwYISBiEG4KkG04UcTfr6nRh`
+	FeishuDocTableId  = `tbliWHNKeW9dcQnw`
+	FeishuDocViewId   = `vewGNON9rb`
+)
+
 func Test_baseTablesBusiness_SearchBaseTables(t *testing.T) {
-	BaseTablesBusiness.SearchBaseTables(ctx, &cloudDocCs.SearchBaseTablesRequest{
-		AppToken: appToken,
-		TableID:  tableId,
-		SearchBaseTablesUrlRequestParams: &cloudDocCs.SearchBaseTablesUrlRequestParams{
-			PageSize: 1,
-		},
-	})
+	// 创建请求对象
+	req := larkbitable.NewSearchAppTableRecordReqBuilder().
+		AppToken(FeishuDocAppToken).
+		TableId(FeishuDocTableId).
+		// UserIdType(``).
+		// PageToken(``).
+		PageSize(10).
+		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+			ViewId(FeishuDocViewId).
+			// FieldNames([]string{`字段1`, `字段2`}).
+			// Sort([]*larkbitable.Sort{
+			// 	larkbitable.NewSortBuilder().
+			// 		FieldName(`多行文本`).
+			// 		Desc(true).
+			// 		Build(),
+			// }).
+			// Filter(filter).
+			// AutomaticFields().
+			Build()).
+		Build()
+	resp, err := BaseTablesBusiness.SearchBaseTables(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Println(larkcore.Prettify(resp))
 }
 
 func Test_baseTablesBusiness_UpdateBaseTables(t *testing.T) {

@@ -9,8 +9,13 @@ import (
 
 	"github.com/armylong/armylong-go/internal/common/config"
 	cloudDocCs "github.com/armylong/armylong-go/internal/cs/feishu/cloud_doc"
+	libraryConf "github.com/armylong/go-library/service/conf"
 	feishuLibrary "github.com/armylong/go-library/service/feishu"
+	libraryFeishu "github.com/armylong/go-library/service/feishu"
 	"github.com/armylong/go-library/service/httpx"
+	lark "github.com/larksuite/oapi-sdk-go/v3"
+	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
+	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/spf13/cast"
 )
 
@@ -18,56 +23,36 @@ type baseTablesBusiness struct{}
 
 var BaseTablesBusiness = &baseTablesBusiness{}
 
-func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *cloudDocCs.SearchBaseTablesRequest) (*cloudDocCs.SearchBaseTablesUrlResponse, error) {
-	if req == nil || req.AppToken == "" || req.TableID == "" {
-		return nil, fmt.Errorf("req is nil or app_token or table_id is empty")
-	}
-	headerAuthorization := feishuLibrary.GetUserAccessTokenHeader(nil)
-	apiUrl := fmt.Sprintf(config.FeishuApiDocBaseTablesSearchUrl, req.AppToken, req.TableID)
-	// 拼接get参数
-	if req.SearchBaseTablesUrlRequestParams != nil {
-		params := url.Values{}
-		if req.SearchBaseTablesUrlRequestParams.UserIDType != "" {
-			params.Add("user_id_type", req.SearchBaseTablesUrlRequestParams.UserIDType)
-		}
-		if req.SearchBaseTablesUrlRequestParams.PageSize > 0 {
-			params.Add("page_size", cast.ToString(req.SearchBaseTablesUrlRequestParams.PageSize))
-		}
-		if req.SearchBaseTablesUrlRequestParams.PageToken != "" {
-			params.Add("page_token", req.SearchBaseTablesUrlRequestParams.PageToken)
-		}
-		if len(params) > 0 {
-			apiUrl += "?" + params.Encode()
-		}
-	}
+// go get -u github.com/larksuite/oapi-sdk-go/v3@latest
+// SDK 使用文档：https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/server-side-sdk/golang-sdk-guide/preparations
+// 复制该 Demo 后, 需要将 "YOUR_APP_ID", "YOUR_APP_SECRET" 替换为自己应用的 APP_ID, APP_SECRET.
+// 以下示例代码默认根据文档示例值填充，如果存在代码问题，请在 API 调试台填上相关必要参数后再复制代码使用
+func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *larkbitable.SearchAppTableRecordReq) (res *larkbitable.SearchAppTableRecordResp, err error) {
+	fsConfig := libraryConf.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+	// fmt.Println("userAccessToken:", userAccessToken)
 
-	postReq := &cloudDocCs.SearchBaseTablesUrlRequestJson{}
-	if req.SearchBaseTablesUrlRequestJson != nil {
-		postReq = req.SearchBaseTablesUrlRequestJson
-	}
-	postReqByte, _ := json.Marshal(postReq)
-	urlResponseByte, err := httpx.PostWithHeader(apiUrl, postReqByte, map[string]string{
-		`Authorization`: headerAuthorization,
-		`Content-Type`:  `application/json`,
-	})
-	// fmt.Println(string(urlResponseByte))
-	fmt.Println(apiUrl)
-	fmt.Println(string(postReqByte))
+	// 创建 Client
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+
+	// 发起请求
+	resp, err := client.Bitable.V1.AppTableRecord.Search(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+
+	// 处理错误
 	if err != nil {
-		return nil, errors.New(`请求异常`)
+		fmt.Println(err)
+		return
 	}
 
-	// 处理响应
-	urlResponse := &cloudDocCs.SearchBaseTablesUrlResponse{}
-	err = json.Unmarshal(urlResponseByte, &urlResponse)
-	if err != nil {
-		return nil, err
-	}
-	if urlResponse.Code != 0 {
-		return nil, fmt.Errorf("code is not 0, msg is %v", urlResponse.Error)
+	// 服务端错误处理
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: \n%s", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
 	}
 
-	return urlResponse, err
+	// 业务处理
+	// fmt.Println(larkcore.Prettify(resp))
+	return resp, nil
 }
 
 func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *cloudDocCs.UpdateBaseTablesRequest) (*cloudDocCs.UpdateBaseTablesUrlResponse, error) {
