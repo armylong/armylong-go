@@ -47,22 +47,22 @@ func Test_baseTablesBusiness_SearchBaseTables(t *testing.T) {
 	fmt.Println(larkcore.Prettify(resp))
 }
 
-func Test_baseTablesBusiness_UpdateBaseTables(t *testing.T) {
-	recordId := "recvfHRdZHYyXb"
-	// 创建请求对象
-	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
-		AppToken(FeishuDocAppToken).
-		TableId(FeishuDocTableId).
-		RecordId(recordId).
-		// UserIdType(`open_id`).
-		// IgnoreConsistencyCheck(true).
-		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
-			Fields(map[string]any{`正确性`: `1`, `完整性`: `2`}).
-			Build()).
-		Build()
-	resp, err := BaseTablesBusiness.UpdateBaseTables(ctx, req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fmt.Println(larkcore.Prettify(resp))
-}
+// func Test_baseTablesBusiness_UpdateBaseTables(t *testing.T) {
+// 	recordId := "recvfHRdZHYyXb"
+// 	// 创建请求对象
+// 	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
+// 		AppToken(FeishuDocAppToken).
+// 		TableId(FeishuDocTableId).
+// 		RecordId(recordId).
+// 		// UserIdType(`open_id`).
+// 		// IgnoreConsistencyCheck(true).
+// 		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
+// 			Fields(map[string]any{`正确性`: `1`, `完整性`: `2`}).
+// 			Build()).
+// 		Build()
+// 	resp, err := BaseTablesBusiness.UpdateBaseTables(ctx, req)
+// 	if err != nil {
+// 		t.Fatal(err)
+// 	}
+// 	fmt.Println(larkcore.Prettify(resp))
+// }

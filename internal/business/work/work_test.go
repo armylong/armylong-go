@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"testing"
+
+	libraryConf "github.com/armylong/go-library/service/conf"
 )
 
 var ctx = context.Background()
@@ -13,6 +15,11 @@ func TestDownloadWorks(t *testing.T) {
 	DownloadBusiness = &downloadBusiness{
 		WorkHome: WorkHome,
 	}
-	err := DownloadBusiness.DownloadWorks(context.Background())
+	err := DownloadBusiness.DownloadWorks(ctx)
 	fmt.Println(err)
+}
+
+func TestEnv(t *testing.T) {
+	env := libraryConf.GetEnv()
+	fmt.Println(env)
 }
