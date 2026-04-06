@@ -14,6 +14,7 @@ const (
 	FeishuDocAppToken = `CE3BwYISBiEG4KkG04UcTfr6nRh`
 	FeishuDocTableId  = `tbliWHNKeW9dcQnw`
 	FeishuDocViewId   = `vewGNON9rb`
+	FeishuOpenId      = `ou_8ba15f1ac045cca7d993b572471ca996`
 )
 
 const (
@@ -98,11 +99,39 @@ func downloadWorks(ctx context.Context) {
 	workBusiness.DownloadBusiness.FeishuDocAppToken = FeishuDocAppToken
 	workBusiness.DownloadBusiness.FeishuDocTableId = FeishuDocTableId
 	workBusiness.DownloadBusiness.FeishuDocViewId = FeishuDocViewId
-	workBusiness.DownloadBusiness.FilterConditions = []*larkbitable.Condition{
+	workBusiness.DownloadBusiness.FilterConditions = getUncompletedWorksFilter()
+
+	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println()
+}
+
+// 拉取并更新已完成的工作
+func uploadWorks(ctx context.Context) {
+	workBusiness.UploadBusiness.WorkHome = WorkHome
+	workBusiness.UploadBusiness.UploadFields = uploadFields
+	workBusiness.UploadBusiness.UploadRequiredFields = uploadRequiredFields
+	workBusiness.UploadBusiness.FeishuDocAppToken = FeishuDocAppToken
+	workBusiness.UploadBusiness.FeishuDocTableId = FeishuDocTableId
+	workBusiness.UploadBusiness.FeishuDocViewId = FeishuDocViewId
+	workBusiness.UploadBusiness.FilterConditions = getUncompletedWorksFilter()
+
+	err := workBusiness.UploadBusiness.UploadWorks(ctx)
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println()
+}
+
+// 获取未完成工作
+func getUncompletedWorksFilter() []*larkbitable.Condition {
+	return []*larkbitable.Condition{
 		{
 			FieldName: &TableFieldNameOpenId,
 			Operator:  &configWork.OperatorIs,
-			Value:     []string{`ou_8ba15f1ac045cca7d993b572471ca996`},
+			Value:     []string{FeishuOpenId},
 		},
 		{
 			FieldName: &TableFieldNameScore1,
@@ -130,26 +159,4 @@ func downloadWorks(ctx context.Context) {
 			Value:     []string{},
 		},
 	}
-
-	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println()
-}
-
-// 拉取并更新已完成的工作
-func uploadWorks(ctx context.Context) {
-	workBusiness.UploadBusiness.WorkHome = WorkHome
-	workBusiness.UploadBusiness.UploadFields = uploadFields
-	workBusiness.UploadBusiness.UploadRequiredFields = uploadRequiredFields
-	workBusiness.UploadBusiness.FeishuDocAppToken = FeishuDocAppToken
-	workBusiness.UploadBusiness.FeishuDocTableId = FeishuDocTableId
-	workBusiness.UploadBusiness.FeishuDocViewId = FeishuDocViewId
-
-	err := workBusiness.UploadBusiness.UploadWorks(ctx)
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println()
 }
