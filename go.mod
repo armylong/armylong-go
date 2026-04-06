@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.24.0
 
 require (
-	github.com/armylong/go-library v0.0.0-20260405112017-47cd714bbc79
+	github.com/armylong/go-library v0.0.0-20260406053518-49429ff3c52f
 	github.com/spf13/cast v1.10.0
 	github.com/spf13/cobra v1.10.2
 )
