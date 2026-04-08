@@ -47,4 +47,12 @@ func RegisterCmd(command command.BaseCommand) {
 		Run:   cmd.DoubaoProTestingHandler,
 	}
 	command.AddCliCommand(doubaoProTestingCmd)
+
+	// -----------------------------------------------------------------------------------------------------------------
+	refreshWorksCmd := &cobra.Command{
+		Use:   "refresh_works [works_path]",
+		Short: "刷新工作",
+		Run:   cmd.RefreshWorksHandler,
+	}
+	command.AddCliCommand(refreshWorksCmd)
 }
