@@ -2,36 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug doubao_pro_testing download",
+            "name": "Debug bad_pattern_testing download",
             "type": "go",
             "request": "launch",
             "mode": "debug",
             "program": "${workspaceFolder}",
-            "args": ["doubao_pro_testing", "download"]
-        },
-        {
-            "name": "Debug doubao_pro_testing update",
-            "type": "go",
-            "request": "launch",
-            "mode": "debug",
-            "program": "${workspaceFolder}",
-            "args": ["doubao_pro_testing", "update"]
-        },
-        {
-            "name": "Debug yangfen",
-            "type": "go",
-            "request": "launch",
-            "mode": "debug",
-            "program": "${workspaceFolder}",
-            "args": ["yangfen", "balance", "--uid=test"]
-        },
-        {
-            "name": "Debug serve",
-            "type": "go",
-            "request": "launch",
-            "mode": "debug",
-            "program": "${workspaceFolder}",
-            "args": ["serve"]
+            "args": ["bad_pattern_testing", "download"]
         }
     ]
 }

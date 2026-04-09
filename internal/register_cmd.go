@@ -31,7 +31,7 @@ func RegisterCmd(command command.BaseCommand) {
 	yangfenCmd := &cobra.Command{
 		Use:   "yangfen [action]",
 		Short: "氧分管理",
-		Run:   cmd.YangfenHandler,
+		Run:   cmd.YangfenCmd.YangfenHandler,
 	}
 	yangfenCmd.Flags().StringP("uid", "", "", "用户ID")
 	yangfenCmd.Flags().IntP("amount", "", 0, "金额")
@@ -44,7 +44,7 @@ func RegisterCmd(command command.BaseCommand) {
 	doubaoProTestingCmd := &cobra.Command{
 		Use:   "doubao_pro_testing [action]",
 		Short: "豆包专业版测试",
-		Run:   cmd.DoubaoProTestingHandler,
+		Run:   cmd.DoubaoProTestingCmd.DoubaoProTestingHandler,
 	}
 	command.AddCliCommand(doubaoProTestingCmd)
 
@@ -55,4 +55,12 @@ func RegisterCmd(command command.BaseCommand) {
 		Run:   cmd.RefreshWorksHandler,
 	}
 	command.AddCliCommand(refreshWorksCmd)
+
+	// -----------------------------------------------------------------------------------------------------------------
+	badPatternTestingCmd := &cobra.Command{
+		Use:   "bad_pattern_testing [action]",
+		Short: "坏模式测试",
+		Run:   cmd.BadPatternTestingCmd.BadPatternTestingHandler,
+	}
+	command.AddCliCommand(badPatternTestingCmd)
 }

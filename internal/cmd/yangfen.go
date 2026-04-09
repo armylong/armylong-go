@@ -7,7 +7,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func YangfenHandler(cmd *cobra.Command, args []string) {
+type yangfenCmd struct{}
+
+var YangfenCmd = &yangfenCmd{}
+
+func (d *yangfenCmd) YangfenHandler(cmd *cobra.Command, args []string) {
 	ctx := cmd.Context()
 
 	action := ""
