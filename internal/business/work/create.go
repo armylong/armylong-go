@@ -86,7 +86,7 @@ func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
 			}
 		}
 		if uploadDone {
-			fmt.Printf("%s 已上传过, 忽略\n", subdirPath)
+			// fmt.Printf("%s 已上传过, 忽略\n", subdirPath)
 			continue
 		}
 		if !qaDone {
@@ -154,6 +154,7 @@ func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
 		fmt.Printf("✓ 质检 %v 已更新飞书多维表格记录字段: %v\n", qaFilePath, uploadMap)
 	}
 	// fmt.Println(feishuResp)
+	fmt.Printf("全部工作目录已处理: %s\n", b.workSpace)
 
 	return nil
 }

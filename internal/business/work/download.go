@@ -121,5 +121,7 @@ func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
 		fmt.Printf("✓ 工作目录创建成功: %v 已创建 %s 文件\n", workDir, configWork.WorkFileName)
 	}
 	// fmt.Println(feishuResp)
+	fmt.Printf("全部工作目录已处理: %s\n", b.workSpace)
+
 	return nil
 }

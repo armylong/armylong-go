@@ -144,6 +144,7 @@ func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
 		fmt.Printf("✓ 工作 %v 已更新飞书多维表格记录字段: %v\n", recordId, uploadMap)
 	}
 	// fmt.Println(feishuResp)
+	fmt.Printf("全部工作目录已处理: %s\n", b.workSpace)
 
 	return nil
 }

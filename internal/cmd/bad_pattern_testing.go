@@ -148,6 +148,13 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		}
 		if len(subEntries) == 0 {
 			fmt.Printf("%s 为空, 跳过\n", subdirPath)
+			// 创建work_init.json空文件
+			workInitFilePath := filepath.Join(subdirPath, `work_init.json`)
+			err = os.WriteFile(workInitFilePath, nil, 0644)
+			if err != nil {
+				fmt.Printf("%s 创建work_init.json文件失败: %v\n", subdirPath, err)
+				continue
+			}
 			continue
 		}
 
@@ -243,6 +250,7 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		fmt.Printf("%s 已格式化\n", subdirPath)
 
 	}
+	fmt.Printf("全部工作目录已处理: %s\n", workSpace)
 }
 
 // 拉取并创建新工作

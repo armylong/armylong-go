@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	configWork "github.com/armylong/armylong-go/internal/common/config"
 	"github.com/spf13/cobra"
 )
 
@@ -27,9 +28,28 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 			fmt.Printf("工作目录不存在 %s: %v\n", worksPath, err)
 			return
 		}
+		// fmt.Printf("工作目录 %s 子目录数量: %d\n", worksPath, len(entries))
 
 		hasEmptyWork := false
 		for _, entry := range entries {
+			subdirPath := filepath.Join(worksPath, entry.Name())
+			subEntries, err := os.ReadDir(subdirPath)
+			if err != nil {
+				fmt.Printf("读取子目录 %s 失败: %v\n", subdirPath, err)
+				return
+			}
+			subEntryHasQaDone := false
+			for _, subEntry := range subEntries {
+				if !subEntry.IsDir() && subEntry.Name() == configWork.QaDoneFileName {
+					subEntryHasQaDone = true
+					break
+				}
+			}
+			if !subEntryHasQaDone {
+				hasEmptyWork = true
+				break
+			}
+
 			if entry.IsDir() {
 				subdirPath := filepath.Join(worksPath, entry.Name())
 				subEntries, err := os.ReadDir(subdirPath)
