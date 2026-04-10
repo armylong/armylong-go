@@ -84,3 +84,36 @@ func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbita
 	// fmt.Println(larkcore.Prettify(resp))
 	return resp, nil
 }
+
+func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, req *larkbitable.CreateAppTableRecordReq) (res *larkbitable.CreateAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+	// fmt.Println("userAccessToken:", userAccessToken)
+
+	// 创建 Client
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+
+	// 发起请求
+	resp, err := client.Bitable.V1.AppTableRecord.Create(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+
+	// 处理错误
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	if resp == nil {
+		fmt.Println("resp is nil")
+		return nil, errors.New("resp is nil")
+	}
+
+	// 服务端错误处理
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: %s\n", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
+	}
+
+	// 业务处理
+	// fmt.Println(larkcore.Prettify(resp))
+	return resp, nil
+}

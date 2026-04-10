@@ -84,13 +84,13 @@ func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
 		}
 
 		// 查看工作目录下是否存在该记录的工作文件
-		workingFile := workDir + "/" + configWork.WorkingFileName
+		workingFile := workDir + "/" + configWork.WorkFileName
 		if _, err := os.Stat(workingFile); os.IsNotExist(err) {
 			// 不存在则跳过
 			fmt.Printf("工作产出文件不存在, 跳过: %v\n", workingFile)
 			continue
 		}
-		workFinishFile := workDir + "/" + configWork.WorkFinishFileName
+		workFinishFile := workDir + "/" + configWork.WorkDoneFileName
 		if _, err := os.Stat(workFinishFile); os.IsNotExist(err) {
 			// 不存在则跳过
 			fmt.Printf("工作完成标记文件不存在, 跳过: %v\n", workFinishFile)

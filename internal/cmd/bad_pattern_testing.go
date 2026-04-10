@@ -2,10 +2,13 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
-	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
+	configWork "github.com/armylong/armylong-go/internal/common/config"
 	"github.com/spf13/cobra"
 )
 
@@ -73,9 +76,27 @@ func init() {
 		BadPatternTestingCmd.tableFieldNameRemark,
 	}
 
-	BadPatternTestingCmd.uploadFields = []string{}
+	BadPatternTestingCmd.uploadFields = []string{
+		BadPatternTestingCmd.tableFieldNameId,
+		BadPatternTestingCmd.tableFieldNameUid,
+		BadPatternTestingCmd.tableFieldNameQueueName,
+		BadPatternTestingCmd.tableFieldNameAssignee,
+		BadPatternTestingCmd.tableFieldNameLevel1,
+		BadPatternTestingCmd.tableFieldNameLevel2,
+		BadPatternTestingCmd.tableFieldNameSubType,
+		BadPatternTestingCmd.tableFieldNameDetail,
+	}
 
-	BadPatternTestingCmd.uploadRequiredFields = []string{}
+	BadPatternTestingCmd.uploadRequiredFields = []string{
+		BadPatternTestingCmd.tableFieldNameId,
+		BadPatternTestingCmd.tableFieldNameUid,
+		BadPatternTestingCmd.tableFieldNameQueueName,
+		BadPatternTestingCmd.tableFieldNameAssignee,
+		BadPatternTestingCmd.tableFieldNameLevel1,
+		BadPatternTestingCmd.tableFieldNameLevel2,
+		BadPatternTestingCmd.tableFieldNameSubType,
+		BadPatternTestingCmd.tableFieldNameDetail,
+	}
 }
 
 // DemoHandler demo命令执行逻辑
@@ -94,11 +115,103 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 	case "upload":
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing upload
 		d.uploadWorks(ctx)
+	case "format_work":
+		d.formatWorks(ctx)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: download, upload")
 	}
 
+}
+
+func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
+
+	workSpace := d.workHome + `/works`
+	// 获取所有题目下初始work_init.json文件并格式化
+	// 查找工作目录下的所有题目目录
+	entries, err := os.ReadDir(workSpace)
+	if err != nil {
+		fmt.Printf("工作目录不存在 %s: %v\n", workSpace, err)
+		return
+	}
+
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		// fmt.Printf("题目目录: %s\n", entry.Name())
+		subdirPath := filepath.Join(workSpace, entry.Name())
+		subEntries, _err := os.ReadDir(subdirPath)
+		if _err != nil {
+			fmt.Printf("%s: %s 读取子目录 %s 失败: %v\n", entry.Name(), subdirPath, subdirPath, _err)
+			return
+		}
+		if len(subEntries) == 0 {
+			fmt.Printf("%s: %s 为空, 跳过\n", entry.Name(), subdirPath)
+			continue
+		}
+
+		workDoneFilePath := ""
+		workFilePath := ""
+		workInitFilePath := ""
+		for _, subEntry := range subEntries {
+			// 是否有工作产出完毕标记文件
+			if !subEntry.IsDir() && subEntry.Name() == configWork.WorkDoneFileName {
+				workDoneFilePath = filepath.Join(subdirPath, subEntry.Name())
+			}
+
+			// 是否有工作产出文件
+			if !subEntry.IsDir() && subEntry.Name() == configWork.WorkFileName {
+				workFilePath = filepath.Join(subdirPath, subEntry.Name())
+			}
+
+			// 是否有工作产出初始文件
+			if !subEntry.IsDir() && subEntry.Name() == `work_init.json` {
+				workInitFilePath = filepath.Join(subdirPath, subEntry.Name())
+			}
+		}
+		// 有工作产出完毕标记文件, 则跳过
+		if workDoneFilePath != "" {
+			fmt.Printf("%s: %s 已格式化过, 有完成标记, 忽略\n", entry.Name(), subdirPath)
+			continue
+		}
+		// 有工作产出文件, 则跳过
+		if workFilePath != "" {
+			fmt.Printf("%s: %s 已格式化过, 忽略\n", entry.Name(), subdirPath)
+			continue
+		}
+		// 没有工作产出初始文件, 则跳过
+		if workInitFilePath == "" {
+			fmt.Printf("%s: %s 不包含初始工作产出文件, 不能上传\n", entry.Name(), subdirPath)
+			continue
+		}
+
+		// 读取工作产出初始文件
+		workInitData, err := os.ReadFile(workInitFilePath)
+		if err != nil {
+			fmt.Println(err.Error())
+			continue
+		}
+
+		// 转成map[string]any
+		var workInitMap map[string]any
+		err = json.Unmarshal(workInitData, &workInitMap)
+		if err != nil {
+			fmt.Printf("%s: %s 初始工作产出文件解析失败: %v, err:%v\n", entry.Name(), subdirPath, workInitData, err)
+			continue
+		}
+
+		dataList := workInitMap["Data"].([]any)
+		dataItem := dataList[0]
+		fmt.Println(dataItem)
+		content := dataItem["Content"].(string)
+
+		// fmt.Println(workInitMap)
+		// for k, _ := range workInitMap {
+		// 	fmt.Printf("%s\n", k)
+		// }
+
+	}
 }
 
 // 拉取并创建新工作
@@ -119,22 +232,16 @@ func (d *badPatternTestingCmd) downloadWorks(ctx context.Context) {
 
 // 拉取并更新已完成的工作
 func (d *badPatternTestingCmd) uploadWorks(ctx context.Context) {
-	workBusiness.UploadBusiness.WorkHome = d.workHome
-	workBusiness.UploadBusiness.UploadFields = d.uploadFields
-	workBusiness.UploadBusiness.UploadRequiredFields = d.uploadRequiredFields
-	workBusiness.UploadBusiness.FeishuDocAppToken = d.feishuDocAppToken
-	workBusiness.UploadBusiness.FeishuDocTableId = d.feishuDocTableId
-	workBusiness.UploadBusiness.FeishuDocViewId = d.feishuDocViewId
-	workBusiness.UploadBusiness.FilterConditions = d.getUncompletedWorksFilter()
+	workBusiness.CreateBusiness.WorkHome = d.workHome
+	workBusiness.CreateBusiness.UploadFields = d.uploadFields
+	workBusiness.CreateBusiness.UploadRequiredFields = d.uploadRequiredFields
+	workBusiness.CreateBusiness.FeishuDocAppToken = d.feishuDocAppToken
+	workBusiness.CreateBusiness.FeishuDocTableId = d.feishuDocTableId
+	workBusiness.CreateBusiness.FeishuDocViewId = d.feishuDocViewId
 
-	err := workBusiness.UploadBusiness.UploadWorks(ctx)
+	err := workBusiness.CreateBusiness.CreateWorks(ctx)
 	if err != nil {
 		fmt.Println(err)
 	}
 	fmt.Println()
-}
-
-// 获取未完成工作
-func (d *badPatternTestingCmd) getUncompletedWorksFilter() []*larkbitable.Condition {
-	return []*larkbitable.Condition{}
 }
