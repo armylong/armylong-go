@@ -143,11 +143,11 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		subdirPath := filepath.Join(workSpace, entry.Name())
 		subEntries, _err := os.ReadDir(subdirPath)
 		if _err != nil {
-			fmt.Printf("%s: %s 读取子目录 %s 失败: %v\n", entry.Name(), subdirPath, subdirPath, _err)
+			fmt.Printf("%s 读取子目录 %s 失败: %v\n", subdirPath, subdirPath, _err)
 			return
 		}
 		if len(subEntries) == 0 {
-			fmt.Printf("%s: %s 为空, 跳过\n", entry.Name(), subdirPath)
+			fmt.Printf("%s 为空, 跳过\n", subdirPath)
 			continue
 		}
 
@@ -172,17 +172,12 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		}
 		// 有工作产出完毕标记文件, 则跳过
 		if workDoneFilePath != "" {
-			fmt.Printf("%s: %s 已格式化过, 有完成标记, 忽略\n", entry.Name(), subdirPath)
-			continue
-		}
-		// 有工作产出文件, 则跳过
-		if workFilePath != "" {
-			fmt.Printf("%s: %s 已格式化过, 忽略\n", entry.Name(), subdirPath)
+			// fmt.Printf("%s 已格式化过, 有完成标记, 忽略\n", subdirPath)
 			continue
 		}
 		// 没有工作产出初始文件, 则跳过
 		if workInitFilePath == "" {
-			fmt.Printf("%s: %s 不包含初始工作产出文件, 不能上传\n", entry.Name(), subdirPath)
+			fmt.Printf("%s 不包含初始工作产出文件, 不能上传\n", subdirPath)
 			continue
 		}
 
@@ -197,25 +192,55 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		var workInitMap map[string]any
 		err = json.Unmarshal(workInitData, &workInitMap)
 		if err != nil {
-			fmt.Printf("%s: %s 初始工作产出文件解析失败: %v, err:%v\n", entry.Name(), subdirPath, workInitData, err)
+			fmt.Printf("%s 初始工作产出文件解析失败: %v, err:%v\n", subdirPath, workInitData, err)
 			continue
 		}
 
 		dataList := workInitMap["Data"].([]any)
 		dataItem := dataList[0]
-		fmt.Println(dataItem)
+		// fmt.Println(dataItem)
 		dataItemMap, ok := dataItem.(map[string]any)
 		if !ok {
-			fmt.Printf("dataItem 类型断言失败: %v\n", dataItem)
+			fmt.Printf("%s dataItem 类型断言失败: %v\n", subdirPath, dataItem)
 			continue
 		}
-		content := dataItemMap["Content"].(string)
-		fmt.Println(content)
+		contentStr := dataItemMap["Content"].(string)
+		// fmt.Println(contentStr)
 
-		// fmt.Println(workInitMap)
-		// for k, _ := range workInitMap {
-		// 	fmt.Printf("%s\n", k)
-		// }
+		var data map[string]any
+		err = json.Unmarshal([]byte(contentStr), &data)
+		if err != nil {
+			fmt.Printf("%s 初始工作产出文件解析失败: %v, err:%v\n", subdirPath, workInitData, err)
+			continue
+		}
+		prompt_meta := data["prompt_meta"].(map[string]any)
+		prompt_meta["inputs"] = ""
+		data["prompt_meta"] = prompt_meta
+
+		// data写入格式化后的workFilePath
+		contentBytes, err := json.MarshalIndent(data, "", "  ")
+		if err != nil {
+			fmt.Printf("%s 格式化工作产出文件解析失败: %v, err:%v\n", subdirPath, workInitData, err)
+			continue
+		}
+
+		// 写入格式化后的workFilePath
+		workFilePath = filepath.Join(subdirPath, configWork.WorkFileName)
+		err = os.WriteFile(workFilePath, contentBytes, 0644)
+		if err != nil {
+			fmt.Printf("%s 写入格式化后的工作产出文件失败: %v, err:%v\n", subdirPath, workFilePath, err)
+			continue
+		}
+
+		// 写入格式化后的workDoneFilePath
+		workDoneFilePath = filepath.Join(subdirPath, configWork.WorkDoneFileName)
+		err = os.WriteFile(workDoneFilePath, []byte("1"), 0644)
+		if err != nil {
+			fmt.Printf("%s 写入格式化后的工作产出完毕标记文件失败: %v, err:%v\n", subdirPath, workDoneFilePath, err)
+			continue
+		}
+
+		fmt.Printf("%s 已格式化\n", subdirPath)
 
 	}
 }
