@@ -2,12 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug bad_pattern_testing upload",
+            "name": "Debug bad_pattern_testing download",
             "type": "go",
             "request": "launch",
             "mode": "debug",
             "program": "${workspaceFolder}",
-            "args": ["bad_pattern_testing", "upload"]
+            "args": ["bad_pattern_testing", "download", "--question_id=7626721483151347483"]
         }
     ]
 }

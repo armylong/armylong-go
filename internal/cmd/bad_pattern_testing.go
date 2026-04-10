@@ -7,8 +7,10 @@ import (
 	"os"
 	"path/filepath"
 
+	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
+	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/spf13/cobra"
 )
 
@@ -108,10 +110,12 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 		action = args[0]
 	}
 
+	questionId, _ := cmd.Flags().GetString("question_id")
+
 	switch action {
 	case "download":
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing download
-		d.downloadWorks(ctx)
+		d.downloadWorks(ctx, questionId)
 	case "upload":
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing upload
 		d.uploadWorks(ctx)
@@ -254,19 +258,72 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 }
 
 // 拉取并创建新工作
-func (d *badPatternTestingCmd) downloadWorks(ctx context.Context) {
-	workBusiness.DownloadBusiness.WorkHome = d.workHome
-	workBusiness.DownloadBusiness.DownloadFields = d.downloadFields
-	workBusiness.DownloadBusiness.FeishuDocAppToken = d.feishuDocAppToken
-	workBusiness.DownloadBusiness.FeishuDocTableId = d.feishuDocTableId
-	workBusiness.DownloadBusiness.FeishuDocViewId = d.feishuDocViewId
-	// workBusiness.DownloadBusiness.FilterConditions = d.getUncompletedWorksFilter()
+func (d *badPatternTestingCmd) downloadWorks(ctx context.Context, questionId string) {
 
-	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
-	if err != nil {
-		fmt.Println(err)
+	workSpace := d.workHome + `/works`
+
+	if questionId == "" {
+		fmt.Println("错误: question_id 不能为空")
+		return
 	}
-	fmt.Println()
+
+	// 读取飞书多维表格中未完成的工作
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, larkbitable.NewSearchAppTableRecordReqBuilder().
+		AppToken(d.feishuDocAppToken).
+		TableId(d.feishuDocTableId).
+		PageSize(10).
+		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+			ViewId(d.feishuDocViewId).
+			Filter(&larkbitable.FilterInfo{
+				Conjunction: &configWork.ConjunctionAnd,
+				Conditions:  d.getQuestionWorksFilter(questionId),
+			}).
+			Build()).Build())
+	if err != nil {
+		fmt.Println(err.Error())
+		return
+	}
+	if feishuResp == nil || feishuResp.Data == nil {
+		fmt.Println("返回数据为空")
+		return
+	}
+	if len(feishuResp.Data.Items) == 0 {
+		fmt.Println("未完成的工作数量为0")
+		return
+	} else if len(feishuResp.Data.Items) > 1 {
+		fmt.Println("未完成的工作数量大于1")
+		return
+	}
+	fieldsMap := feishuResp.Data.Items[0].Fields
+	queueName := fieldsMap[`队列名称`].(string)
+	questionSpaceName := fmt.Sprintf("%s---%s", queueName, questionId)
+	questionSpacePath := filepath.Join(workSpace, questionSpaceName)
+	// 目录不存在则创建题目目录
+	if _, err := os.Stat(questionSpacePath); os.IsNotExist(err) {
+		err = os.MkdirAll(questionSpacePath, 0755)
+		if err != nil {
+			fmt.Printf("%s 创建题目目录失败: %v\n", questionSpacePath, err)
+			return
+		}
+	}
+
+	// 生成初始化work_init.json
+	d.formatWorks(ctx)
+
+	// 将fieldsMap数据写入qa.json文件
+	fieldsJson, _err := json.MarshalIndent(fieldsMap, "", "  ")
+	if _err != nil {
+		fmt.Printf("解析记录 %s 失败: %v\n", questionId, _err)
+		return
+	}
+	qaFilePath := filepath.Join(questionSpacePath, `qa.json`)
+	err = os.WriteFile(qaFilePath, fieldsJson, 0644)
+	if err != nil {
+		fmt.Printf("%s 写入qa.json文件失败: %v\n", qaFilePath, err)
+		return
+	}
+
+	fmt.Printf("%s 已创建qa.json文件\n", qaFilePath)
 }
 
 // 拉取并更新已完成的工作
@@ -283,4 +340,15 @@ func (d *badPatternTestingCmd) uploadWorks(ctx context.Context) {
 		fmt.Println(err)
 	}
 	fmt.Println()
+}
+
+// 获取未完成工作
+func (d *badPatternTestingCmd) getQuestionWorksFilter(questionId string) []*larkbitable.Condition {
+	return []*larkbitable.Condition{
+		{
+			FieldName: &d.tableFieldNameId,
+			Operator:  &configWork.OperatorIs,
+			Value:     []string{questionId},
+		},
+	}
 }

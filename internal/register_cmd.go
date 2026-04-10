@@ -62,5 +62,6 @@ func RegisterCmd(command command.BaseCommand) {
 		Short: "坏模式测试",
 		Run:   cmd.BadPatternTestingCmd.BadPatternTestingHandler,
 	}
+	badPatternTestingCmd.Flags().StringP("question_id", "", "", "题目ID")
 	command.AddCliCommand(badPatternTestingCmd)
 }
