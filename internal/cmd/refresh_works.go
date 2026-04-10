@@ -19,6 +19,10 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 		fmt.Println("错误: 请指定工作目录路径")
 		return
 	}
+	targetFileName, _ := cmd.Flags().GetString("target_file_name")
+	if targetFileName == "" {
+		targetFileName = configWork.QaDoneFileName
+	}
 
 	sleepTime := 5 * time.Second
 
@@ -40,7 +44,7 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 			}
 			subEntryHasQaDone := false
 			for _, subEntry := range subEntries {
-				if !subEntry.IsDir() && subEntry.Name() == configWork.QaDoneFileName {
+				if !subEntry.IsDir() && subEntry.Name() == targetFileName {
 					subEntryHasQaDone = true
 					break
 				}
@@ -48,29 +52,6 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 			if !subEntryHasQaDone {
 				hasEmptyWork = true
 				break
-			}
-
-			if entry.IsDir() {
-				subdirPath := filepath.Join(worksPath, entry.Name())
-				subEntries, err := os.ReadDir(subdirPath)
-				if err != nil {
-					fmt.Printf("读取子目录 %s 失败: %v\n", subdirPath, err)
-					return
-				}
-				if len(subEntries) == 0 {
-					continue
-				}
-				subEntryHasQaDone := false
-				for _, subEntry := range subEntries {
-					if !subEntry.IsDir() && subEntry.Name() == "qa.done" {
-						subEntryHasQaDone = true
-						break
-					}
-				}
-				if !subEntryHasQaDone {
-					hasEmptyWork = true
-					break
-				}
 			}
 		}
 		if hasEmptyWork {
