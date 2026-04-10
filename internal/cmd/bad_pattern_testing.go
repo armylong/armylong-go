@@ -204,7 +204,13 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		dataList := workInitMap["Data"].([]any)
 		dataItem := dataList[0]
 		fmt.Println(dataItem)
-		content := dataItem["Content"].(string)
+		dataItemMap, ok := dataItem.(map[string]any)
+		if !ok {
+			fmt.Printf("dataItem 类型断言失败: %v\n", dataItem)
+			continue
+		}
+		content := dataItemMap["Content"].(string)
+		fmt.Println(content)
 
 		// fmt.Println(workInitMap)
 		// for k, _ := range workInitMap {
