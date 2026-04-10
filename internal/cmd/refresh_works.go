@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
-	configWork "github.com/armylong/armylong-go/internal/common/config"
+	libraryUtils "github.com/armylong/go-library/utils"
 	"github.com/spf13/cobra"
 )
 
@@ -19,9 +20,19 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 		fmt.Println("错误: 请指定工作目录路径")
 		return
 	}
-	targetFileName, _ := cmd.Flags().GetString("target_file_name")
-	if targetFileName == "" {
-		targetFileName = configWork.QaDoneFileName
+
+	hasFileNamesStr, _ := cmd.Flags().GetString("has_file_names")
+	noHasFileNamesStr, _ := cmd.Flags().GetString("no_has_file_names")
+
+	var hasFileNames []string
+	if hasFileNamesStr != "" {
+		hasFileNames = strings.Split(hasFileNamesStr, ",")
+	}
+	var noHasFileNames []string
+	if noHasFileNamesStr != "" {
+		noHasFileNames = strings.Split(noHasFileNamesStr, ",")
+	} else {
+		noHasFileNames = strings.Split(noHasFileNamesStr, ",")
 	}
 
 	sleepTime := 5 * time.Second
@@ -42,14 +53,19 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 				fmt.Printf("读取子目录 %s 失败: %v\n", subdirPath, err)
 				return
 			}
-			subEntryHasQaDone := false
+			var subEntryHasList []string
+			var subEntryNoHasList []string
 			for _, subEntry := range subEntries {
-				if !subEntry.IsDir() && subEntry.Name() == targetFileName {
-					subEntryHasQaDone = true
-					break
+				if libraryUtils.InArray(subEntry.Name(), hasFileNames) {
+					subEntryHasList = append(subEntryHasList, subEntry.Name())
+					continue
+				}
+				if libraryUtils.InArray(subEntry.Name(), noHasFileNames) {
+					subEntryNoHasList = append(subEntryNoHasList, subEntry.Name())
+					continue
 				}
 			}
-			if !subEntryHasQaDone {
+			if len(subEntryHasList) == len(hasFileNames) && len(subEntryNoHasList) != len(noHasFileNames) {
 				hasEmptyWork = true
 				break
 			}

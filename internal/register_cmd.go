@@ -54,7 +54,8 @@ func RegisterCmd(command command.BaseCommand) {
 		Short: "刷新工作",
 		Run:   cmd.RefreshWorksHandler,
 	}
-	refreshWorksCmd.Flags().StringP("target_file_name", "", "", "目标文件名")
+	refreshWorksCmd.Flags().StringP("has_file_names", "", "", "包含的文件")
+	refreshWorksCmd.Flags().StringP("no_has_file_names", "", "", "不包含的文件")
 	command.AddCliCommand(refreshWorksCmd)
 
 	// -----------------------------------------------------------------------------------------------------------------
