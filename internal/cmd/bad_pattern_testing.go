@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
@@ -121,9 +122,19 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 		d.uploadWorks(ctx)
 	case "format_work":
 		d.formatWorks(ctx)
+	case "while_format_work":
+		d.whileFormatWorks(ctx, questionId)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: download, upload")
+	}
+
+}
+
+func (d *badPatternTestingCmd) whileFormatWorks(ctx context.Context, questionId string) {
+	for {
+		d.formatWorks(ctx)
+		time.Sleep(1 * time.Second)
 	}
 
 }
@@ -196,6 +207,11 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
 		workInitData, err := os.ReadFile(workInitFilePath)
 		if err != nil {
 			fmt.Println(err.Error())
+			continue
+		}
+
+		if len(workInitData) == 0 {
+			fmt.Printf("%s 初始工作产出文件为空, 跳过\n", subdirPath)
 			continue
 		}
 
