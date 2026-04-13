@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
+	"github.com/armylong/armylong-go/internal/model/sqlite"
+	"github.com/armylong/armylong-go/internal/model/user"
 )
 
 // TestClearAllData 清除所有测试数据，初始化环境
@@ -285,4 +287,54 @@ func TestAllBugs(t *testing.T) {
 
 	fmt.Println("\n========== Bug4: 交易记录未清理 ==========")
 	TestBug4_TransactionNotClearedAfterExpire(t)
+}
+
+func TestSqlite(t *testing.T) {
+	// 其他地方直接用，不需要任何初始化
+	sqlite.DB.Query("SELECT * FROM users")
+	sqlite.DB.Exec("INSERT INTO users (name) VALUES (?)", "张三")
+}
+
+func TestSqliteUser(t *testing.T) {
+	id, err := user.TbUserModel.Create(&user.TbUser{
+		Name:   "张三",
+		Email:  "zhangsan@example.com",
+		Phone:  "13800138000",
+		Status: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("创建用户成功, ID: %d", id)
+
+	u, err := user.TbUserModel.GetByID(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("查询用户: %+v", u)
+
+	u.Name = "李四"
+	err = user.TbUserModel.Update(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("更新用户成功")
+
+	users, err := user.TbUserModel.List(10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("用户列表: %d 条", len(users))
+
+	count, err := user.TbUserModel.Count()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("用户总数: %d", count)
+
+	err = user.TbUserModel.Delete(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("删除用户成功")
 }

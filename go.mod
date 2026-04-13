@@ -6,6 +6,7 @@ require (
 	github.com/armylong/go-library v0.0.0-20260406093311-d7a99fadd796
 	github.com/gin-gonic/gin v1.9.1
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.3
+	github.com/mattn/go-sqlite3 v1.14.42
 	github.com/redis/go-redis/v9 v9.18.0
 	github.com/spf13/cast v1.10.0
 	github.com/spf13/cobra v1.10.2
