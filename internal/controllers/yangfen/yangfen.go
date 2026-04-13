@@ -168,11 +168,11 @@ func convertTransactions(transactions []map[string]any) []yangfenCs.TransactionR
 		if txType, ok := t["type"].(string); ok {
 			record.Type = txType
 		}
-		if amount, ok := t["amount"].(float64); ok {
-			record.Amount = int(amount)
+		if amount, ok := t["amount"].(int); ok {
+			record.Amount = amount
 		}
-		if balance, ok := t["balance"].(float64); ok {
-			record.Balance = int(balance)
+		if balance, ok := t["balance"].(int); ok {
+			record.Balance = balance
 		}
 		if desc, ok := t["description"].(string); ok {
 			record.Description = desc

@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"database/sql"
-	"fmt"
 	"path/filepath"
 	"runtime"
 	"sync"
@@ -32,17 +31,21 @@ func (c *Client) Init(dsn string) error {
 }
 
 func (c *Client) InitWithDriver(driver, dsn string) error {
-	db, err := sql.Open(driver, dsn)
-	if err != nil {
-		return fmt.Errorf("failed to open database: %w", err)
-	}
+	var err error
+	initOnce.Do(func() {
+		var db *sql.DB
+		db, err = sql.Open(driver, dsn)
+		if err != nil {
+			return
+		}
 
-	if err = db.Ping(); err != nil {
-		return fmt.Errorf("failed to ping database: %w", err)
-	}
+		if err = db.Ping(); err != nil {
+			return
+		}
 
-	c.db = db
-	return nil
+		c.db = db
+	})
+	return err
 }
 
 func (c *Client) DB() *sql.DB {
