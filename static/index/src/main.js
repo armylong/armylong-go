@@ -71,6 +71,14 @@ const MODULES = [
                         players: '1人',
                         url: 'snake/index.html',
                         color: '#27ae60'
+                    },
+                    {
+                        name: '俄罗斯方块',
+                        icon: '🧱',
+                        description: '经典益智游戏，旋转消除方块得分',
+                        players: '1人',
+                        url: 'tetris/index.html',
+                        color: '#e67e22'
                     }
                 ]
             }
