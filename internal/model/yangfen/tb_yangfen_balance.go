@@ -3,7 +3,7 @@ package yangfen
 import (
 	"time"
 
-	"github.com/armylong/armylong-go/internal/model/sqlite"
+	"github.com/armylong/go-library/service/sqlite"
 )
 
 type TbYangfenBalance struct {
