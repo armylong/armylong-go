@@ -6,24 +6,51 @@ import (
 	"strings"
 )
 
-func (c *Client) GetByID(tableName string, dest any, id int64) error {
-	return c.FindOne(tableName, dest, "id = ?", id)
+func (c *Client) GetByPkId(tableName string, dest any) error {
+	val := reflect.ValueOf(dest)
+	if val.Kind() != reflect.Ptr {
+		return fmt.Errorf("dest must be a pointer")
+	}
+	val = val.Elem()
+
+	pkField, pkValue := c.getPrimaryKey(val)
+	if pkValue == nil {
+		return fmt.Errorf("primary key value is nil")
+	}
+
+	return c.FindOne(tableName, dest, fmt.Sprintf("%s = ?", pkField), pkValue)
 }
 
-func (c *Client) GetByIDs(tableName string, dest any, ids []int64) error {
-	if len(ids) == 0 {
+func (c *Client) GetByPkIds(tableName string, dest any, pkIds []any) error {
+	if len(pkIds) == 0 {
 		return nil
 	}
 
-	placeholders := make([]string, len(ids))
-	args := make([]any, len(ids))
-	for i, id := range ids {
-		placeholders[i] = "?"
-		args[i] = id
+	destVal := reflect.ValueOf(dest)
+	if destVal.Kind() != reflect.Ptr {
+		return fmt.Errorf("dest must be a pointer")
 	}
 
-	where := fmt.Sprintf("id IN (%s)", strings.Join(placeholders, ", "))
-	return c.Find(tableName, dest, where, args...)
+	sliceVal := destVal.Elem()
+	if sliceVal.Kind() != reflect.Slice {
+		return fmt.Errorf("dest must be a pointer to slice")
+	}
+
+	elemType := sliceVal.Type().Elem()
+	if elemType.Kind() == reflect.Ptr {
+		elemType = elemType.Elem()
+	}
+
+	elem := reflect.New(elemType).Elem()
+	pkField, _ := c.getPrimaryKey(elem)
+
+	placeholders := make([]string, len(pkIds))
+	for i := range pkIds {
+		placeholders[i] = "?"
+	}
+
+	where := fmt.Sprintf("%s IN (%s)", pkField, strings.Join(placeholders, ", "))
+	return c.Find(tableName, dest, where, pkIds...)
 }
 
 func (c *Client) FindOne(tableName string, dest any, where string, args ...any) error {

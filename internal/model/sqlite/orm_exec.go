@@ -80,7 +80,7 @@ func (c *Client) Upsert(tableName string, data any, conflictField string) error 
 	return err
 }
 
-func (c *Client) Update(tableName string, data any, where string, whereArgs ...any) error {
+func (c *Client) UpdateByWhere(tableName string, data any, where string, whereArgs ...any) error {
 	val := reflect.ValueOf(data)
 	if val.Kind() == reflect.Ptr {
 		val = val.Elem()
@@ -94,16 +94,57 @@ func (c *Client) Update(tableName string, data any, where string, whereArgs ...a
 	return err
 }
 
-func (c *Client) UpdateByID(tableName string, data any, id int64) error {
-	return c.Update(tableName, data, "id = ?", id)
+func (c *Client) UpdateByPkId(tableName string, data any) error {
+	val := reflect.ValueOf(data)
+	if val.Kind() == reflect.Ptr {
+		val = val.Elem()
+	}
+
+	pkField, pkValue := c.getPrimaryKey(val)
+	if pkValue == nil {
+		return fmt.Errorf("primary key value is nil")
+	}
+
+	return c.UpdateByWhere(tableName, data, fmt.Sprintf("%s = ?", pkField), pkValue)
 }
 
-func (c *Client) Delete(tableName string, where string, args ...any) error {
+func (c *Client) DeleteByWhere(tableName string, where string, args ...any) error {
 	sql := fmt.Sprintf("DELETE FROM %s WHERE %s", tableName, where)
 	_, err := c.db.Exec(sql, args...)
 	return err
 }
 
-func (c *Client) DeleteByID(tableName string, id int64) error {
-	return c.Delete(tableName, "id = ?", id)
+func (c *Client) DeleteByPkId(tableName string, data any) error {
+	val := reflect.ValueOf(data)
+	if val.Kind() == reflect.Ptr {
+		val = val.Elem()
+	}
+
+	pkField, pkValue := c.getPrimaryKey(val)
+	if pkValue == nil {
+		return fmt.Errorf("primary key value is nil")
+	}
+
+	return c.DeleteByWhere(tableName, fmt.Sprintf("%s = ?", pkField), pkValue)
+}
+
+func (c *Client) DeleteByPkIds(tableName string, data any, pkIds []any) error {
+	if len(pkIds) == 0 {
+		return nil
+	}
+
+	val := reflect.ValueOf(data)
+	if val.Kind() == reflect.Ptr {
+		val = val.Elem()
+	}
+
+	pkField, _ := c.getPrimaryKey(val)
+
+	placeholders := make([]string, len(pkIds))
+	for i := range pkIds {
+		placeholders[i] = "?"
+	}
+
+	where := fmt.Sprintf("%s IN (%s)", pkField, strings.Join(placeholders, ", "))
+	return c.DeleteByWhere(tableName, where, pkIds...)
 }

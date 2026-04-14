@@ -7,7 +7,7 @@ import (
 )
 
 type TbYangfenBalance struct {
-	ID         int64     `json:"id"`          // 主键ID
+	ID         int64     `json:"id" db:"pk"`  // 主键ID
 	Uid        string    `json:"uid"`         // 用户ID
 	Balance    int       `json:"balance"`     // 氧分余额
 	ExpireTime int64     `json:"expire_time"` // 过期时间(Unix时间戳)
@@ -67,5 +67,5 @@ func (m *tbYangfenBalanceModel) UpdateBalance(uid string, balance int) error {
 }
 
 func (m *tbYangfenBalanceModel) Delete(uid string) error {
-	return sqlite.DB.Delete(m.TableName(), "uid = ?", uid)
+	return sqlite.DB.DeleteByWhere(m.TableName(), "uid = ?", uid)
 }

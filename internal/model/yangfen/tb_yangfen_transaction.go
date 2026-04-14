@@ -7,7 +7,7 @@ import (
 )
 
 type TbYangfenTransaction struct {
-	ID            int64     `json:"id"`             // 主键ID
+	ID            int64     `json:"id" db:"pk"`    // 主键ID
 	TransactionId string    `json:"transaction_id"` // 交易ID
 	Uid           string    `json:"uid"`            // 用户ID
 	Type          string    `json:"type"`           // 交易类型: recharge-充值 consume-消费 transfer_out-转出 transfer_in-转入 refund-退款
@@ -66,5 +66,5 @@ func (m *tbYangfenTransactionModel) ListByUid(uid string, limit int) ([]*TbYangf
 }
 
 func (m *tbYangfenTransactionModel) DeleteByUid(uid string) error {
-	return sqlite.DB.Delete(m.TableName(), "uid = ?", uid)
+	return sqlite.DB.DeleteByWhere(m.TableName(), "uid = ?", uid)
 }

@@ -7,6 +7,22 @@ import (
 	"strings"
 )
 
+func (c *Client) getPrimaryKey(val reflect.Value) (string, any) {
+	typ := val.Type()
+	for i := 0; i < typ.NumField(); i++ {
+		field := typ.Field(i)
+		dbTag := field.Tag.Get("db")
+		if dbTag == "pk" {
+			jsonTag := field.Tag.Get("json")
+			if jsonTag != "" && jsonTag != "-" {
+				fieldName := strings.Split(jsonTag, ",")[0]
+				return fieldName, val.Field(i).Interface()
+			}
+		}
+	}
+	return "id", nil
+}
+
 func (c *Client) parseStructFields(val reflect.Value) ([]string, []string, []any) {
 	typ := val.Type()
 	var fields []string
@@ -23,7 +39,13 @@ func (c *Client) parseStructFields(val reflect.Value) ([]string, []string, []any
 		}
 
 		fieldName := strings.Split(jsonTag, ",")[0]
-		if fieldName == "id" || fieldName == "created_at" || fieldName == "updated_at" {
+
+		dbTag := field.Tag.Get("db")
+		if dbTag == "pk" {
+			continue
+		}
+
+		if fieldName == "created_at" || fieldName == "updated_at" {
 			continue
 		}
 
@@ -49,7 +71,13 @@ func (c *Client) parseStructForUpdate(val reflect.Value) ([]string, []any) {
 		}
 
 		fieldName := strings.Split(jsonTag, ",")[0]
-		if fieldName == "id" || fieldName == "created_at" {
+
+		dbTag := field.Tag.Get("db")
+		if dbTag == "pk" {
+			continue
+		}
+
+		if fieldName == "created_at" {
 			continue
 		}
 

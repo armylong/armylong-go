@@ -7,7 +7,7 @@ import (
 )
 
 type TbUser struct {
-	ID        int64     `json:"id"`         // 主键ID
+	ID        int64     `json:"id" db:"pk"` // 主键ID
 	Name      string    `json:"name"`       // 用户名
 	Email     string    `json:"email"`      // 邮箱
 	Phone     string    `json:"phone"`      // 手机号
@@ -50,7 +50,8 @@ func (m *tbUserModel) Create(user *TbUser) (int64, error) {
 
 func (m *tbUserModel) GetByID(id int64) (*TbUser, error) {
 	var user TbUser
-	err := sqlite.DB.GetByID(m.TableName(), &user, id)
+	user.ID = id
+	err := sqlite.DB.GetByPkId(m.TableName(), &user)
 	if err != nil {
 		return nil, err
 	}
@@ -73,11 +74,12 @@ func (m *tbUserModel) List(limit, offset int) ([]*TbUser, error) {
 }
 
 func (m *tbUserModel) Update(user *TbUser) error {
-	return sqlite.DB.UpdateByID(m.TableName(), user, user.ID)
+	return sqlite.DB.UpdateByPkId(m.TableName(), user)
 }
 
 func (m *tbUserModel) Delete(id int64) error {
-	return sqlite.DB.DeleteByID(m.TableName(), id)
+	user := &TbUser{ID: id}
+	return sqlite.DB.DeleteByPkId(m.TableName(), user)
 }
 
 func (m *tbUserModel) Count() (int64, error) {
