@@ -40,7 +40,7 @@ type Claims struct {
 func GenerateToken(u *user.TbUser, deviceType string, expireDuration time.Duration) (string, int64, error) {
 	expireAt := time.Now().Add(expireDuration)
 	claims := &Claims{
-		Uid:        u.ID,
+		Uid:        u.Uid,
 		Name:       u.Name,
 		DeviceType: deviceType,
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -158,7 +158,7 @@ func Middleware(ctx *gin.Context) {
 			return
 		}
 
-		u, err = user.TbUserModel.GetByID(tokenRecord.Uid)
+		u, err = user.TbUserModel.GetByUid(tokenRecord.Uid)
 		if err != nil || u == nil {
 			ctx.AbortWithStatusJSON(200, gin.H{
 				"errorCode": 401,
@@ -189,7 +189,7 @@ func LoginUser(ctx *gin.Context) *user.TbUser {
 func LoginUid(ctx *gin.Context) int64 {
 	u := LoginUser(ctx)
 	if u != nil {
-		return u.ID
+		return u.Uid
 	}
 	return 0
 }

@@ -54,7 +54,7 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 
 	// 保存Token到数据库
 	tokenRecord := &user.TbUserToken{
-		Uid:        createdUser.ID,
+		Uid:        createdUser.Uid,
 		Token:      token,
 		DeviceType: "pc",
 		ExpireAt:   expireAt,

@@ -46,11 +46,11 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 	}
 
 	// 删除该用户同类型设备的旧Token（踢掉旧设备）
-	user.TbUserTokenModel.DeleteByUidAndDeviceType(u.ID, deviceType)
+	user.TbUserTokenModel.DeleteByUidAndDeviceType(u.Uid, deviceType)
 
 	// 保存新Token到数据库
 	tokenRecord := &user.TbUserToken{
-		Uid:        u.ID,
+		Uid:        u.Uid,
 		Token:      token,
 		DeviceType: deviceType,
 		ExpireAt:   expireAt,

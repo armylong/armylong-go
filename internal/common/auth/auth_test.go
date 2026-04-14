@@ -11,7 +11,7 @@ import (
 // TestGenerateToken 测试生成JWT Token
 func TestGenerateToken(t *testing.T) {
 	u := &user.TbUser{
-		ID:      1,
+		Uid:     1,
 		Name:    "测试用户",
 		Account: "test",
 	}
@@ -31,7 +31,7 @@ func TestGenerateToken(t *testing.T) {
 // TestParseToken 测试解析JWT Token
 func TestParseToken(t *testing.T) {
 	u := &user.TbUser{
-		ID:      1,
+		Uid:     1,
 		Name:    "测试用户",
 		Account: "test",
 	}
@@ -54,7 +54,7 @@ func TestParseToken(t *testing.T) {
 // TestCache 测试内存缓存
 func TestCache(t *testing.T) {
 	u := &user.TbUser{
-		ID:      1,
+		Uid:     1,
 		Name:    "测试用户",
 		Account: "test",
 	}
