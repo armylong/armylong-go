@@ -8,6 +8,7 @@ import (
 	authController "github.com/armylong/armylong-go/internal/controllers/auth"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	"github.com/armylong/armylong-go/internal/controllers/settings"
+	"github.com/armylong/armylong-go/internal/controllers/sqlite_long"
 	"github.com/armylong/armylong-go/internal/controllers/user"
 	"github.com/armylong/armylong-go/internal/controllers/yangfen"
 
@@ -41,4 +42,7 @@ func RegisterRouters(engine *gin.Engine) {
 
 	indexRoot := engine.Group("/index", auth.Middleware)
 	longgin.RegisterJsonController(indexRoot, &index.IndexController{})
+
+	sqliteLongRoot := engine.Group("/sqlite_long", auth.Middleware)
+	longgin.RegisterJsonController(sqliteLongRoot, &sqlite_long.SqliteLongController{})
 }

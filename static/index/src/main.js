@@ -7,7 +7,8 @@ const APPS = [
     { name: 'baohuang', label: '保皇', icon: '👑', about: '山东特色扑克，皇帝+保皇派 vs 平民', url: 'baohuang/index.html' },
     { name: 'snake', label: '贪吃蛇', icon: '🐍', about: '经典小游戏，控制蛇吃食物不断成长', url: 'snake/index.html' },
     { name: 'tetris', label: '俄罗斯方块', icon: '🧱', about: '经典益智游戏，旋转消除方块得分', url: 'tetris/index.html' },
-    { name: 'yangfen', label: '氧分管理', icon: '💨', about: '氧分充值、消费、转账、查询', url: 'yangfen/index.html' }
+    { name: 'yangfen', label: '氧分管理', icon: '💨', about: '氧分充值、消费、转账、查询', url: 'yangfen/index.html' },
+    { name: 'sqlite-manager', label: 'SQLite管理', icon: '🗃️', about: '数据库表结构查看、数据浏览', url: 'sqlite-manager/index.html' }
 ];
 
 const APP_MAP = {};
@@ -73,36 +74,71 @@ async function loadDesktopOs() {
                 state.desktopApps = setting.desktop?.app_list || [];
                 state.dockApps = setting.dock?.app_list || [];
             }
+            
+            if (state.desktopApps.length === 0 && state.dockApps.length === 0) {
+                initDefaultLayout();
+            } else {
+                mergeNewApps();
+            }
         } else if (result.errorCode === 401) {
             saveTokenToStorage(null);
+            initDefaultLayout();
         }
     } catch (e) {
         console.error('Failed to load desktop os:', e);
+        initDefaultLayout();
     }
-    
-    initDefaultLayout();
 }
 
 function initDefaultLayout() {
-    if (state.desktopApps.length === 0 && state.dockApps.length === 0) {
-        const cols = 5;
-        const startX = 0.02;
-        const startY = 0.05;
-        const gapX = 0.06;
-        const gapY = 0.12;
+    const cols = 5;
+    const startX = 0.02;
+    const startY = 0.05;
+    const gapX = 0.06;
+    const gapY = 0.12;
+    
+    APPS.forEach((app, index) => {
+        const col = index % cols;
+        const row = Math.floor(index / cols);
         
-        APPS.forEach((app, index) => {
-            const col = index % cols;
-            const row = Math.floor(index / cols);
-            
-            state.desktopApps.push({
-                app_name: app.name,
-                desc: app.about,
-                x: Math.round((startX + col * gapX) * 100),
-                y: Math.round((startY + row * gapY) * 100)
-            });
+        state.desktopApps.push({
+            app_name: app.name,
+            desc: app.about,
+            x: Math.round((startX + col * gapX) * 100),
+            y: Math.round((startY + row * gapY) * 100)
         });
-    }
+    });
+}
+
+function mergeNewApps() {
+    const existingNames = new Set([
+        ...state.desktopApps.map(a => a.app_name),
+        ...state.dockApps.map(a => a.app_name)
+    ]);
+    
+    const newApps = APPS.filter(app => !existingNames.has(app.name));
+    if (newApps.length === 0) return;
+    
+    const maxY = state.desktopApps.reduce((max, app) => Math.max(max, app.y), 0);
+    const cols = 5;
+    const gapX = 6;
+    const gapY = 12;
+    const startX = 2;
+    const startY = maxY + gapY;
+    
+    newApps.forEach((app, index) => {
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+        
+        state.desktopApps.push({
+            app_name: app.name,
+            desc: app.about,
+            x: startX + col * gapX,
+            y: startY + row * gapY
+        });
+    });
+    
+    saveSettings();
 }
 
 async function saveSettings() {

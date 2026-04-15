@@ -223,43 +223,6 @@
             flex: 1;
             min-width: 80px;
         }
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.6);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .modal-box {
-            background: white;
-            padding: 30px 40px;
-            border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-            text-align: center;
-            max-width: 400px;
-            width: 90%;
-        }
-        .modal-box h2 {
-            margin-bottom: 20px;
-            color: #333;
-        }
-        .modal-box input {
-            width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 16px;
-            margin-bottom: 20px;
-        }
-        .modal-box input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
         .uid-display {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -268,21 +231,9 @@
             font-size: 16px;
             font-weight: bold;
         }
-        .hidden {
-            display: none !important;
-        }
     </style>
 </head>
 <body>
-    <div class="modal-overlay" id="uidModal">
-        <div class="modal-box">
-            <h2>🫁 欢迎使用氧分系统</h2>
-            <p style="margin-bottom: 15px; color: #666;">请输入您的用户ID以继续</p>
-            <input type="text" id="modalUidInput" placeholder="请输入用户ID">
-            <button class="btn btn-primary" onclick="confirmUid()">确认</button>
-        </div>
-    </div>
-
     <div class="container">
         <div class="header">
             <h1>🫁 氧分系统</h1>
@@ -293,7 +244,6 @@
                 <div class="balance-display">
                     当前余额: <span id="currentBalance">-</span> 氧分
                 </div>
-                <button class="btn btn-warning" onclick="clearData()" style="margin-left: 10px; padding: 8px 15px; font-size: 14px;">清除数据</button>
             </div>
         </div>
 
@@ -366,31 +316,26 @@
         <div class="result-panel" id="resultPanel" style="display: none;"></div>
     </div>
 
+    <script src="/static/common/auth.js"></script>
     <script>
         const API_BASE = 'http://localhost/yangfen';
-        let currentUid = '';
 
-        function confirmUid() {
-            const uid = document.getElementById('modalUidInput').value.trim();
-            if (!uid) {
-                alert('请输入用户ID');
+        async function init() {
+            if (!Auth.getToken()) {
+                alert('请先登录');
+                window.close();
                 return;
             }
-            currentUid = uid;
-            document.getElementById('uidDisplay').textContent = uid;
-            document.getElementById('uidModal').classList.add('hidden');
-            refreshBalance();
-            refreshTransactions();
-        }
-
-        document.getElementById('modalUidInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                confirmUid();
+            
+            const user = await Auth.getUserInfo();
+            if (user && user.uid) {
+                document.getElementById('uidDisplay').textContent = user.uid;
+                refreshBalance();
+                refreshTransactions();
+            } else {
+                alert('获取用户信息失败');
+                window.close();
             }
-        });
-
-        function getUid() {
-            return currentUid;
         }
 
         function showResult(data, isError = false) {
@@ -401,24 +346,8 @@
         }
 
         async function apiCall(action, params = {}) {
-            const uid = getUid();
-            if (!uid) {
-                showResult({ error: '请输入用户ID' }, true);
-                return null;
-            }
-
-            const url = `${API_BASE}/${action}?uid=${encodeURIComponent(uid)}`;
-            
             try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ uid, ...params })
-                });
-                
-                const data = await response.json();
+                const data = await Auth.fetchApi(API_BASE, action, params);
                 showResult(data, data.errorCode !== 0 && data.errorCode !== undefined);
                 return data;
             } catch (error) {
@@ -428,16 +357,8 @@
         }
 
         async function refreshBalance() {
-            const uid = getUid();
-            if (!uid) return;
-
             try {
-                const response = await fetch(`${API_BASE}/getBalance?uid=${encodeURIComponent(uid)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ uid })
-                });
-                const data = await response.json();
+                const data = await Auth.fetchApi(API_BASE, 'getBalance', {});
                 if (data.responseData) {
                     document.getElementById('currentBalance').textContent = data.responseData.balance;
                 }
@@ -447,22 +368,13 @@
         }
 
         async function refreshTransactions() {
-            const uid = getUid();
-            if (!uid) return;
-
             try {
-                const response = await fetch(`${API_BASE}/getTransactions?uid=${encodeURIComponent(uid)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ uid })
-                });
-                const data = await response.json();
+                const data = await Auth.fetchApi(API_BASE, 'getTransactions', {});
                 
                 const list = document.getElementById('transactionList');
                 if (data.responseData && data.responseData.list && data.responseData.list.length > 0) {
                     list.innerHTML = data.responseData.list.map(t => {
                         const isConsume = t.type === 'consume';
-                        const isRefund = t.type === 'refund';
                         const amountClass = (t.type === 'recharge' || t.type === 'refund' || t.type === 'transfer_in') ? 'amount-positive' : 'amount-negative';
                         const typeMap = {
                             'recharge': '充值',
@@ -577,6 +489,8 @@
             refreshBalance();
             refreshTransactions();
         }
+
+        init();
     </script>
 </body>
 </html>

@@ -2,8 +2,10 @@ package yangfen
 
 import (
 	"errors"
+	"fmt"
 
 	yangfenBusiness "github.com/armylong/armylong-go/internal/business/yangfen"
+	"github.com/armylong/armylong-go/internal/common/auth"
 	yangfenCs "github.com/armylong/armylong-go/internal/cs/yangfen"
 	"github.com/gin-gonic/gin"
 )
@@ -11,33 +13,34 @@ import (
 type YangfenController struct {
 }
 
-func (c *YangfenController) checkUid(uid string) error {
-	if uid == "" {
-		return errors.New("uid不能为空")
+func (c *YangfenController) getUid(ctx *gin.Context) (string, error) {
+	uid := auth.LoginUid(ctx)
+	if uid == 0 {
+		return "", errors.New("请先登录")
 	}
-	return nil
+	return fmt.Sprintf("%d", uid), nil
 }
 
 func (c *YangfenController) ActionGetBalance(ctx *gin.Context, req *yangfenCs.BaseRequest) (*yangfenCs.BalanceResponse, error) {
-	// 查询余额
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	balance, err := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.Uid)
+	balance, err := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
 
 	return &yangfenCs.BalanceResponse{
-		Uid:     req.Uid,
+		Uid:     uid,
 		Balance: balance,
 	}, nil
 }
 
 func (c *YangfenController) ActionRecharge(ctx *gin.Context, req *yangfenCs.RechargeRequest) (*yangfenCs.BalanceResponse, error) {
-	// 充值
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -45,22 +48,22 @@ func (c *YangfenController) ActionRecharge(ctx *gin.Context, req *yangfenCs.Rech
 		return nil, errors.New("充值金额必须大于0")
 	}
 
-	err := yangfenBusiness.YangfenBusiness.Recharge(ctx, req.Uid, req.Amount, req.ExpireSec)
+	err = yangfenBusiness.YangfenBusiness.Recharge(ctx, uid, req.Amount, req.ExpireSec)
 	if err != nil {
 		return nil, err
 	}
 
-	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.Uid)
+	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 
 	return &yangfenCs.BalanceResponse{
-		Uid:     req.Uid,
+		Uid:     uid,
 		Balance: balance,
 	}, nil
 }
 
 func (c *YangfenController) ActionConsume(ctx *gin.Context, req *yangfenCs.ConsumeRequest) (*yangfenCs.BalanceResponse, error) {
-	// 消费
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -68,22 +71,22 @@ func (c *YangfenController) ActionConsume(ctx *gin.Context, req *yangfenCs.Consu
 		return nil, errors.New("消费金额必须大于0")
 	}
 
-	err := yangfenBusiness.YangfenBusiness.Consume(ctx, req.Uid, req.Amount)
+	err = yangfenBusiness.YangfenBusiness.Consume(ctx, uid, req.Amount)
 	if err != nil {
 		return nil, err
 	}
 
-	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.Uid)
+	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 
 	return &yangfenCs.BalanceResponse{
-		Uid:     req.Uid,
+		Uid:     uid,
 		Balance: balance,
 	}, nil
 }
 
 func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.TransferRequest) (*yangfenCs.CommonResponse, error) {
-	// 转账
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -95,19 +98,19 @@ func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.Tran
 		return nil, errors.New("转账金额必须大于0")
 	}
 
-	err := yangfenBusiness.YangfenBusiness.Transfer(ctx, req.Uid, req.ToUid, req.Amount)
+	err = yangfenBusiness.YangfenBusiness.Transfer(ctx, uid, req.ToUid, req.Amount)
 	if err != nil {
 		return nil, err
 	}
 
-	fromBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.Uid)
+	fromBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 	toBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.ToUid)
 
 	return &yangfenCs.CommonResponse{
 		Success: true,
 		Message: "转账成功",
 		Data: map[string]any{
-			"fromUid":     req.Uid,
+			"fromUid":     uid,
 			"fromBalance": fromBalance,
 			"toUid":       req.ToUid,
 			"toBalance":   toBalance,
@@ -116,8 +119,8 @@ func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.Tran
 }
 
 func (c *YangfenController) ActionRefund(ctx *gin.Context, req *yangfenCs.RefundRequest) (*yangfenCs.BalanceResponse, error) {
-	// 退款
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -125,26 +128,26 @@ func (c *YangfenController) ActionRefund(ctx *gin.Context, req *yangfenCs.Refund
 		return nil, errors.New("交易号不能为空")
 	}
 
-	err := yangfenBusiness.YangfenBusiness.Refund(ctx, req.Uid, req.TransactionId)
+	err = yangfenBusiness.YangfenBusiness.Refund(ctx, uid, req.TransactionId)
 	if err != nil {
 		return nil, err
 	}
 
-	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.Uid)
+	balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 
 	return &yangfenCs.BalanceResponse{
-		Uid:     req.Uid,
+		Uid:     uid,
 		Balance: balance,
 	}, nil
 }
 
 func (c *YangfenController) ActionGetTransactions(ctx *gin.Context, req *yangfenCs.BaseRequest) (*yangfenCs.TransactionListResponse, error) {
-	// 查看交易记录
-	if err := c.checkUid(req.Uid); err != nil {
+	uid, err := c.getUid(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	transactions, err := yangfenBusiness.YangfenBusiness.GetTransactions(ctx, req.Uid)
+	transactions, err := yangfenBusiness.YangfenBusiness.GetTransactions(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -183,21 +186,4 @@ func convertTransactions(transactions []map[string]any) []yangfenCs.TransactionR
 		result = append(result, record)
 	}
 	return result
-}
-
-func (c *YangfenController) ActionClearData(ctx *gin.Context, req *yangfenCs.BaseRequest) (*yangfenCs.CommonResponse, error) {
-	// 清除数据
-	if err := c.checkUid(req.Uid); err != nil {
-		return nil, err
-	}
-
-	err := yangfenBusiness.YangfenBusiness.ClearData(ctx, req.Uid)
-	if err != nil {
-		return nil, err
-	}
-
-	return &yangfenCs.CommonResponse{
-		Success: true,
-		Message: "清除成功",
-	}, nil
 }
