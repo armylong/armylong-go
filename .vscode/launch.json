@@ -2,12 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug refresh_works",
+            "name": "Debug dogfooding_testing",
             "type": "go",
             "request": "launch",
             "mode": "debug",
             "program": "${workspaceFolder}",
-            "args": ["refresh_works", "/root/works/bad-pattern/works", "--has_file_names=work.done", "--no_has_file_names=qc.json"]
+            "args": ["dogfooding_testing", "download", "--question_id=dogfooding-3-140"]
         }
     ]
 }

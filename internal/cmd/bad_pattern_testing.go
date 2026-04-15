@@ -56,6 +56,8 @@ func init() {
 	BadPatternTestingCmd.feishuOpenId = `ou_8ba15f1ac045cca7d993b572471ca996`
 
 	BadPatternTestingCmd.workHome = `/root/works/bad-pattern`
+	// BadPatternTestingCmd.qaWorkHome = `/root/qa_works/bad-pattern`
+	// BadPatternTestingCmd.qcWorkHome = `/root/qc_works/bad-pattern`
 
 	BadPatternTestingCmd.tableFieldNameId = `题目ID`
 	BadPatternTestingCmd.tableFieldNameUid = `UID`
@@ -111,6 +113,10 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 		action = args[0]
 	}
 
+	workPath, _ := cmd.Flags().GetString("work_path")
+	if workPath == "" {
+		workPath = d.workHome
+	}
 	questionId, _ := cmd.Flags().GetString("question_id")
 
 	switch action {
@@ -121,9 +127,9 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing upload
 		d.uploadWorks(ctx)
 	case "format_work":
-		d.formatWorks(ctx)
+		d.formatWorks(ctx, workPath)
 	case "while_format_work":
-		d.whileFormatWorks(ctx, questionId)
+		d.whileFormatWorks(ctx, questionId, workPath)
 	default:
 		fmt.Printf("未知命令1: %s\n", action)
 		fmt.Println("可用命令: download, upload")
@@ -131,17 +137,16 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(cmd *cobra.Command, args
 
 }
 
-func (d *badPatternTestingCmd) whileFormatWorks(ctx context.Context, questionId string) {
+func (d *badPatternTestingCmd) whileFormatWorks(ctx context.Context, questionId, workPath string) {
 	for {
-		d.formatWorks(ctx)
+		d.formatWorks(ctx, workPath)
 		time.Sleep(1 * time.Second)
 	}
 
 }
 
-func (d *badPatternTestingCmd) formatWorks(ctx context.Context) {
+func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string) {
 
-	workSpace := d.workHome + `/works`
 	// 获取所有题目下初始work_init.json文件并格式化
 	// 查找工作目录下的所有题目目录
 	entries, err := os.ReadDir(workSpace)
@@ -324,7 +329,7 @@ func (d *badPatternTestingCmd) downloadWorks(ctx context.Context, questionId str
 	}
 
 	// 生成初始化work_init.json
-	d.formatWorks(ctx)
+	d.formatWorks(ctx, questionSpacePath)
 
 	// 将fieldsMap数据写入qa.json文件
 	fieldsJson, _err := json.MarshalIndent(fieldsMap, "", "  ")

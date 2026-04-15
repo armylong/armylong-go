@@ -65,5 +65,15 @@ func RegisterCmd(command command.BaseCommand) {
 		Run:   cmd.BadPatternTestingCmd.BadPatternTestingHandler,
 	}
 	badPatternTestingCmd.Flags().StringP("question_id", "", "", "题目ID")
+	badPatternTestingCmd.Flags().StringP("work_path", "", "", "工作目录")
 	command.AddCliCommand(badPatternTestingCmd)
+
+	// -----------------------------------------------------------------------------------------------------------------
+	dogfoodingTestingCmd := &cobra.Command{
+		Use:   "dogfooding_testing [action]",
+		Short: "dogfooding测试",
+		Run:   cmd.DogfoodingTestingCmd.DogfoodingTestingHandler,
+	}
+	dogfoodingTestingCmd.Flags().StringP("question_id", "", "", "题目ID")
+	command.AddCliCommand(dogfoodingTestingCmd)
 }
