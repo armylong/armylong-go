@@ -91,11 +91,11 @@ async function loadDesktopOs() {
 }
 
 function initDefaultLayout() {
-    const cols = 5;
-    const startX = 0.02;
-    const startY = 0.05;
-    const gapX = 0.06;
-    const gapY = 0.12;
+    const cols = 6;
+    const startX = 2;
+    const startY = 2;
+    const gapX = 10;
+    const gapY = 16;
     
     APPS.forEach((app, index) => {
         const col = index % cols;
@@ -104,8 +104,8 @@ function initDefaultLayout() {
         state.desktopApps.push({
             app_name: app.name,
             desc: app.about,
-            x: Math.round((startX + col * gapX) * 100),
-            y: Math.round((startY + row * gapY) * 100)
+            x: startX + col * gapX,
+            y: startY + row * gapY
         });
     });
 }
