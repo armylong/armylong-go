@@ -3,11 +3,8 @@
 package auth
 
 import (
-	"errors"
-
 	bizAuth "github.com/armylong/armylong-go/internal/business/auth"
 	"github.com/armylong/armylong-go/internal/common/auth"
-	"github.com/armylong/armylong-go/internal/model/user"
 	"github.com/gin-gonic/gin"
 )
 
@@ -33,13 +30,4 @@ func (c *AuthController) ActionLogout(ctx *gin.Context) error {
 // ActionKickoff 踢下线
 func (c *AuthController) ActionKickoff(ctx *gin.Context, req *bizAuth.KickoffRequest) error {
 	return bizAuth.Kickoff(req.Uid, req.DeviceType)
-}
-
-// ActionUserInfo 获取当前登录用户信息
-func (c *AuthController) ActionUserInfo(ctx *gin.Context) (*user.TbUser, error) {
-	u := auth.LoginUser(ctx)
-	if u == nil {
-		return nil, errors.New("未登录")
-	}
-	return u, nil
 }

@@ -6,6 +6,8 @@ import (
 
 	"github.com/armylong/armylong-go/internal/common/auth"
 	authController "github.com/armylong/armylong-go/internal/controllers/auth"
+	"github.com/armylong/armylong-go/internal/controllers/index"
+	"github.com/armylong/armylong-go/internal/controllers/settings"
 	"github.com/armylong/armylong-go/internal/controllers/user"
 	"github.com/armylong/armylong-go/internal/controllers/yangfen"
 
@@ -34,4 +36,9 @@ func RegisterRouters(engine *gin.Engine) {
 	yangfenRoot := engine.Group("/yangfen", auth.Middleware)
 	longgin.RegisterJsonController(yangfenRoot, &yangfen.YangfenController{})
 
+	settingsRoot := engine.Group("/settings", auth.Middleware)
+	longgin.RegisterJsonController(settingsRoot, &settings.SettingsController{})
+
+	indexRoot := engine.Group("/index", auth.Middleware)
+	longgin.RegisterJsonController(indexRoot, &index.IndexController{})
 }
