@@ -35,7 +35,7 @@ function fetchWithAuth(url, options = {}) {
 
 async function init() {
     loadTokenFromStorage();
-    await getUserInfo();
+    await loadDesktopOs();
     render();
     bindEvents();
     startClock();
@@ -54,38 +54,30 @@ function saveTokenToStorage(token) {
     }
 }
 
-async function getUserInfo() {
-    if (!state.token) return;
+async function loadDesktopOs() {
+    if (!state.token) {
+        initDefaultLayout();
+        return;
+    }
     
     try {
-        const response = await fetchWithAuth('/auth/userInfo');
+        const response = await fetchWithAuth('/index/desktopOs');
         const result = await response.json();
         
         if (result.errorCode === 0 && result.responseData) {
-            state.user = result.responseData;
-            state.uid = result.responseData.uid;
+            state.user = result.responseData.user;
+            state.uid = result.responseData.user?.uid;
+            
+            const setting = result.responseData.setting;
+            if (setting) {
+                state.desktopApps = setting.desktop?.app_list || [];
+                state.dockApps = setting.dock?.app_list || [];
+            }
         } else if (result.errorCode === 401) {
             saveTokenToStorage(null);
         }
     } catch (e) {
-        console.error('Failed to get user info:', e);
-    }
-}
-
-async function loadSettings() {
-    if (state.uid) {
-        try {
-            const response = await fetchWithAuth(`/settings/get?uid=${state.uid}`);
-            const result = await response.json();
-            
-            if (result.errorCode === 0 && result.responseData) {
-                const settings = result.responseData.settings;
-                state.desktopApps = settings.desktop?.app_list || [];
-                state.dockApps = settings.dock?.app_list || [];
-            }
-        } catch (e) {
-            console.error('Failed to load settings:', e);
-        }
+        console.error('Failed to load desktop os:', e);
     }
     
     initDefaultLayout();
@@ -104,10 +96,10 @@ function initDefaultLayout() {
             const row = Math.floor(index / cols);
             
             state.desktopApps.push({
-                name: app.name,
-                about: app.about,
-                x: startX + col * gapX,
-                y: startY + row * gapY
+                app_name: app.name,
+                desc: app.about,
+                x: Math.round((startX + col * gapX) * 100),
+                y: Math.round((startY + row * gapY) * 100)
             });
         });
     }
@@ -232,10 +224,8 @@ function render() {
         </div>
     `;
     
-    loadSettings().then(() => {
-        renderDesktop();
-        renderDock();
-    });
+    renderDesktop();
+    renderDock();
 }
 
 function renderUserSection() {
@@ -264,11 +254,11 @@ function renderDesktop() {
     const desktopRect = desktop.getBoundingClientRect();
     
     desktop.innerHTML = state.desktopApps.map((appData, index) => {
-        const app = APP_MAP[appData.name];
+        const app = APP_MAP[appData.app_name];
         if (!app) return '';
         
-        const x = appData.x * desktopRect.width;
-        const y = appData.y * (desktopRect.height - 80);
+        const x = (appData.x / 100) * desktopRect.width;
+        const y = (appData.y / 100) * (desktopRect.height - 80);
         
         return `
             <div class="desktop-icon" 
@@ -287,7 +277,7 @@ function renderDock() {
     const dock = document.getElementById('dock');
     
     dock.innerHTML = state.dockApps.map((appData, index) => {
-        const app = APP_MAP[appData.name];
+        const app = APP_MAP[appData.app_name];
         if (!app) return '';
         
         return `
@@ -502,9 +492,9 @@ async function handleLoginSubmit(e) {
             state.dockApps = [];
             
             closeLoginModal();
+            await loadDesktopOs();
             render();
             bindAppleLogoEvent();
-            await loadSettings();
             renderDesktop();
             renderDock();
         } else {
@@ -533,8 +523,8 @@ async function handleLogout() {
         state.desktopApps = [];
         state.dockApps = [];
         
+        await loadDesktopOs();
         render();
-        await loadSettings();
         renderDesktop();
         renderDock();
     } catch (e) {
@@ -594,8 +584,8 @@ async function handleDrop(e) {
         const appData = state.desktopApps[state.dragData.index];
         state.desktopApps.splice(state.dragData.index, 1);
         state.dockApps.push({
-            name: appData.name,
-            about: appData.about
+            app_name: appData.app_name,
+            desc: appData.desc
         });
         await saveSettings();
         renderDesktop();
@@ -604,18 +594,18 @@ async function handleDrop(e) {
         const appData = state.dockApps[state.dragData.index];
         state.dockApps.splice(state.dragData.index, 1);
         state.desktopApps.push({
-            name: appData.name,
-            about: appData.about,
-            x: (e.clientX - desktopRect.left) / desktopRect.width,
-            y: (e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)
+            app_name: appData.app_name,
+            desc: appData.desc,
+            x: Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100),
+            y: Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100)
         });
         await saveSettings();
         renderDesktop();
         renderDock();
     } else if (state.dragData.type === 'desktop' && !isDroppingToDock) {
         const appData = state.desktopApps[state.dragData.index];
-        appData.x = (e.clientX - desktopRect.left) / desktopRect.width;
-        appData.y = (e.clientY - desktopRect.top - 25) / (desktopRect.height - 80);
+        appData.x = Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100);
+        appData.y = Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100);
         await saveSettings();
         renderDesktop();
     }

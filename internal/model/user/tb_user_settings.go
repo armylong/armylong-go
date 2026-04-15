@@ -3,6 +3,7 @@ package user
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -10,8 +11,8 @@ import (
 
 type TbUserSettings struct {
 	Uid       int64          `json:"uid" db:"pk"`
-	Settings  *TbUserSetting `json:"settings"`
-	UpdatedAt time.Time      `json:"updated_at"`
+	Settings  *TbUserSetting `json:"settings" db:"settings"`
+	UpdatedAt time.Time      `json:"updated_at" db:"updated_at"`
 }
 
 type TbUserSetting struct {
@@ -27,9 +28,14 @@ func (s *TbUserSetting) Scan(value interface{}) error {
 	if value == nil {
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
-		return nil
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan %T into TbUserSetting", value)
 	}
 	return json.Unmarshal(bytes, s)
 }
@@ -82,8 +88,9 @@ func (m *tbUserSettingsModel) GetByUid(uid int64) (*TbUserSettings, error) {
 
 func (m *tbUserSettingsModel) CreateOrUpdate(uid int64, settings TbUserSetting) error {
 	data := &TbUserSettings{
-		Uid:      uid,
-		Settings: &settings,
+		Uid:       uid,
+		Settings:  &settings,
+		UpdatedAt: time.Now(),
 	}
 	return sqlite.DB.Upsert(m.TableName(), data, "uid")
 }

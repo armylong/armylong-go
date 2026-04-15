@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/model/user"
+	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -175,23 +177,32 @@ func Middleware(ctx *gin.Context) {
 	ctx.Next()
 }
 
-// LoginUser 获取当前登录用户完整信息
-// 必须在Middleware之后调用
-func LoginUser(ctx *gin.Context) *user.TbUser {
-	if v, exists := ctx.Get("login_user"); exists {
-		return v.(*user.TbUser)
-	}
-	return nil
-}
-
 // LoginUid 获取当前登录用户ID
 // 必须在Middleware之后调用
-func LoginUid(ctx *gin.Context) int64 {
+func LoginUid(ctx context.Context) int64 {
 	u := LoginUser(ctx)
 	if u != nil {
 		return u.Uid
 	}
 	return 0
+}
+
+// LoginUser 获取当前登录用户完整信息
+// 必须在Middleware之后调用
+func LoginUser(ctx context.Context) *user.TbUser {
+	return loginUser(ctx)
+}
+
+func loginUser(ctx context.Context) *user.TbUser {
+	ginContext, err := longgin.GetGinContext(ctx)
+	if err != nil {
+		return nil
+	}
+	if v, exists := ginContext.Get("login_user"); exists {
+		return v.(*user.TbUser)
+	}
+	return nil
+
 }
 
 // LoginToken 获取当前登录用户的Token
