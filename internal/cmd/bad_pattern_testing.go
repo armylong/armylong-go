@@ -282,7 +282,7 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string
 		fmt.Printf("%s 已格式化\n", subdirPath)
 
 	}
-	fmt.Printf("全部工作目录已处理: %s\n", workSpace)
+	// fmt.Printf("全部工作目录已处理: %s\n", workSpace)
 }
 
 // 拉取并创建新工作
