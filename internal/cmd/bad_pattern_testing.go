@@ -264,6 +264,13 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string
 			continue
 		}
 
+		// 删除初始工作产出文件
+		err = os.Remove(workInitFilePath)
+		if err != nil {
+			fmt.Printf("%s 删除初始工作产出文件失败: %v\n", subdirPath, err)
+			continue
+		}
+
 		// 写入格式化后的workDoneFilePath
 		workDoneFilePath = filepath.Join(subdirPath, configWork.WorkDoneFileName)
 		err = os.WriteFile(workDoneFilePath, []byte("1"), 0644)
