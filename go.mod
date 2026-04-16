@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.25.0
 
 require (
-	github.com/armylong/go-library v0.0.0-20260414090137-3b9c347ee1ab
+	github.com/armylong/go-library v0.0.0-20260416074340-1fb4eeed0c64
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.2.1
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.3
@@ -57,8 +57,4 @@ require (
 	golang.org/x/sys v0.43.0 // indirect
 	golang.org/x/text v0.36.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
-)
-
-replace (
-	github.com/armylong/go-library => /root/code/stepBYstep/goCode/go-library
 )

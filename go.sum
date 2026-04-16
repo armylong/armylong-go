@@ -1,5 +1,9 @@
+github.com/armylong/go-library v0.0.0-20260406093311-d7a99fadd796 h1:8lM4IKFtad4EVf9KaiqHsnMbfn1P2L/WhMXNm1PYyI8=
+github.com/armylong/go-library v0.0.0-20260406093311-d7a99fadd796/go.mod h1:hpqhh9a5lkW/0kM+0Su0fGJH2Rx/fLl9jLH0vdcQeBI=
 github.com/armylong/go-library v0.0.0-20260414090137-3b9c347ee1ab h1:VHMYoqXsrzb/+4nNNNROtgT6x5m3EesF77xVsicZW/0=
 github.com/armylong/go-library v0.0.0-20260414090137-3b9c347ee1ab/go.mod h1:r1sLyX16ulL39tDcwJMyK5j8HKcZQSHVvy2FqYI7WI8=
+github.com/armylong/go-library v0.0.0-20260416074340-1fb4eeed0c64 h1:/HeG/gs1KuLE1oFaSdfHAtuayoFgM5xm2lc3DiRYjIo=
+github.com/armylong/go-library v0.0.0-20260416074340-1fb4eeed0c64/go.mod h1:r1sLyX16ulL39tDcwJMyK5j8HKcZQSHVvy2FqYI7WI8=
 github.com/bsm/ginkgo/v2 v2.12.0 h1:Ny8MWAHyOepLGlLKYmXG4IEkioBysk6GpaRTLC8zwWs=
 github.com/bsm/ginkgo/v2 v2.12.0/go.mod h1:SwYbGRRDovPVboqFv0tPTcG1sN61LM1Z4ARdbAV9g4c=
 github.com/bsm/gomega v1.27.10 h1:yeMWxP2pV2fG3FgAODIY8EiRE3dy0aeFYt4l7wh6yKA=
