@@ -34,7 +34,7 @@ export class CardValidator {
             if (countValues[0] === 4) {
                 return { type: CARD_TYPES.BOMB, value: uniqueValues[0] };
             }
-            if (countValues[0] === 3) {
+            if (countValues[0] === 3 && countValues.length === 2) {
                 return { type: CARD_TYPES.TRIPLE_ONE, value: uniqueValues.find(v => counts[v] === 3) };
             }
         }
@@ -53,6 +53,61 @@ export class CardValidator {
             if (this._isConsecutive(uniqueValues) && uniqueValues[uniqueValues.length - 1] <= 14) {
                 return { type: CARD_TYPES.STRAIGHT_PAIR, value: uniqueValues[uniqueValues.length - 1], length: cards.length / 2 };
             }
+        }
+
+        if (cards.length >= 6 && cards.length % 3 === 0) {
+            const tripleValues = Object.keys(counts)
+                .map(Number)
+                .filter(v => counts[v] === 3)
+                .sort((a, b) => a - b);
+            
+            if (tripleValues.length === cards.length / 3 && 
+                this._isConsecutive(tripleValues) && 
+                tripleValues[tripleValues.length - 1] <= 14) {
+                return { type: CARD_TYPES.PLANE, value: tripleValues[tripleValues.length - 1], length: tripleValues.length };
+            }
+        }
+
+        if (cards.length >= 8 && cards.length % 4 === 0) {
+            const tripleValues = Object.keys(counts)
+                .map(Number)
+                .filter(v => counts[v] === 3)
+                .sort((a, b) => a - b);
+            
+            const planeLength = cards.length / 4;
+            if (tripleValues.length === planeLength && 
+                this._isConsecutive(tripleValues) && 
+                tripleValues[tripleValues.length - 1] <= 14) {
+                return { type: CARD_TYPES.PLANE, value: tripleValues[tripleValues.length - 1], length: planeLength, withSingle: true };
+            }
+        }
+
+        if (cards.length >= 10 && cards.length % 5 === 0) {
+            const tripleValues = Object.keys(counts)
+                .map(Number)
+                .filter(v => counts[v] === 3)
+                .sort((a, b) => a - b);
+            
+            const pairValues = Object.keys(counts)
+                .map(Number)
+                .filter(v => counts[v] === 2)
+                .sort((a, b) => a - b);
+            
+            const planeLength = cards.length / 5;
+            if (tripleValues.length === planeLength && 
+                pairValues.length === planeLength &&
+                this._isConsecutive(tripleValues) && 
+                tripleValues[tripleValues.length - 1] <= 14) {
+                return { type: CARD_TYPES.PLANE, value: tripleValues[tripleValues.length - 1], length: planeLength, withPair: true };
+            }
+        }
+
+        if (cards.length === 6 && countValues[0] === 4) {
+            return { type: CARD_TYPES.FOUR_TWO, value: uniqueValues.find(v => counts[v] === 4) };
+        }
+
+        if (cards.length === 8 && countValues[0] === 4 && countValues[1] === 2 && countValues[2] === 2) {
+            return { type: CARD_TYPES.FOUR_TWO, value: uniqueValues.find(v => counts[v] === 4), withPair: true };
         }
 
         return null;
@@ -79,6 +134,17 @@ export class CardValidator {
 
         if (type.type === CARD_TYPES.STRAIGHT || type.type === CARD_TYPES.STRAIGHT_PAIR) {
             return type.length === lastType.length && type.value > lastType.value;
+        }
+
+        if (type.type === CARD_TYPES.PLANE) {
+            return type.length === lastType.length && 
+                   type.withSingle === lastType.withSingle && 
+                   type.withPair === lastType.withPair && 
+                   type.value > lastType.value;
+        }
+
+        if (type.type === CARD_TYPES.FOUR_TWO) {
+            return type.withPair === lastType.withPair && type.value > lastType.value;
         }
 
         return type.value > lastType.value;
