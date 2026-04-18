@@ -24,3 +24,11 @@ func (c *SqliteLongController) ActionTableData(ctx context.Context, req *sqliteL
 func (c *SqliteLongController) ActionTableSchema(ctx context.Context, req *sqliteLongCs.TableSchemaRequest) (*sqliteLongCs.TableSchemaResponse, error) {
 	return sqliteLongBiz.SqliteLongBusiness.TableSchema(ctx, req)
 }
+
+func (c *SqliteLongController) ActionClearTable(ctx context.Context, req *sqliteLongCs.ClearTableRequest) (*sqliteLongCs.ClearTableResponse, error) {
+	return sqliteLongBiz.SqliteLongBusiness.ClearTable(ctx, req)
+}
+
+func (c *SqliteLongController) ActionDeleteRow(ctx context.Context, req *sqliteLongCs.DeleteRowRequest) (*sqliteLongCs.DeleteRowResponse, error) {
+	return sqliteLongBiz.SqliteLongBusiness.DeleteRow(ctx, req)
+}

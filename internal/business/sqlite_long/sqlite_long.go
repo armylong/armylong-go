@@ -223,3 +223,50 @@ func getTableColumnCount(db *sql.DB, tableName string) int {
 	}
 	return count
 }
+
+func (b *sqliteLongBusiness) ClearTable(ctx context.Context, req *sqliteLong.ClearTableRequest) (*sqliteLong.ClearTableResponse, error) {
+	db := sqlite.DB.DB()
+
+	_, err := db.Exec("DELETE FROM " + req.TableName)
+	if err != nil {
+		return &sqliteLong.ClearTableResponse{
+			Success: false,
+			Message: "清空表失败: " + err.Error(),
+		}, nil
+	}
+
+	return &sqliteLong.ClearTableResponse{
+		Success: true,
+		Message: "清空表成功",
+	}, nil
+}
+
+func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.DeleteRowRequest) (*sqliteLong.DeleteRowResponse, error) {
+	db := sqlite.DB.DB()
+
+	pkColumn := req.PrimaryKey
+	if pkColumn == "" {
+		pkColumn = "id"
+	}
+
+	result, err := db.Exec("DELETE FROM "+req.TableName+" WHERE "+pkColumn+" = ?", req.RowID)
+	if err != nil {
+		return &sqliteLong.DeleteRowResponse{
+			Success: false,
+			Message: "删除行失败: " + err.Error(),
+		}, nil
+	}
+
+	affected, _ := result.RowsAffected()
+	if affected == 0 {
+		return &sqliteLong.DeleteRowResponse{
+			Success: false,
+			Message: "未找到要删除的行",
+		}, nil
+	}
+
+	return &sqliteLong.DeleteRowResponse{
+		Success: true,
+		Message: "删除成功",
+	}, nil
+}

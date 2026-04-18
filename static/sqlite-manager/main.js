@@ -3,6 +3,7 @@ let currentTable = '';
 let currentPage = 1;
 const pageSize = 10;
 let totalRows = 0;
+let primaryKeyColumn = 'id';
 
 document.addEventListener('DOMContentLoaded', () => {
     initEventListeners();
@@ -96,7 +97,7 @@ function showOverview() {
     loadOverview();
 }
 
-function showTable(tableName) {
+async function showTable(tableName) {
     currentTable = tableName;
     currentPage = 1;
     
@@ -114,7 +115,26 @@ function showTable(tableName) {
     });
     document.getElementById('tablePanel').classList.add('active');
     
+    await loadTableSchema(tableName);
     loadTableData(tableName, currentPage);
+}
+
+async function loadTableSchema(tableName) {
+    try {
+        const data = await fetchApi('tableSchema', { table_name: tableName });
+        primaryKeyColumn = 'id';
+        
+        if (data.columns) {
+            for (const col of data.columns) {
+                if (col.primary_key === 1) {
+                    primaryKeyColumn = col.name;
+                    break;
+                }
+            }
+        }
+    } catch (error) {
+        console.error('加载表结构失败:', error);
+    }
 }
 
 async function loadTableData(tableName, page) {
@@ -138,24 +158,51 @@ async function loadTableData(tableName, page) {
         if (columns.length === 0) {
             thead.innerHTML = '<tr><th>无字段</th></tr>';
         } else {
-            thead.innerHTML = `<tr>${columns.map(col => `<th>${col}</th>`).join('')}</tr>`;
+            let headerHtml = '<tr>';
+            headerHtml += '<th class="action-col">操作</th>';
+            headerHtml += columns.map(col => `<th>${col}</th>`).join('');
+            headerHtml += '</tr>';
+            thead.innerHTML = headerHtml;
         }
         
         const tbody = document.getElementById('tableBody');
         if (rows.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="${columns.length || 1}" style="text-align: center; color: #999;">暂无数据</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="${columns.length + 1 || 1}" style="text-align: center; color: #999;">暂无数据</td></tr>`;
         } else {
             tbody.innerHTML = rows.map(row => {
-                return `<tr>${columns.map(col => {
+                let rowId = row[primaryKeyColumn];
+                if (rowId === undefined || rowId === null) {
+                    rowId = row['id'];
+                }
+                
+                let trHtml = '<tr>';
+                trHtml += `<td class="action-col"><button class="btn-delete-row" onclick="deleteRow(${rowId})" title="删除">🗑</button></td>`;
+                trHtml += columns.map(col => {
                     let value = row[col];
+                    let displayValue = value;
+                    let rawValue = '';
                     if (value === null || value === undefined) {
-                        value = '<span style="color: #999;">NULL</span>';
+                        displayValue = '<span style="color: #999;">NULL</span>';
+                        rawValue = '';
                     } else if (typeof value === 'object') {
-                        value = JSON.stringify(value);
+                        displayValue = JSON.stringify(value);
+                        rawValue = JSON.stringify(value);
+                    } else {
+                        rawValue = String(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                     }
-                    return `<td title="${value}">${value}</td>`;
-                }).join('')}</tr>`;
+                    return `<td data-col="${col}" data-value="${rawValue}">${displayValue}</td>`;
+                }).join('');
+                trHtml += '</tr>';
+                return trHtml;
             }).join('');
+            
+            tbody.querySelectorAll('td[data-col]').forEach(td => {
+                td.addEventListener('click', function() {
+                    const col = this.getAttribute('data-col');
+                    const value = this.getAttribute('data-value');
+                    showCellModal(col, value || null);
+                });
+            });
         }
         
         const totalPages = Math.ceil(totalRows / pageSize) || 1;
@@ -214,6 +261,68 @@ function goToPage(page) {
     loadTableData(currentTable, currentPage);
 }
 
+async function clearTable() {
+    if (!currentTable) {
+        alert('请先选择一个表');
+        return;
+    }
+    
+    if (!confirm(`确定要清空表 "${currentTable}" 的所有数据吗？此操作不可恢复！`)) {
+        return;
+    }
+    
+    showLoading();
+    try {
+        const result = await fetchApi('clearTable', { table_name: currentTable });
+        
+        if (result.success) {
+            alert(result.message);
+            loadTableData(currentTable, 1);
+            loadTableList();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        console.error('清空表失败:', error);
+        alert('清空表失败: ' + error.message);
+    } finally {
+        hideLoading();
+    }
+}
+
+async function deleteRow(rowId) {
+    if (!currentTable) {
+        alert('请先选择一个表');
+        return;
+    }
+    
+    if (!confirm(`确定要删除这条记录吗？(ID: ${rowId})`)) {
+        return;
+    }
+    
+    showLoading();
+    try {
+        const result = await fetchApi('deleteRow', {
+            table_name: currentTable,
+            row_id: rowId,
+            primary_key: primaryKeyColumn
+        });
+        
+        if (result.success) {
+            alert(result.message);
+            loadTableData(currentTable, currentPage);
+            loadTableList();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        console.error('删除行失败:', error);
+        alert('删除行失败: ' + error.message);
+    } finally {
+        hideLoading();
+    }
+}
+
 function formatSize(bytes) {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -221,3 +330,41 @@ function formatSize(bytes) {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
+
+function showCellModal(columnName, value) {
+    const modal = document.getElementById('cellModal');
+    const title = document.getElementById('cellModalTitle');
+    const body = document.getElementById('cellModalBody');
+    
+    title.textContent = `字段: ${columnName}`;
+    
+    if (value === null || value === undefined || value === '') {
+        body.innerHTML = '<div class="raw-text" style="color: #999;">NULL</div>';
+    } else {
+        const strValue = String(value);
+        try {
+            const jsonObj = JSON.parse(strValue);
+            body.innerHTML = `<pre>${JSON.stringify(jsonObj, null, 2)}</pre>`;
+        } catch (e) {
+            body.innerHTML = `<div class="raw-text">${escapeHtml(strValue)}</div>`;
+        }
+    }
+    
+    modal.classList.add('show');
+}
+
+function closeCellModal() {
+    document.getElementById('cellModal').classList.remove('show');
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('cell-modal')) {
+        closeCellModal();
+    }
+});

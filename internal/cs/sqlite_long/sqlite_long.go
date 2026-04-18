@@ -60,3 +60,23 @@ type ColumnInfo struct {
 	DefaultVal any    `json:"default_val"`
 	PrimaryKey int    `json:"primary_key"`
 }
+
+type ClearTableRequest struct {
+	TableName string `json:"table_name" form:"table_name"`
+}
+
+type ClearTableResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+}
+
+type DeleteRowRequest struct {
+	TableName  string `json:"table_name" form:"table_name"`
+	RowID      int64  `json:"row_id" form:"row_id"`
+	PrimaryKey string `json:"primary_key" form:"primary_key"`
+}
+
+type DeleteRowResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+}

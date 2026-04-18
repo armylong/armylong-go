@@ -8,7 +8,8 @@ const APPS = [
     { name: 'snake', label: '贪吃蛇', icon: '🐍', about: '经典小游戏，控制蛇吃食物不断成长', url: 'snake/index.html' },
     { name: 'tetris', label: '俄罗斯方块', icon: '🧱', about: '经典益智游戏，旋转消除方块得分', url: 'tetris/index.html' },
     { name: 'yangfen', label: '氧分管理', icon: '💨', about: '氧分充值、消费、转账、查询', url: 'yangfen/index.html' },
-    { name: 'sqlite-manager', label: 'SQLite管理', icon: '🗃️', about: '数据库表结构查看、数据浏览', url: 'sqlite-manager/index.html' }
+    { name: 'sqlite-manager', label: 'SQLite管理', icon: '🗃️', about: '数据库表结构查看、数据浏览', url: 'sqlite-manager/index.html' },
+    { name: 'api-catcher', label: 'API Catcher', icon: '📡', about: '接口抓取管理，实时监控接口数据', url: 'api-catcher/index.html' }
 ];
 
 const APP_MAP = {};
