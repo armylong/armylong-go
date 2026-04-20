@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
@@ -219,6 +220,10 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string
 			fmt.Printf("%s 初始工作产出文件为空, 跳过\n", subdirPath)
 			continue
 		}
+
+		// 将workInitData中的```xxx\n替换为空（移除所有markdown代码块标记）
+		re := regexp.MustCompile("(?m)^```\\w*")
+		workInitData = re.ReplaceAll(workInitData, []byte(""))
 
 		// 转成map[string]any
 		var workInitMap map[string]any
