@@ -46,8 +46,8 @@ type TbUserSettingAppList struct {
 
 type TbUserSettingApp struct {
 	AppId   string `json:"app_id"`
-	AppName string `json:"app_name"`
-	Desc    string `json:"desc"`
+	AppName string `json:"app_name,omitempty"`
+	Desc    string `json:"desc,omitempty"`
 	X       int    `json:"x"`
 	Y       int    `json:"y"`
 }

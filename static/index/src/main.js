@@ -1,20 +1,42 @@
-const APPS = [
-    { name: 'gomoku', label: '五子棋', icon: '⚫', about: '经典黑白对弈，五子连珠获胜', url: 'gomoku/index.html' },
-    { name: 'chinese-chess', label: '中国象棋', icon: '♔', about: '楚河汉界，红黑对弈', url: 'chinese-chess/index.html' },
-    { name: 'go', label: '围棋', icon: '◯', about: '黑白之道，纵横十九路', url: 'go/index.html' },
-    { name: 'doudizhu', label: '斗地主', icon: '🃏', about: '经典扑克游戏，叫地主、炸牌、火箭', url: 'doudizhu/index.html' },
-    { name: 'gouji', label: '够级', icon: '🎴', about: '山东特色扑克，6人3对3团队对抗', url: 'gouji/index.html' },
-    { name: 'baohuang', label: '保皇', icon: '👑', about: '山东特色扑克，皇帝+保皇派 vs 平民', url: 'baohuang/index.html' },
-    { name: 'snake', label: '贪吃蛇', icon: '🐍', about: '经典小游戏，控制蛇吃食物不断成长', url: 'snake/index.html' },
-    { name: 'tetris', label: '俄罗斯方块', icon: '🧱', about: '经典益智游戏，旋转消除方块得分', url: 'tetris/index.html' },
-    { name: 'yangfen', label: '氧分管理', icon: '💨', about: '氧分充值、消费、转账、查询', url: 'yangfen/index.html' },
-    { name: 'user-management', label: '用户管理', icon: '👥', about: '用户列表、封禁解封、踢下线、密码管理、管理员设置', url: 'user-management/index.html' },
-    { name: 'sqlite-manager', label: 'SQLite管理', icon: '🗃️', about: '数据库表结构查看、数据浏览', url: 'sqlite-manager/index.html' },
-    { name: 'api-catcher', label: 'API Catcher', icon: '📡', about: '接口抓取管理，实时监控接口数据', url: 'api-catcher/index.html' }
+const DEFAULT_APPS = [
+    { id: 1, app_name: 'gomoku', label: '五子棋', desc: '经典黑白对弈，五子连珠获胜', icon: '⚫', url: 'gomoku/index.html', type: 1, status: 1 },
+    { id: 2, app_name: 'chinese-chess', label: '中国象棋', desc: '楚河汉界，红黑对弈', icon: '♔', url: 'chinese-chess/index.html', type: 1, status: 1 },
+    { id: 3, app_name: 'go', label: '围棋', desc: '黑白之道，纵横十九路', icon: '◯', url: 'go/index.html', type: 1, status: 1 },
+    { id: 4, app_name: 'doudizhu', label: '斗地主', desc: '经典扑克游戏，叫地主、炸牌、火箭', icon: '🃏', url: 'doudizhu/index.html', type: 1, status: 1 },
+    { id: 5, app_name: 'gouji', label: '够级', desc: '山东特色扑克，6人3对3团队对抗', icon: '🎴', url: 'gouji/index.html', type: 1, status: 1 },
+    { id: 6, app_name: 'baohuang', label: '保皇', desc: '山东特色扑克，皇帝+保皇派 vs 平民', icon: '👑', url: 'baohuang/index.html', type: 1, status: 1 },
+    { id: 7, app_name: 'snake', label: '贪吃蛇', desc: '经典小游戏，控制蛇吃食物不断成长', icon: '🐍', url: 'snake/index.html', type: 1, status: 1 },
+    { id: 8, app_name: 'tetris', label: '俄罗斯方块', desc: '经典益智游戏，旋转消除方块得分', icon: '🧱', url: 'tetris/index.html', type: 1, status: 1 },
+    { id: 9, app_name: 'yangfen', label: '氧分管理', desc: '氧分充值、消费、转账、查询', icon: '💨', url: 'yangfen/index.html', type: 1, status: 1 },
+    { id: 10, app_name: 'user-management', label: '用户管理', desc: '用户列表、封禁解封、踢下线、密码管理、管理员设置', icon: '👥', url: 'user-management/index.html', type: 1, status: 1 },
+    { id: 11, app_name: 'sqlite-manager', label: 'SQLite管理', desc: '数据库表结构查看、数据浏览', icon: '🗃️', url: 'sqlite-manager/index.html', type: 1, status: 1 },
+    { id: 12, app_name: 'api-catcher', label: 'API Catcher', desc: '接口抓取管理，实时监控接口数据', icon: '📡', url: 'api-catcher/index.html', type: 1, status: 1 }
 ];
 
+let APPS = [];
 const APP_MAP = {};
-APPS.forEach(app => APP_MAP[app.name] = app);
+
+function initAppMap(apps) {
+    if (!apps || apps.length === 0) {
+        APPS = DEFAULT_APPS;
+    } else {
+        APPS = apps;
+    }
+    APPS.forEach(app => {
+        APP_MAP[app.app_name] = app;
+    });
+}
+
+function migrateAppData(appData) {
+    if (appData.app_name) {
+        return appData;
+    }
+    if (appData.app_id) {
+        appData.app_name = appData.app_id;
+        delete appData.app_id;
+    }
+    return appData;
+}
 
 let state = {
     uid: null,
@@ -59,6 +81,7 @@ function saveTokenToStorage(token) {
 
 async function loadDesktopOs() {
     if (!state.token) {
+        initAppMap(null);
         initDefaultLayout();
         return;
     }
@@ -71,10 +94,16 @@ async function loadDesktopOs() {
             state.user = result.responseData.user;
             state.uid = result.responseData.user?.uid;
             
+            if (result.responseData.apps) {
+                initAppMap(result.responseData.apps);
+            } else {
+                initAppMap(null);
+            }
+            
             const setting = result.responseData.setting;
             if (setting) {
-                state.desktopApps = setting.desktop?.app_list || [];
-                state.dockApps = setting.dock?.app_list || [];
+                state.desktopApps = (setting.desktop?.app_list || []).map(migrateAppData);
+                state.dockApps = (setting.dock?.app_list || []).map(migrateAppData);
             }
             
             if (state.desktopApps.length === 0 && state.dockApps.length === 0) {
@@ -84,10 +113,12 @@ async function loadDesktopOs() {
             }
         } else if (result.errorCode === 401) {
             saveTokenToStorage(null);
+            initAppMap(null);
             initDefaultLayout();
         }
     } catch (e) {
         console.error('Failed to load desktop os:', e);
+        initAppMap(null);
         initDefaultLayout();
     }
 }
@@ -104,8 +135,7 @@ function initDefaultLayout() {
         const row = Math.floor(index / cols);
         
         state.desktopApps.push({
-            app_name: app.name,
-            desc: app.about,
+            app_name: app.app_name,
             x: startX + col * gapX,
             y: startY + row * gapY
         });
@@ -118,7 +148,7 @@ function mergeNewApps() {
         ...state.dockApps.map(a => a.app_name)
     ]);
     
-    const newApps = APPS.filter(app => !existingNames.has(app.name));
+    const newApps = APPS.filter(app => !existingNames.has(app.app_name));
     if (newApps.length === 0) return;
     
     const maxY = state.desktopApps.reduce((max, app) => Math.max(max, app.y), 0);
@@ -133,8 +163,7 @@ function mergeNewApps() {
         const row = Math.floor(index / cols);
         
         state.desktopApps.push({
-            app_name: app.name,
-            desc: app.about,
+            app_name: app.app_name,
             x: startX + col * gapX,
             y: startY + row * gapY
         });
@@ -300,7 +329,7 @@ function renderDesktop() {
         
         return `
             <div class="desktop-icon" 
-                 data-name="${app.name}" 
+                 data-name="${app.app_name}" 
                  data-index="${index}"
                  style="left: ${x}px; top: ${y}px;"
                  draggable="true">
@@ -320,7 +349,7 @@ function renderDock() {
         
         return `
             <div class="dock-icon" 
-                 data-name="${app.name}" 
+                 data-name="${app.app_name}" 
                  data-index="${index}"
                  draggable="true">
                 <div class="dock-tooltip">${app.label}</div>
@@ -430,7 +459,7 @@ async function handleMenuAction(action) {
             showAboutModal({
                 icon: '🍎',
                 label: '阿米龙',
-                about: '阿米龙是一个综合应用平台，提供棋牌游戏、休闲游戏等多种娱乐应用。'
+                desc: '阿米龙是一个综合应用平台，提供棋牌游戏、休闲游戏等多种娱乐应用。'
             });
             break;
         case 'settings':
@@ -457,9 +486,9 @@ async function handleMenuAction(action) {
 
 function showAboutModal(app) {
     document.getElementById('aboutModalIcon').textContent = app.icon || '📱';
-    document.getElementById('aboutModalTitle').textContent = app.label || app.name;
+    document.getElementById('aboutModalTitle').textContent = app.label || app.app_name;
     document.getElementById('aboutModalVersion').textContent = '版本 1.0.0';
-    document.getElementById('aboutModalDescription').textContent = app.about || '';
+    document.getElementById('aboutModalDescription').textContent = app.desc || '';
     document.getElementById('aboutModal').classList.add('show');
 }
 
@@ -622,8 +651,7 @@ async function handleDrop(e) {
         const appData = state.desktopApps[state.dragData.index];
         state.desktopApps.splice(state.dragData.index, 1);
         state.dockApps.push({
-            app_name: appData.app_name,
-            desc: appData.desc
+            app_name: appData.app_name
         });
         await saveSettings();
         renderDesktop();
@@ -633,7 +661,6 @@ async function handleDrop(e) {
         state.dockApps.splice(state.dragData.index, 1);
         state.desktopApps.push({
             app_name: appData.app_name,
-            desc: appData.desc,
             x: Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100),
             y: Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100)
         });

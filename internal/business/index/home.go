@@ -5,6 +5,7 @@ import (
 
 	auth "github.com/armylong/armylong-go/internal/common/auth"
 	indexCs "github.com/armylong/armylong-go/internal/cs/index"
+	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
@@ -21,15 +22,23 @@ func (h *homeBusiness) DesktopOs(ctx context.Context, req *indexCs.DesktopOsRequ
 	if err != nil {
 		return nil, nil
 	}
+
+	apps, err := desktopModel.TbDesktopOsAppModel.ListActive()
+	if err != nil {
+		apps = []*desktopModel.TbDesktopOsApp{}
+	}
+
 	userSetting, err := userModel.TbUserSettingsModel.GetByUid(uid)
 	if err != nil {
 		return &indexCs.DesktopOsResponse{
 			User:    user,
 			Setting: &userModel.TbUserSetting{},
+			Apps:    apps,
 		}, nil
 	}
 	return &indexCs.DesktopOsResponse{
 		User:    user,
 		Setting: userSetting.Settings,
+		Apps:    apps,
 	}, nil
 }
