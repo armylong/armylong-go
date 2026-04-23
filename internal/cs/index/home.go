@@ -10,4 +10,5 @@ type DesktopOsRequest struct {
 type DesktopOsResponse struct {
 	User    *userModel.TbUser        `json:"user"`
 	Setting *userModel.TbUserSetting `json:"setting"`
+	IsAdmin bool                     `json:"is_admin"`
 }

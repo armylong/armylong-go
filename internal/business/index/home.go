@@ -22,14 +22,17 @@ func (h *homeBusiness) DesktopOs(ctx context.Context, req *indexCs.DesktopOsRequ
 		return nil, nil
 	}
 	userSetting, err := userModel.TbUserSettingsModel.GetByUid(uid)
+	isAdmin := userModel.TbAdminUserModel.IsAdmin(uid)
 	if err != nil {
 		return &indexCs.DesktopOsResponse{
 			User:    user,
 			Setting: &userModel.TbUserSetting{},
+			IsAdmin: isAdmin,
 		}, nil
 	}
 	return &indexCs.DesktopOsResponse{
 		User:    user,
 		Setting: userSetting.Settings,
+		IsAdmin: isAdmin,
 	}, nil
 }
