@@ -3,12 +3,13 @@ package monitor
 import (
 	"testing"
 
+	monitorCs "github.com/armylong/armylong-go/internal/cs/monitor"
 	"github.com/stretchr/testify/assert"
 )
 
 // TestProcessBusiness_GetProcessList 测试获取进程列表
 func TestProcessBusiness_GetProcessList(t *testing.T) {
-	processes, err := ProcessBusiness.GetProcessList("pid", 10)
+	processes, err := ProcessBusiness.GetProcessList("pid", "asc", 10)
 	assert.NoError(t, err)
 	assert.NotNil(t, processes)
 	assert.LessOrEqual(t, len(processes), 10)
@@ -48,7 +49,7 @@ func TestProcessBusiness_GetProcessInfo(t *testing.T) {
 
 // TestProcessBusiness_FormatProcessOutput 测试格式化进程输出
 func TestProcessBusiness_FormatProcessOutput(t *testing.T) {
-	processes := []ProcessInfo{
+	processes := []monitorCs.ProcessInfo{
 		{PID: 1, Name: "init", CPU: 0.5, Memory: 0.1, MemoryMB: 10, PPID: 0},
 		{PID: 2, Name: "kthre", CPU: 0.0, Memory: 0.0, MemoryMB: 0, PPID: 0},
 	}
@@ -79,7 +80,7 @@ func TestDiskBusiness_GetDiskPartitions(t *testing.T) {
 
 // TestDiskBusiness_FormatDiskUsageOutput 测试格式化磁盘使用输出
 func TestDiskBusiness_FormatDiskUsageOutput(t *testing.T) {
-	disks := []DiskInfo{
+	disks := []monitorCs.DiskInfo{
 		{Device: "/dev/sda1", MountPoint: "/", FileSystem: "ext4", Total: 1000000000, Used: 500000000, Free: 500000000, UsedPercent: 50.0},
 	}
 	output := DiskBusiness.FormatDiskUsageOutput(disks)
@@ -98,7 +99,7 @@ func TestMemoryBusiness_GetMemoryUsage(t *testing.T) {
 
 // TestMemoryBusiness_FormatMemoryOutput 测试格式化内存输出
 func TestMemoryBusiness_FormatMemoryOutput(t *testing.T) {
-	info := &MemoryInfo{
+	info := &monitorCs.MemoryInfo{
 		Total:       16000000000,
 		Used:        8000000000,
 		Free:        8000000000,
@@ -134,7 +135,7 @@ func TestCPUBusiness_GetCPUUsage(t *testing.T) {
 
 // TestCPUBusiness_FormatCPUInfoOutput 测试格式化CPU信息输出
 func TestCPUBusiness_FormatCPUInfoOutput(t *testing.T) {
-	info := &CPUInfo{
+	info := &monitorCs.CPUInfo{
 		ModelName:     "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
 		PhysicalCores: 8,
 		LogicalCores:  8,
@@ -174,7 +175,7 @@ func TestNetworkBusiness_GetInterfaces(t *testing.T) {
 
 // TestNetworkBusiness_FormatConnectionsOutput 测试格式化连接输出
 func TestNetworkBusiness_FormatConnectionsOutput(t *testing.T) {
-	connections := []ConnectionInfo{
+	connections := []monitorCs.ConnectionInfo{
 		{Protocol: "tcp", LocalAddr: "127.0.0.1", LocalPort: 8080, RemoteAddr: "0.0.0.0", RemotePort: 0, State: "LISTEN", PID: 1234},
 	}
 	output := NetworkBusiness.FormatConnectionsOutput(connections)
@@ -202,7 +203,7 @@ func TestSystemBusiness_GetUptime(t *testing.T) {
 
 // TestSystemBusiness_FormatSystemInfoOutput 测试格式化系统信息输出
 func TestSystemBusiness_FormatSystemInfoOutput(t *testing.T) {
-	info := &SystemInfo{
+	info := &monitorCs.SystemInfo{
 		Hostname:        "test-host",
 		OS:              "darwin",
 		Platform:        "darwin",

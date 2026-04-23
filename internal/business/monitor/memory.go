@@ -4,30 +4,17 @@ import (
 	"fmt"
 	"strings"
 
+	monitorCs "github.com/armylong/armylong-go/internal/cs/monitor"
 	"github.com/shirou/gopsutil/v4/mem"
 )
-
-// MemoryInfo 内存信息
-type MemoryInfo struct {
-	Total       uint64  `json:"total"`
-	Used        uint64  `json:"used"`
-	Free        uint64  `json:"free"`
-	Shared      uint64  `json:"shared"`
-	Buffers     uint64  `json:"buffers"`
-	Cached      uint64  `json:"cached"`
-	Available   uint64  `json:"available"`
-	UsedPercent float64 `json:"used_percent"`
-	SwapTotal   uint64  `json:"swap_total"`
-	SwapUsed    uint64  `json:"swap_used"`
-	SwapFree    uint64  `json:"swap_free"`
-}
 
 type memoryBusiness struct{}
 
 var MemoryBusiness = &memoryBusiness{}
 
 // GetMemoryUsage 获取内存使用情况
-func (b *memoryBusiness) GetMemoryUsage() (*MemoryInfo, error) {
+// 返回物理内存和交换空间的使用信息
+func (b *memoryBusiness) GetMemoryUsage() (*monitorCs.MemoryInfo, error) {
 	vmStat, err := mem.VirtualMemory()
 	if err != nil {
 		return nil, err
@@ -35,11 +22,10 @@ func (b *memoryBusiness) GetMemoryUsage() (*MemoryInfo, error) {
 
 	swapStat, err := mem.SwapMemory()
 	if err != nil {
-		// 交换空间可能不可用，忽略错误
 		swapStat = &mem.SwapMemoryStat{}
 	}
 
-	info := &MemoryInfo{
+	info := &monitorCs.MemoryInfo{
 		Total:       vmStat.Total,
 		Used:        vmStat.Used,
 		Free:        vmStat.Free,
@@ -56,8 +42,8 @@ func (b *memoryBusiness) GetMemoryUsage() (*MemoryInfo, error) {
 	return info, nil
 }
 
-// FormatMemoryOutput 格式化内存输出
-func (b *memoryBusiness) FormatMemoryOutput(info *MemoryInfo) string {
+// FormatMemoryOutput 格式化内存输出 (用于命令行)
+func (b *memoryBusiness) FormatMemoryOutput(info *monitorCs.MemoryInfo) string {
 	if info == nil {
 		return "无法获取内存信息"
 	}

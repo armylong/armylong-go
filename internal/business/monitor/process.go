@@ -2,44 +2,39 @@ package monitor
 
 import (
 	"fmt"
+	"sort"
 	"strings"
+	"time"
 
+	monitorCs "github.com/armylong/armylong-go/internal/cs/monitor"
 	"github.com/shirou/gopsutil/v4/process"
 )
-
-// ProcessInfo 进程信息
-type ProcessInfo struct {
-	PID        int32   `json:"pid"`
-	Name       string  `json:"name"`
-	CmdLine    string  `json:"cmd_line"`
-	CPU        float64 `json:"cpu"`
-	Memory     float32 `json:"memory"`
-	MemoryMB   float32 `json:"memory_mb"`
-	Status     string  `json:"status"`
-	PPID       int32   `json:"ppid"`
-	NumThreads int32   `json:"num_threads"`
-	User       string  `json:"user"`
-	StartTime  string  `json:"start_time"`
-}
 
 type processBusiness struct{}
 
 var ProcessBusiness = &processBusiness{}
 
 // GetProcessList 获取所有进程列表
-func (b *processBusiness) GetProcessList(sortBy string, limit int) ([]ProcessInfo, error) {
+// sortBy: 排序字段 (cpu, memory, pid, time)
+// sortDirection: 排序方向 (asc=升序, desc=降序, 默认desc)
+// limit: 返回数量限制 (<=0表示不限制)
+func (b *processBusiness) GetProcessList(sortBy string, sortDirection string, limit int) ([]monitorCs.ProcessInfo, error) {
 	processes, err := process.Processes()
 	if err != nil {
 		return nil, err
 	}
 
-	var result []ProcessInfo
+	if sortDirection == "" {
+		sortDirection = monitorCs.SortDirectionDesc
+	}
+
+	var result []monitorCs.ProcessInfo
 	for _, p := range processes {
 		info := b.convertProcess(p)
 		result = append(result, info)
 	}
 
-	result = b.sortProcesses(result, sortBy)
+	result = b.sortProcesses(result, sortBy, sortDirection)
 	if limit > 0 && len(result) > limit {
 		result = result[:limit]
 	}
@@ -48,68 +43,59 @@ func (b *processBusiness) GetProcessList(sortBy string, limit int) ([]ProcessInf
 }
 
 // convertProcess 转换 gopsutil process 到 ProcessInfo
-func (b *processBusiness) convertProcess(p *process.Process) ProcessInfo {
-	info := ProcessInfo{
+func (b *processBusiness) convertProcess(p *process.Process) monitorCs.ProcessInfo {
+	info := monitorCs.ProcessInfo{
 		PID: p.Pid,
 	}
 
-	// 获取进程名称
 	name, err := p.Name()
 	if err == nil {
 		info.Name = name
 	}
 
-	// 获取命令行
 	cmdline, err := p.Cmdline()
 	if err == nil {
 		info.CmdLine = cmdline
 	}
 
-	// 获取CPU使用率
 	cpuPercent, err := p.CPUPercent()
 	if err == nil {
 		info.CPU = cpuPercent
 	}
 
-	// 获取内存使用率
 	memPercent, err := p.MemoryPercent()
 	if err == nil {
 		info.Memory = memPercent
 	}
 
-	// 获取内存信息
 	memInfo, err := p.MemoryInfo()
 	if err == nil && memInfo != nil {
 		info.MemoryMB = float32(memInfo.RSS) / 1024 / 1024
 	}
 
-	// 获取状态
 	status, err := p.Status()
 	if err == nil && len(status) > 0 {
 		info.Status = status[0]
 	}
 
-	// 获取父进程ID
 	ppid, err := p.Ppid()
 	if err == nil {
 		info.PPID = ppid
 	}
 
-	// 获取线程数
 	numThreads, err := p.NumThreads()
 	if err == nil {
 		info.NumThreads = numThreads
 	}
 
-	// 获取用户名
 	username, err := p.Username()
 	if err == nil {
 		info.User = username
 	}
 
-	// 获取启动时间
 	createTime, err := p.CreateTime()
 	if err == nil && createTime > 0 {
+		info.CreateTime = createTime
 		info.StartTime = formatTime(createTime)
 	}
 
@@ -117,42 +103,51 @@ func (b *processBusiness) convertProcess(p *process.Process) ProcessInfo {
 }
 
 // sortProcesses 排序进程
-func (b *processBusiness) sortProcesses(processes []ProcessInfo, sortBy string) []ProcessInfo {
+func (b *processBusiness) sortProcesses(processes []monitorCs.ProcessInfo, sortBy string, sortDirection string) []monitorCs.ProcessInfo {
+	isDesc := sortDirection == monitorCs.SortDirectionDesc
+
 	switch sortBy {
 	case "cpu":
-		for i := 0; i < len(processes)-1; i++ {
-			for j := i + 1; j < len(processes); j++ {
-				if processes[j].CPU > processes[i].CPU {
-					processes[i], processes[j] = processes[j], processes[i]
-				}
+		sort.Slice(processes, func(i, j int) bool {
+			if isDesc {
+				return processes[i].CPU > processes[j].CPU
 			}
-		}
+			return processes[i].CPU < processes[j].CPU
+		})
 	case "memory":
-		for i := 0; i < len(processes)-1; i++ {
-			for j := i + 1; j < len(processes); j++ {
-				if processes[j].Memory > processes[i].Memory {
-					processes[i], processes[j] = processes[j], processes[i]
-				}
+		sort.Slice(processes, func(i, j int) bool {
+			if isDesc {
+				return processes[i].Memory > processes[j].Memory
 			}
-		}
+			return processes[i].Memory < processes[j].Memory
+		})
 	case "pid":
-		for i := 0; i < len(processes)-1; i++ {
-			for j := i + 1; j < len(processes); j++ {
-				if processes[j].PID < processes[i].PID {
-					processes[i], processes[j] = processes[j], processes[i]
-				}
+		sort.Slice(processes, func(i, j int) bool {
+			if isDesc {
+				return processes[i].PID > processes[j].PID
 			}
-		}
+			return processes[i].PID < processes[j].PID
+		})
+	case "time":
+		sort.Slice(processes, func(i, j int) bool {
+			if isDesc {
+				return processes[i].CreateTime > processes[j].CreateTime
+			}
+			return processes[i].CreateTime < processes[j].CreateTime
+		})
 	}
 	return processes
 }
 
 // GetTopProcesses 获取CPU/内存占用最高的进程
-func (b *processBusiness) GetTopProcesses(by string, limit int) ([]ProcessInfo, error) {
-	return b.GetProcessList(by, limit)
+// by: 排序字段 (cpu, memory)
+// limit: 返回前N个进程
+func (b *processBusiness) GetTopProcesses(by string, limit int) ([]monitorCs.ProcessInfo, error) {
+	return b.GetProcessList(by, monitorCs.SortDirectionDesc, limit)
 }
 
 // KillProcess 杀死指定进程
+// pid: 进程ID，必须大于0
 func (b *processBusiness) KillProcess(pid int32) error {
 	if pid <= 0 {
 		return fmt.Errorf("无效的进程ID: %d", pid)
@@ -167,13 +162,14 @@ func (b *processBusiness) KillProcess(pid int32) error {
 }
 
 // FindProcessByName 按名称查找进程
-func (b *processBusiness) FindProcessByName(name string) ([]ProcessInfo, error) {
+// name: 进程名称关键词
+func (b *processBusiness) FindProcessByName(name string) ([]monitorCs.ProcessInfo, error) {
 	processes, err := process.Processes()
 	if err != nil {
 		return nil, err
 	}
 
-	var matched []ProcessInfo
+	var matched []monitorCs.ProcessInfo
 	nameLower := strings.ToLower(name)
 
 	for _, p := range processes {
@@ -194,7 +190,8 @@ func (b *processBusiness) FindProcessByName(name string) ([]ProcessInfo, error) 
 }
 
 // GetProcessInfo 获取单个进程信息
-func (b *processBusiness) GetProcessInfo(pid int32) (*ProcessInfo, error) {
+// pid: 进程ID
+func (b *processBusiness) GetProcessInfo(pid int32) (*monitorCs.ProcessInfo, error) {
 	p, err := process.NewProcess(pid)
 	if err != nil {
 		return nil, fmt.Errorf("进程 %d 不存在", pid)
@@ -204,8 +201,8 @@ func (b *processBusiness) GetProcessInfo(pid int32) (*ProcessInfo, error) {
 	return &info, nil
 }
 
-// FormatProcessOutput 格式化进程输出
-func (b *processBusiness) FormatProcessOutput(processes []ProcessInfo) string {
+// FormatProcessOutput 格式化进程输出 (用于命令行)
+func (b *processBusiness) FormatProcessOutput(processes []monitorCs.ProcessInfo) string {
 	if len(processes) == 0 {
 		return "暂无进程信息"
 	}
@@ -224,5 +221,9 @@ func (b *processBusiness) FormatProcessOutput(processes []ProcessInfo) string {
 
 // formatTime 格式化时间戳
 func formatTime(timestamp int64) string {
-	return ""
+	if timestamp == 0 {
+		return ""
+	}
+	t := time.UnixMilli(timestamp)
+	return t.Format("2006-01-02 15:04:05")
 }

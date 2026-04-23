@@ -4,21 +4,11 @@ import (
 	"fmt"
 	"strings"
 
+	monitorCs "github.com/armylong/armylong-go/internal/cs/monitor"
 	"github.com/shirou/gopsutil/v4/disk"
 )
 
-// DiskInfo 磁盘信息
-type DiskInfo struct {
-	Device      string  `json:"device"`
-	MountPoint  string  `json:"mount_point"`
-	FileSystem  string  `json:"file_system"`
-	Total       uint64  `json:"total"`
-	Used        uint64  `json:"used"`
-	Free        uint64  `json:"free"`
-	UsedPercent float64 `json:"used_percent"`
-}
-
-// DiskPartition 磁盘分区信息
+// DiskPartition 磁盘分区信息 (仅用于命令行格式化)
 type DiskPartition struct {
 	Device     string `json:"device"`
 	MountPoint string `json:"mount_point"`
@@ -31,20 +21,21 @@ type diskBusiness struct{}
 var DiskBusiness = &diskBusiness{}
 
 // GetDiskUsage 获取磁盘使用情况
-func (b *diskBusiness) GetDiskUsage() ([]DiskInfo, error) {
+// 返回各分区的容量、已使用、空闲等信息
+func (b *diskBusiness) GetDiskUsage() ([]monitorCs.DiskInfo, error) {
 	partitions, err := disk.Partitions(false)
 	if err != nil {
 		return nil, err
 	}
 
-	var disks []DiskInfo
+	var disks []monitorCs.DiskInfo
 	for _, p := range partitions {
 		usage, err := disk.Usage(p.Mountpoint)
 		if err != nil {
 			continue
 		}
 
-		disks = append(disks, DiskInfo{
+		disks = append(disks, monitorCs.DiskInfo{
 			Device:      p.Device,
 			MountPoint:  p.Mountpoint,
 			FileSystem:  p.Fstype,
@@ -59,6 +50,7 @@ func (b *diskBusiness) GetDiskUsage() ([]DiskInfo, error) {
 }
 
 // GetDiskPartitions 获取磁盘分区列表
+// 返回所有分区的详细信息 (用于命令行)
 func (b *diskBusiness) GetDiskPartitions() ([]DiskPartition, error) {
 	partitions, err := disk.Partitions(true)
 	if err != nil {
@@ -78,8 +70,8 @@ func (b *diskBusiness) GetDiskPartitions() ([]DiskPartition, error) {
 	return result, nil
 }
 
-// FormatDiskUsageOutput 格式化磁盘使用输出
-func (b *diskBusiness) FormatDiskUsageOutput(disks []DiskInfo) string {
+// FormatDiskUsageOutput 格式化磁盘使用输出 (用于命令行)
+func (b *diskBusiness) FormatDiskUsageOutput(disks []monitorCs.DiskInfo) string {
 	if len(disks) == 0 {
 		return "暂无磁盘信息"
 	}
@@ -105,7 +97,7 @@ func (b *diskBusiness) FormatDiskUsageOutput(disks []DiskInfo) string {
 	return sb.String()
 }
 
-// FormatDiskPartitionsOutput 格式化磁盘分区输出
+// FormatDiskPartitionsOutput 格式化磁盘分区输出 (用于命令行)
 func (b *diskBusiness) FormatDiskPartitionsOutput(partitions []DiskPartition) string {
 	if len(partitions) == 0 {
 		return "暂无分区信息"

@@ -6,40 +6,23 @@ import (
 	"strings"
 	"time"
 
+	monitorCs "github.com/armylong/armylong-go/internal/cs/monitor"
 	"github.com/shirou/gopsutil/v4/host"
 )
-
-// SystemInfo 系统信息
-type SystemInfo struct {
-	Hostname        string `json:"hostname"`
-	OS              string `json:"os"`
-	Platform        string `json:"platform"`
-	PlatformVersion string `json:"platform_version"`
-	KernelVersion   string `json:"kernel_version"`
-	Architecture    string `json:"architecture"`
-	CPUCount        int    `json:"cpu_count"`
-	GoVersion       string `json:"go_version"`
-}
-
-// UptimeInfo 运行时间信息
-type UptimeInfo struct {
-	Uptime    uint64 `json:"uptime"`
-	BootTime  uint64 `json:"boot_time"`
-	UptimeStr string `json:"uptime_str"`
-}
 
 type systemBusiness struct{}
 
 var SystemBusiness = &systemBusiness{}
 
 // GetSystemInfo 获取系统信息
-func (b *systemBusiness) GetSystemInfo() (*SystemInfo, error) {
+// 返回主机名、操作系统、平台、架构等信息
+func (b *systemBusiness) GetSystemInfo() (*monitorCs.SystemInfo, error) {
 	info, err := host.Info()
 	if err != nil {
 		return nil, err
 	}
 
-	sysInfo := &SystemInfo{
+	sysInfo := &monitorCs.SystemInfo{
 		Hostname:        info.Hostname,
 		OS:              info.OS,
 		Platform:        info.Platform,
@@ -54,7 +37,8 @@ func (b *systemBusiness) GetSystemInfo() (*SystemInfo, error) {
 }
 
 // GetUptime 获取系统运行时间
-func (b *systemBusiness) GetUptime() (*UptimeInfo, error) {
+// 返回系统运行时间和启动时间
+func (b *systemBusiness) GetUptime() (*monitorCs.UptimeInfo, error) {
 	uptime, err := host.Uptime()
 	if err != nil {
 		return nil, err
@@ -65,7 +49,7 @@ func (b *systemBusiness) GetUptime() (*UptimeInfo, error) {
 		return nil, err
 	}
 
-	return &UptimeInfo{
+	return &monitorCs.UptimeInfo{
 		Uptime:    uptime,
 		BootTime:  bootTime,
 		UptimeStr: b.formatUptime(uptime),
@@ -96,8 +80,8 @@ func (b *systemBusiness) formatUptime(seconds uint64) string {
 	return strings.Join(parts, " ")
 }
 
-// FormatSystemInfoOutput 格式化系统信息输出
-func (b *systemBusiness) FormatSystemInfoOutput(info *SystemInfo) string {
+// FormatSystemInfoOutput 格式化系统信息输出 (用于命令行)
+func (b *systemBusiness) FormatSystemInfoOutput(info *monitorCs.SystemInfo) string {
 	if info == nil {
 		return "无法获取系统信息"
 	}
@@ -115,8 +99,8 @@ func (b *systemBusiness) FormatSystemInfoOutput(info *SystemInfo) string {
 	return sb.String()
 }
 
-// FormatUptimeOutput 格式化运行时间输出
-func (b *systemBusiness) FormatUptimeOutput(info *UptimeInfo) string {
+// FormatUptimeOutput 格式化运行时间输出 (用于命令行)
+func (b *systemBusiness) FormatUptimeOutput(info *monitorCs.UptimeInfo) string {
 	if info == nil {
 		return "无法获取运行时间"
 	}

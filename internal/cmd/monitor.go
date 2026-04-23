@@ -130,7 +130,7 @@ func (m *monitorCmd) showProcessList(sortBy string, limit int) {
 	}
 	fmt.Println()
 
-	processes, err := monitor.ProcessBusiness.GetProcessList(sortBy, limit)
+	processes, err := monitor.ProcessBusiness.GetProcessList(sortBy, "", limit)
 	if err != nil {
 		fmt.Printf("获取进程列表失败: %v\n", err)
 		return
