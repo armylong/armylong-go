@@ -4,16 +4,16 @@ import (
 	"fmt"
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
-func GetRedisData(cmd *cobra.Command, args []string) {
-	ctx := cmd.Context()
+func GetRedisData(c *cli.Context) error {
+	ctx := c.Context
 
-	// cacheKey, _ := cmd.Flags().GetString("cache_key")
-	cacheKey := args[0]
+	cacheKey := c.Args().Get(0)
 
 	cacheValue, _ := webcache.RedisClient.Get(ctx, cacheKey).Result()
 
 	fmt.Printf("cache_key: %s, cache_value: %s\n", cacheKey, cacheValue)
+	return nil
 }

@@ -6,20 +6,10 @@ import (
 	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
 
-	// "github.com/spf13/cobra"
 	"github.com/urfave/cli/v2"
 )
 
 func RegisterWeb(command command.BaseCommand) {
-	// command.AddCliCommand(&cobra.Command{
-	// 	Use:     "serve",
-	// 	Aliases: []string{"web"},
-	// 	Run: func(cmd *cobra.Command, args []string) {
-	// 		longgin.Start(func(engine *gin.Engine) {
-	// 			controllers.RegisterRouters(engine)
-	// 		})
-	// 	},
-	// })
 	command.AddCliCommand(&cli.Command{
 		Name:    "serve",
 		Aliases: []string{"web"},

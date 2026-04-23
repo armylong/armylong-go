@@ -6,7 +6,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-// RegisterCmd 集中注册所有子命令（修正所有Cobra语法错误）
+// RegisterCmd 集中注册所有子命令（修正所有Cli语法错误）
 func RegisterCmd(command command.BaseCommand) {
 	command.AddCliCommand(&cli.Command{
 		Name:   `demo`,
