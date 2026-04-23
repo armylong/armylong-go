@@ -7,7 +7,7 @@ import (
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
 type doubaoProTestingCmd struct {
@@ -18,25 +18,25 @@ type doubaoProTestingCmd struct {
 
 	workHome string
 
-	tableFieldNameOpenId string // 作业人飞书账号
+	tableFieldNameOpenId string
 
-	tableFieldNameScore1        string // 需求理解
-	tableFieldNameScore2        string // 正确性
-	tableFieldNameScore3        string // 完整性
-	tableFieldNameScore4        string // 体验性
-	tableFieldNameScoreRemark   string // 备注
-	tableFieldNameScoreOptimize string // 优化建议
+	tableFieldNameScore1        string
+	tableFieldNameScore2        string
+	tableFieldNameScore3        string
+	tableFieldNameScore4        string
+	tableFieldNameScoreRemark   string
+	tableFieldNameScoreOptimize string
 
-	tableFieldNameSpMemory string // 系统提示词
-	tableFieldNameContext  string // 上下文
-	tableFieldNameLevel1   string // 一级分类
-	tableFieldNameLevel2   string // 二级分类
-	tableFieldNamePrompt   string // 用户的问题
-	tableFieldNameResponse string // ai的回复
+	tableFieldNameSpMemory string
+	tableFieldNameContext  string
+	tableFieldNameLevel1   string
+	tableFieldNameLevel2   string
+	tableFieldNamePrompt   string
+	tableFieldNameResponse string
 
-	downloadFields       []string // 下载字段
-	uploadFields         []string // 上传字段
-	uploadRequiredFields []string // 上传必填字段
+	downloadFields       []string
+	uploadFields         []string
+	uploadRequiredFields []string
 }
 
 var DoubaoProTestingCmd = &doubaoProTestingCmd{}
@@ -58,12 +58,12 @@ func init() {
 	DoubaoProTestingCmd.tableFieldNameScoreRemark = `备注`
 	DoubaoProTestingCmd.tableFieldNameScoreOptimize = `优化建议`
 
-	DoubaoProTestingCmd.tableFieldNameSpMemory = `SP_memory`                         // 系统提示词
-	DoubaoProTestingCmd.tableFieldNameContext = `context`                            // 上下文
-	DoubaoProTestingCmd.tableFieldNameLevel1 = `message_intention_v4_offline_level1` // 一级分类
-	DoubaoProTestingCmd.tableFieldNameLevel2 = `message_intention_v4_offline_level2` // 二级分类
-	DoubaoProTestingCmd.tableFieldNamePrompt = `prompt`                              // 用户的问题
-	DoubaoProTestingCmd.tableFieldNameResponse = `response`                          // ai的回复`
+	DoubaoProTestingCmd.tableFieldNameSpMemory = `SP_memory`
+	DoubaoProTestingCmd.tableFieldNameContext = `context`
+	DoubaoProTestingCmd.tableFieldNameLevel1 = `message_intention_v4_offline_level1`
+	DoubaoProTestingCmd.tableFieldNameLevel2 = `message_intention_v4_offline_level2`
+	DoubaoProTestingCmd.tableFieldNamePrompt = `prompt`
+	DoubaoProTestingCmd.tableFieldNameResponse = `response`
 
 	DoubaoProTestingCmd.downloadFields = []string{
 		DoubaoProTestingCmd.tableFieldNameSpMemory,
@@ -92,30 +92,25 @@ func init() {
 	}
 }
 
-// DemoHandler demo命令执行逻辑
-// go run main.go demo 张三 -m "测试消息" -e -a 25 -H 篮球 -H 编程
-func (d *doubaoProTestingCmd) DoubaoProTestingHandler(cmd *cobra.Command, args []string) {
-	ctx := cmd.Context()
+func (d *doubaoProTestingCmd) DoubaoProTestingHandler(c *cli.Context) error {
+	ctx := c.Context
 	action := ""
-	if len(args) > 0 {
-		action = args[0]
+	if c.NArg() > 0 {
+		action = c.Args().Get(0)
 	}
 
 	switch action {
 	case "download":
-		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing download
 		d.downloadWorks(ctx)
 	case "upload":
-		// go run /root/code/stepBYstep/goCode/armylong-go/main.go doubao_pro_testing upload
 		d.uploadWorks(ctx)
 	default:
-		fmt.Printf("未知命令1: %s\n", action)
+		fmt.Printf("未知命令: %s\n", action)
 		fmt.Println("可用命令: download, upload")
 	}
-
+	return nil
 }
 
-// 拉取并创建新工作
 func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 	workBusiness.DownloadBusiness.WorkHome = d.workHome
 	workBusiness.DownloadBusiness.DownloadFields = d.downloadFields
@@ -131,7 +126,6 @@ func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
-// 拉取并更新已完成的工作
 func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.UploadBusiness.WorkHome = d.workHome
 	workBusiness.UploadBusiness.UploadFields = d.uploadFields
@@ -148,7 +142,6 @@ func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
-// 获取未完成工作
 func (d *doubaoProTestingCmd) getUncompletedWorksFilter() []*larkbitable.Condition {
 	return []*larkbitable.Condition{
 		{

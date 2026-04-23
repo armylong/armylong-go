@@ -8,21 +8,20 @@ import (
 	"time"
 
 	libraryUtils "github.com/armylong/go-library/utils"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
-func RefreshWorksHandler(cmd *cobra.Command, args []string) {
-
+func RefreshWorksHandler(c *cli.Context) error {
 	worksPath := ""
-	if len(args) > 0 {
-		worksPath = args[0]
+	if c.NArg() > 0 {
+		worksPath = c.Args().Get(0)
 	} else {
 		fmt.Println("错误: 请指定工作目录路径")
-		return
+		return nil
 	}
 
-	hasFileNamesStr, _ := cmd.Flags().GetString("has_file_names")
-	noHasFileNamesStr, _ := cmd.Flags().GetString("no_has_file_names")
+	hasFileNamesStr := c.String("has_file_names")
+	noHasFileNamesStr := c.String("no_has_file_names")
 
 	var hasFileNames []string
 	if hasFileNamesStr != "" {
@@ -30,8 +29,6 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 	}
 	var noHasFileNames []string
 	if noHasFileNamesStr != "" {
-		noHasFileNames = strings.Split(noHasFileNamesStr, ",")
-	} else {
 		noHasFileNames = strings.Split(noHasFileNamesStr, ",")
 	}
 
@@ -41,9 +38,8 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 		entries, err := os.ReadDir(worksPath)
 		if err != nil {
 			fmt.Printf("工作目录不存在 %s: %v\n", worksPath, err)
-			return
+			return nil
 		}
-		// fmt.Printf("工作目录 %s 子目录数量: %d\n", worksPath, len(entries))
 
 		hasEmptyWork := false
 		for _, entry := range entries {
@@ -51,7 +47,7 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 			subEntries, err := os.ReadDir(subdirPath)
 			if err != nil {
 				fmt.Printf("读取子目录 %s 失败: %v\n", subdirPath, err)
-				return
+				return nil
 			}
 			var subEntryHasList []string
 			var subEntryNoHasList []string
@@ -77,4 +73,5 @@ func RefreshWorksHandler(cmd *cobra.Command, args []string) {
 			time.Sleep(sleepTime)
 		}
 	}
+	return nil
 }

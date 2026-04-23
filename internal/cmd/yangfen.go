@@ -4,135 +4,135 @@ import (
 	"fmt"
 
 	yangfenBusiness "github.com/armylong/armylong-go/internal/business/yangfen"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
 type yangfenCmd struct{}
 
 var YangfenCmd = &yangfenCmd{}
 
-func (d *yangfenCmd) YangfenHandler(cmd *cobra.Command, args []string) {
-	ctx := cmd.Context()
+func (d *yangfenCmd) YangfenHandler(c *cli.Context) error {
+	ctx := c.Context
 
 	action := ""
-	if len(args) > 0 {
-		action = args[0]
+	if c.NArg() > 0 {
+		action = c.Args().Get(0)
 	}
 
-	uid, _ := cmd.Flags().GetString("uid")
-	amount, _ := cmd.Flags().GetInt("amount")
-	toUid, _ := cmd.Flags().GetString("to-uid")
-	expireSec, _ := cmd.Flags().GetInt64("expire-sec")
-	transactionId, _ := cmd.Flags().GetString("transaction-id")
+	uid := c.String("uid")
+	amount := c.Int("amount")
+	toUid := c.String("to-uid")
+	expireSec := c.Int64("expire-sec")
+	transactionId := c.String("transaction-id")
 
 	if action == "" {
 		fmt.Println("错误: action 不能为空")
 		fmt.Println("可用命令: balance, recharge, consume, transfer, refund, transactions, clear")
-		return
+		return nil
 	}
 
 	switch action {
-	case "balance": // 查询余额
+	case "balance":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		balance, err := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 		if err != nil {
 			fmt.Printf("查询余额失败: %v\n", err)
-			return
+			return nil
 		}
 		fmt.Printf("用户 %s 当前余额: %d\n", uid, balance)
-		return
+		return nil
 
-	case "recharge": // 充值
+	case "recharge":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		if amount <= 0 {
 			fmt.Println("错误: amount 必须大于0")
-			return
+			return nil
 		}
 		err := yangfenBusiness.YangfenBusiness.Recharge(ctx, uid, amount, expireSec)
 		if err != nil {
 			fmt.Printf("充值失败: %v\n", err)
-			return
+			return nil
 		}
 		balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 		fmt.Printf("✓ 充值成功，当前余额: %d\n", balance)
-		return
+		return nil
 
-	case "consume": // 消费
+	case "consume":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		if amount <= 0 {
 			fmt.Println("错误: amount 必须大于0")
-			return
+			return nil
 		}
 		err := yangfenBusiness.YangfenBusiness.Consume(ctx, uid, amount)
 		if err != nil {
 			fmt.Printf("消费失败: %v\n", err)
-			return
+			return nil
 		}
 		balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 		fmt.Printf("✓ 消费成功，当前余额: %d\n", balance)
-		return
+		return nil
 
-	case "transfer": // 转账
+	case "transfer":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		if toUid == "" {
 			fmt.Println("错误: to-uid 不能为空")
-			return
+			return nil
 		}
 		if amount <= 0 {
 			fmt.Println("错误: amount 必须大于0")
-			return
+			return nil
 		}
 		err := yangfenBusiness.YangfenBusiness.Transfer(ctx, uid, toUid, amount)
 		if err != nil {
 			fmt.Printf("转账失败: %v\n", err)
-			return
+			return nil
 		}
 		fromBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 		toBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, toUid)
 		fmt.Printf("✓ 转账成功\n")
 		fmt.Printf("  转出账户 %s 余额: %d\n", uid, fromBalance)
 		fmt.Printf("  转入账户 %s 余额: %d\n", toUid, toBalance)
-		return
+		return nil
 
-	case "refund": // 退款
+	case "refund":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		if transactionId == "" {
 			fmt.Println("错误: transaction-id 不能为空")
-			return
+			return nil
 		}
 		err := yangfenBusiness.YangfenBusiness.Refund(ctx, uid, transactionId)
 		if err != nil {
 			fmt.Printf("退款失败: %v\n", err)
-			return
+			return nil
 		}
 		balance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 		fmt.Printf("✓ 退款成功，当前余额: %d\n", balance)
-		return
+		return nil
 
-	case "transactions": // 查看交易记录
+	case "transactions":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		transactions, err := yangfenBusiness.YangfenBusiness.GetTransactions(ctx, uid)
 		if err != nil {
 			fmt.Printf("获取交易记录失败: %v\n", err)
-			return
+			return nil
 		}
 		fmt.Printf("用户 %s 交易记录 (共 %d 条):\n", uid, len(transactions))
 		fmt.Println("========================================")
@@ -144,23 +144,24 @@ func (d *yangfenCmd) YangfenHandler(cmd *cobra.Command, args []string) {
 			fmt.Printf("    描述: %v\n", t["description"])
 			fmt.Println("----------------------------------------")
 		}
-		return
+		return nil
 
-	case "clear": // 清除数据
+	case "clear":
 		if uid == "" {
 			fmt.Println("错误: uid 不能为空")
-			return
+			return nil
 		}
 		err := yangfenBusiness.YangfenBusiness.ClearData(ctx, uid)
 		if err != nil {
 			fmt.Printf("清除数据失败: %v\n", err)
-			return
+			return nil
 		}
 		fmt.Printf("✓ 用户 %s 数据已清除\n", uid)
-		return
+		return nil
 
 	default:
 		fmt.Printf("未知命令: %s\n", action)
 		fmt.Println("可用命令: balance, recharge, consume, transfer, refund, transactions, clear")
 	}
+	return nil
 }

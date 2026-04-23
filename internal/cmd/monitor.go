@@ -9,53 +9,52 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/business/monitor"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
 type monitorCmd struct{}
 
 var MonitorCmd = &monitorCmd{}
 
-// MonitorHandler monitor命令入口
-func (m *monitorCmd) MonitorHandler(cmd *cobra.Command, args []string) {
-	if len(args) == 0 {
+func (m *monitorCmd) MonitorHandler(c *cli.Context) error {
+	if c.NArg() == 0 {
 		printMonitorHelp()
-		return
+		return nil
 	}
 
-	category := args[0]
+	category := c.Args().Get(0)
 
 	switch category {
 	case "process":
-		m.handleProcess(cmd, args[1:])
+		m.handleProcess(c, c.Args().Tail())
 	case "disk":
-		m.handleDisk(cmd, args[1:])
+		m.handleDisk(c, c.Args().Tail())
 	case "memory":
-		m.handleMemory(cmd, args[1:])
+		m.handleMemory(c, c.Args().Tail())
 	case "cpu":
-		m.handleCPU(cmd, args[1:])
+		m.handleCPU(c, c.Args().Tail())
 	case "network":
-		m.handleNetwork(cmd, args[1:])
+		m.handleNetwork(c, c.Args().Tail())
 	case "system":
-		m.handleSystem(cmd, args[1:])
+		m.handleSystem(c, c.Args().Tail())
 	default:
 		fmt.Printf("未知的监控类别: %s\n", category)
 		printMonitorHelp()
 	}
+	return nil
 }
 
-// handleProcess 处理进程相关命令
-func (m *monitorCmd) handleProcess(cmd *cobra.Command, args []string) {
+func (m *monitorCmd) handleProcess(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor process [list|top|kill|find]")
 		return
 	}
 
 	action := args[0]
-	sortBy, _ := cmd.Flags().GetString("sort")
-	limit, _ := cmd.Flags().GetInt("limit")
-	refresh, _ := cmd.Flags().GetBool("refresh")
-	interval, _ := cmd.Flags().GetInt("interval")
+	sortBy := c.String("sort")
+	limit := c.Int("limit")
+	refresh := c.Bool("refresh")
+	interval := c.Int("interval")
 
 	switch action {
 	case "list":
@@ -123,7 +122,6 @@ func (m *monitorCmd) handleProcess(cmd *cobra.Command, args []string) {
 	}
 }
 
-// showProcessList 显示进程列表
 func (m *monitorCmd) showProcessList(sortBy string, limit int) {
 	clearScreen()
 	fmt.Println("===== 进程列表 =====")
@@ -140,16 +138,15 @@ func (m *monitorCmd) showProcessList(sortBy string, limit int) {
 	fmt.Print(monitor.ProcessBusiness.FormatProcessOutput(processes))
 }
 
-// handleDisk 处理磁盘相关命令
-func (m *monitorCmd) handleDisk(cmd *cobra.Command, args []string) {
+func (m *monitorCmd) handleDisk(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor disk [usage|list]")
 		return
 	}
 
 	action := args[0]
-	refresh, _ := cmd.Flags().GetBool("refresh")
-	interval, _ := cmd.Flags().GetInt("interval")
+	refresh := c.Bool("refresh")
+	interval := c.Int("interval")
 
 	switch action {
 	case "usage":
@@ -176,7 +173,6 @@ func (m *monitorCmd) handleDisk(cmd *cobra.Command, args []string) {
 	}
 }
 
-// showDiskUsage 显示磁盘使用情况
 func (m *monitorCmd) showDiskUsage() {
 	clearScreen()
 	fmt.Println("===== 磁盘使用情况 =====\n")
@@ -189,10 +185,9 @@ func (m *monitorCmd) showDiskUsage() {
 	fmt.Print(monitor.DiskBusiness.FormatDiskUsageOutput(disks))
 }
 
-// handleMemory 处理内存相关命令
-func (m *monitorCmd) handleMemory(cmd *cobra.Command, args []string) {
-	refresh, _ := cmd.Flags().GetBool("refresh")
-	interval, _ := cmd.Flags().GetInt("interval")
+func (m *monitorCmd) handleMemory(c *cli.Context, args []string) {
+	refresh := c.Bool("refresh")
+	interval := c.Int("interval")
 
 	if refresh {
 		m.runWithRefresh(interval, func() {
@@ -203,7 +198,6 @@ func (m *monitorCmd) handleMemory(cmd *cobra.Command, args []string) {
 	}
 }
 
-// showMemoryUsage 显示内存使用情况
 func (m *monitorCmd) showMemoryUsage() {
 	clearScreen()
 	fmt.Println("===== 内存使用情况 =====\n")
@@ -216,15 +210,14 @@ func (m *monitorCmd) showMemoryUsage() {
 	fmt.Print(monitor.MemoryBusiness.FormatMemoryOutput(memInfo))
 }
 
-// handleCPU 处理CPU相关命令
-func (m *monitorCmd) handleCPU(cmd *cobra.Command, args []string) {
+func (m *monitorCmd) handleCPU(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		args = []string{"usage"}
 	}
 
 	action := args[0]
-	refresh, _ := cmd.Flags().GetBool("refresh")
-	interval, _ := cmd.Flags().GetInt("interval")
+	refresh := c.Bool("refresh")
+	interval := c.Int("interval")
 
 	switch action {
 	case "usage":
@@ -251,7 +244,6 @@ func (m *monitorCmd) handleCPU(cmd *cobra.Command, args []string) {
 	}
 }
 
-// showCPUUsage 显示CPU使用率
 func (m *monitorCmd) showCPUUsage() {
 	clearScreen()
 	fmt.Println("===== CPU使用率 =====\n")
@@ -264,16 +256,15 @@ func (m *monitorCmd) showCPUUsage() {
 	fmt.Print(monitor.CPUBusiness.FormatCPUUsageOutput(cpuUsage))
 }
 
-// handleNetwork 处理网络相关命令
-func (m *monitorCmd) handleNetwork(cmd *cobra.Command, args []string) {
+func (m *monitorCmd) handleNetwork(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor network [connections|ports|kill-port|interfaces]")
 		return
 	}
 
 	action := args[0]
-	refresh, _ := cmd.Flags().GetBool("refresh")
-	interval, _ := cmd.Flags().GetInt("interval")
+	refresh := c.Bool("refresh")
+	interval := c.Int("interval")
 
 	switch action {
 	case "connections":
@@ -327,7 +318,6 @@ func (m *monitorCmd) handleNetwork(cmd *cobra.Command, args []string) {
 	}
 }
 
-// showNetworkConnections 显示网络连接
 func (m *monitorCmd) showNetworkConnections() {
 	clearScreen()
 	fmt.Println("===== 网络连接 =====\n")
@@ -340,7 +330,6 @@ func (m *monitorCmd) showNetworkConnections() {
 	fmt.Print(monitor.NetworkBusiness.FormatConnectionsOutput(connections))
 }
 
-// showNetworkPorts 显示端口占用
 func (m *monitorCmd) showNetworkPorts() {
 	clearScreen()
 	fmt.Println("===== 端口占用 =====\n")
@@ -353,8 +342,7 @@ func (m *monitorCmd) showNetworkPorts() {
 	fmt.Print(monitor.NetworkBusiness.FormatPortsOutput(ports))
 }
 
-// handleSystem 处理系统相关命令
-func (m *monitorCmd) handleSystem(cmd *cobra.Command, args []string) {
+func (m *monitorCmd) handleSystem(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		args = []string{"info"}
 	}
@@ -386,7 +374,6 @@ func (m *monitorCmd) handleSystem(cmd *cobra.Command, args []string) {
 	}
 }
 
-// runWithRefresh 带刷新功能的运行
 func (m *monitorCmd) runWithRefresh(interval int, fn func()) {
 	if interval <= 0 {
 		interval = 2
@@ -405,7 +392,6 @@ func (m *monitorCmd) runWithRefresh(interval int, fn func()) {
 	}
 }
 
-// clearScreen 清屏
 func clearScreen() {
 	if runtime.GOOS == "windows" {
 		cmd := exec.Command("cmd", "/c", "cls")
@@ -416,7 +402,6 @@ func clearScreen() {
 	}
 }
 
-// printMonitorHelp 打印帮助信息
 func printMonitorHelp() {
 	fmt.Println(`系统监控命令
 

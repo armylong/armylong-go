@@ -12,7 +12,7 @@ import (
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
-	"github.com/spf13/cobra"
+	"github.com/urfave/cli/v2"
 )
 
 type dogfoodingTestingCmd struct {
@@ -23,28 +23,19 @@ type dogfoodingTestingCmd struct {
 
 	workHome string
 
-	downloadFields       []string // 下载字段
-	uploadFields         []string // 上传字段
-	uploadRequiredFields []string // 上传必填字段
+	downloadFields       []string
+	uploadFields         []string
+	uploadRequiredFields []string
 
-	// (*(*(*feishuResp).Data).Items[0]).Fields["题目ID"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["UID"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["队列名称"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["作业人"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["一级bad pattern"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["二级bad pattern"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["细分错误类型"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["详细问题说明"]
-	// (*(*(*feishuResp).Data).Items[0]).Fields["备注"]
-	tableFieldNameId        string // 题目ID
-	tableFieldNameUid       string // UID
-	tableFieldNameQueueName string // 队列名称
-	tableFieldNameAssignee  string // 作业人
-	tableFieldNameLevel1    string // 一级bad pattern
-	tableFieldNameLevel2    string // 二级bad pattern
-	tableFieldNameSubType   string // 细分错误类型
-	tableFieldNameDetail    string // 详细问题说明
-	tableFieldNameRemark    string // 备注
+	tableFieldNameId        string
+	tableFieldNameUid       string
+	tableFieldNameQueueName string
+	tableFieldNameAssignee  string
+	tableFieldNameLevel1    string
+	tableFieldNameLevel2    string
+	tableFieldNameSubType   string
+	tableFieldNameDetail    string
+	tableFieldNameRemark    string
 }
 
 var DogfoodingTestingCmd = &dogfoodingTestingCmd{}
@@ -102,33 +93,29 @@ func init() {
 	}
 }
 
-// DemoHandler demo命令执行逻辑
-// go run main.go demo 张三 -m "测试消息" -e -a 25 -H 篮球 -H 编程
-func (d *dogfoodingTestingCmd) DogfoodingTestingHandler(cmd *cobra.Command, args []string) {
-	ctx := cmd.Context()
+func (d *dogfoodingTestingCmd) DogfoodingTestingHandler(c *cli.Context) error {
+	ctx := c.Context
 	action := ""
-	if len(args) > 0 {
-		action = args[0]
+	if c.NArg() > 0 {
+		action = c.Args().Get(0)
 	}
 
-	questionId, _ := cmd.Flags().GetString("question_id")
+	questionId := c.String("question_id")
 
 	switch action {
 	case "download":
-		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing download
 		d.downloadWorks(ctx, questionId)
 	case "upload":
-		// go run /root/code/stepBYstep/goCode/armylong-go/main.go bad_pattern_testing upload
 		d.uploadWorks(ctx)
 	case "format_work":
 		d.formatWorks(ctx)
 	case "while_format_work":
 		d.whileFormatWorks(ctx, questionId)
 	default:
-		fmt.Printf("未知命令1: %s\n", action)
-		fmt.Println("可用命令: download, upload")
+		fmt.Printf("未知命令: %s\n", action)
+		fmt.Println("可用命令: download, upload, format_work, while_format_work")
 	}
-
+	return nil
 }
 
 func (d *dogfoodingTestingCmd) whileFormatWorks(ctx context.Context, questionId string) {
@@ -136,14 +123,10 @@ func (d *dogfoodingTestingCmd) whileFormatWorks(ctx context.Context, questionId 
 		d.formatWorks(ctx)
 		time.Sleep(1 * time.Second)
 	}
-
 }
 
 func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
-
 	workSpace := d.workHome + `/works`
-	// 获取所有题目下初始work_init.json文件并格式化
-	// 查找工作目录下的所有题目目录
 	entries, err := os.ReadDir(workSpace)
 	if err != nil {
 		fmt.Printf("工作目录不存在 %s: %v\n", workSpace, err)
@@ -154,7 +137,6 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 		if !entry.IsDir() {
 			continue
 		}
-		// fmt.Printf("题目目录: %s\n", entry.Name())
 		subdirPath := filepath.Join(workSpace, entry.Name())
 		subEntries, _err := os.ReadDir(subdirPath)
 		if _err != nil {
@@ -163,7 +145,6 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 		}
 		if len(subEntries) == 0 {
 			fmt.Printf("%s 为空, 跳过\n", subdirPath)
-			// 创建work_init.json空文件
 			workInitFilePath := filepath.Join(subdirPath, `work_init.json`)
 			err = os.WriteFile(workInitFilePath, nil, 0644)
 			if err != nil {
@@ -177,33 +158,26 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 		workFilePath := ""
 		workInitFilePath := ""
 		for _, subEntry := range subEntries {
-			// 是否有工作产出完毕标记文件
 			if !subEntry.IsDir() && subEntry.Name() == configWork.WorkDoneFileName {
 				workDoneFilePath = filepath.Join(subdirPath, subEntry.Name())
 			}
 
-			// 是否有工作产出文件
 			if !subEntry.IsDir() && subEntry.Name() == configWork.WorkFileName {
 				workFilePath = filepath.Join(subdirPath, subEntry.Name())
 			}
 
-			// 是否有工作产出初始文件
 			if !subEntry.IsDir() && subEntry.Name() == `work_init.json` {
 				workInitFilePath = filepath.Join(subdirPath, subEntry.Name())
 			}
 		}
-		// 有工作产出完毕标记文件, 则跳过
 		if workDoneFilePath != "" {
-			// fmt.Printf("%s 已格式化过, 有完成标记, 忽略\n", subdirPath)
 			continue
 		}
-		// 没有工作产出初始文件, 则跳过
 		if workInitFilePath == "" {
 			fmt.Printf("%s 不包含初始工作产出文件, 不能上传\n", subdirPath)
 			continue
 		}
 
-		// 读取工作产出初始文件
 		workInitData, err := os.ReadFile(workInitFilePath)
 		if err != nil {
 			fmt.Println(err.Error())
@@ -215,7 +189,6 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 			continue
 		}
 
-		// 转成map[string]any
 		var workInitMap map[string]any
 		err = json.Unmarshal(workInitData, &workInitMap)
 		if err != nil {
@@ -225,14 +198,12 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 
 		dataList := workInitMap["Data"].([]any)
 		dataItem := dataList[0]
-		// fmt.Println(dataItem)
 		dataItemMap, ok := dataItem.(map[string]any)
 		if !ok {
 			fmt.Printf("%s dataItem 类型断言失败: %v\n", subdirPath, dataItem)
 			continue
 		}
 		contentStr := dataItemMap["Content"].(string)
-		// fmt.Println(contentStr)
 
 		var data map[string]any
 		err = json.Unmarshal([]byte(contentStr), &data)
@@ -244,14 +215,12 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 		prompt_meta["inputs"] = ""
 		data["prompt_meta"] = prompt_meta
 
-		// data写入格式化后的workFilePath
 		contentBytes, err := json.MarshalIndent(data, "", "  ")
 		if err != nil {
 			fmt.Printf("%s 格式化工作产出文件解析失败: %v, err:%v\n", subdirPath, workInitData, err)
 			continue
 		}
 
-		// 写入格式化后的workFilePath
 		workFilePath = filepath.Join(subdirPath, configWork.WorkFileName)
 		err = os.WriteFile(workFilePath, contentBytes, 0644)
 		if err != nil {
@@ -259,7 +228,6 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 			continue
 		}
 
-		// 写入格式化后的workDoneFilePath
 		workDoneFilePath = filepath.Join(subdirPath, configWork.WorkDoneFileName)
 		err = os.WriteFile(workDoneFilePath, []byte("1"), 0644)
 		if err != nil {
@@ -268,14 +236,11 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 		}
 
 		fmt.Printf("%s 已格式化\n", subdirPath)
-
 	}
 	fmt.Printf("全部工作目录已处理: %s\n", workSpace)
 }
 
-// 拉取并创建新工作
 func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId string) {
-
 	workSpace := d.workHome + `/works`
 
 	if questionId == "" {
@@ -283,7 +248,6 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 		return
 	}
 
-	// 读取飞书多维表格中未完成的工作
 	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(d.feishuDocAppToken).
 		TableId(d.feishuDocTableId).
@@ -314,7 +278,6 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 	queueName := fieldsMap[`队列名称`].(string)
 	questionSpaceName := fmt.Sprintf("%s---%s", queueName, questionId)
 	questionSpacePath := filepath.Join(workSpace, questionSpaceName)
-	// 目录不存在则创建题目目录
 	if _, err := os.Stat(questionSpacePath); os.IsNotExist(err) {
 		err = os.MkdirAll(questionSpacePath, 0755)
 		if err != nil {
@@ -323,10 +286,8 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 		}
 	}
 
-	// 生成初始化work_init.json
 	d.formatWorks(ctx)
 
-	// 将fieldsMap数据写入qa.json文件
 	fieldsJson, _err := json.MarshalIndent(fieldsMap, "", "  ")
 	if _err != nil {
 		fmt.Printf("解析记录 %s 失败: %v\n", questionId, _err)
@@ -342,7 +303,6 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 	fmt.Printf("%s 已创建qa.json文件\n", qaFilePath)
 }
 
-// 拉取并更新已完成的工作
 func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.CreateBusiness.WorkHome = d.workHome
 	workBusiness.CreateBusiness.UploadFields = d.uploadFields
@@ -358,13 +318,6 @@ func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
-// 获取未完成工作
 func (d *dogfoodingTestingCmd) getQuestionWorksFilter(questionId string) []*larkbitable.Condition {
-	return []*larkbitable.Condition{
-		// {
-		// 	FieldName: &d.tableFieldNameId,
-		// 	Operator:  &configWork.OperatorIs,
-		// 	Value:     []string{questionId},
-		// },
-	}
+	return []*larkbitable.Condition{}
 }
