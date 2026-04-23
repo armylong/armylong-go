@@ -2,6 +2,7 @@ const APPS = [
     { name: 'gomoku', label: '五子棋', icon: '⚫', about: '经典黑白对弈，五子连珠获胜', url: 'gomoku/index.html' },
     { name: 'chinese-chess', label: '中国象棋', icon: '♔', about: '楚河汉界，红黑对弈', url: 'chinese-chess/index.html' },
     { name: 'go', label: '围棋', icon: '◯', about: '黑白之道，纵横十九路', url: 'go/index.html' },
+    { name: 'billiards', label: '中式9球', icon: '🎱', about: '经典台球游戏，按顺序击球入袋', url: 'billiards/index.html' },
     { name: 'doudizhu', label: '斗地主', icon: '🃏', about: '经典扑克游戏，叫地主、炸牌、火箭', url: 'doudizhu/index.html' },
     { name: 'gouji', label: '够级', icon: '🎴', about: '山东特色扑克，6人3对3团队对抗', url: 'gouji/index.html' },
     { name: 'baohuang', label: '保皇', icon: '👑', about: '山东特色扑克，皇帝+保皇派 vs 平民', url: 'baohuang/index.html' },
