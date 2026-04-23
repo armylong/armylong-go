@@ -12,6 +12,7 @@ import (
 	"github.com/armylong/armylong-go/internal/controllers/settings"
 	"github.com/armylong/armylong-go/internal/controllers/sqlite_long"
 	"github.com/armylong/armylong-go/internal/controllers/user"
+	userManagementController "github.com/armylong/armylong-go/internal/controllers/user_management"
 	"github.com/armylong/armylong-go/internal/controllers/yangfen"
 
 	"github.com/armylong/go-library/service/longgin"
@@ -47,6 +48,9 @@ func RegisterRouters(engine *gin.Engine) {
 
 	sqliteLongRoot := engine.Group("/sqlite_long", auth.Middleware)
 	longgin.RegisterJsonController(sqliteLongRoot, &sqlite_long.SqliteLongController{})
+
+	userManagementRoot := engine.Group("/user_management", auth.Middleware)
+	longgin.RegisterJsonController(userManagementRoot, &userManagementController.UserManagementController{})
 
 	apiCatcherRoot := engine.Group("/api_catcher")
 	longgin.RegisterJsonController(apiCatcherRoot, &apiCatcherController.ApiCatcherController{})
