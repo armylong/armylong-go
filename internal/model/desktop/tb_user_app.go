@@ -172,3 +172,37 @@ func (m *tbUserAppModel) Delete(uid, appId int64) error {
 	existing.Status = UserAppStatusUninstalled
 	return m.Update(existing)
 }
+
+type Position struct {
+	X, Y int
+}
+
+// FindNextAvailablePosition 查找下一个可用的桌面位置
+// 逻辑: 先收集所有已使用的位置，然后从起始位置开始查找第一个空位
+// 优先尝试从 0 开始按顺序查找空位，如果没有空位则追加到末尾
+func (m *tbUserAppModel) FindNextAvailablePosition(uid int64) (int, int) {
+	desktopApps, err := m.ListDesktopAppsByUid(uid)
+	if err != nil {
+		desktopApps = []*TbUserApp{}
+	}
+
+	usedPositions := make(map[Position]bool)
+	for _, app := range desktopApps {
+		if app.Ext != nil {
+			usedPositions[Position{app.Ext.X, app.Ext.Y}] = true
+		}
+	}
+
+	for i := 0; i < 1000; i++ {
+		col := i % DesktopCols
+		row := i / DesktopCols
+		x := DesktopStartX + col*DesktopGapX
+		y := DesktopStartY + row*DesktopGapY
+		pos := Position{x, y}
+		if !usedPositions[pos] {
+			return x, y
+		}
+	}
+
+	return DesktopStartX, DesktopStartY
+}

@@ -3,8 +3,8 @@ package desktop
 import (
 	"time"
 
-	"github.com/armylong/go-library/service/sqlite"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
+	"github.com/armylong/go-library/service/sqlite"
 )
 
 type TbApp struct {
@@ -52,20 +52,14 @@ func (m *tbAppModel) CreateTable() error {
 	return err
 }
 
+const (
+	LongStoreAppName = "Long Store"
+	LongStoreAppUrl  = "long-store/index.html"
+)
+
 func defaultApps() []*TbApp {
 	return []*TbApp{
-		{AppName: "gomoku", Desc: "经典黑白对弈，五子连珠获胜", Icon: "⚫", Url: "gomoku/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "chinese-chess", Desc: "楚河汉界，红黑对弈", Icon: "♔", Url: "chinese-chess/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "go", Desc: "黑白之道，纵横十九路", Icon: "◯", Url: "go/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "doudizhu", Desc: "经典扑克游戏，叫地主、炸牌、火箭", Icon: "🃏", Url: "doudizhu/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "gouji", Desc: "山东特色扑克，6人3对3团队对抗", Icon: "🎴", Url: "gouji/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "baohuang", Desc: "山东特色扑克，皇帝+保皇派 vs 平民", Icon: "👑", Url: "baohuang/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "snake", Desc: "经典小游戏，控制蛇吃食物不断成长", Icon: "🐍", Url: "snake/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "tetris", Desc: "经典益智游戏，旋转消除方块得分", Icon: "🧱", Url: "tetris/index.html", Type: AppTypeGame, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "yangfen", Desc: "氧分充值、消费、转账、查询", Icon: "💨", Url: "yangfen/index.html", Type: AppTypeApplication, Permission: userModel.UserPermissionNormal, Status: 1},
-		{AppName: "user-management", Desc: "用户列表、封禁解封、踢下线、密码管理、管理员设置", Icon: "👥", Url: "user-management/index.html", Type: AppTypeApplication, Permission: userModel.UserPermissionAdmin, Status: 1},
-		{AppName: "sqlite-manager", Desc: "数据库表结构查看、数据浏览", Icon: "🗃️", Url: "sqlite-manager/index.html", Type: AppTypeApplication, Permission: userModel.UserPermissionSuperAdmin, Status: 1},
-		{AppName: "api-catcher", Desc: "接口抓取管理，实时监控接口数据", Icon: "📡", Url: "api-catcher/index.html", Type: AppTypeApplication, Permission: userModel.UserPermissionSuperAdmin, Status: 1},
+		{AppName: LongStoreAppName, Desc: "应用商店，浏览和安装各类应用", Icon: "🏪", Url: LongStoreAppUrl, Type: AppTypeApplication, Permission: userModel.UserPermissionNormal, Status: 1},
 	}
 }
 
@@ -136,4 +130,53 @@ func (m *tbAppModel) Update(app *TbApp) error {
 func (m *tbAppModel) Delete(appId int64) error {
 	app := &TbApp{AppId: appId}
 	return sqlite.DB.DeleteByPkId(m.TableName(), app)
+}
+
+// ListForLongStore 获取应用商店的应用列表（排除long-store本身）
+// 按权限排序：超级管理员应用 -> 管理员应用 -> 用户应用
+func (m *tbAppModel) ListForLongStore(userPermission int) ([]*TbApp, error) {
+	var allApps []*TbApp
+	var err error
+
+	switch userPermission {
+	case userModel.UserPermissionSuperAdmin:
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ?", LongStoreAppUrl)
+	case userModel.UserPermissionAdmin:
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND (permission = 0 OR permission = 2)", LongStoreAppUrl)
+	default:
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND permission = 0", LongStoreAppUrl)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	var superAdminApps, adminApps, userApps []*TbApp
+	for _, app := range allApps {
+		switch app.Permission {
+		case userModel.UserPermissionSuperAdmin:
+			superAdminApps = append(superAdminApps, app)
+		case userModel.UserPermissionAdmin:
+			adminApps = append(adminApps, app)
+		default:
+			userApps = append(userApps, app)
+		}
+	}
+
+	result := make([]*TbApp, 0, len(allApps))
+	result = append(result, superAdminApps...)
+	result = append(result, adminApps...)
+	result = append(result, userApps...)
+
+	return result, nil
+}
+
+// IsLongStoreApp 判断是否是long-store应用
+func (m *tbAppModel) IsLongStoreApp(appName string) bool {
+	return appName == LongStoreAppName || appName == "long-store"
+}
+
+// IsLongStoreAppByUrl 通过URL判断是否是long-store应用
+func (m *tbAppModel) IsLongStoreAppByUrl(url string) bool {
+	return url == LongStoreAppUrl
 }

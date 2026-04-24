@@ -14,3 +14,11 @@ const (
 	UserAppPositionDesktop = "desktop"
 	UserAppPositionDock    = "dock"
 )
+
+const (
+	DesktopCols   = 6
+	DesktopStartX = 2
+	DesktopStartY = 2
+	DesktopGapX   = 10
+	DesktopGapY   = 16
+)

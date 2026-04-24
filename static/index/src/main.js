@@ -187,6 +187,10 @@ function render() {
             <div class="menu-item" data-action="about-app">
                 <span class="menu-item-text">关于</span>
             </div>
+            <div class="menu-divider" id="uninstallDivider" style="display: none;"></div>
+            <div class="menu-item" data-action="uninstall" id="uninstallMenuItem" style="display: none;">
+                <span class="menu-item-text" style="color: #ff3b30;">卸载</span>
+            </div>
         </div>
 
         <div class="about-modal" id="aboutModal">
@@ -365,11 +369,26 @@ function handleContextMenu(e) {
     const desktopIcon = e.target.closest('.desktop-icon');
     const dockIcon = e.target.closest('.dock-icon');
     if (desktopIcon || dockIcon) {
+        const appId = parseInt((desktopIcon || dockIcon).dataset.appId, 10);
+        const appName = (desktopIcon || dockIcon).dataset.appName;
         const contextMenu = document.getElementById('contextMenu');
+        const uninstallDivider = document.getElementById('uninstallDivider');
+        const uninstallMenuItem = document.getElementById('uninstallMenuItem');
+        
+        const isLongStore = appName === 'Long Store';
+        
+        if (isLongStore) {
+            uninstallDivider.style.display = 'none';
+            uninstallMenuItem.style.display = 'none';
+        } else {
+            uninstallDivider.style.display = 'block';
+            uninstallMenuItem.style.display = 'block';
+        }
+        
         contextMenu.style.left = `${e.clientX}px`;
         contextMenu.style.top = `${e.clientY}px`;
-        contextMenu.dataset.targetAppId = (desktopIcon || dockIcon).dataset.appId;
-        contextMenu.dataset.targetAppName = (desktopIcon || dockIcon).dataset.appName;
+        contextMenu.dataset.targetAppId = appId;
+        contextMenu.dataset.targetAppName = appName;
         contextMenu.classList.add('show');
     }
 }
@@ -404,6 +423,9 @@ async function handleMenuAction(action) {
             const app = APP_ID_MAP[appId];
             if (app) showAboutModal(app);
             break;
+        case 'uninstall':
+            await handleUninstall(contextMenu);
+            break;
         case 'login':
             showLoginModal();
             break;
@@ -413,6 +435,38 @@ async function handleMenuAction(action) {
     }
     document.getElementById('appleMenu').classList.remove('show');
     contextMenu.classList.remove('show');
+}
+
+async function handleUninstall(contextMenu) {
+    const appId = parseInt(contextMenu.dataset.targetAppId, 10);
+    const appName = contextMenu.dataset.targetAppName;
+    
+    if (!confirm(`确定要卸载应用"${appName}"吗？`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetchWithAuth('/long_store/uninstall', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                app_id: appId
+            })
+        });
+        const result = await response.json();
+        
+        if (result.errorCode === 0 && result.responseData && result.responseData.success) {
+            await loadDesktopOs();
+            render();
+            renderDesktop();
+            renderDock();
+        } else {
+            alert(result.errorMsg || '卸载失败');
+        }
+    } catch (e) {
+        console.error('Uninstall failed:', e);
+        alert('卸载失败: ' + e.message);
+    }
 }
 
 function showAboutModal(app) {

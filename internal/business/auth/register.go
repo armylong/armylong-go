@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	longStoreBiz "github.com/armylong/armylong-go/internal/business/long_store"
 	"github.com/armylong/armylong-go/internal/common/auth"
 	"github.com/armylong/armylong-go/internal/model/user"
 	"golang.org/x/crypto/bcrypt"
@@ -45,6 +46,9 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 
 	// 查询创建后的用户
 	createdUser, _ := user.TbUserModel.GetByAccount(req.Account)
+
+	// 初始化用户桌面应用（只安装 long-store）
+	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)
 
 	// 生成Token
 	token, expireAt, err := auth.GenerateToken(createdUser, "pc", 7*24*time.Hour)
