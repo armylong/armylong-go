@@ -114,6 +114,23 @@ func (b *sqliteLongBusiness) TableList(ctx context.Context, req *sqliteLong.Tabl
 	}, nil
 }
 
+func isValidIdentifier(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
+			return false
+		}
+	}
+	first := s[0]
+	if first >= '0' && first <= '9' {
+		return false
+	}
+	return true
+}
+
 func (b *sqliteLongBusiness) TableData(ctx context.Context, req *sqliteLong.TableDataRequest) (*sqliteLong.TableDataResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -125,11 +142,53 @@ func (b *sqliteLongBusiness) TableData(ctx context.Context, req *sqliteLong.Tabl
 	db := sqlite.DB.DB()
 	tableName := req.TableName
 
+	whereClause := ""
+	whereValues := make([]any, 0)
+	if len(req.Filters) > 0 {
+		first := true
+		for col, val := range req.Filters {
+			if !isValidIdentifier(col) {
+				continue
+			}
+			if !first {
+				whereClause += " AND "
+			}
+			whereClause += col + " LIKE ?"
+			whereValues = append(whereValues, "%"+val+"%")
+			first = false
+		}
+		if whereClause != "" {
+			whereClause = " WHERE " + whereClause
+		}
+	}
+
+	orderClause := ""
+	if req.OrderBy != "" && isValidIdentifier(req.OrderBy) {
+		orderDir := "ASC"
+		if req.OrderDir == "DESC" || req.OrderDir == "desc" {
+			orderDir = "DESC"
+		}
+		orderClause = " ORDER BY " + req.OrderBy + " " + orderDir
+	}
+
+	countSql := "SELECT COUNT(*) FROM " + tableName + whereClause
 	var total int64
-	db.QueryRow("SELECT COUNT(*) FROM " + tableName).Scan(&total)
+	if len(whereValues) > 0 {
+		db.QueryRow(countSql, whereValues...).Scan(&total)
+	} else {
+		db.QueryRow(countSql).Scan(&total)
+	}
 
 	offset := (req.Page - 1) * req.PageSize
-	dataRows, err := db.Query("SELECT * FROM "+tableName+" LIMIT ? OFFSET ?", req.PageSize, offset)
+	selectSql := "SELECT * FROM " + tableName + whereClause + orderClause + " LIMIT ? OFFSET ?"
+
+	var dataRows *sql.Rows
+	var err error
+	queryValues := make([]any, len(whereValues))
+	copy(queryValues, whereValues)
+	queryValues = append(queryValues, req.PageSize, offset)
+
+	dataRows, err = db.Query(selectSql, queryValues...)
 	if err != nil {
 		return nil, err
 	}
@@ -268,5 +327,213 @@ func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.Dele
 	return &sqliteLong.DeleteRowResponse{
 		Success: true,
 		Message: "删除成功",
+	}, nil
+}
+
+func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.ExecuteSqlRequest) (*sqliteLong.ExecuteSqlResponse, error) {
+	db := sqlite.DB.DB()
+	sqlStr := req.Sql
+
+	sqlUpper := trimLeftSpace(sqlStr)
+	isQuery := len(sqlUpper) >= 6 && (sqlUpper[:6] == "SELECT" || sqlUpper[:6] == "PRAGMA")
+
+	if isQuery {
+		dataRows, err := db.Query(sqlStr)
+		if err != nil {
+			return &sqliteLong.ExecuteSqlResponse{
+				Success: false,
+				Message: "执行SQL失败: " + err.Error(),
+				IsQuery: true,
+			}, nil
+		}
+		defer dataRows.Close()
+
+		columns, err := dataRows.Columns()
+		if err != nil {
+			return &sqliteLong.ExecuteSqlResponse{
+				Success: false,
+				Message: "获取列信息失败: " + err.Error(),
+				IsQuery: true,
+			}, nil
+		}
+
+		var rows []map[string]any
+		for dataRows.Next() {
+			values := make([]any, len(columns))
+			valuePtrs := make([]any, len(columns))
+			for i := range values {
+				valuePtrs[i] = &values[i]
+			}
+
+			if err := dataRows.Scan(valuePtrs...); err != nil {
+				continue
+			}
+
+			row := make(map[string]any)
+			for i, col := range columns {
+				val := values[i]
+				if b, ok := val.([]byte); ok {
+					row[col] = string(b)
+				} else {
+					row[col] = val
+				}
+			}
+			rows = append(rows, row)
+		}
+
+		return &sqliteLong.ExecuteSqlResponse{
+			Success: true,
+			Message: "查询成功",
+			IsQuery: true,
+			Columns: columns,
+			Rows:    rows,
+			Total:   int64(len(rows)),
+		}, nil
+	} else {
+		result, err := db.Exec(sqlStr)
+		if err != nil {
+			return &sqliteLong.ExecuteSqlResponse{
+				Success: false,
+				Message: "执行SQL失败: " + err.Error(),
+				IsQuery: false,
+			}, nil
+		}
+
+		affected, _ := result.RowsAffected()
+		return &sqliteLong.ExecuteSqlResponse{
+			Success:  true,
+			Message:  "执行成功",
+			IsQuery:  false,
+			Affected: affected,
+		}, nil
+	}
+}
+
+func trimLeftSpace(s string) string {
+	for i := 0; i < len(s); i++ {
+		if s[i] != ' ' && s[i] != '\t' && s[i] != '\n' && s[i] != '\r' {
+			return toUpper(s[i:])
+		}
+	}
+	return ""
+}
+
+func toUpper(s string) string {
+	result := make([]byte, len(s))
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= 'a' && c <= 'z' {
+			result[i] = c - ('a' - 'A')
+		} else {
+			result[i] = c
+		}
+	}
+	return string(result)
+}
+
+func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.UpdateRowRequest) (*sqliteLong.UpdateRowResponse, error) {
+	db := sqlite.DB.DB()
+
+	pkColumn := req.PrimaryKey
+	if pkColumn == "" {
+		pkColumn = "id"
+	}
+
+	if len(req.Updates) == 0 {
+		return &sqliteLong.UpdateRowResponse{
+			Success: false,
+			Message: "没有要更新的字段",
+		}, nil
+	}
+
+	setClause := ""
+	values := make([]any, 0)
+	first := true
+	for col, val := range req.Updates {
+		if col == pkColumn {
+			continue
+		}
+		if !first {
+			setClause += ", "
+		}
+		setClause += col + " = ?"
+		values = append(values, val)
+		first = false
+	}
+
+	if setClause == "" {
+		return &sqliteLong.UpdateRowResponse{
+			Success: false,
+			Message: "没有有效的更新字段",
+		}, nil
+	}
+
+	values = append(values, req.RowID)
+	sqlStr := "UPDATE " + req.TableName + " SET " + setClause + " WHERE " + pkColumn + " = ?"
+
+	result, err := db.Exec(sqlStr, values...)
+	if err != nil {
+		return &sqliteLong.UpdateRowResponse{
+			Success: false,
+			Message: "更新失败: " + err.Error(),
+		}, nil
+	}
+
+	affected, _ := result.RowsAffected()
+	if affected == 0 {
+		return &sqliteLong.UpdateRowResponse{
+			Success: false,
+			Message: "未找到要更新的行",
+		}, nil
+	}
+
+	return &sqliteLong.UpdateRowResponse{
+		Success: true,
+		Message: "更新成功",
+	}, nil
+}
+
+func (b *sqliteLongBusiness) DeleteRows(ctx context.Context, req *sqliteLong.DeleteRowsRequest) (*sqliteLong.DeleteRowsResponse, error) {
+	db := sqlite.DB.DB()
+
+	pkColumn := req.PrimaryKey
+	if pkColumn == "" {
+		pkColumn = "id"
+	}
+
+	if len(req.RowIDs) == 0 {
+		return &sqliteLong.DeleteRowsResponse{
+			Success: false,
+			Message: "没有选择要删除的行",
+			Deleted: 0,
+		}, nil
+	}
+
+	placeholders := ""
+	values := make([]any, len(req.RowIDs))
+	for i, id := range req.RowIDs {
+		if i > 0 {
+			placeholders += ", "
+		}
+		placeholders += "?"
+		values[i] = id
+	}
+
+	sqlStr := "DELETE FROM " + req.TableName + " WHERE " + pkColumn + " IN (" + placeholders + ")"
+
+	result, err := db.Exec(sqlStr, values...)
+	if err != nil {
+		return &sqliteLong.DeleteRowsResponse{
+			Success: false,
+			Message: "批量删除失败: " + err.Error(),
+			Deleted: 0,
+		}, nil
+	}
+
+	affected, _ := result.RowsAffected()
+	return &sqliteLong.DeleteRowsResponse{
+		Success: true,
+		Message: "删除成功",
+		Deleted: affected,
 	}, nil
 }

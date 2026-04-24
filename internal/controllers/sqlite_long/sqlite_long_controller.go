@@ -32,3 +32,15 @@ func (c *SqliteLongController) ActionClearTable(ctx context.Context, req *sqlite
 func (c *SqliteLongController) ActionDeleteRow(ctx context.Context, req *sqliteLongCs.DeleteRowRequest) (*sqliteLongCs.DeleteRowResponse, error) {
 	return sqliteLongBiz.SqliteLongBusiness.DeleteRow(ctx, req)
 }
+
+func (c *SqliteLongController) ActionExecuteSql(ctx context.Context, req *sqliteLongCs.ExecuteSqlRequest) (*sqliteLongCs.ExecuteSqlResponse, error) {
+	return sqliteLongBiz.SqliteLongBusiness.ExecuteSql(ctx, req)
+}
+
+func (c *SqliteLongController) ActionUpdateRow(ctx context.Context, req *sqliteLongCs.UpdateRowRequest) (*sqliteLongCs.UpdateRowResponse, error) {
+	return sqliteLongBiz.SqliteLongBusiness.UpdateRow(ctx, req)
+}
+
+func (c *SqliteLongController) ActionDeleteRows(ctx context.Context, req *sqliteLongCs.DeleteRowsRequest) (*sqliteLongCs.DeleteRowsResponse, error) {
+	return sqliteLongBiz.SqliteLongBusiness.DeleteRows(ctx, req)
+}

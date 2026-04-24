@@ -62,6 +62,13 @@
                         <span id="tableRowCount">总条数: -</span>
                     </div>
                     <div class="table-actions">
+                        <button class="btn btn-danger" id="deleteSelectedBtn" onclick="deleteSelectedRows()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            删除选中
+                        </button>
                         <button class="btn btn-danger" id="clearTableBtn" onclick="clearTable()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -71,6 +78,35 @@
                         </button>
                     </div>
                 </div>
+                
+                <div class="filter-section" id="filterSection">
+                    <div class="filter-header">
+                        <select class="filter-column" id="pendingFilterColumn">
+                            <option value="">选择字段</option>
+                        </select>
+                        <input type="text" class="filter-value" id="pendingFilterValue" placeholder="输入值">
+                        <button class="btn btn-small btn-primary" id="addFilterBtn" onclick="addPendingFilter()">+ 添加条件</button>
+                        <button class="btn btn-small" id="clearFilterBtn" onclick="clearFilters()">清除</button>
+                    </div>
+                    <div class="filter-tags" id="filterTags">
+                    </div>
+                </div>
+                
+                <div class="sql-section">
+                    <div class="sql-header">
+                        <span class="sql-title">SQL 执行</span>
+                        <button class="btn btn-primary btn-small" id="executeSqlBtn" onclick="executeSql()">执行</button>
+                    </div>
+                    <textarea class="sql-input" id="sqlInput" placeholder="输入 SQL 语句，如: SELECT * FROM table_name WHERE ..."></textarea>
+                    <div class="sql-result" id="sqlResult" style="display: none;">
+                        <div class="sql-result-header">
+                            <span class="sql-result-title" id="sqlResultTitle">执行结果</span>
+                            <button class="btn-small" onclick="closeSqlResult()">×</button>
+                        </div>
+                        <div class="sql-result-content" id="sqlResultContent"></div>
+                    </div>
+                </div>
+                
                 <div class="table-container">
                     <table class="data-table" id="dataTable">
                         <thead id="tableHead"></thead>
@@ -111,6 +147,21 @@
             </div>
         </div>
     </div>
+    <div class="edit-modal" id="editModal">
+        <div class="edit-modal-content">
+            <div class="edit-modal-header">
+                <h3 id="editModalTitle">编辑记录</h3>
+                <button class="edit-modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="edit-modal-body" id="editModalBody">
+            </div>
+            <div class="edit-modal-footer">
+                <button class="btn" onclick="closeEditModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
     <script src="/static/common/auth.js"></script>
     <script src="main.js"></script>
 </body>
