@@ -233,9 +233,6 @@ body {
 
 .dock {
     position: fixed;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
     background: var(--dock-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -243,9 +240,90 @@ body {
     border-radius: 16px;
     padding: 4px 8px;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 4px;
     z-index: 999;
+    transition: all var(--transition-smooth);
+}
+
+.dock-position-bottom {
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.dock-position-top {
+    top: 33px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.dock-position-left {
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.dock-position-right {
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.dock-handle {
+    width: 20px;
+    height: 20px;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.dock-handle::before {
+    content: '⋮⋮';
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: bold;
+}
+
+.dock-handle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.dock-handle:active {
+    cursor: grabbing;
+}
+
+.dock-icons-container {
+    display: flex;
+    gap: 4px;
+}
+
+.dock-position-left .dock-icons-container,
+.dock-position-right .dock-icons-container {
+    flex-direction: column;
+}
+
+.dock-position-left .dock-handle,
+.dock-position-right .dock-handle {
+    width: 100%;
+    height: 20px;
+}
+
+.dock-position-left .dock-handle::before,
+.dock-position-right .dock-handle::before {
+    content: '⋯⋯';
 }
 
 .dock-icon {
@@ -639,4 +717,290 @@ body {
 
 .login-modal-content {
     position: relative;
+}
+
+.app-window {
+    position: fixed;
+    background: rgba(246, 246, 246, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 300px;
+    min-height: 200px;
+    z-index: 100;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.app-window.active {
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+}
+
+.app-window.maximized,
+.app-window.fullscreen {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.window-titlebar {
+    height: 36px;
+    background: linear-gradient(180deg, #f6f6f6 0%, #e8e8e8 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    cursor: default;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.app-window.active .window-titlebar {
+    background: linear-gradient(180deg, #f6f6f6 0%, #ececec 100%);
+}
+
+.window-controls {
+    display: flex;
+    gap: 8px;
+    margin-right: 12px;
+}
+
+.window-btn {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    position: relative;
+}
+
+.window-btn::after {
+    content: '';
+    position: absolute;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.window-btn-close {
+    background: #ff5f57;
+}
+
+.window-btn-close::after {
+    content: '×';
+    font-size: 10px;
+    color: rgba(0, 0, 0, 0.5);
+    font-weight: bold;
+}
+
+.window-btn-minimize {
+    background: #ffbd2e;
+}
+
+.window-btn-minimize::after {
+    content: '−';
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.5);
+    font-weight: bold;
+    margin-top: -2px;
+}
+
+.window-btn-fullscreen {
+    background: #28c840;
+}
+
+.window-btn-fullscreen::after {
+    content: '⤢';
+    font-size: 8px;
+    color: rgba(0, 0, 0, 0.5);
+    font-weight: bold;
+}
+
+.window-btn:hover::after {
+    opacity: 1;
+}
+
+.window-btn:active {
+    transform: scale(0.9);
+}
+
+.window-title {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.window-content {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: white;
+}
+
+.window-content iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.window-resize-handle {
+    position: absolute;
+    z-index: 10;
+}
+
+.resize-nw { top: 0; left: 0; width: 8px; height: 8px; cursor: nw-resize; }
+.resize-n { top: 0; left: 8px; right: 8px; height: 6px; cursor: n-resize; }
+.resize-ne { top: 0; right: 0; width: 8px; height: 8px; cursor: ne-resize; }
+.resize-e { top: 8px; right: 0; width: 6px; bottom: 8px; cursor: e-resize; }
+.resize-se { bottom: 0; right: 0; width: 8px; height: 8px; cursor: se-resize; }
+.resize-s { bottom: 0; left: 8px; right: 8px; height: 6px; cursor: s-resize; }
+.resize-sw { bottom: 0; left: 0; width: 8px; height: 8px; cursor: sw-resize; }
+.resize-w { top: 8px; left: 0; width: 6px; bottom: 8px; cursor: w-resize; }
+
+#windowsContainer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 99;
+}
+
+#windowsContainer > * {
+    pointer-events: auto;
+}
+
+.dock-divider {
+    width: 1px;
+    height: 48px;
+    background: rgba(255, 255, 255, 0.3);
+    margin: 0 8px;
+    flex-shrink: 0;
+}
+
+.dock-position-left .dock-divider,
+.dock-position-right .dock-divider {
+    width: 48px;
+    height: 1px;
+    margin: 8px 0;
+}
+
+.dock-indicator {
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.dock-position-left .dock-indicator,
+.dock-position-right .dock-indicator {
+    bottom: auto;
+    left: auto;
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.dock-position-right .dock-indicator {
+    right: auto;
+    left: -4px;
+}
+
+.dock-icon {
+    position: relative;
+}
+
+.dock-icon.active .dock-icon-image {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.dock-icon.minimized .dock-icon-image {
+    opacity: 0.6;
+}
+
+.app-window.minimized {
+    display: none !important;
+}
+
+.app-window:fullscreen {
+    border-radius: 0;
+    box-shadow: none;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+}
+
+.app-window:fullscreen .window-titlebar,
+.app-window:fullscreen .window-resize-handle {
+    display: none;
+}
+
+.app-window:fullscreen .window-content {
+    height: 100vh;
+}
+
+.app-window:-webkit-full-screen {
+    border-radius: 0;
+    box-shadow: none;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+}
+
+.app-window:-webkit-full-screen .window-titlebar,
+.app-window:-webkit-full-screen .window-resize-handle {
+    display: none;
+}
+
+.app-window:-webkit-full-screen .window-content {
+    height: 100vh;
+}
+
+.window-click-capture {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    z-index: 5;
+    display: none;
+}
+
+.dock-drag-indicator {
+    position: fixed;
+    width: 3px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 2px;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.dock-position-left .dock-drag-indicator,
+.dock-position-right .dock-drag-indicator {
+    width: 48px;
+    height: 3px;
 }

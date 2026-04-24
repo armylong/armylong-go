@@ -12,7 +12,30 @@ let state = {
     selectedIcon: null,
     dragData: null,
     loginTab: 'login',
-    loginError: ''
+    loginError: '',
+    dockPosition: 'bottom',
+    isDraggingDock: false,
+    dockDragStartX: 0,
+    dockDragStartY: 0,
+    windows: [],
+    activeWindowId: null,
+    windowZIndex: 100,
+    activeApps: [],
+    isDraggingWindow: false,
+    dragWindowId: null,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragWindowStartX: 0,
+    dragWindowStartY: 0,
+    isResizingWindow: false,
+    resizeWindowId: null,
+    resizeDirection: null,
+    resizeStartX: 0,
+    resizeStartY: 0,
+    resizeWindowStartWidth: 0,
+    resizeWindowStartHeight: 0,
+    resizeWindowStartX: 0,
+    resizeWindowStartY: 0
 };
 
 function initAppMap(apps) {
@@ -35,6 +58,7 @@ function fetchWithAuth(url, options = {}) {
 
 async function init() {
     loadTokenFromStorage();
+    loadDockPosition();
     await loadDesktopOs();
     render();
     bindEvents();
@@ -180,7 +204,10 @@ function render() {
         </div>
 
         <div class="desktop" id="desktop"></div>
-        <div class="dock" id="dock"></div>
+        <div class="dock dock-position-${state.dockPosition}" id="dock">
+            <div class="dock-handle" id="dockHandle"></div>
+            <div class="dock-icons-container" id="dockIconsContainer"></div>
+        </div>
         <div class="dock-drop-zone" id="dockDropZone"></div>
 
         <div class="context-menu" id="contextMenu">
@@ -297,21 +324,93 @@ function renderDesktop() {
 }
 
 function renderDock() {
-    const dock = document.getElementById('dock');
-    dock.innerHTML = state.dockApps.map((appData, index) => {
+    const dockIconsContainer = document.getElementById('dockIconsContainer');
+    if (!dockIconsContainer) return;
+    
+    const hasActiveApps = state.activeApps.length > 0;
+    
+    let html = '';
+    
+    state.dockApps.forEach((appData, index) => {
         const app = APP_ID_MAP[appData.app_id];
-        if (!app) return '';
-        return `
-            <div class="dock-icon" 
+        if (!app) return;
+        
+        const isActive = state.windows.some(w => w.appId === appData.app_id);
+        
+        html += `
+            <div class="dock-icon ${isActive ? 'active' : ''}" 
                  data-app-id="${appData.app_id}" 
                  data-app-name="${app.app_name}"
                  data-index="${index}"
+                 data-is-fixed="true"
                  draggable="true">
                 <div class="dock-tooltip">${app.app_name}</div>
                 <div class="dock-icon-image">${app.icon}</div>
+                ${isActive ? '<div class="dock-indicator"></div>' : ''}
             </div>
         `;
-    }).join('');
+    });
+    
+    if (hasActiveApps) {
+        html += '<div class="dock-divider"></div>';
+        
+        state.activeApps.forEach((appData, index) => {
+            const isInDock = state.dockApps.some(dockApp => dockApp.app_id === appData.appId);
+            if (isInDock) return;
+            
+            const isMinimized = state.windows.some(w => w.appId === appData.appId && w.isMinimized);
+            const isActive = state.windows.some(w => w.appId === appData.appId && !w.isMinimized);
+            
+            html += `
+                <div class="dock-icon ${isActive ? 'active' : ''} ${isMinimized ? 'minimized' : ''}" 
+                     data-app-id="${appData.appId}" 
+                     data-app-name="${appData.appName}"
+                     data-is-fixed="false"
+                     draggable="true">
+                    <div class="dock-tooltip">${appData.appName}</div>
+                    <div class="dock-icon-image">${appData.appIcon}</div>
+                    ${isActive ? '<div class="dock-indicator"></div>' : ''}
+                </div>
+            `;
+        });
+    }
+    
+    dockIconsContainer.innerHTML = html;
+    
+    bindDockIconEvents();
+}
+
+function bindDockIconEvents() {
+    document.querySelectorAll('.dock-icon').forEach(icon => {
+        icon.addEventListener('click', handleDockIconClick);
+    });
+}
+
+function handleDockIconClick(e) {
+    const dockIcon = e.currentTarget;
+    const appId = parseInt(dockIcon.dataset.appId, 10);
+    const app = APP_ID_MAP[appId];
+    
+    if (!app) return;
+    
+    const openWindows = state.windows.filter(w => w.appId === appId);
+    
+    if (openWindows.length === 0) {
+        openAppWindow(appId, app);
+    } else {
+        const visibleWindow = openWindows.find(w => !w.isMinimized);
+        const minimizedWindow = openWindows.find(w => w.isMinimized);
+        
+        if (visibleWindow) {
+            if (state.activeWindowId === visibleWindow.id) {
+                minimizeWindow(visibleWindow.id);
+            } else {
+                bringWindowToFront(visibleWindow.id);
+            }
+        } else if (minimizedWindow) {
+            restoreWindow(minimizedWindow.id);
+        }
+    }
 }
 
 function bindEvents() {
@@ -323,6 +422,7 @@ function bindEvents() {
     document.addEventListener('drop', handleDrop);
     document.addEventListener('dragend', handleDragEnd);
     bindAppleLogoEvent();
+    bindDockEvents();
 }
 
 function bindAppleLogoEvent() {
@@ -332,6 +432,86 @@ function bindAppleLogoEvent() {
             e.stopPropagation();
             toggleAppleMenu();
         };
+    }
+}
+
+function bindDockEvents() {
+    const dockHandle = document.getElementById('dockHandle');
+    const dock = document.getElementById('dock');
+    
+    if (dockHandle && dock) {
+        dockHandle.addEventListener('mousedown', handleDockDragStart);
+        document.addEventListener('mousemove', handleDockDrag);
+        document.addEventListener('mouseup', handleDockDragEnd);
+    }
+}
+
+function handleDockDragStart(e) {
+    state.isDraggingDock = true;
+    state.dockDragStartX = e.clientX;
+    state.dockDragStartY = e.clientY;
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function handleDockDrag(e) {
+    if (!state.isDraggingDock) return;
+    
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+    
+    const edgeThreshold = 60;
+    let newPosition = state.dockPosition;
+    
+    if (mouseY < edgeThreshold) {
+        newPosition = 'top';
+    } else if (mouseY > screenHeight - edgeThreshold) {
+        newPosition = 'bottom';
+    } else if (mouseX < edgeThreshold) {
+        newPosition = 'left';
+    } else if (mouseX > screenWidth - edgeThreshold) {
+        newPosition = 'right';
+    }
+    
+    if (newPosition !== state.dockPosition) {
+        state.dockPosition = newPosition;
+        updateDockPosition();
+    }
+}
+
+function handleDockDragEnd(e) {
+    if (state.isDraggingDock) {
+        state.isDraggingDock = false;
+        saveDockPosition();
+    }
+}
+
+function updateDockPosition() {
+    const dock = document.getElementById('dock');
+    if (dock) {
+        dock.classList.remove('dock-position-bottom', 'dock-position-top', 'dock-position-left', 'dock-position-right');
+        dock.classList.add(`dock-position-${state.dockPosition}`);
+    }
+}
+
+function saveDockPosition() {
+    try {
+        localStorage.setItem('soloCoder_dockPosition', state.dockPosition);
+    } catch (e) {
+        console.error('Failed to save dock position:', e);
+    }
+}
+
+function loadDockPosition() {
+    try {
+        const savedPosition = localStorage.getItem('soloCoder_dockPosition');
+        if (savedPosition && ['bottom', 'top', 'left', 'right'].includes(savedPosition)) {
+            state.dockPosition = savedPosition;
+        }
+    } catch (e) {
+        console.error('Failed to load dock position:', e);
     }
 }
 
@@ -385,11 +565,39 @@ function handleContextMenu(e) {
             uninstallMenuItem.style.display = 'block';
         }
         
-        contextMenu.style.left = `${e.clientX}px`;
-        contextMenu.style.top = `${e.clientY}px`;
+        contextMenu.classList.add('show');
+        
+        const menuRect = contextMenu.getBoundingClientRect();
+        const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+        
+        let left = e.clientX;
+        let top = e.clientY;
+        
+        if (dockIcon) {
+            if (top + menuRect.height > screenHeight) {
+                top = e.clientY - menuRect.height;
+            }
+        } else {
+            if (top + menuRect.height > screenHeight) {
+                top = e.clientY - menuRect.height;
+            }
+            if (top < 25) {
+                top = e.clientY;
+            }
+        }
+        
+        if (left + menuRect.width > screenWidth) {
+            left = screenWidth - menuRect.width - 10;
+        }
+        if (left < 0) {
+            left = 10;
+        }
+        
+        contextMenu.style.left = `${left}px`;
+        contextMenu.style.top = `${top}px`;
         contextMenu.dataset.targetAppId = appId;
         contextMenu.dataset.targetAppName = appName;
-        contextMenu.classList.add('show');
     }
 }
 
@@ -400,10 +608,483 @@ function handleDoubleClick(e) {
         const appId = parseInt((desktopIcon || dockIcon).dataset.appId, 10);
         const app = APP_ID_MAP[appId];
         if (app && app.url) {
-            window.open(app.url, '_blank');
+            openAppWindow(appId, app);
         }
     }
 }
+
+function getWindowsContainer() {
+    let container = document.getElementById('windowsContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'windowsContainer';
+        document.body.appendChild(container);
+    }
+    return container;
+}
+
+function openAppWindow(appId, app) {
+    const existingWindows = state.windows.filter(w => w.appId === appId);
+    
+    if (existingWindows.length > 0) {
+        const visibleWindow = existingWindows.find(w => !w.isMinimized);
+        const minimizedWindow = existingWindows.find(w => w.isMinimized);
+        
+        if (visibleWindow) {
+            bringWindowToFront(visibleWindow.id);
+            return;
+        } else if (minimizedWindow) {
+            restoreWindow(minimizedWindow.id);
+            return;
+        }
+    }
+    
+    const windowId = Date.now();
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const windowWidth = Math.min(900, screenWidth - 100);
+    const windowHeight = Math.min(600, screenHeight - 150);
+    const windowX = (screenWidth - windowWidth) / 2;
+    const windowY = (screenHeight - windowHeight) / 2 - 25;
+    
+    const newWindow = {
+        id: windowId,
+        appId: appId,
+        appName: app.app_name,
+        appIcon: app.icon,
+        url: app.url,
+        x: windowX,
+        y: windowY,
+        width: windowWidth,
+        height: windowHeight,
+        isMinimized: false,
+        isMaximized: false,
+        prevX: windowX,
+        prevY: windowY,
+        prevWidth: windowWidth,
+        prevHeight: windowHeight,
+        zIndex: ++state.windowZIndex
+    };
+    
+    state.windows.push(newWindow);
+    state.activeWindowId = windowId;
+    
+    const isFixedApp = state.dockApps.some(dockApp => dockApp.app_id === appId);
+    if (!isFixedApp) {
+        const existingActiveApp = state.activeApps.find(a => a.appId === appId);
+        if (!existingActiveApp) {
+            state.activeApps.push({
+                appId: appId,
+                appName: app.app_name,
+                appIcon: app.icon,
+                windowId: windowId
+            });
+        }
+    }
+    
+    createWindowElement(newWindow);
+    renderDock();
+    bringWindowToFront(windowId);
+}
+
+function createWindowElement(win) {
+    const container = getWindowsContainer();
+    
+    const windowEl = document.createElement('div');
+    windowEl.className = 'app-window active';
+    windowEl.dataset.windowId = win.id;
+    windowEl.style.cssText = `
+        position: fixed;
+        left: ${win.x}px;
+        top: ${win.y}px;
+        width: ${win.width}px;
+        height: ${win.height}px;
+        z-index: ${win.zIndex};
+    `;
+    
+    windowEl.innerHTML = `
+        <div class="window-titlebar" data-window-id="${win.id}">
+            <div class="window-controls">
+                <button class="window-btn window-btn-close" data-action="close" data-window-id="${win.id}" title="关闭"></button>
+                <button class="window-btn window-btn-minimize" data-action="minimize" data-window-id="${win.id}" title="最小化"></button>
+                <button class="window-btn window-btn-fullscreen" data-action="fullscreen" data-window-id="${win.id}" title="全屏"></button>
+            </div>
+            <div class="window-title">${win.appIcon} ${win.appName}</div>
+        </div>
+        <div class="window-content">
+            <iframe src="${win.url}" frameborder="0" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+        </div>
+        <div class="window-click-capture" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-nw" data-direction="nw" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-n" data-direction="n" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-ne" data-direction="ne" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-e" data-direction="e" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-se" data-direction="se" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-s" data-direction="s" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-sw" data-direction="sw" data-window-id="${win.id}"></div>
+        <div class="window-resize-handle resize-w" data-direction="w" data-window-id="${win.id}"></div>
+    `;
+    
+    bindSingleWindowEvents(windowEl, win.id);
+    
+    container.appendChild(windowEl);
+}
+
+function bindSingleWindowEvents(windowEl, windowId) {
+    const titlebar = windowEl.querySelector('.window-titlebar');
+    if (titlebar) {
+        titlebar.addEventListener('mousedown', handleWindowTitlebarMouseDown);
+        titlebar.addEventListener('dblclick', handleWindowTitlebarDoubleClick);
+    }
+    
+    windowEl.querySelectorAll('.window-btn').forEach(btn => {
+        btn.addEventListener('click', handleWindowButtonClick);
+    });
+    
+    windowEl.querySelectorAll('.window-resize-handle').forEach(handle => {
+        handle.addEventListener('mousedown', handleWindowResizeStart);
+    });
+    
+    const clickCapture = windowEl.querySelector('.window-click-capture');
+    if (clickCapture) {
+        clickCapture.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            bringWindowToFront(windowId);
+        });
+    }
+    
+    windowEl.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.window-controls') || e.target.closest('.window-resize-handle')) return;
+        if (e.target.classList.contains('window-click-capture')) return;
+        bringWindowToFront(windowId);
+    });
+}
+
+function handleWindowTitlebarMouseDown(e) {
+    const windowId = parseInt(e.currentTarget.dataset.windowId, 10);
+    const win = state.windows.find(w => w.id === windowId);
+    
+    if (!win || win.isMaximized) return;
+    
+    if (e.target.closest('.window-controls')) return;
+    
+    state.isDraggingWindow = true;
+    state.dragWindowId = windowId;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.dragWindowStartX = win.x;
+    state.dragWindowStartY = win.y;
+    
+    bringWindowToFront(windowId);
+    e.preventDefault();
+}
+
+function handleWindowTitlebarDoubleClick(e) {
+    const windowId = parseInt(e.currentTarget.dataset.windowId, 10);
+    if (e.target.closest('.window-controls')) return;
+    toggleMaximize(windowId);
+}
+
+function handleWindowButtonClick(e) {
+    e.stopPropagation();
+    const action = e.currentTarget.dataset.action;
+    const windowId = parseInt(e.currentTarget.dataset.windowId, 10);
+    
+    switch (action) {
+        case 'close':
+            closeWindow(windowId);
+            break;
+        case 'minimize':
+            minimizeWindow(windowId);
+            break;
+        case 'fullscreen':
+            toggleFullscreen(windowId);
+            break;
+    }
+}
+
+function handleWindowResizeStart(e) {
+    const direction = e.currentTarget.dataset.direction;
+    const windowId = parseInt(e.currentTarget.dataset.windowId, 10);
+    const win = state.windows.find(w => w.id === windowId);
+    
+    if (!win || win.isMaximized) return;
+    
+    state.isResizingWindow = true;
+    state.resizeWindowId = windowId;
+    state.resizeDirection = direction;
+    state.resizeStartX = e.clientX;
+    state.resizeStartY = e.clientY;
+    state.resizeWindowStartX = win.x;
+    state.resizeWindowStartY = win.y;
+    state.resizeWindowStartWidth = win.width;
+    state.resizeWindowStartHeight = win.height;
+    
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function bringWindowToFront(windowId) {
+    const win = state.windows.find(w => w.id === windowId);
+    if (!win) return;
+    
+    state.activeWindowId = windowId;
+    win.zIndex = ++state.windowZIndex;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (windowEl) {
+        document.querySelectorAll('.app-window').forEach(el => {
+            el.classList.remove('active');
+            const capture = el.querySelector('.window-click-capture');
+            if (capture) {
+                capture.style.display = 'block';
+            }
+        });
+        windowEl.classList.add('active');
+        windowEl.style.zIndex = win.zIndex;
+        
+        const activeCapture = windowEl.querySelector('.window-click-capture');
+        if (activeCapture) {
+            activeCapture.style.display = 'none';
+        }
+    }
+}
+
+function closeWindow(windowId) {
+    const winIndex = state.windows.findIndex(w => w.id === windowId);
+    if (winIndex === -1) return;
+    
+    const win = state.windows[winIndex];
+    const appId = win.appId;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (windowEl) {
+        windowEl.remove();
+    }
+    
+    state.windows.splice(winIndex, 1);
+    
+    const otherWindowsWithSameApp = state.windows.filter(w => w.appId === appId);
+    if (otherWindowsWithSameApp.length === 0) {
+        const activeAppIndex = state.activeApps.findIndex(a => a.appId === appId);
+        if (activeAppIndex !== -1) {
+            state.activeApps.splice(activeAppIndex, 1);
+        }
+    }
+    
+    if (state.activeWindowId === windowId) {
+        const remainingWindows = state.windows.filter(w => !w.isMinimized);
+        if (remainingWindows.length > 0) {
+            state.activeWindowId = remainingWindows[remainingWindows.length - 1].id;
+            bringWindowToFront(state.activeWindowId);
+        } else {
+            state.activeWindowId = null;
+        }
+    }
+    
+    renderDock();
+}
+
+function minimizeWindow(windowId) {
+    const win = state.windows.find(w => w.id === windowId);
+    if (!win) return;
+    
+    win.isMinimized = true;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (windowEl) {
+        windowEl.classList.add('minimized');
+    }
+    
+    if (state.activeWindowId === windowId) {
+        const remainingWindows = state.windows.filter(w => !w.isMinimized);
+        if (remainingWindows.length > 0) {
+            state.activeWindowId = remainingWindows[remainingWindows.length - 1].id;
+            bringWindowToFront(state.activeWindowId);
+        } else {
+            state.activeWindowId = null;
+        }
+    }
+    
+    renderDock();
+}
+
+function restoreWindow(windowId) {
+    const win = state.windows.find(w => w.id === windowId);
+    if (!win) return;
+    
+    win.isMinimized = false;
+    state.activeWindowId = windowId;
+    win.zIndex = ++state.windowZIndex;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (windowEl) {
+        windowEl.classList.remove('minimized');
+    }
+    
+    renderDock();
+    bringWindowToFront(windowId);
+}
+
+function toggleMaximize(windowId) {
+    const win = state.windows.find(w => w.id === windowId);
+    if (!win) return;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (!windowEl) return;
+    
+    if (win.isMaximized) {
+        win.isMaximized = false;
+        win.x = win.prevX;
+        win.y = win.prevY;
+        win.width = win.prevWidth;
+        win.height = win.prevHeight;
+        
+        windowEl.classList.remove('maximized');
+        windowEl.style.left = `${win.x}px`;
+        windowEl.style.top = `${win.y}px`;
+        windowEl.style.width = `${win.width}px`;
+        windowEl.style.height = `${win.height}px`;
+        windowEl.style.right = '';
+        windowEl.style.bottom = '';
+    } else {
+        win.prevX = win.x;
+        win.prevY = win.y;
+        win.prevWidth = win.width;
+        win.prevHeight = win.height;
+        win.isMaximized = true;
+        
+        windowEl.classList.add('maximized');
+        windowEl.style.left = '0';
+        windowEl.style.top = '25px';
+        windowEl.style.right = '0';
+        windowEl.style.bottom = '0';
+        windowEl.style.width = 'auto';
+        windowEl.style.height = 'auto';
+    }
+    
+    bringWindowToFront(windowId);
+}
+
+let currentFullscreenWindowId = null;
+
+function toggleFullscreen(windowId) {
+    const win = state.windows.find(w => w.id === windowId);
+    if (!win) return;
+    
+    const windowEl = document.querySelector(`.app-window[data-window-id="${windowId}"]`);
+    if (!windowEl) return;
+    
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+        currentFullscreenWindowId = null;
+    } else {
+        currentFullscreenWindowId = windowId;
+        windowEl.requestFullscreen().catch(err => {
+            console.error('Fullscreen error:', err);
+        });
+    }
+}
+
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && currentFullscreenWindowId) {
+        currentFullscreenWindowId = null;
+    }
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (state.isDraggingWindow) {
+        const win = state.windows.find(w => w.id === state.dragWindowId);
+        if (win) {
+            const deltaX = e.clientX - state.dragStartX;
+            const deltaY = e.clientY - state.dragStartY;
+            win.x = state.dragWindowStartX + deltaX;
+            win.y = state.dragWindowStartY + deltaY;
+            
+            const windowEl = document.querySelector(`.app-window[data-window-id="${win.id}"]`);
+            if (windowEl) {
+                windowEl.style.left = `${win.x}px`;
+                windowEl.style.top = `${win.y}px`;
+            }
+        }
+    }
+    
+    if (state.isResizingWindow) {
+        const win = state.windows.find(w => w.id === state.resizeWindowId);
+        if (win) {
+            const deltaX = e.clientX - state.resizeStartX;
+            const deltaY = e.clientY - state.resizeStartY;
+            const minWidth = 300;
+            const minHeight = 200;
+            
+            switch (state.resizeDirection) {
+                case 'e':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth + deltaX);
+                    break;
+                case 'se':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth + deltaX);
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight + deltaY);
+                    break;
+                case 's':
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight + deltaY);
+                    break;
+                case 'sw':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth - deltaX);
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight + deltaY);
+                    if (win.width > minWidth) {
+                        win.x = state.resizeWindowStartX + deltaX;
+                    }
+                    break;
+                case 'w':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth - deltaX);
+                    if (win.width > minWidth) {
+                        win.x = state.resizeWindowStartX + deltaX;
+                    }
+                    break;
+                case 'nw':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth - deltaX);
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight - deltaY);
+                    if (win.width > minWidth) {
+                        win.x = state.resizeWindowStartX + deltaX;
+                    }
+                    if (win.height > minHeight) {
+                        win.y = state.resizeWindowStartY + deltaY;
+                    }
+                    break;
+                case 'n':
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight - deltaY);
+                    if (win.height > minHeight) {
+                        win.y = state.resizeWindowStartY + deltaY;
+                    }
+                    break;
+                case 'ne':
+                    win.width = Math.max(minWidth, state.resizeWindowStartWidth + deltaX);
+                    win.height = Math.max(minHeight, state.resizeWindowStartHeight - deltaY);
+                    if (win.height > minHeight) {
+                        win.y = state.resizeWindowStartY + deltaY;
+                    }
+                    break;
+            }
+            
+            const windowEl = document.querySelector(`.app-window[data-window-id="${win.id}"]`);
+            if (windowEl) {
+                windowEl.style.left = `${win.x}px`;
+                windowEl.style.top = `${win.y}px`;
+                windowEl.style.width = `${win.width}px`;
+                windowEl.style.height = `${win.height}px`;
+            }
+        }
+    }
+});
+
+document.addEventListener('mouseup', () => {
+    state.isDraggingWindow = false;
+    state.dragWindowId = null;
+    state.isResizingWindow = false;
+    state.resizeWindowId = null;
+    state.resizeDirection = null;
+});
 
 async function handleMenuAction(action) {
     const contextMenu = document.getElementById('contextMenu');
@@ -571,6 +1252,7 @@ async function handleLogout() {
 
         await loadDesktopOs();
         render();
+        bindAppleLogoEvent();
         renderDesktop();
         renderDock();
     } catch (e) {
@@ -602,13 +1284,104 @@ function handleDragStart(e) {
     }
 }
 
+function isMouseOverDock(clientX, clientY) {
+    const dock = document.getElementById('dock');
+    if (!dock) return false;
+    
+    const dockRect = dock.getBoundingClientRect();
+    return clientX >= dockRect.left && clientX <= dockRect.right &&
+           clientY >= dockRect.top && clientY <= dockRect.bottom;
+}
+
 function handleDragOver(e) {
     e.preventDefault();
     const dockDropZone = document.getElementById('dockDropZone');
-    if (e.clientY > window.innerHeight - 80) {
+    
+    if (isMouseOverDock(e.clientX, e.clientY)) {
         dockDropZone.classList.add('active');
+        
+        if (state.dragData && state.dragData.type === 'dock') {
+            updateDragIndicator(e.clientX, e.clientY);
+        }
     } else {
         dockDropZone.classList.remove('active');
+        clearDragIndicator();
+    }
+}
+
+function updateDragIndicator(clientX, clientY) {
+    clearDragIndicator();
+    
+    const dockIconsContainer = document.getElementById('dockIconsContainer');
+    if (!dockIconsContainer) return;
+    
+    const icons = dockIconsContainer.querySelectorAll('.dock-icon[data-is-fixed="true"]');
+    if (icons.length === 0) return;
+    
+    let insertIndex = icons.length;
+    
+    for (let i = 0; i < icons.length; i++) {
+        const iconRect = icons[i].getBoundingClientRect();
+        const isHorizontal = state.dockPosition === 'bottom' || state.dockPosition === 'top';
+        
+        if (isHorizontal) {
+            const iconCenterX = iconRect.left + iconRect.width / 2;
+            if (clientX < iconCenterX) {
+                insertIndex = i;
+                break;
+            }
+        } else {
+            const iconCenterY = iconRect.top + iconRect.height / 2;
+            if (clientY < iconCenterY) {
+                insertIndex = i;
+                break;
+            }
+        }
+    }
+    
+    state.dragData.targetIndex = insertIndex;
+    
+    const indicator = document.createElement('div');
+    indicator.className = 'dock-drag-indicator';
+    indicator.id = 'dockDragIndicator';
+    
+    if (insertIndex < icons.length) {
+        const targetIcon = icons[insertIndex];
+        const targetRect = targetIcon.getBoundingClientRect();
+        const isHorizontal = state.dockPosition === 'bottom' || state.dockPosition === 'top';
+        
+        if (isHorizontal) {
+            indicator.style.left = `${targetRect.left}px`;
+            indicator.style.top = `${targetRect.top}px`;
+            indicator.style.height = `${targetRect.height}px`;
+        } else {
+            indicator.style.left = `${targetRect.left}px`;
+            indicator.style.top = `${targetRect.top}px`;
+            indicator.style.width = `${targetRect.width}px`;
+        }
+    } else if (icons.length > 0) {
+        const lastIcon = icons[icons.length - 1];
+        const lastRect = lastIcon.getBoundingClientRect();
+        const isHorizontal = state.dockPosition === 'bottom' || state.dockPosition === 'top';
+        
+        if (isHorizontal) {
+            indicator.style.left = `${lastRect.right}px`;
+            indicator.style.top = `${lastRect.top}px`;
+            indicator.style.height = `${lastRect.height}px`;
+        } else {
+            indicator.style.left = `${lastRect.left}px`;
+            indicator.style.top = `${lastRect.bottom}px`;
+            indicator.style.width = `${lastRect.width}px`;
+        }
+    }
+    
+    document.body.appendChild(indicator);
+}
+
+function clearDragIndicator() {
+    const indicator = document.getElementById('dockDragIndicator');
+    if (indicator) {
+        indicator.remove();
     }
 }
 
@@ -618,8 +1391,9 @@ async function handleDrop(e) {
 
     const dockDropZone = document.getElementById('dockDropZone');
     dockDropZone.classList.remove('active');
+    clearDragIndicator();
 
-    const isDroppingToDock = e.clientY > window.innerHeight - 80;
+    const isDroppingToDock = isMouseOverDock(e.clientX, e.clientY);
     const desktop = document.getElementById('desktop');
     const desktopRect = desktop.getBoundingClientRect();
 
@@ -647,6 +1421,9 @@ async function handleDrop(e) {
             y: newY
         });
         await saveDesktopApp(appData.app_id, newX, newY);
+        
+        await reorderDockApps();
+        
         renderDesktop();
         renderDock();
     } else if (state.dragData.type === 'desktop' && !isDroppingToDock) {
@@ -657,6 +1434,29 @@ async function handleDrop(e) {
         appData.y = newY;
         await saveDesktopApp(appData.app_id, newX, newY);
         renderDesktop();
+    } else if (state.dragData.type === 'dock' && isDroppingToDock) {
+        const fromIndex = state.dragData.index;
+        const toIndex = state.dragData.targetIndex !== undefined ? state.dragData.targetIndex : fromIndex;
+        
+        if (fromIndex !== toIndex) {
+            const appData = state.dockApps[fromIndex];
+            
+            state.dockApps.splice(fromIndex, 1);
+            
+            const adjustedToIndex = toIndex > fromIndex ? toIndex - 1 : toIndex;
+            state.dockApps.splice(adjustedToIndex, 0, appData);
+            
+            await reorderDockApps();
+            
+            renderDock();
+        }
+    }
+}
+
+async function reorderDockApps() {
+    for (let i = 0; i < state.dockApps.length; i++) {
+        state.dockApps[i].dock_index = i;
+        await saveDockApp(state.dockApps[i].app_id, i);
     }
 }
 
