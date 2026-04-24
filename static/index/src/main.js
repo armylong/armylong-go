@@ -1,47 +1,12 @@
-const DEFAULT_APPS = [
-    { id: 1, app_name: 'gomoku', label: '五子棋', desc: '经典黑白对弈，五子连珠获胜', icon: '⚫', url: 'gomoku/index.html', type: 1, status: 1 },
-    { id: 2, app_name: 'chinese-chess', label: '中国象棋', desc: '楚河汉界，红黑对弈', icon: '♔', url: 'chinese-chess/index.html', type: 1, status: 1 },
-    { id: 3, app_name: 'go', label: '围棋', desc: '黑白之道，纵横十九路', icon: '◯', url: 'go/index.html', type: 1, status: 1 },
-    { id: 4, app_name: 'doudizhu', label: '斗地主', desc: '经典扑克游戏，叫地主、炸牌、火箭', icon: '🃏', url: 'doudizhu/index.html', type: 1, status: 1 },
-    { id: 5, app_name: 'gouji', label: '够级', desc: '山东特色扑克，6人3对3团队对抗', icon: '🎴', url: 'gouji/index.html', type: 1, status: 1 },
-    { id: 6, app_name: 'baohuang', label: '保皇', desc: '山东特色扑克，皇帝+保皇派 vs 平民', icon: '👑', url: 'baohuang/index.html', type: 1, status: 1 },
-    { id: 7, app_name: 'snake', label: '贪吃蛇', desc: '经典小游戏，控制蛇吃食物不断成长', icon: '🐍', url: 'snake/index.html', type: 1, status: 1 },
-    { id: 8, app_name: 'tetris', label: '俄罗斯方块', desc: '经典益智游戏，旋转消除方块得分', icon: '🧱', url: 'tetris/index.html', type: 1, status: 1 },
-    { id: 9, app_name: 'yangfen', label: '氧分管理', desc: '氧分充值、消费、转账、查询', icon: '💨', url: 'yangfen/index.html', type: 1, status: 1 },
-    { id: 10, app_name: 'user-management', label: '用户管理', desc: '用户列表、封禁解封、踢下线、密码管理、管理员设置', icon: '👥', url: 'user-management/index.html', type: 1, status: 1 },
-    { id: 11, app_name: 'sqlite-manager', label: 'SQLite管理', desc: '数据库表结构查看、数据浏览', icon: '🗃️', url: 'sqlite-manager/index.html', type: 1, status: 1 },
-    { id: 12, app_name: 'api-catcher', label: 'API Catcher', desc: '接口抓取管理，实时监控接口数据', icon: '📡', url: 'api-catcher/index.html', type: 1, status: 1 }
-];
-
 let APPS = [];
 const APP_MAP = {};
-
-function initAppMap(apps) {
-    if (!apps || apps.length === 0) {
-        APPS = DEFAULT_APPS;
-    } else {
-        APPS = apps;
-    }
-    APPS.forEach(app => {
-        APP_MAP[app.app_name] = app;
-    });
-}
-
-function migrateAppData(appData) {
-    if (appData.app_name) {
-        return appData;
-    }
-    if (appData.app_id) {
-        appData.app_name = appData.app_id;
-        delete appData.app_id;
-    }
-    return appData;
-}
+const APP_ID_MAP = {};
 
 let state = {
     uid: null,
     user: null,
     token: null,
+    userPermission: 0,
     desktopApps: [],
     dockApps: [],
     selectedIcon: null,
@@ -49,6 +14,16 @@ let state = {
     loginTab: 'login',
     loginError: ''
 };
+
+function initAppMap(apps) {
+    APPS = apps || [];
+    Object.keys(APP_MAP).forEach(key => delete APP_MAP[key]);
+    Object.keys(APP_ID_MAP).forEach(key => delete APP_ID_MAP[key]);
+    APPS.forEach(app => {
+        APP_MAP[app.app_name] = app;
+        APP_ID_MAP[app.app_id] = app;
+    });
+}
 
 function fetchWithAuth(url, options = {}) {
     const headers = options.headers || {};
@@ -81,119 +56,95 @@ function saveTokenToStorage(token) {
 
 async function loadDesktopOs() {
     if (!state.token) {
-        initAppMap(null);
-        initDefaultLayout();
+        APPS = [];
+        state.desktopApps = [];
+        state.dockApps = [];
         return;
     }
-    
+
     try {
         const response = await fetchWithAuth('/index/desktopOs');
         const result = await response.json();
-        
+
         if (result.errorCode === 0 && result.responseData) {
-            state.user = result.responseData.user;
-            state.uid = result.responseData.user?.uid;
-            
-            if (result.responseData.apps) {
-                initAppMap(result.responseData.apps);
-            } else {
-                initAppMap(null);
-            }
-            
-            const setting = result.responseData.setting;
-            if (setting) {
-                state.desktopApps = (setting.desktop?.app_list || []).map(migrateAppData);
-                state.dockApps = (setting.dock?.app_list || []).map(migrateAppData);
-            }
-            
-            if (state.desktopApps.length === 0 && state.dockApps.length === 0) {
-                initDefaultLayout();
-            } else {
-                mergeNewApps();
+            const data = result.responseData;
+            state.user = data.user;
+            state.uid = data.user?.uid;
+            state.userPermission = data.user_permission || 0;
+            initAppMap(data.apps || []);
+
+            if (data.layout) {
+                state.desktopApps = (data.layout.desktop_apps || []).map(app => ({
+                    app_id: app.app_id,
+                    app_name: app.app_name,
+                    x: app.x,
+                    y: app.y
+                }));
+                state.dockApps = (data.layout.dock_apps || []).map(app => ({
+                    app_id: app.app_id,
+                    app_name: app.app_name,
+                    dock_index: app.dock_index
+                }));
             }
         } else if (result.errorCode === 401) {
             saveTokenToStorage(null);
-            initAppMap(null);
-            initDefaultLayout();
+            initAppMap([]);
+            state.desktopApps = [];
+            state.dockApps = [];
         }
     } catch (e) {
         console.error('Failed to load desktop os:', e);
-        initAppMap(null);
-        initDefaultLayout();
+        initAppMap([]);
+        state.desktopApps = [];
+        state.dockApps = [];
     }
 }
 
-function initDefaultLayout() {
-    const cols = 6;
-    const startX = 2;
-    const startY = 2;
-    const gapX = 10;
-    const gapY = 16;
-    
-    APPS.forEach((app, index) => {
-        const col = index % cols;
-        const row = Math.floor(index / cols);
-        
-        state.desktopApps.push({
-            app_name: app.app_name,
-            x: startX + col * gapX,
-            y: startY + row * gapY
-        });
-    });
-}
-
-function mergeNewApps() {
-    const existingNames = new Set([
-        ...state.desktopApps.map(a => a.app_name),
-        ...state.dockApps.map(a => a.app_name)
-    ]);
-    
-    const newApps = APPS.filter(app => !existingNames.has(app.app_name));
-    if (newApps.length === 0) return;
-    
-    const maxY = state.desktopApps.reduce((max, app) => Math.max(max, app.y), 0);
-    const cols = 5;
-    const gapX = 6;
-    const gapY = 12;
-    const startX = 2;
-    const startY = maxY + gapY;
-    
-    newApps.forEach((app, index) => {
-        const col = index % cols;
-        const row = Math.floor(index / cols);
-        
-        state.desktopApps.push({
-            app_name: app.app_name,
-            x: startX + col * gapX,
-            y: startY + row * gapY
-        });
-    });
-    
-    saveSettings();
-}
-
-async function saveSettings() {
-    if (!state.uid) return;
-    
-    const settings = {
-        desktop: { app_list: state.desktopApps },
-        dock: { app_list: state.dockApps }
-    };
-    
+async function saveDesktopApp(appId, x, y) {
+    if (!state.uid || !appId) return;
     try {
-        await fetchWithAuth('/settings/update', {
+        const response = await fetchWithAuth('/settings/setDesktopApp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uid: state.uid, settings })
+            body: JSON.stringify({
+                uid: state.uid,
+                app_id: appId,
+                x: x,
+                y: y
+            })
         });
+        const result = await response.json();
+        if (result.errorCode !== 0) {
+            console.error('Failed to save desktop app:', result.errorMsg);
+        }
     } catch (e) {
-        console.error('Failed to save settings:', e);
+        console.error('Failed to save desktop app:', e);
+    }
+}
+
+async function saveDockApp(appId, dockIndex) {
+    if (!state.uid || !appId) return;
+    try {
+        const response = await fetchWithAuth('/settings/setDockApp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                uid: state.uid,
+                app_id: appId,
+                dock_index: dockIndex
+            })
+        });
+        const result = await response.json();
+        if (result.errorCode !== 0) {
+            console.error('Failed to save dock app:', result.errorMsg);
+        }
+    } catch (e) {
+        console.error('Failed to save dock app:', e);
     }
 }
 
 function render() {
     const app = document.getElementById('app');
-    
     app.innerHTML = `
         <div class="statusbar">
             <div class="statusbar-left">
@@ -204,7 +155,7 @@ function render() {
                 <div class="datetime" id="datetime"></div>
             </div>
         </div>
-        
+
         <div class="apple-menu" id="appleMenu">
             <div class="menu-item" data-action="about">
                 <span class="menu-item-icon"></span>
@@ -227,19 +178,17 @@ function render() {
             </div>
             ` : ''}
         </div>
-        
+
         <div class="desktop" id="desktop"></div>
-        
         <div class="dock" id="dock"></div>
-        
         <div class="dock-drop-zone" id="dockDropZone"></div>
-        
+
         <div class="context-menu" id="contextMenu">
             <div class="menu-item" data-action="about-app">
                 <span class="menu-item-text">关于</span>
             </div>
         </div>
-        
+
         <div class="about-modal" id="aboutModal">
             <div class="about-modal-content">
                 <div class="about-modal-icon" id="aboutModalIcon"></div>
@@ -249,7 +198,7 @@ function render() {
                 <button class="about-modal-btn" onclick="closeAboutModal()">确定</button>
             </div>
         </div>
-        
+
         <div class="login-modal" id="loginModal">
             <div class="login-modal-content">
                 <button class="login-modal-close" onclick="closeLoginModal()">×</button>
@@ -290,17 +239,22 @@ function render() {
             </div>
         </div>
     `;
-    
     renderDesktop();
     renderDock();
 }
 
 function renderUserSection() {
     if (state.user) {
+        let adminBadge = '';
+        if (state.userPermission === 1) {
+            adminBadge = '<span style="color: #ff6b6b; font-size: 12px;">超级管理员</span>';
+        } else if (state.userPermission === 2) {
+            adminBadge = '<span style="color: #4ecdc4; font-size: 12px;">管理员</span>';
+        }
         return `
             <div class="user-avatar">👤</div>
             <div class="user-info">
-                <div class="user-name">${state.user.name || '用户'}</div>
+                <div class="user-name">${state.user.name || '用户'} ${adminBadge}</div>
                 <div class="user-account">${state.user.account || ''}</div>
             </div>
         `;
@@ -319,22 +273,20 @@ function renderUserSection() {
 function renderDesktop() {
     const desktop = document.getElementById('desktop');
     const desktopRect = desktop.getBoundingClientRect();
-    
     desktop.innerHTML = state.desktopApps.map((appData, index) => {
-        const app = APP_MAP[appData.app_name];
+        const app = APP_ID_MAP[appData.app_id];
         if (!app) return '';
-        
         const x = (appData.x / 100) * desktopRect.width;
         const y = (appData.y / 100) * (desktopRect.height - 80);
-        
         return `
             <div class="desktop-icon" 
-                 data-name="${app.app_name}" 
+                 data-app-id="${appData.app_id}" 
+                 data-app-name="${app.app_name}"
                  data-index="${index}"
                  style="left: ${x}px; top: ${y}px;"
                  draggable="true">
                 <div class="desktop-icon-image">${app.icon}</div>
-                <div class="desktop-icon-label">${app.label}</div>
+                <div class="desktop-icon-label">${app.app_name}</div>
             </div>
         `;
     }).join('');
@@ -342,17 +294,16 @@ function renderDesktop() {
 
 function renderDock() {
     const dock = document.getElementById('dock');
-    
     dock.innerHTML = state.dockApps.map((appData, index) => {
-        const app = APP_MAP[appData.app_name];
+        const app = APP_ID_MAP[appData.app_id];
         if (!app) return '';
-        
         return `
             <div class="dock-icon" 
-                 data-name="${app.app_name}" 
+                 data-app-id="${appData.app_id}" 
+                 data-app-name="${app.app_name}"
                  data-index="${index}"
                  draggable="true">
-                <div class="dock-tooltip">${app.label}</div>
+                <div class="dock-tooltip">${app.app_name}</div>
                 <div class="dock-icon-image">${app.icon}</div>
             </div>
         `;
@@ -363,12 +314,10 @@ function bindEvents() {
     document.addEventListener('click', handleGlobalClick);
     document.addEventListener('contextmenu', handleContextMenu);
     document.addEventListener('dblclick', handleDoubleClick);
-    
     document.addEventListener('dragstart', handleDragStart);
     document.addEventListener('dragover', handleDragOver);
     document.addEventListener('drop', handleDrop);
     document.addEventListener('dragend', handleDragEnd);
-    
     bindAppleLogoEvent();
 }
 
@@ -385,55 +334,42 @@ function bindAppleLogoEvent() {
 function handleGlobalClick(e) {
     const appleMenu = document.getElementById('appleMenu');
     const contextMenu = document.getElementById('contextMenu');
-    const loginModal = document.getElementById('loginModal');
-    
+
     if (!e.target.closest('.apple-logo') && !e.target.closest('.apple-menu')) {
         appleMenu.classList.remove('show');
     }
-    
     contextMenu.classList.remove('show');
-    
+
     if (e.target.closest('.desktop-icon')) {
-        document.querySelectorAll('.desktop-icon').forEach(icon => {
-            icon.classList.remove('selected');
-        });
+        document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
         e.target.closest('.desktop-icon').classList.add('selected');
         state.selectedIcon = e.target.closest('.desktop-icon');
     } else if (!e.target.closest('.context-menu')) {
-        document.querySelectorAll('.desktop-icon').forEach(icon => {
-            icon.classList.remove('selected');
-        });
+        document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
         state.selectedIcon = null;
     }
-    
+
     if (e.target.closest('.menu-item')) {
-        const action = e.target.closest('.menu-item').dataset.action;
-        handleMenuAction(action);
+        handleMenuAction(e.target.closest('.menu-item').dataset.action);
     }
-    
     if (e.target.closest('.user-login-btn')) {
         showLoginModal();
     }
-    
     if (e.target.closest('.login-tab')) {
-        const tab = e.target.closest('.login-tab').dataset.tab;
-        switchLoginTab(tab);
+        switchLoginTab(e.target.closest('.login-tab').dataset.tab);
     }
 }
 
 function handleContextMenu(e) {
     e.preventDefault();
-    
     const desktopIcon = e.target.closest('.desktop-icon');
     const dockIcon = e.target.closest('.dock-icon');
-    
     if (desktopIcon || dockIcon) {
         const contextMenu = document.getElementById('contextMenu');
-        const rect = (desktopIcon || dockIcon).getBoundingClientRect();
-        
         contextMenu.style.left = `${e.clientX}px`;
         contextMenu.style.top = `${e.clientY}px`;
-        contextMenu.dataset.targetName = (desktopIcon || dockIcon).dataset.name;
+        contextMenu.dataset.targetAppId = (desktopIcon || dockIcon).dataset.appId;
+        contextMenu.dataset.targetAppName = (desktopIcon || dockIcon).dataset.appName;
         contextMenu.classList.add('show');
     }
 }
@@ -441,11 +377,10 @@ function handleContextMenu(e) {
 function handleDoubleClick(e) {
     const desktopIcon = e.target.closest('.desktop-icon');
     const dockIcon = e.target.closest('.dock-icon');
-    
     if (desktopIcon || dockIcon) {
-        const appName = (desktopIcon || dockIcon).dataset.name;
-        const app = APP_MAP[appName];
-        if (app) {
+        const appId = parseInt((desktopIcon || dockIcon).dataset.appId, 10);
+        const app = APP_ID_MAP[appId];
+        if (app && app.url) {
             window.open(app.url, '_blank');
         }
     }
@@ -453,12 +388,11 @@ function handleDoubleClick(e) {
 
 async function handleMenuAction(action) {
     const contextMenu = document.getElementById('contextMenu');
-    
     switch (action) {
         case 'about':
             showAboutModal({
                 icon: '🍎',
-                label: '阿米龙',
+                app_name: '阿米龙',
                 desc: '阿米龙是一个综合应用平台，提供棋牌游戏、休闲游戏等多种娱乐应用。'
             });
             break;
@@ -466,11 +400,9 @@ async function handleMenuAction(action) {
             alert('系统设置功能开发中...');
             break;
         case 'about-app':
-            const appName = contextMenu.dataset.targetName;
-            const app = APP_MAP[appName];
-            if (app) {
-                showAboutModal(app);
-            }
+            const appId = parseInt(contextMenu.dataset.targetAppId, 10);
+            const app = APP_ID_MAP[appId];
+            if (app) showAboutModal(app);
             break;
         case 'login':
             showLoginModal();
@@ -479,14 +411,13 @@ async function handleMenuAction(action) {
             await handleLogout();
             break;
     }
-    
     document.getElementById('appleMenu').classList.remove('show');
     contextMenu.classList.remove('show');
 }
 
 function showAboutModal(app) {
     document.getElementById('aboutModalIcon').textContent = app.icon || '📱';
-    document.getElementById('aboutModalTitle').textContent = app.label || app.app_name;
+    document.getElementById('aboutModalTitle').textContent = app.app_name || '应用';
     document.getElementById('aboutModalVersion').textContent = '版本 1.0.0';
     document.getElementById('aboutModalDescription').textContent = app.desc || '';
     document.getElementById('aboutModal').classList.add('show');
@@ -497,8 +428,7 @@ function closeAboutModal() {
 }
 
 function toggleAppleMenu() {
-    const appleMenu = document.getElementById('appleMenu');
-    appleMenu.classList.toggle('show');
+    document.getElementById('appleMenu').classList.toggle('show');
 }
 
 function showLoginModal() {
@@ -527,37 +457,31 @@ function switchLoginTab(tab) {
 
 async function handleLoginSubmit(e) {
     e.preventDefault();
-    
     const form = e.target;
     const formData = new FormData(form);
     const data = {};
-    
     for (const [key, value] of formData.entries()) {
         data[key] = value;
     }
-    
     data.device_type = 'pc';
-    
+
     const url = state.loginTab === 'login' ? '/auth/login' : '/auth/register';
-    
     try {
         const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
-        
         const result = await response.json();
-        
+
         if (result.errorCode === 0 && result.responseData) {
             state.user = result.responseData.user;
             state.uid = result.responseData.user.uid;
             saveTokenToStorage(result.responseData.token);
             state.loginError = '';
-            
             state.desktopApps = [];
             state.dockApps = [];
-            
+
             closeLoginModal();
             await loadDesktopOs();
             render();
@@ -583,13 +507,14 @@ async function handleLoginSubmit(e) {
 async function handleLogout() {
     try {
         await fetchWithAuth('/auth/logout', { method: 'POST' });
-        
         state.user = null;
         state.uid = null;
+        state.userPermission = 0;
         saveTokenToStorage(null);
         state.desktopApps = [];
         state.dockApps = [];
-        
+        initAppMap([]);
+
         await loadDesktopOs();
         render();
         renderDesktop();
@@ -602,12 +527,12 @@ async function handleLogout() {
 function handleDragStart(e) {
     const desktopIcon = e.target.closest('.desktop-icon');
     const dockIcon = e.target.closest('.dock-icon');
-    
     if (desktopIcon) {
         desktopIcon.classList.add('dragging');
         state.dragData = {
             type: 'desktop',
-            name: desktopIcon.dataset.name,
+            app_id: parseInt(desktopIcon.dataset.appId, 10),
+            app_name: desktopIcon.dataset.appName,
             index: parseInt(desktopIcon.dataset.index, 10)
         };
         e.dataTransfer.effectAllowed = 'move';
@@ -615,7 +540,8 @@ function handleDragStart(e) {
         dockIcon.classList.add('dragging');
         state.dragData = {
             type: 'dock',
-            name: dockIcon.dataset.name,
+            app_id: parseInt(dockIcon.dataset.appId, 10),
+            app_name: dockIcon.dataset.appName,
             index: parseInt(dockIcon.dataset.index, 10)
         };
         e.dataTransfer.effectAllowed = 'move';
@@ -624,10 +550,7 @@ function handleDragStart(e) {
 
 function handleDragOver(e) {
     e.preventDefault();
-    
     const dockDropZone = document.getElementById('dockDropZone');
-    const desktop = document.getElementById('desktop');
-    
     if (e.clientY > window.innerHeight - 80) {
         dockDropZone.classList.add('active');
     } else {
@@ -637,41 +560,48 @@ function handleDragOver(e) {
 
 async function handleDrop(e) {
     e.preventDefault();
-    
     if (!state.dragData) return;
-    
+
     const dockDropZone = document.getElementById('dockDropZone');
     dockDropZone.classList.remove('active');
-    
+
     const isDroppingToDock = e.clientY > window.innerHeight - 80;
     const desktop = document.getElementById('desktop');
     const desktopRect = desktop.getBoundingClientRect();
-    
+
     if (state.dragData.type === 'desktop' && isDroppingToDock) {
         const appData = state.desktopApps[state.dragData.index];
         state.desktopApps.splice(state.dragData.index, 1);
+        const newDockIndex = state.dockApps.length;
         state.dockApps.push({
-            app_name: appData.app_name
+            app_id: appData.app_id,
+            app_name: appData.app_name,
+            dock_index: newDockIndex
         });
-        await saveSettings();
+        await saveDockApp(appData.app_id, newDockIndex);
         renderDesktop();
         renderDock();
     } else if (state.dragData.type === 'dock' && !isDroppingToDock) {
         const appData = state.dockApps[state.dragData.index];
         state.dockApps.splice(state.dragData.index, 1);
+        const newX = Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100);
+        const newY = Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100);
         state.desktopApps.push({
+            app_id: appData.app_id,
             app_name: appData.app_name,
-            x: Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100),
-            y: Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100)
+            x: newX,
+            y: newY
         });
-        await saveSettings();
+        await saveDesktopApp(appData.app_id, newX, newY);
         renderDesktop();
         renderDock();
     } else if (state.dragData.type === 'desktop' && !isDroppingToDock) {
         const appData = state.desktopApps[state.dragData.index];
-        appData.x = Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100);
-        appData.y = Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100);
-        await saveSettings();
+        const newX = Math.round(((e.clientX - desktopRect.left) / desktopRect.width) * 100);
+        const newY = Math.round(((e.clientY - desktopRect.top - 25) / (desktopRect.height - 80)) * 100);
+        appData.x = newX;
+        appData.y = newY;
+        await saveDesktopApp(appData.app_id, newX, newY);
         renderDesktop();
     }
 }
@@ -680,29 +610,19 @@ function handleDragEnd(e) {
     document.querySelectorAll('.desktop-icon.dragging, .dock-icon.dragging').forEach(el => {
         el.classList.remove('dragging');
     });
-    
-    const dockDropZone = document.getElementById('dockDropZone');
-    dockDropZone.classList.remove('active');
-    
+    document.getElementById('dockDropZone').classList.remove('active');
     state.dragData = null;
 }
 
 function startClock() {
     function updateClock() {
         const now = new Date();
-        const month = now.getMonth() + 1;
-        const day = now.getDate();
         const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-        const weekday = weekdays[now.getDay()];
-        const hours = now.getHours().toString().padStart(2, '0');
-        const minutes = now.getMinutes().toString().padStart(2, '0');
-        
         const datetimeEl = document.getElementById('datetime');
         if (datetimeEl) {
-            datetimeEl.textContent = `${month}月${day}日 ${weekday} ${hours}:${minutes}`;
+            datetimeEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
         }
     }
-    
     updateClock();
     setInterval(updateClock, 1000);
 }

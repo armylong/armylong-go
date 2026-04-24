@@ -3,30 +3,53 @@ package settings
 import (
 	"errors"
 
+	settingsBusiness "github.com/armylong/armylong-go/internal/business/settings"
 	"github.com/armylong/armylong-go/internal/cs/settings"
-	"github.com/armylong/armylong-go/internal/model/user"
 	"github.com/gin-gonic/gin"
 )
 
-type SettingsController struct {
+type SettingsController struct{}
+
+// ActionUpdate 已弃用，返回错误提示使用新接口
+func (c *SettingsController) ActionUpdate(ctx *gin.Context, req *settings.UpdateSettingsRequest) (*settings.CommonResponse, error) {
+	return nil, errors.New("该接口已弃用，请使用新接口: /settings/set-desktop-app, /settings/set-dock-app")
 }
 
-func (c *SettingsController) ActionUpdate(ctx *gin.Context, req *settings.UpdateSettingsRequest) (*settings.CommonResponse, error) {
+// ActionSetDesktopApp 设置桌面应用位置
+func (c *SettingsController) ActionSetDesktopApp(ctx *gin.Context, req *settings.SetDesktopAppRequest) (*settings.CommonResponse, error) {
 	if req.Uid <= 0 {
-		return nil, errors.New("uid不能为空")
+		return nil, errors.New("用户ID不能为空")
 	}
-
-	if req.Settings == nil {
-		return nil, errors.New("settings不能为空")
+	if req.AppId <= 0 {
+		return nil, errors.New("应用ID不能为空")
 	}
-
-	err := user.TbUserSettingsModel.CreateOrUpdate(req.Uid, *req.Settings)
-	if err != nil {
-		return nil, errors.New("保存设置失败")
+	if req.X < 0 || req.X > 100 || req.Y < 0 || req.Y > 100 {
+		return nil, errors.New("坐标必须在0-100之间")
 	}
+	return settingsBusiness.SettingsBusiness.SetDesktopApp(req)
+}
 
-	return &settings.CommonResponse{
-		Success: true,
-		Message: "保存成功",
-	}, nil
+// ActionSetDockApp 设置 Dock 栏应用位置
+func (c *SettingsController) ActionSetDockApp(ctx *gin.Context, req *settings.SetDockAppRequest) (*settings.CommonResponse, error) {
+	if req.Uid <= 0 {
+		return nil, errors.New("用户ID不能为空")
+	}
+	if req.AppId <= 0 {
+		return nil, errors.New("应用ID不能为空")
+	}
+	if req.DockIndex < 0 {
+		return nil, errors.New("Dock位置索引不能为负数")
+	}
+	return settingsBusiness.SettingsBusiness.SetDockApp(req)
+}
+
+// ActionRemoveApp 移除应用（软删除）
+func (c *SettingsController) ActionRemoveApp(ctx *gin.Context, req *settings.RemoveAppRequest) (*settings.CommonResponse, error) {
+	if req.Uid <= 0 {
+		return nil, errors.New("用户ID不能为空")
+	}
+	if req.AppId <= 0 {
+		return nil, errors.New("应用ID不能为空")
+	}
+	return settingsBusiness.SettingsBusiness.RemoveApp(req)
 }
