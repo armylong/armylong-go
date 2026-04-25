@@ -4,13 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>拼拼坐 - 本地化拼车系统</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="common/css/common.css">
 </head>
 <body>
     <div class="app-container">
-        <!-- 页面内容区域 -->
         <main class="main-content" id="mainContent">
-            <!-- 拼车Tab内容 -->
             <div class="tab-content" id="rideContent">
                 <div class="under-construction">
                     <div class="construction-icon">🚧</div>
@@ -19,9 +17,7 @@
                 </div>
             </div>
 
-            <!-- 我的Tab内容 -->
-            <div class="tab-content" id="profileContent">
-                <!-- 未登录状态 - 登录页面 -->
+            <div class="tab-content active" id="profileContent">
                 <div class="auth-container" id="loginPage">
                     <div class="auth-card">
                         <div class="auth-header">
@@ -48,7 +44,6 @@
                     </div>
                 </div>
 
-                <!-- 未登录状态 - 注册页面 -->
                 <div class="auth-container hidden" id="registerPage">
                     <div class="auth-card">
                         <div class="auth-header">
@@ -78,9 +73,7 @@
                     </div>
                 </div>
 
-                <!-- 已登录状态 - 用户信息页面 -->
                 <div class="profile-container hidden" id="profilePage">
-                    <!-- 用户信息头部 -->
                     <div class="profile-header">
                         <div class="user-avatar-section">
                             <div class="avatar" id="userAvatar">
@@ -96,8 +89,12 @@
                         </div>
                     </div>
 
-                    <!-- 功能菜单 -->
                     <div class="menu-section">
+                        <div class="menu-item" onclick="goToCarManagement()">
+                            <span class="menu-icon">🚗</span>
+                            <span class="menu-text">车辆管理</span>
+                            <span class="menu-arrow">›</span>
+                        </div>
                         <div class="menu-item" onclick="logout()">
                             <span class="menu-icon">🚪</span>
                             <span class="menu-text">退出登录</span>
@@ -106,25 +103,22 @@
                     </div>
                 </div>
 
-                <!-- 用户信息编辑页面 -->
                 <div class="user-info-page hidden" id="userInfoPage">
                     <div class="page-header">
                         <button class="btn-back" onclick="goBackToProfile()">
-                            <span>‹</span> 返回
+                            <span>‹</span>
                         </button>
                         <h1>个人信息</h1>
                         <div class="placeholder"></div>
                     </div>
 
                     <div class="user-info-content">
-                        <!-- 头像区域 -->
                         <div class="avatar-edit-section">
                             <div class="avatar" id="editAvatar">
                                 <span id="editAvatarText">U</span>
                             </div>
                         </div>
 
-                        <!-- 用户信息列表 -->
                         <div class="info-list">
                             <div class="info-item">
                                 <span class="info-label">账号</span>
@@ -147,7 +141,6 @@
                             </div>
                         </div>
 
-                        <!-- 修改密码按钮 -->
                         <button class="btn btn-secondary btn-block mt-20" onclick="openChangePasswordModal()">
                             修改密码
                         </button>
@@ -156,20 +149,18 @@
             </div>
         </main>
 
-        <!-- 底部Tab导航 -->
         <nav class="tab-nav" id="tabNav">
-            <div class="tab-item active" id="tabRide" onclick="switchTab('ride')">
+            <div class="tab-item" id="tabRide" onclick="switchTab('ride')">
                 <span class="tab-icon">🚗</span>
                 <span class="tab-label">拼车</span>
             </div>
-            <div class="tab-item" id="tabProfile" onclick="switchTab('profile')">
+            <div class="tab-item active" id="tabProfile" onclick="switchTab('profile')">
                 <span class="tab-icon">👤</span>
                 <span class="tab-label">我的</span>
             </div>
         </nav>
     </div>
 
-    <!-- 编辑字段弹窗 -->
     <div class="modal" id="editFieldModal">
         <div class="modal-content">
             <div class="modal-header">
@@ -191,7 +182,6 @@
         </div>
     </div>
 
-    <!-- 修改密码弹窗 -->
     <div class="modal" id="changePasswordModal">
         <div class="modal-content">
             <div class="modal-header">
@@ -221,15 +211,13 @@
         </div>
     </div>
 
-    <!-- 加载提示 -->
     <div class="loading" id="loading">
         <div class="loading-spinner"></div>
     </div>
 
-    <!-- Toast提示 -->
     <div class="toast" id="toast"></div>
 
-    <script src="/static/common/auth.js"></script>
-    <script src="main.js"></script>
+    <script src="common/js/utils.js"></script>
+    <script src="index/js/main.js"></script>
 </body>
 </html>

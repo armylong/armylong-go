@@ -10,6 +10,7 @@ import (
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
+	ppzController "github.com/armylong/armylong-go/internal/controllers/ppz"
 	"github.com/armylong/armylong-go/internal/controllers/settings"
 	"github.com/armylong/armylong-go/internal/controllers/sqlite_long"
 	"github.com/armylong/armylong-go/internal/controllers/user"
@@ -62,4 +63,7 @@ func RegisterRouters(engine *gin.Engine) {
 
 	longStoreRoot := engine.Group("/long_store", auth.Middleware)
 	longgin.RegisterJsonController(longStoreRoot, &longStoreController.LongStoreController{})
+
+	ppzRoot := engine.Group("/ppz", auth.Middleware)
+	longgin.RegisterJsonController(ppzRoot, &ppzController.PpzController{})
 }

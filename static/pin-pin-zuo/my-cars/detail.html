@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车辆详情 - 拼拼坐</title>
+    <link rel="stylesheet" href="../common/css/common.css">
+    <style>
+        .photo-grid {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+        }
+        
+        .photo-thumbnail {
+            width: 100px;
+            height: 75px;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .photo-thumbnail:hover {
+            border-color: #3b82f6;
+            transform: scale(1.05);
+        }
+        
+        .photo-placeholder {
+            width: 100px;
+            height: 75px;
+            border-radius: 8px;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            border: 2px dashed #d1d5db;
+        }
+        
+        .image-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        
+        .image-modal.show {
+            display: flex;
+        }
+        
+        .image-modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+        }
+        
+        .image-modal-content img {
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+        
+        .image-modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .image-modal-close:hover {
+            opacity: 0.8;
+        }
+        
+        .image-modal-title {
+            color: white;
+            text-align: center;
+            margin-top: 16px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content" id="mainContent">
+            <div class="detail-page" id="detailPage">
+                <div class="page-header">
+                    <button class="btn-back" onclick="goBackToCarManagement()">
+                        <span>‹</span>
+                    </button>
+                    <h1>车辆详情</h1>
+                    <div class="placeholder"></div>
+                </div>
+
+                <div class="detail-content">
+                    <div class="detail-card" id="detailCard">
+                        <div class="detail-image" id="detailImage">
+                            <div class="detail-image-placeholder">🚗</div>
+                        </div>
+                        
+                        <div class="detail-info" id="detailInfo">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="image-modal" id="imageModal" onclick="closeImageModal()">
+        <div class="image-modal-content" onclick="event.stopPropagation()">
+            <button class="image-modal-close" onclick="closeImageModal()">&times;</button>
+            <img id="modalImage" src="" alt="">
+            <div class="image-modal-title" id="modalTitle"></div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../common/js/utils.js"></script>
+    <script>
+        let currentCar = null;
+
+        function initPage() {
+            if (!Auth.isAuthenticated()) {
+                window.location.href = '/static/pin-pin-zuo/index.html';
+                return;
+            }
+            
+            const carId = getUrlParam('id');
+            if (!carId) {
+                showToast('缺少车辆ID', 'error');
+                setTimeout(() => {
+                    goBackToCarManagement();
+                }, 1500);
+                return;
+            }
+            
+            loadCarDetail(parseInt(carId));
+        }
+
+        async function loadCarDetail(carId) {
+            if (!Auth.isAuthenticated()) {
+                return;
+            }
+            
+            showLoading();
+            
+            try {
+                const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
+                if (result && result.success && result.list) {
+                    const cars = result.list || [];
+                    currentCar = cars.find(car => car.id === carId);
+                    
+                    if (currentCar) {
+                        renderCarDetail();
+                    } else {
+                        showToast('车辆不存在', 'error');
+                        setTimeout(() => {
+                            goBackToCarManagement();
+                        }, 1500);
+                    }
+                } else {
+                    showToast(result.message || '获取车辆详情失败', 'error');
+                }
+            } catch (error) {
+                console.error('获取车辆详情失败:', error);
+                showToast(error.message || '获取车辆详情失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function renderCarDetail() {
+            if (!currentCar) {
+                return;
+            }
+            
+            const detailImage = document.getElementById('detailImage');
+            const detailInfo = document.getElementById('detailInfo');
+            const statusConfig = getReviewStatusConfig(currentCar.review_status);
+            
+            if (detailImage && currentCar.car_photo) {
+                detailImage.innerHTML = `
+                    <img src="${currentCar.car_photo}" alt="${currentCar.car_model}"
+                         onerror="this.parentElement.innerHTML='<div class=\\'detail-image-placeholder\\'>🚗</div>'">
+                `;
+            }
+            
+            if (detailInfo) {
+                detailInfo.innerHTML = `
+                    <div class="detail-header">
+                        <div class="detail-title">${currentCar.car_model}</div>
+                        <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">车辆编号</span>
+                        <span class="detail-value">#${currentCar.id}</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">乘客座位数</span>
+                        <span class="detail-value">${currentCar.seats} 座</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">行驶证照片</span>
+                        <span class="detail-value">
+                            <div class="photo-grid">
+                                ${currentCar.license_photo ? 
+                                    `<img class="photo-thumbnail" src="${currentCar.license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.license_photo}', '行驶证')">` : 
+                                    '<div class="photo-placeholder">📄</div>'
+                                }
+                            </div>
+                        </span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">驾驶证照片</span>
+                        <span class="detail-value">
+                            <div class="photo-grid">
+                                ${currentCar.driver_photo ? 
+                                    `<img class="photo-thumbnail" src="${currentCar.driver_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.driver_photo}', '驾驶证')">` : 
+                                    '<div class="photo-placeholder">📄</div>'
+                                }
+                            </div>
+                        </span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">提交时间</span>
+                        <span class="detail-value">${formatDate(currentCar.created_at)}</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">车辆简介</span>
+                        <span class="detail-value multiline">${escapeHtml(currentCar.description)}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function openImageModal(imageUrl, title) {
+            const modal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            const modalTitle = document.getElementById('modalTitle');
+            
+            modalImage.src = imageUrl;
+            modalTitle.textContent = title;
+            modal.classList.add('show');
+            
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeImageModal() {
+            const modal = document.getElementById('imageModal');
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeImageModal();
+            }
+        });
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            try {
+                const date = new Date(dateStr);
+                return date.toLocaleString('zh-CN');
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function goBackToCarManagement() {
+            window.location.href = 'index.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>

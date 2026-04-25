@@ -10,6 +10,7 @@ import (
 	authBiz "github.com/armylong/armylong-go/internal/business/auth"
 	"github.com/armylong/armylong-go/internal/common/auth"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
+	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
 	"github.com/armylong/armylong-go/internal/model/user"
 )
 
@@ -32,8 +33,11 @@ func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetU
 
 	u.ClearPassword()
 
+	isCertifiedDriver, _ := ppzModel.TbPpzCarsModel.HasApprovedCar(uid)
+
 	return &userCs.GetUserInfoResponse{
-		User: u,
+		User:              u,
+		IsCertifiedDriver: isCertifiedDriver,
 	}, nil
 }
 
