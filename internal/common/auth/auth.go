@@ -115,6 +115,17 @@ func DeleteCacheByTokens(tokens []string) {
 	}
 }
 
+// ClearCacheByUid 清除指定用户的所有内存缓存
+// 用于修改密码后清除所有设备的登录状态
+func ClearCacheByUid(uid int64) {
+	tokenCache.Range(func(key, value interface{}) bool {
+		if u, ok := value.(*user.TbUser); ok && u.Uid == uid {
+			tokenCache.Delete(key)
+		}
+		return true
+	})
+}
+
 // Middleware 登录验证中间件
 // 验证流程:
 //  1. 从Header获取Authorization Token

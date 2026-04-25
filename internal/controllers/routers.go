@@ -36,6 +36,7 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(authGroup, &authController.AuthController{})
 
 	userRoot := engine.Group("/user", auth.Middleware)
+	longgin.RegisterJsonController(userRoot, &user.UserController{})
 	longgin.RegisterJsonController(userRoot.Group("/demo"), &user.DemoController{})
 
 	yangfenRoot := engine.Group("/yangfen", auth.Middleware)
