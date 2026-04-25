@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜拳游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>✊✌️🖐️ 猜拳游戏</h1>
+        </div>
+
+        <div class="setup-panel" id="setupPanel">
+            <div class="setup-group">
+                <label for="playerCount">参与人数：</label>
+                <input type="number" id="playerCount" min="2" max="10" value="2" placeholder="2-10人">
+            </div>
+            <button class="btn start-btn" id="startBtn">开始游戏</button>
+        </div>
+
+        <div class="game-panel" id="gamePanel" style="display: none;">
+            <div class="stats-panel" id="statsPanel">
+                <h2>📊 统计面板</h2>
+                <div class="stats-table" id="statsTable"></div>
+            </div>
+
+            <div class="result-panel" id="resultPanel" style="display: none;">
+                <h2 id="resultTitle">游戏结果</h2>
+                <div id="resultDetails"></div>
+            </div>
+
+            <div class="hands-container" id="handsContainer"></div>
+
+            <div class="control-panel">
+                <button class="btn play-btn" id="playBtn">✊ 开始猜拳</button>
+                <button class="btn reset-btn" id="resetBtn">🔄 重置游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
