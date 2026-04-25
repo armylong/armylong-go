@@ -214,6 +214,9 @@ function render() {
             <div class="menu-item" data-action="about-app">
                 <span class="menu-item-text">关于</span>
             </div>
+            <div class="menu-item" data-action="open-new-tab">
+                <span class="menu-item-text">在新标签打开</span>
+            </div>
             <div class="menu-divider" id="uninstallDivider" style="display: none;"></div>
             <div class="menu-item" data-action="uninstall" id="uninstallMenuItem" style="display: none;">
                 <span class="menu-item-text" style="color: #ff3b30;">卸载</span>
@@ -551,6 +554,7 @@ function handleContextMenu(e) {
     if (desktopIcon || dockIcon) {
         const appId = parseInt((desktopIcon || dockIcon).dataset.appId, 10);
         const appName = (desktopIcon || dockIcon).dataset.appName;
+        const app = APP_ID_MAP[appId];
         const contextMenu = document.getElementById('contextMenu');
         const uninstallDivider = document.getElementById('uninstallDivider');
         const uninstallMenuItem = document.getElementById('uninstallMenuItem');
@@ -598,6 +602,7 @@ function handleContextMenu(e) {
         contextMenu.style.top = `${top}px`;
         contextMenu.dataset.targetAppId = appId;
         contextMenu.dataset.targetAppName = appName;
+        contextMenu.dataset.targetAppUrl = app ? app.url : '';
     }
 }
 
@@ -1103,6 +1108,12 @@ async function handleMenuAction(action) {
             const appId = parseInt(contextMenu.dataset.targetAppId, 10);
             const app = APP_ID_MAP[appId];
             if (app) showAboutModal(app);
+            break;
+        case 'open-new-tab':
+            const appUrl = contextMenu.dataset.targetAppUrl;
+            if (appUrl) {
+                window.open(appUrl, '_blank');
+            }
             break;
         case 'uninstall':
             await handleUninstall(contextMenu);
