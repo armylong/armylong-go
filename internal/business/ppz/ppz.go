@@ -62,7 +62,3 @@ func (b *ppzBusiness) CheckDriver(ctx context.Context, uid int64) (*ppzCs.CheckD
 func (b *ppzBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.EditMyCarRequest) (*ppzCs.EditMyCarResponse, error) {
 	return PpzAuditBusiness.EditMyCar(ctx, uid, req)
 }
-
-func (b *ppzBusiness) GetCarDetail(ctx context.Context, uid int64, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
-	return PpzAuditBusiness.GetCarDetail(ctx, uid, req)
-}

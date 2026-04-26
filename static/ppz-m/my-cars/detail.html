@@ -148,8 +148,8 @@
                 return;
             }
             
-            const carId = getUrlParam('id');
-            if (!carId) {
+            const auditId = getUrlParam('id');
+            if (!auditId) {
                 showToast('缺少车辆ID', 'error');
                 setTimeout(() => {
                     goBackToCarManagement();
@@ -157,10 +157,10 @@
                 return;
             }
             
-            loadCarDetail(parseInt(carId));
+            loadCarDetail(parseInt(auditId));
         }
 
-        async function loadCarDetail(carId) {
+        async function loadCarDetail(auditId) {
             if (!Auth.isAuthenticated()) {
                 return;
             }
@@ -171,7 +171,7 @@
                 const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
                 if (result) {
                     const cars = result.list || [];
-                    currentCar = cars.find(car => car.id === carId);
+                    currentCar = cars.find(car => car.audit_id === auditId);
                     
                     if (currentCar) {
                         renderCarDetail();
@@ -197,11 +197,11 @@
             
             const detailImage = document.getElementById('detailImage');
             const detailInfo = document.getElementById('detailInfo');
-            const statusConfig = getReviewStatusConfig(currentCar.review_status);
+            const statusConfig = getReviewStatusConfig(currentCar.audit_status);
             
-            if (detailImage && currentCar.car_photo) {
+            if (detailImage && currentCar.audit_data?.car_photo) {
                 detailImage.innerHTML = `
-                    <img src="${currentCar.car_photo}" alt="${currentCar.car_model}"
+                    <img src="${currentCar.audit_data.car_photo}" alt="${currentCar.audit_data?.car_model || ''}"
                          onerror="this.parentElement.innerHTML='<div class=\\'detail-image-placeholder\\'>🚗</div>'">
                 `;
             }
@@ -209,26 +209,26 @@
             if (detailInfo) {
                 detailInfo.innerHTML = `
                     <div class="detail-header">
-                        <div class="detail-title">${currentCar.car_model}</div>
+                        <div class="detail-title">${currentCar.audit_data?.car_model || ''}</div>
                         <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
                     </div>
                     
                     <div class="detail-item">
                         <span class="detail-label">车辆编号</span>
-                        <span class="detail-value">#${currentCar.id}</span>
+                        <span class="detail-value">#${currentCar.audit_id}</span>
                     </div>
                     
                     <div class="detail-item">
                         <span class="detail-label">乘客座位数</span>
-                        <span class="detail-value">${currentCar.seats} 座</span>
+                        <span class="detail-value">${currentCar.audit_data?.seats || '-'} 座</span>
                     </div>
                     
                     <div class="detail-item">
                         <span class="detail-label">行驶证照片</span>
                         <span class="detail-value">
                             <div class="photo-grid">
-                                ${currentCar.license_photo ? 
-                                    `<img class="photo-thumbnail" src="${currentCar.license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.license_photo}', '行驶证')">` : 
+                                ${currentCar.audit_data?.license_photo ? 
+                                    `<img class="photo-thumbnail" src="${currentCar.audit_data.license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.audit_data.license_photo}', '行驶证')">` : 
                                     '<div class="photo-placeholder">📄</div>'
                                 }
                             </div>
@@ -239,8 +239,8 @@
                         <span class="detail-label">驾驶证照片</span>
                         <span class="detail-value">
                             <div class="photo-grid">
-                                ${currentCar.driver_photo ? 
-                                    `<img class="photo-thumbnail" src="${currentCar.driver_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.driver_photo}', '驾驶证')">` : 
+                                ${currentCar.audit_data?.driver_photo ? 
+                                    `<img class="photo-thumbnail" src="${currentCar.audit_data.driver_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.audit_data.driver_photo}', '驾驶证')">` : 
                                     '<div class="photo-placeholder">📄</div>'
                                 }
                             </div>
@@ -254,7 +254,7 @@
                     
                     <div class="detail-item">
                         <span class="detail-label">车辆简介</span>
-                        <span class="detail-value multiline">${escapeHtml(currentCar.description)}</span>
+                        <span class="detail-value multiline">${escapeHtml(currentCar.audit_data?.description)}</span>
                     </div>
                 `;
             }

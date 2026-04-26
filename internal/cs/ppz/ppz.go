@@ -50,23 +50,6 @@ type GetMyCarsRequest struct {
 	AuditStatus  int `json:"audit_status" form:"audit_status"`   // 审核状态筛选：0-全部 1-待审核 2-已审核 3-已驳回
 }
 
-type CarAuditInfo struct {
-	AuditId      int64                  `json:"audit_id"`      // 审核记录ID
-	CarId        int64                  `json:"car_id"`        // 车辆ID（审核通过后才有值）
-	Uid          int64                  `json:"uid"`           // 用户ID
-	CarModel     string                 `json:"car_model"`     // 车辆型号
-	LicensePhoto string                 `json:"license_photo"` // 行驶证照片
-	DriverPhoto  string                 `json:"driver_photo"`  // 驾驶证照片
-	Seats        int                    `json:"seats"`         // 乘客座位数
-	CarPhoto     string                 `json:"car_photo"`     // 车辆生活照
-	Description  string                 `json:"description"`   // 车辆简介
-	AuditStatus  int                    `json:"audit_status"`  // 审核状态: 0-删除 1-待审核 2-已审核 3-已驳回
-	ReviewStatus int                    `json:"review_status"` // 兼容旧版本，等于audit_status
-	AuditData    *ppzModel.CarAuditData `json:"audit_data"`    // 提交的车辆数据
-	CreatedAt    time.Time              `json:"created_at"`    // 创建时间
-	UpdatedAt    time.Time              `json:"updated_at"`    // 更新时间
-}
-
 type CarAuditDetail struct {
 	AuditId      int64                  `json:"audit_id"`      // 审核记录ID
 	CarId        int64                  `json:"car_id"`        // 车辆ID（审核通过后才有值）
@@ -85,7 +68,7 @@ type CarAuditDetail struct {
 }
 
 type GetMyCarsResponse struct {
-	List []*CarAuditInfo `json:"list"` // 车辆列表
+	List []*ppzModel.TbPpzCarAudit `json:"list"` // 车辆列表
 }
 
 type DeleteMyCarRequest struct {
