@@ -8,6 +8,7 @@ import (
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
 	authController "github.com/armylong/armylong-go/internal/controllers/auth"
 	"github.com/armylong/armylong-go/internal/controllers/index"
+	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
 	ppzController "github.com/armylong/armylong-go/internal/controllers/ppz"
@@ -69,4 +70,7 @@ func RegisterRouters(engine *gin.Engine) {
 
 	ppzAdminRoot := engine.Group("/ppz_admin", auth.Middleware)
 	longgin.RegisterJsonController(ppzAdminRoot, &ppzController.PpzAdminController{})
+
+	longDocRoot := engine.Group("/long_doc", auth.Middleware)
+	longgin.RegisterJsonController(longDocRoot, &longDocController.LongDocController{})
 }
