@@ -190,19 +190,31 @@ async function loadUserInfo() {
     }
     
     try {
-        const result = await fetchApi(USER_API_BASE, 'getUserInfo', {});
-        if (result && result.user) {
-            currentUser = result.user;
-            isCertifiedDriver = result.is_certified_driver || false;
-            updateUserInfoDisplay();
+            const result = await fetchApi(USER_API_BASE, 'getUserInfo', {});
+            if (result) {
+                currentUser = result;
+                await loadPpzUserInfo();
+                updateUserInfoDisplay();
+            }
+        } catch (error) {
+            console.error('获取用户信息失败:', error);
+            if (error.message && (error.message.includes('登录') || error.message.includes('401'))) {
+                Auth.clearToken();
+                switchTab('profile');
+                showLogin();
+            }
+        }
+}
+
+async function loadPpzUserInfo() {
+    try {
+        const result = await fetchApi(PPZ_API_BASE, 'getPpzUserInfo', {});
+        if (result) {
+            isCertifiedDriver = (result.car_count || 0) > 0;
         }
     } catch (error) {
-        console.error('获取用户信息失败:', error);
-        if (error.message && (error.message.includes('登录') || error.message.includes('401'))) {
-            Auth.clearToken();
-            switchTab('profile');
-            showLogin();
-        }
+        console.error('获取拼拼坐用户信息失败:', error);
+        isCertifiedDriver = false;
     }
 }
 
@@ -245,7 +257,7 @@ function updateUserInfoDisplay() {
 }
 
 function goToCarManagement() {
-    window.location.href = '/static/pin-pin-zuo/my-cars/index.html';
+    window.location.href = '/static/ppz-m/my-cars/index.html';
 }
 
 function goToUserInfo() {
@@ -331,13 +343,9 @@ async function submitEditField(e) {
             [fieldName]: value
         });
         
-        if (result && result.success) {
-            showToast('修改成功', 'success');
-            closeEditFieldModal();
-            loadUserInfo();
-        } else {
-            showToast(result.message || '修改失败', 'error');
-        }
+        showToast('修改成功', 'success');
+        closeEditFieldModal();
+        loadUserInfo();
     } catch (error) {
         console.error('修改失败:', error);
         showToast(error.message || '修改失败', 'error');

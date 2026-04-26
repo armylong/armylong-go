@@ -53,7 +53,7 @@
 
         function initPage() {
             if (!Auth.isAuthenticated()) {
-                window.location.href = '/static/pin-pin-zuo/index.html';
+                window.location.href = '/static/ppz-m/index.html';
                 return;
             }
             loadMyCars();
@@ -68,12 +68,10 @@
             
             try {
                 const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
-                if (result && result.success) {
+                if (result) {
                     myCars = result.list || [];
                     renderCarList();
                     renderCarousel();
-                } else {
-                    showToast(result.message || '获取车辆列表失败', 'error');
                 }
             } catch (error) {
                 console.error('获取车辆列表失败:', error);
@@ -202,7 +200,7 @@
         }
 
         function goBackToProfile() {
-            window.location.href = '/static/pin-pin-zuo/index.html';
+            window.location.href = '/static/ppz-m/index.html';
         }
 
         function goToAddCar() {
@@ -221,16 +219,12 @@
             showLoading();
             
             try {
-                const result = await fetchApi(PPZ_API_BASE, 'deleteMyCar', {
+                await fetchApi(PPZ_API_BASE, 'deleteMyCar', {
                     car_id: carId
                 });
                 
-                if (result && result.success) {
-                    showToast(result.message, 'success');
-                    loadMyCars();
-                } else {
-                    showToast(result.message || '删除失败', 'error');
-                }
+                showToast('删除成功', 'success');
+                loadMyCars();
             } catch (error) {
                 console.error('删除车辆失败:', error);
                 showToast(error.message || '删除失败', 'error');

@@ -144,7 +144,7 @@
 
         function initPage() {
             if (!Auth.isAuthenticated()) {
-                window.location.href = '/static/pin-pin-zuo/index.html';
+                window.location.href = '/static/ppz-m/index.html';
                 return;
             }
             
@@ -169,7 +169,7 @@
             
             try {
                 const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
-                if (result && result.success && result.list) {
+                if (result) {
                     const cars = result.list || [];
                     currentCar = cars.find(car => car.id === carId);
                     
@@ -181,8 +181,6 @@
                             goBackToCarManagement();
                         }, 1500);
                     }
-                } else {
-                    showToast(result.message || '获取车辆详情失败', 'error');
                 }
             } catch (error) {
                 console.error('获取车辆详情失败:', error);

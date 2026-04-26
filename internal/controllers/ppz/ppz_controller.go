@@ -6,13 +6,21 @@ package ppz
 import (
 	"context"
 
-	"github.com/armylong/armylong-go/internal/common/auth"
 	ppzBiz "github.com/armylong/armylong-go/internal/business/ppz"
+	"github.com/armylong/armylong-go/internal/common/auth"
 	ppzCs "github.com/armylong/armylong-go/internal/cs/ppz"
 )
 
 // PpzController 拼拼坐控制器
 type PpzController struct{}
+
+// ActionGetPpzUserInfo 获取拼拼坐用户信息
+// 路由: POST /ppz/getPpzUserInfo
+// 说明: 需要登录认证
+func (c *PpzController) ActionGetPpzUserInfo(ctx context.Context, req *ppzCs.GetPpzUserInfoRequest) (*ppzCs.GetPpzUserInfoResponse, error) {
+	uid := auth.LoginUid(ctx)
+	return ppzBiz.PpzBusiness.GetPpzUserInfo(ctx, uid)
+}
 
 // ActionAddMyCar 新增车辆
 // 路由: POST /ppz/addMyCar
@@ -47,4 +55,3 @@ func (c *PpzController) ActionCheckDriver(ctx context.Context, req *struct{}) (*
 	uid := auth.LoginUid(ctx)
 	return ppzBiz.PpzBusiness.CheckDriver(ctx, uid)
 }
-			     

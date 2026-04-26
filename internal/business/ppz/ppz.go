@@ -17,10 +17,32 @@ type ppzBusiness struct{}
 // PpzBusiness 拼拼坐通用业务单例
 var PpzBusiness = &ppzBusiness{}
 
+// GetPpzUserInfo 获取拼拼坐用户信息
+// 参数:
+//   - uid: 用户ID
+//
+// 返回:
+//   - 拼拼坐用户信息响应，失败时返回 error
+func (b *ppzBusiness) GetPpzUserInfo(ctx context.Context, uid int64) (*ppzCs.GetPpzUserInfoResponse, error) {
+	if uid == 0 {
+		return nil, errors.New("请先登录")
+	}
+
+	user, err := ppzModel.TbPpzUserModel.GetOrCreateByUid(uid)
+	if err != nil {
+		return nil, fmt.Errorf("获取用户信息失败: %w", err)
+	}
+
+	return &ppzCs.GetPpzUserInfoResponse{
+		CarCount: user.CarCount,
+	}, nil
+}
+
 // AddMyCar 新增车辆
 // 参数:
 //   - uid: 用户ID
 //   - req: 新增车辆请求参数
+//
 // 返回:
 //   - 新增车辆响应（包含车辆ID），失败时返回 error
 func (b *ppzBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyCarRequest) (*ppzCs.AddMyCarResponse, error) {
@@ -28,11 +50,11 @@ func (b *ppzBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyC
 		return nil, errors.New("请先登录")
 	}
 
-	isBanned, err := ppzModel.TbPpzUserModel.IsBanned(uid)
+	isDriverBanned, err := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
 	if err != nil {
 		return nil, fmt.Errorf("检查用户状态失败: %w", err)
 	}
-	if isBanned {
+	if isDriverBanned {
 		return nil, errors.New("您已被封禁，无法添加车辆")
 	}
 
@@ -81,6 +103,7 @@ func (b *ppzBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyC
 // 参数:
 //   - uid: 用户ID
 //   - req: 获取车辆列表请求参数
+//
 // 返回:
 //   - 车辆列表响应，失败时返回 error
 func (b *ppzBusiness) GetMyCars(ctx context.Context, uid int64, req *ppzCs.GetMyCarsRequest) (*ppzCs.GetMyCarsResponse, error) {
@@ -106,6 +129,7 @@ func (b *ppzBusiness) GetMyCars(ctx context.Context, uid int64, req *ppzCs.GetMy
 // 参数:
 //   - uid: 用户ID
 //   - req: 删除车辆请求参数
+//
 // 返回:
 //   - 成功时返回 nil, nil，失败时返回 nil, error
 func (b *ppzBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzCs.DeleteMyCarRequest) (*ppzCs.DeleteMyCarResponse, error) {
@@ -133,6 +157,7 @@ func (b *ppzBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzCs.Del
 // CheckDriver 检查是否为认证司机
 // 参数:
 //   - uid: 用户ID
+//
 // 返回:
 //   - 检查结果响应（包含是否为认证司机），失败时返回 error
 func (b *ppzBusiness) CheckDriver(ctx context.Context, uid int64) (*ppzCs.CheckDriverResponse, error) {
@@ -145,8 +170,8 @@ func (b *ppzBusiness) CheckDriver(ctx context.Context, uid int64) (*ppzCs.CheckD
 		return nil, fmt.Errorf("检查失败: %w", err)
 	}
 
-	isBanned, _ := ppzModel.TbPpzUserModel.IsBanned(uid)
-	if isBanned {
+	isDriverBanned, _ := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
+	if isDriverBanned {
 		isCertified = false
 	}
 

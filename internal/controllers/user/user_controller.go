@@ -6,11 +6,11 @@ package user
 
 import (
 	"context"
+	"errors"
 
 	authBiz "github.com/armylong/armylong-go/internal/business/auth"
 	"github.com/armylong/armylong-go/internal/common/auth"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
-	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
 	"github.com/armylong/armylong-go/internal/model/user"
 )
 
@@ -23,21 +23,25 @@ type UserController struct{}
 func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetUserInfoRequest) (*userCs.GetUserInfoResponse, error) {
 	uid := auth.LoginUid(ctx)
 	if uid == 0 {
-		return nil, nil
+		return nil, errors.New("请先登录")
 	}
 
 	u, err := user.TbUserModel.GetByUid(uid)
 	if err != nil || u == nil {
-		return nil, nil
+		return nil, errors.New("用户不存在")
 	}
 
 	u.ClearPassword()
 
-	isCertifiedDriver, _ := ppzModel.TbPpzCarsModel.HasApprovedCar(uid)
-
 	return &userCs.GetUserInfoResponse{
-		User:              u,
-		IsCertifiedDriver: isCertifiedDriver,
+		Uid:       u.Uid,
+		Account:   u.Account,
+		Name:      u.Name,
+		Email:     u.Email,
+		Phone:     u.Phone,
+		Status:    u.Status,
+		CreatedAt: u.CreatedAt,
+		UpdatedAt: u.UpdatedAt,
 	}, nil
 }
 
@@ -47,18 +51,12 @@ func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetU
 func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.UpdateUserInfoRequest) (*userCs.UpdateUserInfoResponse, error) {
 	uid := auth.LoginUid(ctx)
 	if uid == 0 {
-		return &userCs.UpdateUserInfoResponse{
-			Success: false,
-			Message: "请先登录",
-		}, nil
+		return nil, errors.New("请先登录")
 	}
 
 	u, err := user.TbUserModel.GetByUid(uid)
 	if err != nil || u == nil {
-		return &userCs.UpdateUserInfoResponse{
-			Success: false,
-			Message: "用户不存在",
-		}, nil
+		return nil, errors.New("用户不存在")
 	}
 
 	if req.Name != "" {
@@ -73,18 +71,18 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 
 	err = user.TbUserModel.Update(u)
 	if err != nil {
-		return &userCs.UpdateUserInfoResponse{
-			Success: false,
-			Message: "更新失败: " + err.Error(),
-		}, nil
+		return nil, errors.New("更新失败: " + err.Error())
 	}
 
 	u.ClearPassword()
 
 	return &userCs.UpdateUserInfoResponse{
-		Success: true,
-		Message: "更新成功",
-		User:    u,
+		Uid:     u.Uid,
+		Account: u.Account,
+		Name:    u.Name,
+		Email:   u.Email,
+		Phone:   u.Phone,
+		Status:  u.Status,
 	}, nil
 }
 
@@ -92,25 +90,16 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 // 路由: POST /user/changePassword
 // 说明: 需要登录认证，验证旧密码后修改为新密码
 // 修改成功后会踢掉所有设备的登录状态
-func (c *UserController) ActionChangePassword(ctx context.Context, req *authBiz.ChangePasswordRequest) (*authBiz.ChangePasswordResponse, error) {
+func (c *UserController) ActionChangePassword(ctx context.Context, req *authBiz.ChangePasswordRequest) error {
 	uid := auth.LoginUid(ctx)
 	if uid == 0 {
-		return &authBiz.ChangePasswordResponse{
-			Success: false,
-			Message: "请先登录",
-		}, nil
+		return errors.New("请先登录")
 	}
 
 	err := authBiz.ChangePassword(uid, req)
 	if err != nil {
-		return &authBiz.ChangePasswordResponse{
-			Success: false,
-			Message: err.Error(),
-		}, nil
+		return err
 	}
 
-	return &authBiz.ChangePasswordResponse{
-		Success: true,
-		Message: "密码修改成功，请重新登录",
-	}, nil
+	return nil
 }

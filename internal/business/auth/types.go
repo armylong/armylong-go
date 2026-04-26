@@ -39,9 +39,3 @@ type ChangePasswordRequest struct {
 	NewPassword     string `json:"new_password" form:"new_password"`         // 新密码
 	ConfirmPassword string `json:"confirm_password" form:"confirm_password"` // 确认新密码
 }
-
-// ChangePasswordResponse 修改密码响应
-type ChangePasswordResponse struct {
-	Success bool   `json:"success"` // 是否成功
-	Message string `json:"message"` // 消息提示
-}

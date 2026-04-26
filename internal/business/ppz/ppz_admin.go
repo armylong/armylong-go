@@ -36,8 +36,8 @@ func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.Overvie
 	}
 	bannedDrivers := int64(0)
 	for _, uid := range allUids {
-		isBanned, _ := ppzModel.TbPpzUserModel.IsBanned(uid)
-		if isBanned {
+		isDriverBanned, _ := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
+		if isDriverBanned {
 			bannedDrivers++
 		}
 	}
@@ -95,12 +95,12 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 	for _, uid := range pageUids {
 		driverRecord, _ := ppzModel.TbPpzUserModel.GetByUid(uid)
 
-		status := ppzModel.UserStatusNormal
+		driverStatus := ppzModel.DriverStatusNormal
 		banReason := ""
 		var bannedAt time.Time
 
 		if driverRecord != nil {
-			status = driverRecord.Status
+			driverStatus = driverRecord.DriverStatus
 			banReason = driverRecord.BanReason
 			bannedAt = driverRecord.BannedAt
 		}
@@ -135,7 +135,7 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 			Uid:              uid,
 			Account:          userInfo.Account,
 			Name:             userInfo.Name,
-			Status:           status,
+			Status:           driverStatus,
 			BanReason:        banReason,
 			BannedAt:         bannedAt,
 			CarCount:         carCount,
@@ -164,7 +164,7 @@ func (b *ppzAdminBusiness) BanDriver(ctx context.Context, req *ppzCs.BanDriverRe
 
 	_, _ = ppzModel.TbPpzUserModel.GetOrCreateByUid(req.Uid)
 
-	err := ppzModel.TbPpzUserModel.Ban(req.Uid, req.BanReason)
+	err := ppzModel.TbPpzUserModel.BanDriver(req.Uid, req.BanReason)
 	if err != nil {
 		return nil, fmt.Errorf("封禁司机失败: %w", err)
 	}
@@ -191,11 +191,11 @@ func (b *ppzAdminBusiness) UnbanDriver(ctx context.Context, req *ppzCs.UnbanDriv
 		return nil, fmt.Errorf("该司机不存在")
 	}
 
-	if driver.Status != ppzModel.UserStatusBanned {
+	if driver.DriverStatus != ppzModel.DriverStatusBanned {
 		return nil, fmt.Errorf("该司机未被封禁")
 	}
 
-	err = ppzModel.TbPpzUserModel.Unban(req.Uid)
+	err = ppzModel.TbPpzUserModel.UnbanDriver(req.Uid)
 	if err != nil {
 		return nil, fmt.Errorf("解封司机失败: %w", err)
 	}

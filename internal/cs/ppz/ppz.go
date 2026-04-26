@@ -7,6 +7,14 @@ import (
 	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
 )
 
+// GetPpzUserInfoRequest 获取拼拼坐用户信息请求参数
+type GetPpzUserInfoRequest struct{}
+
+// GetPpzUserInfoResponse 获取拼拼坐用户信息响应
+type GetPpzUserInfoResponse struct {
+	CarCount int `json:"car_count"` // 车辆数量
+}
+
 // AddMyCarRequest 新增车辆请求参数
 type AddMyCarRequest struct {
 	CarModel     string `json:"car_model" form:"car_model"`         // 车辆型号（必填）

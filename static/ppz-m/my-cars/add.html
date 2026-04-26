@@ -67,7 +67,7 @@
     <script>
         function initPage() {
             if (!Auth.isAuthenticated()) {
-                window.location.href = '/static/pin-pin-zuo/index.html';
+                window.location.href = '/static/ppz-m/index.html';
                 return;
             }
             setupEventListeners();
@@ -127,12 +127,8 @@
                     description: description
                 });
                 
-                if (result && result.success) {
-                    showToast(result.message, 'success');
-                    goBackToCarManagement();
-                } else {
-                    showToast(result.message || '提交失败', 'error');
-                }
+                showToast('提交成功，等待审核', 'success');
+                goBackToCarManagement();
             } catch (error) {
                 console.error('提交车辆信息失败:', error);
                 showToast(error.message || '提交失败', 'error');

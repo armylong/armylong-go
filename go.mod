@@ -82,4 +82,4 @@ require (
 	modernc.org/sqlite v1.48.2 // indirect
 )
 
-replace github.com/armylong/go-library => /Users/zhangzelong/code/armylong/go-code/go-library
+// replace github.com/armylong/go-library => /Users/zhangzelong/code/armylong/go-code/go-library

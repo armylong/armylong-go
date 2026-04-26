@@ -195,10 +195,10 @@ func (m *tbPpzCarsModel) GetDistinctUidsByStatus(status int) ([]int64, error) {
 
 	var filteredUids []int64
 	for _, uid := range allUids {
-		isBanned, _ := TbPpzUserModel.IsBanned(uid)
-		if status == 2 && isBanned {
+		isDriverBanned, _ := TbPpzUserModel.IsDriverBanned(uid)
+		if status == 2 && isDriverBanned {
 			filteredUids = append(filteredUids, uid)
-		} else if status == 1 && !isBanned {
+		} else if status == 1 && !isDriverBanned {
 			filteredUids = append(filteredUids, uid)
 		}
 	}
