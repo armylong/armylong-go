@@ -51,3 +51,32 @@ func (c *PpzAdminController) ActionUnbanDriver(ctx context.Context, req *ppzCs.U
 func (c *PpzAdminController) ActionGetCarDetail(ctx context.Context, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
 	return ppzBiz.PpzAdminBusiness.GetCarDetail(ctx, req)
 }
+
+// ActionCarAuditOverviewStats 获取车辆审核概览统计
+// 路由: POST /ppz_admin/carAuditOverviewStats
+// 返回待审核、已通过、已驳回的车辆数量
+func (c *PpzAdminController) ActionCarAuditOverviewStats(ctx context.Context, req *ppzCs.CarAuditOverviewStatsRequest) (*ppzCs.CarAuditOverviewStatsResponse, error) {
+	return ppzBiz.PpzAdminBusiness.CarAuditOverviewStats(ctx, req)
+}
+
+// ActionCarAuditList 获取车辆审核列表（按司机聚合）
+// 路由: POST /ppz_admin/carAuditList
+// 参数: page-页码, page_size-每页条数, audit_status-审核状态, uid-用户ID筛选, account-账号筛选, name-姓名筛选, phone-手机号筛选
+// 返回按司机聚合的车辆审核列表
+func (c *PpzAdminController) ActionCarAuditList(ctx context.Context, req *ppzCs.CarAuditListRequest) (*ppzCs.CarAuditListResponse, error) {
+	return ppzBiz.PpzAdminBusiness.CarAuditList(ctx, req)
+}
+
+// ActionApproveCarAudit 审核通过车辆
+// 路由: POST /ppz_admin/approveCarAudit
+// 参数: audit_id-审核记录ID
+func (c *PpzAdminController) ActionApproveCarAudit(ctx context.Context, req *ppzCs.ApproveCarAuditRequest) (*ppzCs.ApproveCarAuditResponse, error) {
+	return ppzBiz.PpzAdminBusiness.ApproveCarAuditWithReason(ctx, req)
+}
+
+// ActionRejectCarAudit 审核驳回车辆
+// 路由: POST /ppz_admin/rejectCarAudit
+// 参数: audit_id-审核记录ID, reject_reason-驳回原因
+func (c *PpzAdminController) ActionRejectCarAudit(ctx context.Context, req *ppzCs.RejectCarAuditRequest) (*ppzCs.RejectCarAuditResponse, error) {
+	return ppzBiz.PpzAdminBusiness.RejectCarAuditWithReason(ctx, req)
+}
