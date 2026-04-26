@@ -14,19 +14,25 @@ const (
 	ReviewStatusRejected = 3 // 审核拒绝
 )
 
+// 车辆状态常量
+const (
+	CarStatusNormal  = 1 // 正常
+	CarStatusDeleted = 0 // 删除
+)
+
 // TbPpzCars 车辆表结构
 type TbPpzCars struct {
-	Id           int64     `json:"id" db:"pk"`    // 主键ID
-	Uid          int64     `json:"uid"`           // 用户ID
-	CarModel     string    `json:"car_model"`     // 车辆型号
-	LicensePhoto string    `json:"license_photo"` // 行驶证照片
-	DriverPhoto  string    `json:"driver_photo"`  // 驾驶证照片
-	Seats        int       `json:"seats"`         // 乘客座位数
-	CarPhoto     string    `json:"car_photo"`     // 车辆生活照
-	Description  string    `json:"description"`   // 车辆简介
-	ReviewStatus int       `json:"review_status"` // 审核状态: 1-审核中 2-审核通过 3-审核拒绝
-	CreatedAt    time.Time `json:"created_at"`    // 创建时间
-	UpdatedAt    time.Time `json:"updated_at"`    // 更新时间
+	CarId        int64     `json:"car_id" db:"pk"` // 主键ID
+	Uid          int64     `json:"uid"`            // 用户ID
+	CarModel     string    `json:"car_model"`      // 车辆型号
+	LicensePhoto string    `json:"license_photo"`  // 行驶证照片
+	DriverPhoto  string    `json:"driver_photo"`   // 驾驶证照片
+	Seats        int       `json:"seats"`          // 乘客座位数
+	CarPhoto     string    `json:"car_photo"`      // 车辆生活照
+	Description  string    `json:"description"`    // 车辆简介
+	Status       int       `json:"status"`         // 车辆状态: 1正常, 0删除
+	CreatedAt    time.Time `json:"created_at"`     // 创建时间
+	UpdatedAt    time.Time `json:"updated_at"`     // 更新时间
 }
 
 type tbPpzCarsModel struct{}
@@ -45,7 +51,7 @@ func (m *tbPpzCarsModel) TableName() string {
 func (m *tbPpzCarsModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_ppz_cars (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		car_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		car_model TEXT NOT NULL,
 		license_photo TEXT NOT NULL,
@@ -53,7 +59,7 @@ func (m *tbPpzCarsModel) CreateTable() error {
 		seats INTEGER NOT NULL DEFAULT 5,
 		car_photo TEXT NOT NULL,
 		description TEXT NOT NULL,
-		review_status INTEGER DEFAULT 1,
+		status INTEGER DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	)
@@ -64,14 +70,14 @@ func (m *tbPpzCarsModel) CreateTable() error {
 
 // Create 新增车辆
 func (m *tbPpzCarsModel) Create(car *TbPpzCars) (int64, error) {
-	car.ReviewStatus = ReviewStatusPending
+	car.Status = CarStatusNormal
 	return sqlite.DB.Insert(m.TableName(), car)
 }
 
 // GetById 根据ID查询车辆
-func (m *tbPpzCarsModel) GetById(id int64) (*TbPpzCars, error) {
+func (m *tbPpzCarsModel) GetById(carId int64) (*TbPpzCars, error) {
 	var car TbPpzCars
-	car.Id = id
+	car.CarId = carId
 	err := sqlite.DB.GetByPkId(m.TableName(), &car)
 	if err != nil {
 		return nil, err
@@ -80,9 +86,9 @@ func (m *tbPpzCarsModel) GetById(id int64) (*TbPpzCars, error) {
 }
 
 // GetByUidAndId 根据用户ID和车辆ID查询（用于权限校验）
-func (m *tbPpzCarsModel) GetByUidAndId(uid, id int64) (*TbPpzCars, error) {
+func (m *tbPpzCarsModel) GetByUidAndId(uid, carId int64) (*TbPpzCars, error) {
 	var car TbPpzCars
-	err := sqlite.DB.FindOne(m.TableName(), &car, "uid = ? AND id = ?", uid, id)
+	err := sqlite.DB.FindOne(m.TableName(), &car, "uid = ? AND car_id = ?", uid, carId)
 	if err != nil {
 		return nil, err
 	}
@@ -90,23 +96,23 @@ func (m *tbPpzCarsModel) GetByUidAndId(uid, id int64) (*TbPpzCars, error) {
 }
 
 // ListByUid 查询用户的车辆列表
-// reviewStatus: 可选筛选条件，0表示查询所有
-func (m *tbPpzCarsModel) ListByUid(uid int64, reviewStatus int) ([]*TbPpzCars, error) {
+// status: 可选筛选条件，0表示查询所有
+func (m *tbPpzCarsModel) ListByUid(uid int64, status int) ([]*TbPpzCars, error) {
 	var cars []*TbPpzCars
 	var err error
 
-	if reviewStatus == 0 {
+	if status == 0 {
 		err = sqlite.DB.Find(m.TableName(), &cars, "uid = ? ORDER BY created_at DESC", uid)
 	} else {
-		err = sqlite.DB.Find(m.TableName(), &cars, "uid = ? AND review_status = ? ORDER BY created_at DESC", uid, reviewStatus)
+		err = sqlite.DB.Find(m.TableName(), &cars, "uid = ? AND status = ? ORDER BY created_at DESC", uid, status)
 	}
 
 	return cars, err
 }
 
 // Delete 删除车辆
-func (m *tbPpzCarsModel) Delete(id int64) error {
-	car := &TbPpzCars{Id: id}
+func (m *tbPpzCarsModel) Delete(carId int64) error {
+	car := &TbPpzCars{CarId: carId}
 	return sqlite.DB.DeleteByPkId(m.TableName(), car)
 }
 
@@ -117,12 +123,9 @@ func (m *tbPpzCarsModel) Update(car *TbPpzCars) error {
 
 // HasApprovedCar 检查用户是否有审核通过的车辆
 func (m *tbPpzCarsModel) HasApprovedCar(uid int64) (bool, error) {
-	var cars []*TbPpzCars
-	err := sqlite.DB.Find(m.TableName(), &cars, "uid = ? AND review_status = ? LIMIT 1", uid, ReviewStatusApproved)
-	if err != nil {
-		return false, err
-	}
-	return len(cars) > 0, nil
+	// 注意：审核状态现在存储在审核表中，此方法需要从审核表查询
+	// 暂时返回false，后续在业务逻辑中实现
+	return false, nil
 }
 
 // CountCars 统计车辆总数
@@ -132,7 +135,9 @@ func (m *tbPpzCarsModel) CountCars() (int64, error) {
 
 // CountApprovedCars 统计审核通过的车辆数
 func (m *tbPpzCarsModel) CountApprovedCars() (int64, error) {
-	return sqlite.DB.Count(m.TableName(), "review_status = 2")
+	// 注意：审核状态现在存储在审核表中，此方法需要从审核表查询
+	// 暂时返回0，后续在业务逻辑中实现
+	return 0, nil
 }
 
 // CountByUid 统计某个用户的车辆数
@@ -147,10 +152,9 @@ func (m *tbPpzCarsModel) CountByUid(uid int64) (int64, error) {
 
 // RejectAllCarsByUid 将用户的所有车辆置为驳回状态
 func (m *tbPpzCarsModel) RejectAllCarsByUid(uid int64) error {
-	now := time.Now()
-	sql := `UPDATE ` + m.TableName() + ` SET review_status = ?, updated_at = ? WHERE uid = ?`
-	_, err := sqlite.DB.DB().Exec(sql, ReviewStatusRejected, now, uid)
-	return err
+	// 注意：审核状态现在存储在审核表中，此方法需要从审核表更新
+	// 暂时返回nil，后续在业务逻辑中实现
+	return nil
 }
 
 // ListAllByUid 获取用户的所有车辆（不限制状态）

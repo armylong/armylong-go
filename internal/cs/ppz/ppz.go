@@ -12,7 +12,9 @@ type GetPpzUserInfoRequest struct{}
 
 // GetPpzUserInfoResponse 获取拼拼坐用户信息响应
 type GetPpzUserInfoResponse struct {
-	CarCount int `json:"car_count"` // 车辆数量
+	CarCount     int `json:"car_count"`     // 车辆数量
+	UserStatus   int `json:"user_status"`   // 用户状态: 1正常, 2已封禁
+	DriverStatus int `json:"driver_status"` // 司机状态: 1正常, 2已封禁
 }
 
 // AddMyCarRequest 新增车辆请求参数
@@ -37,7 +39,7 @@ type GetMyCarsRequest struct {
 
 // GetMyCarsResponse 获取我的车辆列表响应
 type GetMyCarsResponse struct {
-	List []*ppzModel.TbPpzCars `json:"list"` // 车辆列表
+	List []map[string]interface{} `json:"list"` // 车辆审核列表
 }
 
 // DeleteMyCarRequest 删除车辆请求参数

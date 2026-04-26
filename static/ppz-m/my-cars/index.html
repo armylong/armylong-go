@@ -97,18 +97,27 @@
             
             let html = '';
             myCars.forEach(car => {
-                const statusConfig = getReviewStatusConfig(car.review_status);
+                const statusConfig = getReviewStatusConfig(car.audit_status);
+                let carModel = car.car_id;
+                try {
+                    const auditData = JSON.parse(car.audit_data);
+                    if (auditData.car_model) {
+                        carModel = auditData.car_model;
+                    }
+                } catch (e) {
+                    console.error('解析审核数据失败:', e);
+                }
                 html += `
                     <div class="car-item">
-                        <div class="car-info" onclick="goToCarDetail(${car.id})">
-                            <div class="car-id">#${car.id}</div>
-                            <div class="car-model clickable">${car.car_model}</div>
+                        <div class="car-info" onclick="goToCarDetail(${car.car_id})">
+                            <div class="car-id">#${car.car_id}</div>
+                            <div class="car-model clickable">${carModel}</div>
                         </div>
                         <div class="car-status">
                             <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
                         </div>
                         <div class="car-actions">
-                            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteCar(${car.id})">删除</button>
+                            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteCar(${car.car_id})"><- 删除</button>
                         </div>
                     </div>
                 `;
@@ -124,7 +133,7 @@
             
             stopCarousel();
             
-            const approvedCars = myCars.filter(car => car.review_status === 2);
+            const approvedCars = myCars.filter(car => car.audit_status === 2);
             
             if (approvedCars.length === 0) {
                 carouselWrapper.style.display = 'none';
@@ -137,10 +146,23 @@
             let indicatorsHtml = '';
             
             approvedCars.forEach((car, index) => {
+                let carModel = car.car_id;
+                let carPhoto = '';
+                try {
+                    const auditData = JSON.parse(car.audit_data);
+                    if (auditData.car_model) {
+                        carModel = auditData.car_model;
+                    }
+                    if (auditData.car_photo) {
+                        carPhoto = auditData.car_photo;
+                    }
+                } catch (e) {
+                    console.error('解析审核数据失败:', e);
+                }
                 containerHtml += `
                     <div class="carousel-slide">
-                        <img src="${car.car_photo}" alt="${car.car_model}" 
-                             onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22><rect fill=%22%23ddd%22 width=%22400%22 height=%22200%22/><text fill=%22%23999%22 font-family=%22sans-serif%22 font-size=%2214%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22>${car.car_model}</text></svg>'">
+                        <img src="${carPhoto}" alt="${carModel}" 
+                             onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22><rect fill=%22%23ddd%22 width=%22400%22 height=%22200%22/><text fill=%22%23999%22 font-family=%22sans-serif%22 font-size=%2214%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22>${carModel}</text></svg>'">
                     </div>
                 `;
                 
@@ -158,7 +180,7 @@
         }
 
         function startCarousel() {
-            const approvedCars = myCars.filter(car => car.review_status === 2);
+            const approvedCars = myCars.filter(car => car.audit_status === 2);
             if (approvedCars.length <= 1) {
                 return;
             }
