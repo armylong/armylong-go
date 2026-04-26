@@ -30,7 +30,7 @@ func RegisterRouters(engine *gin.Engine) {
 	engine.Any(`/`, homepage)
 
 	engine.NoRoute(func(ctx *gin.Context) {
-		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.ErrorNotFound))
+		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.CodeNotFound))
 	})
 
 	authGroup := engine.Group("/auth")

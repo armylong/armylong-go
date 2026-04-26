@@ -90,8 +90,8 @@ async function loadDesktopOs() {
         const response = await fetchWithAuth('/index/desktopOs');
         const result = await response.json();
 
-        if (result.errorCode === 0 && result.responseData) {
-            const data = result.responseData;
+        if (result.code === 0 && result.data) {
+            const data = result.data;
             state.user = data.user;
             state.uid = data.user?.uid;
             state.userPermission = data.user_permission || 0;
@@ -110,7 +110,7 @@ async function loadDesktopOs() {
                     dock_index: app.dock_index
                 }));
             }
-        } else if (result.errorCode === 401) {
+        } else if (result.code === 401) {
             saveTokenToStorage(null);
             initAppMap([]);
             state.desktopApps = [];
@@ -138,8 +138,8 @@ async function saveDesktopApp(appId, x, y) {
             })
         });
         const result = await response.json();
-        if (result.errorCode !== 0) {
-            console.error('Failed to save desktop app:', result.errorMsg);
+        if (result.code !== 0) {
+            console.error('Failed to save desktop app:', result.message);
         }
     } catch (e) {
         console.error('Failed to save desktop app:', e);
@@ -159,8 +159,8 @@ async function saveDockApp(appId, dockIndex) {
             })
         });
         const result = await response.json();
-        if (result.errorCode !== 0) {
-            console.error('Failed to save dock app:', result.errorMsg);
+        if (result.code !== 0) {
+            console.error('Failed to save dock app:', result.message);
         }
     } catch (e) {
         console.error('Failed to save dock app:', e);
@@ -1147,13 +1147,13 @@ async function handleUninstall(contextMenu) {
         });
         const result = await response.json();
         
-        if (result.errorCode === 0 && result.responseData && result.responseData.success) {
+        if (result.code === 0 && result.data && result.data.success) {
             await loadDesktopOs();
             render();
             renderDesktop();
             renderDock();
         } else {
-            alert(result.errorMsg || '卸载失败');
+            alert(result.message || '卸载失败');
         }
     } catch (e) {
         console.error('Uninstall failed:', e);
@@ -1220,10 +1220,10 @@ async function handleLoginSubmit(e) {
         });
         const result = await response.json();
 
-        if (result.errorCode === 0 && result.responseData) {
-            state.user = result.responseData.user;
-            state.uid = result.responseData.user.uid;
-            saveTokenToStorage(result.responseData.token);
+        if (result.code === 0 && result.data) {
+            state.user = result.data.user;
+            state.uid = result.data.user.uid;
+            saveTokenToStorage(result.data.token);
             state.loginError = '';
             state.desktopApps = [];
             state.dockApps = [];
@@ -1235,7 +1235,7 @@ async function handleLoginSubmit(e) {
             renderDesktop();
             renderDock();
         } else {
-            state.loginError = result.errorMsg || '操作失败，请重试';
+            state.loginError = result.message || '操作失败，请重试';
             render();
             setTimeout(() => {
                 document.getElementById('loginModal').classList.add('show');

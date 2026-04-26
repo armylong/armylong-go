@@ -383,11 +383,11 @@ async function fetchApi(action, params = {}) {
     
     const result = await response.json();
     
-    if (result.errorCode !== 0) {
-        throw new Error(result.errorMsg || '请求失败');
+    if (result.code !== 0) {
+        throw new Error(result.message || '请求失败');
     }
     
-    return result.responseData || result;
+    return result.data || result;
 }
 
 function formatTime(timestamp) {

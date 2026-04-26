@@ -43,11 +43,11 @@ const Auth = {
         const response = await this.fetchWithAuth(url, fetchOptions);
         const result = await response.json();
 
-        if (result.errorCode !== 0) {
-            throw new Error(result.errorMsg || '请求失败');
+        if (result.code !== 0) {
+            throw new Error(result.message || '请求失败');
         }
 
-        return result.responseData;
+        return result.data;
     },
 
     async getUserInfo() {
