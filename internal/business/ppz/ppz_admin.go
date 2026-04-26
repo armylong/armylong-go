@@ -4,6 +4,7 @@ package ppz
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -11,19 +12,13 @@ import (
 	ppzCs "github.com/armylong/armylong-go/internal/cs/ppz"
 	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
 	"github.com/armylong/armylong-go/internal/model/user"
+	"github.com/armylong/go-library/service/sqlite"
 )
 
-// ppzAdminBusiness 拼拼坐后台管理业务结构
 type ppzAdminBusiness struct{}
 
-// PpzAdminBusiness 拼拼坐后台管理业务单例
 var PpzAdminBusiness = &ppzAdminBusiness{}
 
-// OverviewStats 获取拼拼坐概览统计数据
-// 说明：
-//   - 司机总数 = 有车辆的用户数（去重）
-//   - 封禁司机数 = 有车辆且状态为封禁的用户数
-//   - 车辆总数 = 审核通过的车辆数
 func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.OverviewStatsRequest) (*ppzCs.OverviewStatsResponse, error) {
 	totalDrivers, err := ppzModel.TbPpzCarsModel.CountDistinctUids()
 	if err != nil {
@@ -42,7 +37,7 @@ func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.Overvie
 		}
 	}
 
-	totalCars, err := ppzModel.TbPpzCarsModel.CountApprovedCars()
+	totalCars, err := ppzModel.TbPpzCarsModel.CountCars()
 	if err != nil {
 		totalCars = 0
 	}
@@ -54,10 +49,6 @@ func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.Overvie
 	}, nil
 }
 
-// DriverList 获取司机列表（分页）
-// 说明：
-//   - 司机定义：所有有车辆的用户（从车辆表去重获取）
-//   - 状态筛选：0-全部 1-正常（无司机记录或status=1） 2-已封禁（status=2）
 func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverListRequest) (*ppzCs.DriverListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -122,13 +113,12 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 
 		for _, car := range allCars {
 			carSimpleList = append(carSimpleList, &ppzCs.CarSimpleInfo{
-				Id:           car.Id,
+				CarId:        car.CarId,
 				CarModel:     car.CarModel,
-				ReviewStatus: car.ReviewStatus,
+				AuditStatus:  2,
+				ReviewStatus: 2,
 			})
-			if car.ReviewStatus == ppzModel.ReviewStatusApproved {
-				approvedCarCount++
-			}
+			approvedCarCount++
 		}
 
 		driverList = append(driverList, &ppzCs.DriverInfo{
@@ -152,11 +142,6 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 	}, nil
 }
 
-// BanDriver 封禁司机
-// 说明：
-//   - 将司机状态置为已封禁
-//   - 将该司机的所有车辆置为驳回状态
-//   - 封禁后司机无法添加新车辆
 func (b *ppzAdminBusiness) BanDriver(ctx context.Context, req *ppzCs.BanDriverRequest) (*ppzCs.BanDriverResponse, error) {
 	if req.Uid == 0 {
 		return nil, fmt.Errorf("用户ID不能为空")
@@ -169,18 +154,35 @@ func (b *ppzAdminBusiness) BanDriver(ctx context.Context, req *ppzCs.BanDriverRe
 		return nil, fmt.Errorf("封禁司机失败: %w", err)
 	}
 
-	err = ppzModel.TbPpzCarsModel.RejectAllCarsByUid(req.Uid)
+	err = b.rejectAllAuditsByUid(req.Uid)
 	if err != nil {
-		return nil, fmt.Errorf("封禁成功，但车辆状态更新失败: %w", err)
+		return nil, fmt.Errorf("封禁成功，但车辆审核状态更新失败: %w", err)
 	}
 
 	return nil, nil
 }
 
-// UnbanDriver 解封司机
-// 说明：
-//   - 将司机状态恢复为正常
-//   - 车辆状态不会自动恢复，需要司机重新提交审核
+func (b *ppzAdminBusiness) rejectAllAuditsByUid(uid int64) error {
+	var audits []*ppzModel.TbPpzCarAudit
+	err := sqlite.DB.Find(ppzModel.TbPpzCarAuditModel.TableName(), &audits, "uid = ? AND audit_status > 0 ORDER BY created_at DESC", uid)
+	if err != nil {
+		return err
+	}
+
+	for _, audit := range audits {
+		if audit.AuditStatus == ppzModel.AuditStatusPending || audit.AuditStatus == ppzModel.AuditStatusApproved {
+			audit.AuditStatus = ppzModel.AuditStatusRejected
+			err := ppzModel.TbPpzCarAuditModel.Update(audit)
+			if err != nil {
+				continue
+			}
+			_, _ = ppzModel.TbPpzCarAuditLogModel.CreateFromAudit(audit)
+		}
+	}
+
+	return nil
+}
+
 func (b *ppzAdminBusiness) UnbanDriver(ctx context.Context, req *ppzCs.UnbanDriverRequest) (*ppzCs.UnbanDriverResponse, error) {
 	if req.Uid == 0 {
 		return nil, fmt.Errorf("用户ID不能为空")
@@ -203,18 +205,99 @@ func (b *ppzAdminBusiness) UnbanDriver(ctx context.Context, req *ppzCs.UnbanDriv
 	return nil, nil
 }
 
-// GetCarDetail 获取车辆详情
 func (b *ppzAdminBusiness) GetCarDetail(ctx context.Context, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
-	if req.CarId <= 0 {
-		return nil, fmt.Errorf("车辆ID不能为空")
+	var audit *ppzModel.TbPpzCarAudit
+	var err error
+
+	if req.AuditId > 0 {
+		audit, err = ppzModel.TbPpzCarAuditModel.GetById(req.AuditId)
+		if err != nil || audit == nil {
+			if req.CarId > 0 {
+				audit, err = ppzModel.TbPpzCarAuditModel.GetByUidAndCarId(0, req.CarId)
+				if err != nil || audit == nil {
+					car, err := ppzModel.TbPpzCarsModel.GetById(req.CarId)
+					if err != nil || car == nil {
+						return nil, fmt.Errorf("车辆不存在: %w", err)
+					}
+					return &ppzCs.GetCarDetailResponse{
+						Car: &ppzCs.CarAuditDetail{
+							AuditId:      0,
+							CarId:        car.CarId,
+							Uid:          car.Uid,
+							CarModel:     car.CarModel,
+							LicensePhoto: car.LicensePhoto,
+							DriverPhoto:  car.DriverPhoto,
+							Seats:        car.Seats,
+							CarPhoto:     car.CarPhoto,
+							Description:  car.Description,
+							AuditStatus:  2,
+							ReviewStatus: 2,
+							AuditData:    nil,
+							CreatedAt:    car.CreatedAt,
+							UpdatedAt:    car.UpdatedAt,
+						},
+					}, nil
+				}
+			} else {
+				return nil, errors.New("车辆不存在或无权限查看")
+			}
+		}
+	} else if req.CarId > 0 {
+		audit, err = ppzModel.TbPpzCarAuditModel.GetByUidAndCarId(0, req.CarId)
+		if err != nil || audit == nil {
+			car, err := ppzModel.TbPpzCarsModel.GetById(req.CarId)
+			if err != nil || car == nil {
+				return nil, fmt.Errorf("车辆不存在: %w", err)
+			}
+			return &ppzCs.GetCarDetailResponse{
+				Car: &ppzCs.CarAuditDetail{
+					AuditId:      0,
+					CarId:        car.CarId,
+					Uid:          car.Uid,
+					CarModel:     car.CarModel,
+					LicensePhoto: car.LicensePhoto,
+					DriverPhoto:  car.DriverPhoto,
+					Seats:        car.Seats,
+					CarPhoto:     car.CarPhoto,
+					Description:  car.Description,
+					AuditStatus:  2,
+					ReviewStatus: 2,
+					AuditData:    nil,
+					CreatedAt:    car.CreatedAt,
+					UpdatedAt:    car.UpdatedAt,
+				},
+			}, nil
+		}
+	} else {
+		return nil, errors.New("请提供车辆ID或审核ID")
 	}
 
-	car, err := ppzModel.TbPpzCarsModel.GetById(req.CarId)
-	if err != nil {
-		return nil, fmt.Errorf("车辆不存在: %w", err)
+	carDetail := &ppzCs.CarAuditDetail{
+		AuditId:      audit.AuditId,
+		CarId:        audit.CarId,
+		Uid:          audit.Uid,
+		CarModel:     audit.AuditData.CarModel,
+		LicensePhoto: audit.AuditData.LicensePhoto,
+		DriverPhoto:  audit.AuditData.DriverPhoto,
+		Seats:        audit.AuditData.Seats,
+		CarPhoto:     audit.AuditData.CarPhoto,
+		Description:  audit.AuditData.Description,
+		AuditStatus:  audit.AuditStatus,
+		ReviewStatus: audit.AuditStatus,
+		AuditData:    audit.AuditData,
+		CreatedAt:    audit.CreatedAt,
+		UpdatedAt:    audit.UpdatedAt,
 	}
 
 	return &ppzCs.GetCarDetailResponse{
-		Car: car,
+		Car: carDetail,
 	}, nil
+}
+
+func (b *ppzAdminBusiness) ApproveCarAudit(ctx context.Context, auditId int64) error {
+	return PpzAuditBusiness.ApproveCarAudit(ctx, auditId)
+}
+
+func (b *ppzAdminBusiness) RejectCarAudit(ctx context.Context, auditId int64) error {
+	return PpzAuditBusiness.RejectCarAudit(ctx, auditId)
 }
