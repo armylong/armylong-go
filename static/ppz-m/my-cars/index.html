@@ -108,6 +108,7 @@
                             <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
                         </div>
                         <div class="car-actions">
+                            ${renderEditButton(car.audit_status, car.audit_id)}
                             <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteCar(${car.audit_id})">删除</button>
                         </div>
                     </div>
@@ -205,6 +206,17 @@
 
         function goToAddCar() {
             window.location.href = 'add.html';
+        }
+
+        function goToEditCar(auditId) {
+            window.location.href = 'add.html?audit_id=' + auditId;
+        }
+
+        function renderEditButton(auditStatus, auditId) {
+            if (auditStatus === 1 || auditStatus === 3) {
+                return `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); goToEditCar(${auditId})">编辑</button>`;
+            }
+            return '';
         }
 
         function goToCarDetail(carId) {

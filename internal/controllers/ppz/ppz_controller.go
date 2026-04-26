@@ -41,10 +41,27 @@ func (c *PpzController) ActionGetMyCars(ctx context.Context, req *ppzCs.GetMyCar
 
 // ActionDeleteMyCar 删除车辆
 // 路由: POST /ppz/deleteMyCar
-// 说明: 需要登录认证，只能删除自己的车辆
+// 说明: 需要登录认证,只能删除自己的车辆
 func (c *PpzController) ActionDeleteMyCar(ctx context.Context, req *ppzCs.DeleteMyCarRequest) (*ppzCs.DeleteMyCarResponse, error) {
 	uid := auth.LoginUid(ctx)
 	return ppzBiz.PpzBusiness.DeleteMyCar(ctx, uid, req)
+}
+
+// ActionEditMyCar 编辑车辆
+// 路由: POST /ppz/editMyCar
+// 说明: 需要登录认证,只能编辑审核中或审核驳回状态的车辆
+// 注意: 编辑提交后状态变为审核中
+func (c *PpzController) ActionEditMyCar(ctx context.Context, req *ppzCs.EditMyCarRequest) (*ppzCs.EditMyCarResponse, error) {
+	uid := auth.LoginUid(ctx)
+	return ppzBiz.PpzBusiness.EditMyCar(ctx, uid, req)
+}
+
+// ActionGetMyCarDetail 获取我的车辆详情
+// 路由: POST /ppz/getMyCarDetail
+// 说明: 需要登录认证,只能查看自己的车辆
+func (c *PpzController) ActionGetMyCarDetail(ctx context.Context, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
+	uid := auth.LoginUid(ctx)
+	return ppzBiz.PpzBusiness.GetMyCarDetail(ctx, uid, req)
 }
 
 // ActionCheckDriver 检查是否为认证司机

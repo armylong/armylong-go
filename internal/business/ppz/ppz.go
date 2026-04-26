@@ -62,3 +62,72 @@ func (b *ppzBusiness) CheckDriver(ctx context.Context, uid int64) (*ppzCs.CheckD
 func (b *ppzBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.EditMyCarRequest) (*ppzCs.EditMyCarResponse, error) {
 	return PpzAuditBusiness.EditMyCar(ctx, uid, req)
 }
+
+func (b *ppzBusiness) GetMyCarDetail(ctx context.Context, uid int64, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
+	if uid == 0 {
+		return nil, errors.New("请先登录")
+	}
+
+	if err := b.checkDriverStatus(ctx, uid); err != nil {
+		return nil, err
+	}
+
+	var audit *ppzModel.TbPpzCarAudit
+	var err error
+
+	if req.AuditId > 0 {
+		audit, err = ppzModel.TbPpzCarAuditModel.GetByUidAndId(uid, req.AuditId)
+		if err != nil || audit == nil {
+			return nil, errors.New("车辆不存在或无权限查看")
+		}
+	} else if req.CarId > 0 {
+		audit, err = ppzModel.TbPpzCarAuditModel.GetByUidAndCarId(uid, req.CarId)
+		if err != nil || audit == nil {
+			car, err := ppzModel.TbPpzCarsModel.GetByUidAndId(uid, req.CarId)
+			if err != nil || car == nil {
+				return nil, fmt.Errorf("车辆不存在: %w", err)
+			}
+			return &ppzCs.GetCarDetailResponse{
+				Car: &ppzCs.CarAuditDetail{
+					AuditId:      0,
+					CarId:        car.CarId,
+					Uid:          car.Uid,
+					CarModel:     car.CarModel,
+					LicensePhoto: car.LicensePhoto,
+					DriverPhoto:  car.DriverPhoto,
+					Seats:        car.Seats,
+					CarPhoto:     car.CarPhoto,
+					Description:  car.Description,
+					AuditStatus:  2,
+					ReviewStatus: 2,
+					AuditData:    nil,
+					CreatedAt:    car.CreatedAt,
+					UpdatedAt:    car.UpdatedAt,
+				},
+			}, nil
+		}
+	} else {
+		return nil, errors.New("请提供车辆ID或审核ID")
+	}
+
+	carDetail := &ppzCs.CarAuditDetail{
+		AuditId:      audit.AuditId,
+		CarId:        audit.CarId,
+		Uid:          audit.Uid,
+		CarModel:     audit.AuditData.CarModel,
+		LicensePhoto: audit.AuditData.LicensePhoto,
+		DriverPhoto:  audit.AuditData.DriverPhoto,
+		Seats:        audit.AuditData.Seats,
+		CarPhoto:     audit.AuditData.CarPhoto,
+		Description:  audit.AuditData.Description,
+		AuditStatus:  audit.AuditStatus,
+		ReviewStatus: audit.AuditStatus,
+		AuditData:    audit.AuditData,
+		CreatedAt:    audit.CreatedAt,
+		UpdatedAt:    audit.UpdatedAt,
+	}
+
+	return &ppzCs.GetCarDetailResponse{
+		Car: carDetail,
+	}, nil
+}
