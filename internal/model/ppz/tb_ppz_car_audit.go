@@ -54,6 +54,7 @@ type TbPpzCarAudit struct {
 	AuditStatus int           `json:"audit_status"`     // 审核状态: 0-删除 1-待审核 2-已审核 3-已驳回
 	CreatedAt   time.Time     `json:"created_at"`       // 创建时间
 	UpdatedAt   time.Time     `json:"updated_at"`       // 更新时间
+	AuditReason string        `json:"audit_reason"`     // 审核理由（新增字段）
 }
 
 type tbPpzCarAuditModel struct{}
@@ -77,7 +78,8 @@ func (m *tbPpzCarAuditModel) CreateTable() error {
 		audit_data TEXT NOT NULL,
 		audit_status INTEGER DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		audit_reason TEXT DEFAULT ''
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
@@ -152,4 +154,64 @@ func (m *tbPpzCarAuditModel) HasApprovedAudit(uid int64) (bool, error) {
 		return false, err
 	}
 	return len(audits) > 0, nil
+}
+
+func (m *tbPpzCarAuditModel) ListByStatus(auditStatus int, limit, offset int) ([]*TbPpzCarAudit, error) {
+	var audits []*TbPpzCarAudit
+	var err error
+
+	if auditStatus == 0 {
+		err = sqlite.DB.Find(m.TableName(), &audits, "audit_status > 0 ORDER BY updated_at ASC LIMIT ? OFFSET ?", limit, offset)
+	} else {
+		err = sqlite.DB.Find(m.TableName(), &audits, "audit_status = ? ORDER BY updated_at ASC LIMIT ? OFFSET ?", auditStatus, limit, offset)
+	}
+
+	return audits, err
+}
+
+func (m *tbPpzCarAuditModel) CountByStatus(auditStatus int) (int64, error) {
+	if auditStatus == 0 {
+		return sqlite.DB.Count(m.TableName(), "audit_status > 0")
+	}
+	return sqlite.DB.Count(m.TableName(), "audit_status = ?", auditStatus)
+}
+
+func (m *tbPpzCarAuditModel) GetDistinctUidsByStatus(auditStatus int) ([]int64, error) {
+	var audits []*TbPpzCarAudit
+	var err error
+
+	if auditStatus == 0 {
+		err = sqlite.DB.Find(m.TableName(), &audits, "audit_status > 0")
+	} else {
+		err = sqlite.DB.Find(m.TableName(), &audits, "audit_status = ?", auditStatus)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	uidMap := make(map[int64]bool)
+	for _, audit := range audits {
+		uidMap[audit.Uid] = true
+	}
+
+	uids := make([]int64, 0, len(uidMap))
+	for uid := range uidMap {
+		uids = append(uids, uid)
+	}
+
+	return uids, nil
+}
+
+func (m *tbPpzCarAuditModel) ListByUidAndStatus(uid int64, auditStatus int) ([]*TbPpzCarAudit, error) {
+	var audits []*TbPpzCarAudit
+	var err error
+
+	if auditStatus == 0 {
+		err = sqlite.DB.Find(m.TableName(), &audits, "uid = ? AND audit_status > 0 ORDER BY updated_at ASC", uid)
+	} else {
+		err = sqlite.DB.Find(m.TableName(), &audits, "uid = ? AND audit_status = ? ORDER BY updated_at ASC", uid, auditStatus)
+	}
+
+	return audits, err
 }

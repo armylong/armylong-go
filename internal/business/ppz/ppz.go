@@ -122,6 +122,7 @@ func (b *ppzBusiness) GetMyCarDetail(ctx context.Context, uid int64, req *ppzCs.
 		Description:  audit.AuditData.Description,
 		AuditStatus:  audit.AuditStatus,
 		ReviewStatus: audit.AuditStatus,
+		AuditReason:  audit.AuditReason,
 		AuditData:    audit.AuditData,
 		CreatedAt:    audit.CreatedAt,
 		UpdatedAt:    audit.UpdatedAt,

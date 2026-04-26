@@ -284,6 +284,7 @@ func (b *ppzAdminBusiness) GetCarDetail(ctx context.Context, req *ppzCs.GetCarDe
 		Description:  audit.AuditData.Description,
 		AuditStatus:  audit.AuditStatus,
 		ReviewStatus: audit.AuditStatus,
+		AuditReason:  audit.AuditReason,
 		AuditData:    audit.AuditData,
 		CreatedAt:    audit.CreatedAt,
 		UpdatedAt:    audit.UpdatedAt,
@@ -295,9 +296,171 @@ func (b *ppzAdminBusiness) GetCarDetail(ctx context.Context, req *ppzCs.GetCarDe
 }
 
 func (b *ppzAdminBusiness) ApproveCarAudit(ctx context.Context, auditId int64) error {
-	return PpzAuditBusiness.ApproveCarAudit(ctx, auditId)
+	return PpzAuditBusiness.ApproveCarAudit(ctx, auditId, "")
 }
 
 func (b *ppzAdminBusiness) RejectCarAudit(ctx context.Context, auditId int64) error {
-	return PpzAuditBusiness.RejectCarAudit(ctx, auditId)
+	return PpzAuditBusiness.RejectCarAudit(ctx, auditId, "")
+}
+
+func (b *ppzAdminBusiness) CarAuditOverviewStats(ctx context.Context, req *ppzCs.CarAuditOverviewStatsRequest) (*ppzCs.CarAuditOverviewStatsResponse, error) {
+	pendingCount, _ := ppzModel.TbPpzCarAuditModel.CountByStatus(ppzModel.AuditStatusPending)
+	approvedCount, _ := ppzModel.TbPpzCarAuditModel.CountByStatus(ppzModel.AuditStatusApproved)
+	rejectedCount, _ := ppzModel.TbPpzCarAuditModel.CountByStatus(ppzModel.AuditStatusRejected)
+
+	return &ppzCs.CarAuditOverviewStatsResponse{
+		PendingCount:  pendingCount,
+		ApprovedCount: approvedCount,
+		RejectedCount: rejectedCount,
+	}, nil
+}
+
+func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAuditListRequest) (*ppzCs.CarAuditListResponse, error) {
+	if req.Page <= 0 {
+		req.Page = 1
+	}
+	if req.PageSize <= 0 {
+		req.PageSize = 20
+	}
+
+	offset := (req.Page - 1) * req.PageSize
+
+	allUids, err := ppzModel.TbPpzCarAuditModel.GetDistinctUidsByStatus(req.AuditStatus)
+	if err != nil {
+		return nil, fmt.Errorf("获取车辆审核列表失败: %w", err)
+	}
+
+	filteredUids := make([]int64, 0, len(allUids))
+	for _, uid := range allUids {
+		if req.Uid > 0 && uid != req.Uid {
+			continue
+		}
+
+		userInfo, err := user.TbUserModel.GetByUid(uid)
+		if err != nil || userInfo == nil {
+			continue
+		}
+
+		if req.Account != "" && !contains(userInfo.Account, req.Account) {
+			continue
+		}
+		if req.Name != "" && !contains(userInfo.Name, req.Name) {
+			continue
+		}
+		if req.Phone != "" && !contains(userInfo.Phone, req.Phone) {
+			continue
+		}
+
+		filteredUids = append(filteredUids, uid)
+	}
+
+	total := int64(len(filteredUids))
+
+	endIdx := int(offset) + req.PageSize
+	if endIdx > len(filteredUids) {
+		endIdx = len(filteredUids)
+	}
+	pageUids := filteredUids
+	if int(offset) < len(filteredUids) {
+		pageUids = filteredUids[int(offset):endIdx]
+	} else {
+		pageUids = []int64{}
+	}
+
+	driverList := make([]*ppzCs.CarAuditDriverItem, 0, len(pageUids))
+
+	for _, uid := range pageUids {
+		userInfo, err := user.TbUserModel.GetByUid(uid)
+		if err != nil || userInfo == nil {
+			continue
+		}
+
+		allAudits, _ := ppzModel.TbPpzCarAuditModel.ListByUidAndStatus(uid, req.AuditStatus)
+
+		pendingCount := 0
+		approvedCount := 0
+		rejectedCount := 0
+		carList := make([]*ppzCs.CarAuditItem, 0, len(allAudits))
+
+		for _, audit := range allAudits {
+			carList = append(carList, &ppzCs.CarAuditItem{
+				AuditId:     audit.AuditId,
+				CarId:       audit.CarId,
+				CarModel:    audit.AuditData.CarModel,
+				Seats:       audit.AuditData.Seats,
+				AuditStatus: audit.AuditStatus,
+				CreatedAt:   audit.CreatedAt,
+				UpdatedAt:   audit.UpdatedAt,
+			})
+
+			switch audit.AuditStatus {
+			case ppzModel.AuditStatusPending:
+				pendingCount++
+			case ppzModel.AuditStatusApproved:
+				approvedCount++
+			case ppzModel.AuditStatusRejected:
+				rejectedCount++
+			}
+		}
+
+		driverList = append(driverList, &ppzCs.CarAuditDriverItem{
+			Uid:              uid,
+			Account:          userInfo.Account,
+			Name:             userInfo.Name,
+			Phone:            userInfo.Phone,
+			PendingCarCount:  pendingCount,
+			ApprovedCarCount: approvedCount,
+			RejectedCarCount: rejectedCount,
+			Cars:             carList,
+		})
+	}
+
+	return &ppzCs.CarAuditListResponse{
+		Drivers:  driverList,
+		Total:    total,
+		Page:     req.Page,
+		PageSize: req.PageSize,
+	}, nil
+}
+
+func (b *ppzAdminBusiness) ApproveCarAuditWithReason(ctx context.Context, req *ppzCs.ApproveCarAuditRequest) (*ppzCs.ApproveCarAuditResponse, error) {
+	if req.AuditId == 0 {
+		return nil, errors.New("审核记录ID不能为空")
+	}
+
+	err := PpzAuditBusiness.ApproveCarAudit(ctx, req.AuditId, req.AuditReason)
+	if err != nil {
+		return nil, fmt.Errorf("审核通过失败: %w", err)
+	}
+
+	return &ppzCs.ApproveCarAuditResponse{}, nil
+}
+
+func (b *ppzAdminBusiness) RejectCarAuditWithReason(ctx context.Context, req *ppzCs.RejectCarAuditRequest) (*ppzCs.RejectCarAuditResponse, error) {
+	if req.AuditId == 0 {
+		return nil, errors.New("审核记录ID不能为空")
+	}
+
+	err := PpzAuditBusiness.RejectCarAudit(ctx, req.AuditId, req.AuditReason)
+	if err != nil {
+		return nil, fmt.Errorf("审核驳回失败: %w", err)
+	}
+
+	return &ppzCs.RejectCarAuditResponse{}, nil
+}
+
+func contains(s, substr string) bool {
+	if substr == "" {
+		return true
+	}
+	return len(s) >= len(substr) && (s == substr || len(s) > 0 && len(substr) > 0 && indexOf(s, substr) >= 0)
+}
+
+func indexOf(s, substr string) int {
+	for i := 0; i <= len(s)-len(substr); i++ {
+		if s[i:i+len(substr)] == substr {
+			return i
+		}
+	}
+	return -1
 }

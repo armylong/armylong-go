@@ -223,7 +223,7 @@ func (b *ppzAuditBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzC
 	return nil, nil
 }
 
-func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64) error {
+func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, auditReason string) error {
 	audit, err := ppzModel.TbPpzCarAuditModel.GetById(auditId)
 	if err != nil || audit == nil {
 		return errors.New("审核记录不存在")
@@ -266,6 +266,7 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64) e
 
 	audit.CarId = carId
 	audit.AuditStatus = ppzModel.AuditStatusApproved
+	audit.AuditReason = auditReason
 	err = ppzModel.TbPpzCarAuditModel.Update(audit)
 	if err != nil {
 		return fmt.Errorf("更新审核记录状态失败: %w", err)
@@ -278,13 +279,14 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64) e
 	return nil
 }
 
-func (b *ppzAuditBusiness) RejectCarAudit(ctx context.Context, auditId int64) error {
+func (b *ppzAuditBusiness) RejectCarAudit(ctx context.Context, auditId int64, auditReason string) error {
 	audit, err := ppzModel.TbPpzCarAuditModel.GetById(auditId)
 	if err != nil || audit == nil {
 		return errors.New("审核记录不存在")
 	}
 
 	audit.AuditStatus = ppzModel.AuditStatusRejected
+	audit.AuditReason = auditReason
 	err = ppzModel.TbPpzCarAuditModel.Update(audit)
 	if err != nil {
 		return fmt.Errorf("更新审核记录状态失败: %w", err)

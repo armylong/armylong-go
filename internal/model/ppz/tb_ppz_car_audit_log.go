@@ -18,6 +18,7 @@ type TbPpzCarAuditLog struct {
 	AuditStatus int           `json:"audit_status"`         // 审核表的audit_status字段
 	CreatedAt   time.Time     `json:"created_at"`           // 创建时间
 	UpdatedAt   time.Time     `json:"updated_at"`           // 更新时间
+	AuditReason string        `json:"audit_reason"`         // 审核理由（新增字段）
 }
 
 type tbPpzCarAuditLogModel struct{}
@@ -42,7 +43,8 @@ func (m *tbPpzCarAuditLogModel) CreateTable() error {
 		audit_data TEXT NOT NULL,
 		audit_status INTEGER NOT NULL,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		audit_reason TEXT DEFAULT ''
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
@@ -82,6 +84,7 @@ func (m *tbPpzCarAuditLogModel) CreateFromAudit(audit *TbPpzCarAudit) (int64, er
 		CarId:       audit.CarId,
 		AuditData:   audit.AuditData,
 		AuditStatus: audit.AuditStatus,
+		AuditReason: audit.AuditReason,
 	}
 	return m.Create(log)
 }
