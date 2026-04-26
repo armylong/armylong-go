@@ -277,14 +277,14 @@ body {
     background: #fff;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    overflow: hidden;
+    overflow: auto;
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    display: block;
 }
 
 .data-table {
     width: 100%;
+    min-width: max-content;
     border-collapse: collapse;
     table-layout: auto;
 }
@@ -303,6 +303,25 @@ body {
     text-align: left;
     border-bottom: 1px solid #eee;
     white-space: nowrap;
+}
+
+/* 固定操作列在右侧 */
+.data-table th.action-col,
+.data-table td.action-col {
+    position: sticky;
+    right: 0;
+    background: #fff;
+    z-index: 2;
+    box-shadow: -2px 0 4px rgba(0, 0, 0, 0.05);
+}
+
+.data-table th.action-col {
+    background: #f8f9fa;
+    z-index: 3;
+}
+
+.data-table tr:hover td.action-col {
+    background: #f8f9fa;
 }
 
 .data-table th {
@@ -575,6 +594,20 @@ body {
 .checkbox-col {
     width: 40px;
     text-align: center;
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 2;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.05);
+}
+
+.data-table th.checkbox-col {
+    background: #f8f9fa;
+    z-index: 3;
+}
+
+.data-table tr:hover td.checkbox-col {
+    background: #f8f9fa;
 }
 
 .checkbox-col input[type="checkbox"] {
