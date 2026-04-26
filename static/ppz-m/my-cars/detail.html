@@ -171,19 +171,9 @@
                 const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
                 if (result) {
                     const cars = result.list || [];
-                    currentCar = cars.find(car => car.car_id === carId);
+                    currentCar = cars.find(car => car.id === carId);
                     
                     if (currentCar) {
-                        // 解析 audit_data 字段
-                        try {
-                            if (currentCar.audit_data) {
-                                const auditData = JSON.parse(currentCar.audit_data);
-                                // 将解析后的数据合并到 currentCar 中
-                                Object.assign(currentCar, auditData);
-                            }
-                        } catch (e) {
-                            console.error('解析审核数据失败:', e);
-                        }
                         renderCarDetail();
                     } else {
                         showToast('车辆不存在', 'error');
@@ -207,7 +197,7 @@
             
             const detailImage = document.getElementById('detailImage');
             const detailInfo = document.getElementById('detailInfo');
-            const statusConfig = getReviewStatusConfig(currentCar.audit_status);
+            const statusConfig = getReviewStatusConfig(currentCar.review_status);
             
             if (detailImage && currentCar.car_photo) {
                 detailImage.innerHTML = `
@@ -225,7 +215,7 @@
                     
                     <div class="detail-item">
                         <span class="detail-label">车辆编号</span>
-                        <span class="detail-value">#${currentCar.car_id}</span>
+                        <span class="detail-value">#${currentCar.id}</span>
                     </div>
                     
                     <div class="detail-item">

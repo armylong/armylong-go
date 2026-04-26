@@ -122,11 +122,11 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 
 		for _, car := range allCars {
 			carSimpleList = append(carSimpleList, &ppzCs.CarSimpleInfo{
-				Id:           car.CarId,
+				Id:           car.Id,
 				CarModel:     car.CarModel,
-				ReviewStatus: car.Status,
+				ReviewStatus: car.ReviewStatus,
 			})
-			if car.Status == ppzModel.CarStatusNormal {
+			if car.ReviewStatus == ppzModel.ReviewStatusApproved {
 				approvedCarCount++
 			}
 		}

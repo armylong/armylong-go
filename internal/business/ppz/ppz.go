@@ -4,10 +4,8 @@ package ppz
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	ppzCs "github.com/armylong/armylong-go/internal/cs/ppz"
 	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
@@ -36,9 +34,7 @@ func (b *ppzBusiness) GetPpzUserInfo(ctx context.Context, uid int64) (*ppzCs.Get
 	}
 
 	return &ppzCs.GetPpzUserInfoResponse{
-		CarCount:     user.CarCount,
-		UserStatus:   user.Status,
-		DriverStatus: user.DriverStatus,
+		CarCount: user.CarCount,
 	}, nil
 }
 
@@ -48,7 +44,7 @@ func (b *ppzBusiness) GetPpzUserInfo(ctx context.Context, uid int64) (*ppzCs.Get
 //   - req: 新增车辆请求参数
 //
 // 返回:
-//   - 新增车辆响应（包含审核ID），失败时返回 error
+//   - 新增车辆响应（包含车辆ID），失败时返回 error
 func (b *ppzBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyCarRequest) (*ppzCs.AddMyCarResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
@@ -81,36 +77,26 @@ func (b *ppzBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyC
 		return nil, errors.New("车辆简介不能为空")
 	}
 
-	// 在审核表中添加一条记录
-	auditData := map[string]interface{}{
-		"car_model":     req.CarModel,
-		"license_photo": req.LicensePhoto,
-		"driver_photo":  req.DriverPhoto,
-		"seats":         req.Seats,
-		"car_photo":     req.CarPhoto,
-		"description":   req.Description,
+	car := &ppzModel.TbPpzCars{
+		Uid:          uid,
+		CarModel:     req.CarModel,
+		LicensePhoto: req.LicensePhoto,
+		DriverPhoto:  req.DriverPhoto,
+		Seats:        req.Seats,
+		CarPhoto:     req.CarPhoto,
+		Description:  req.Description,
 	}
 
-	auditId, err := CreateCarAudit(uid, 0, auditData)
+	carId, err := ppzModel.TbPpzCarsModel.Create(car)
 	if err != nil {
-		return nil, fmt.Errorf("创建审核记录失败: %w", err)
+		return nil, fmt.Errorf("添加车辆失败: %w", err)
 	}
 
 	_, _ = ppzModel.TbPpzUserModel.GetOrCreateByUid(uid)
 
 	return &ppzCs.AddMyCarResponse{
-		CarId: auditId, // 返回审核ID
+		CarId: carId,
 	}, nil
-}
-
-// CarAuditResponse 车辆审核响应结构
-type CarAuditResponse struct {
-	AuditId     int64                  `json:"audit_id"`     // 审核ID
-	CarId       int64                  `json:"car_id"`       // 车辆ID
-	AuditData   map[string]interface{} `json:"audit_data"`   // 解析后的审核数据
-	AuditStatus int                    `json:"audit_status"` // 审核状态
-	CreatedAt   time.Time              `json:"created_at"`   // 创建时间
-	UpdatedAt   time.Time              `json:"updated_at"`   // 更新时间
 }
 
 // GetMyCars 获取我的车辆列表
@@ -125,55 +111,17 @@ func (b *ppzBusiness) GetMyCars(ctx context.Context, uid int64, req *ppzCs.GetMy
 		return nil, errors.New("请先登录")
 	}
 
-	isDriverBanned, err := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
-	if err != nil {
-		return nil, fmt.Errorf("检查用户状态失败: %w", err)
-	}
-	if isDriverBanned {
-		return nil, errors.New("您的司机状态异常，不能管理车辆，如有需要请联系客服")
-	}
-
 	if req.ReviewStatus < 0 || req.ReviewStatus > 3 {
 		req.ReviewStatus = 0
 	}
 
-	// 从审核表查询数据
-	audits, err := ListCarAuditByUid(uid, req.ReviewStatus)
+	cars, err := ppzModel.TbPpzCarsModel.ListByUid(uid, req.ReviewStatus)
 	if err != nil {
 		return nil, fmt.Errorf("获取车辆列表失败: %w", err)
 	}
 
-	// 转换为响应格式，解析 audit_data
-	responseList := make([]map[string]interface{}, 0, len(audits))
-	for _, audit := range audits {
-		// 解析 audit_data
-		var auditData map[string]interface{}
-		if audit.AuditData != "" {
-			_ = json.Unmarshal([]byte(audit.AuditData), &auditData)
-		}
-
-		// 构建响应数据
-		carData := map[string]interface{}{
-			"audit_id":     audit.AuditId,
-			"car_id":       audit.CarId,
-			"audit_data":   auditData,
-			"audit_status": audit.AuditStatus,
-			"created_at":   audit.CreatedAt,
-			"updated_at":   audit.UpdatedAt,
-		}
-
-		// 将解析后的数据合并到 carData 中
-		if auditData != nil {
-			for k, v := range auditData {
-				carData[k] = v
-			}
-		}
-
-		responseList = append(responseList, carData)
-	}
-
 	return &ppzCs.GetMyCarsResponse{
-		List: responseList,
+		List: cars,
 	}, nil
 }
 
@@ -189,20 +137,10 @@ func (b *ppzBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzCs.Del
 		return nil, errors.New("请先登录")
 	}
 
-	isDriverBanned, err := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
-	if err != nil {
-		return nil, fmt.Errorf("检查用户状态失败: %w", err)
-	}
-	if isDriverBanned {
-		return nil, errors.New("您的司机状态异常，不能管理车辆，如有需要请联系客服")
-	}
-
 	if req.CarId <= 0 {
 		return nil, errors.New("车辆ID不能为空")
 	}
 
-	// 注意：这里需要根据实际情况从审核表中删除记录
-	// 暂时保留原逻辑，后续需要修改为操作审核表
 	car, err := ppzModel.TbPpzCarsModel.GetByUidAndId(uid, req.CarId)
 	if err != nil || car == nil {
 		return nil, errors.New("车辆不存在或无权限删除")
