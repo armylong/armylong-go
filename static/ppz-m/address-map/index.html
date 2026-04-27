@@ -13,11 +13,23 @@
             <button class="btn-back" onclick="goBack()">
                 <span>‹</span>
             </button>
-            <h1 id="pageTitle">选择地址</h1>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索地址、地点" autocomplete="off" />
+                <button class="btn-clear-search" id="btnClearSearch" onclick="clearSearch()">&times;</button>
+            </div>
             <div class="placeholder"></div>
         </div>
 
         <div id="mapContainer" class="map-container"></div>
+
+        <div id="addressListPanel" class="address-list-panel hidden">
+            <div class="address-list-header">
+                <span id="searchResultCount">搜索结果</span>
+                <button class="btn-collapse-list" onclick="toggleAddressList()">▲</button>
+            </div>
+            <div class="address-list" id="addressList">
+            </div>
+        </div>
 
         <div id="addressInfoPanel" class="address-info-panel hidden">
             <div class="address-info-content">
@@ -95,8 +107,8 @@
             jsonParam = getUrlParam('json') === '1';
             initialAddress = parseAddressParams();
 
-            const pageTitle = document.getElementById('pageTitle');
-            pageTitle.textContent = mapType === 1 ? '选择出发地' : '选择目的地';
+            const searchInput = document.getElementById('searchInput');
+            searchInput.placeholder = mapType === 1 ? '搜索出发地地址' : '搜索目的地地址';
 
             loadGaodeMapKey();
         }
@@ -194,6 +206,13 @@
                 hideAddressInfoPanel();
             });
 
+            const nativeMap = gaodeMap.getNativeMap();
+            if (nativeMap) {
+                nativeMap.on('click', function() {
+                    collapseAddressList();
+                });
+            }
+
             if (initialAddress && initialAddress.lng && initialAddress.lat) {
                 gaodeMap.addMarker({
                     position: [initialAddress.lng, initialAddress.lat],
@@ -207,6 +226,7 @@
                 });
 
                 hideLoading();
+                initSearch();
                 return;
             }
 
@@ -220,6 +240,428 @@
             });
 
             await gaodeMap.locate();
+            initSearch();
+        }
+
+        let searchDebounceTimer = null;
+        let currentSearchMarkers = [];
+        let currentSearchResults = [];
+        let currentLocation = null;
+
+        function initSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const btnClearSearch = document.getElementById('btnClearSearch');
+
+            searchInput.addEventListener('input', function(e) {
+                const value = e.target.value.trim();
+                btnClearSearch.style.display = value ? 'block' : 'none';
+
+                if (searchDebounceTimer) {
+                    clearTimeout(searchDebounceTimer);
+                    searchDebounceTimer = null;
+                }
+
+                if (value.length > 0) {
+                    searchDebounceTimer = setTimeout(function() {
+                        searchAddress(value);
+                    }, 300);
+                } else {
+                    clearSearch();
+                }
+            });
+
+            searchInput.addEventListener('focus', function() {
+                const value = this.value.trim();
+                if (value.length > 0 && currentSearchResults.length > 0) {
+                    showAddressList();
+                }
+            });
+        }
+
+        function isValidLngLat(lng, lat) {
+            if (typeof lng !== 'number' || typeof lat !== 'number') {
+                return false;
+            }
+            if (isNaN(lng) || isNaN(lat)) {
+                return false;
+            }
+            if (!isFinite(lng) || !isFinite(lat)) {
+                return false;
+            }
+            return true;
+        }
+
+        function getSafeMapCenter() {
+            if (!gaodeMap) {
+                return null;
+            }
+            try {
+                const center = gaodeMap.getCenter();
+                if (center && isValidLngLat(center.lng, center.lat)) {
+                    return center;
+                }
+            } catch (e) {
+                console.warn('获取地图中心点失败:', e);
+            }
+            return null;
+        }
+
+        async function searchAddress(keyword) {
+            if (!keyword || keyword.length === 0) {
+                return;
+            }
+
+            console.log('开始搜索:', keyword);
+
+            const requestBody = {
+                keyword: keyword,
+                page: 1,
+                page_size: 20
+            };
+
+            const mapCenter = getSafeMapCenter();
+            if (mapCenter) {
+                requestBody.lng = mapCenter.lng;
+                requestBody.lat = mapCenter.lat;
+            }
+
+            try {
+                const response = await fetch('/ppz/ppz_map/searchPoi', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+
+                if (data.code === 0 && data.data && data.data.list) {
+                    currentSearchResults = data.data.list || [];
+                    console.log('搜索结果数量:', currentSearchResults.length);
+                    renderAddressList(currentSearchResults);
+                    showAddressMarkers(currentSearchResults);
+                } else {
+                    showToast('搜索失败，请重试', 'error');
+                }
+            } catch (error) {
+                console.error('搜索地址失败:', error);
+                showToast('搜索失败，请重试', 'error');
+            }
+        }
+
+        function renderAddressList(list) {
+            const addressList = document.getElementById('addressList');
+            const resultCount = document.getElementById('searchResultCount');
+            const listLength = list ? list.length : 0;
+
+            resultCount.textContent = listLength > 0 ? `搜索结果 (${listLength})` : '未找到相关地址';
+
+            if (!list || listLength === 0) {
+                addressList.innerHTML = '<div class="empty-result">未找到相关地址</div>';
+                showAddressList();
+                return;
+            }
+
+            let html = '';
+            list.forEach(function(item, index) {
+                if (!item) return;
+
+                const distanceText = item.distance ? formatDistance(item.distance) : '';
+                const subtitle = item.address || item.type || '';
+
+                html += `
+                    <div class="address-item" data-index="${index}" onclick="onAddressItemClick(${index})">
+                        <div class="address-item-icon">📍</div>
+                        <div class="address-item-content">
+                            <div class="address-item-name">${item.name || '未知地点'}</div>
+                            <div class="address-item-detail">${subtitle}</div>
+                        </div>
+                        ${distanceText ? `<div class="address-item-distance">${distanceText}</div>` : ''}
+                        <button class="btn-select-item" onclick="event.stopPropagation(); selectAddressByIndex(${index})">
+                            选择
+                        </button>
+                    </div>
+                `;
+            });
+
+            addressList.innerHTML = html;
+            showAddressList();
+        }
+
+        function showAddressMarkers(list) {
+            clearSearchMarkers();
+
+            if (!list || list.length === 0 || !gaodeMap) {
+                return;
+            }
+
+            const nativeMap = gaodeMap.getNativeMap();
+            if (!nativeMap) {
+                console.warn('无法获取原生地图实例');
+                return;
+            }
+
+            console.log('开始添加标记, 数量:', list.length);
+
+            list.forEach(function(item, index) {
+                if (!item || !item.location) {
+                    console.log('跳过无效条目:', item);
+                    return;
+                }
+
+                const location = item.location;
+                if (!isValidLngLat(location.lng, location.lat)) {
+                    console.log('跳过无效坐标:', location);
+                    return;
+                }
+
+                try {
+                    const lngLat = new AMap.LngLat(location.lng, location.lat);
+
+                    const marker = new AMap.Marker({
+                        position: lngLat,
+                        title: item.name || '',
+                        zIndex: 100 + index
+                    });
+
+                    const content = `
+                        <div style="padding: 8px 12px; min-width: 160px;">
+                            <div style="font-weight: 600; font-size: 14px; color: #333; margin-bottom: 4px;">${item.name || '未知地点'}</div>
+                            <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${item.address || ''}</div>
+                            <div style="text-align: right;">
+                                <button onclick="window.__selectSearchAddress__(${index})" 
+                                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                                               color: white; 
+                                               border: none; 
+                                               padding: 5px 14px; 
+                                               border-radius: 4px; 
+                                               font-size: 12px; 
+                                               cursor: pointer;">
+                                    选择
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    const infoWindow = new AMap.InfoWindow({
+                        content: content,
+                        offset: new AMap.Pixel(0, -30)
+                    });
+
+                    marker.on('click', function() {
+                        infoWindow.open(nativeMap, lngLat);
+                    });
+
+                    nativeMap.add(marker);
+                    currentSearchMarkers.push({ 
+                        marker: marker, 
+                        infoWindow: infoWindow, 
+                        data: item,
+                        index: index,
+                        lngLat: lngLat
+                    });
+
+                    console.log('添加标记成功:', item.name);
+                } catch (e) {
+                    console.error('添加标记失败:', e, item);
+                }
+            });
+
+            console.log('标记添加完成, 总数:', currentSearchMarkers.length);
+        }
+
+        function clearSearchMarkers() {
+            if (currentSearchMarkers.length > 0 && gaodeMap) {
+                try {
+                    const nativeMap = gaodeMap.getNativeMap();
+                    if (nativeMap) {
+                        currentSearchMarkers.forEach(function(item) {
+                            if (item.marker) {
+                                nativeMap.remove(item.marker);
+                            }
+                            if (item.infoWindow) {
+                                item.infoWindow.close();
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.error('清除标记失败:', e);
+                }
+                currentSearchMarkers = [];
+            }
+        }
+
+        function showAddressList() {
+            const panel = document.getElementById('addressListPanel');
+            panel.classList.remove('hidden');
+            panel.classList.remove('collapsed');
+            hideAddressInfoPanel();
+        }
+
+        function closeAddressList() {
+            const panel = document.getElementById('addressListPanel');
+            panel.classList.add('hidden');
+            panel.classList.remove('collapsed');
+        }
+
+        function isAddressListCollapsed() {
+            const panel = document.getElementById('addressListPanel');
+            return panel.classList.contains('collapsed');
+        }
+
+        function toggleAddressList() {
+            const panel = document.getElementById('addressListPanel');
+            if (panel.classList.contains('collapsed')) {
+                panel.classList.remove('collapsed');
+            } else {
+                panel.classList.add('collapsed');
+            }
+        }
+
+        function collapseAddressList() {
+            const panel = document.getElementById('addressListPanel');
+            if (!panel.classList.contains('hidden')) {
+                panel.classList.add('collapsed');
+            }
+        }
+
+        function clearSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const btnClearSearch = document.getElementById('btnClearSearch');
+
+            searchInput.value = '';
+            btnClearSearch.style.display = 'none';
+            closeAddressList();
+            clearSearchMarkers();
+            currentSearchResults = [];
+        }
+
+        function onAddressItemClick(index) {
+            console.log('点击地址项:', index);
+
+            if (index < 0 || index >= currentSearchResults.length) {
+                console.warn('无效的地址索引:', index);
+                return;
+            }
+
+            const item = currentSearchResults[index];
+            if (!item || !item.location) {
+                console.warn('地址数据无效:', item);
+                return;
+            }
+
+            const location = item.location;
+            if (!isValidLngLat(location.lng, location.lat)) {
+                console.warn('无效的坐标:', location);
+                return;
+            }
+
+            try {
+                const lngLat = new AMap.LngLat(location.lng, location.lat);
+                const nativeMap = gaodeMap ? gaodeMap.getNativeMap() : null;
+
+                if (nativeMap) {
+                    const panel = document.getElementById('addressListPanel');
+                    const header = document.querySelector('.map-header');
+
+                    if (!panel.classList.contains('hidden') && !panel.classList.contains('collapsed')) {
+                        const headerHeight = header ? header.offsetHeight : 60;
+                        const panelHeight = panel.offsetHeight;
+                        const windowHeight = window.innerHeight;
+
+                        const visibleCenterY = headerHeight + (windowHeight - headerHeight - panelHeight) / 2;
+                        const screenCenterY = windowHeight / 2;
+                        const pixelOffset = screenCenterY - visibleCenterY;
+
+                        nativeMap.setZoomAndCenter(18, lngLat);
+
+                        setTimeout(function() {
+                            const pixel = nativeMap.lngLatToContainer(lngLat);
+                            if (pixel) {
+                                const newPixel = new AMap.Pixel(pixel.getX(), pixel.getY() - pixelOffset);
+                                const newCenter = nativeMap.containerToLngLat(newPixel);
+                                if (newCenter) {
+                                    nativeMap.setCenter(newCenter);
+                                }
+                            }
+
+                            const markerItem = currentSearchMarkers.find(function(m) {
+                                return m.index === index;
+                            });
+
+                            if (markerItem && markerItem.infoWindow) {
+                                markerItem.infoWindow.open(nativeMap, markerItem.lngLat);
+                            }
+                        }, 100);
+                    } else {
+                        gaodeMap.setZoomAndCenter(18, location.lng, location.lat);
+
+                        setTimeout(function() {
+                            const markerItem = currentSearchMarkers.find(function(m) {
+                                return m.index === index;
+                            });
+
+                            if (markerItem && markerItem.infoWindow) {
+                                markerItem.infoWindow.open(nativeMap, markerItem.lngLat);
+                            }
+                        }, 100);
+                    }
+                }
+
+                collapseAddressList();
+            } catch (e) {
+                console.error('处理地址点击失败:', e);
+                showToast('操作失败，请重试', 'error');
+            }
+        }
+
+        function selectAddressByIndex(index) {
+            console.log('选择地址:', index);
+
+            if (index < 0 || index >= currentSearchResults.length) {
+                showToast('地址数据无效', 'error');
+                return;
+            }
+
+            const item = currentSearchResults[index];
+            if (!item) {
+                showToast('地址数据无效', 'error');
+                return;
+            }
+
+            const addressInfo = {
+                name: item.name || '',
+                address: item.address || '',
+                province: item.province || '',
+                city: item.city || '',
+                district: item.district || '',
+                township: '',
+                street: '',
+                streetNumber: '',
+                location: {
+                    lng: item.location?.lng || 0,
+                    lat: item.location?.lat || 0
+                },
+                adcode: item.adcode || '',
+                citycode: item.citycode || ''
+            };
+
+            currentSelectedAddress = addressInfo;
+            closeAddressList();
+            clearSearchMarkers();
+            showRemarkModal();
+        }
+
+        window.__selectSearchAddress__ = function(index) {
+            selectAddressByIndex(index);
+        };
+
+        function formatDistance(meters) {
+            if (meters < 1000) {
+                return meters + 'm';
+            }
+            return (meters / 1000).toFixed(1) + 'km';
         }
 
         function showAddressInfoPanel(addressInfo) {

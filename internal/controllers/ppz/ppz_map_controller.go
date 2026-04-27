@@ -29,3 +29,10 @@ func (c *PpzMapController) ActionGetGaodeMapKey(ctx context.Context, req *ppzCs.
 func (c *PpzMapController) ActionGetRegeo(ctx context.Context, req *ppzCs.GetRegeoRequest) (*ppzCs.GetRegeoResponse, error) {
 	return ppzBs.PpzMapBusiness.GetRegeo(ctx, req)
 }
+
+// ActionSearchPoi 地址搜索（关键字搜索POI）
+// 路由: POST /ppz/ppz_map/searchPoi
+// 说明: 根据关键字搜索地址列表，后端代理高德Web服务API
+func (c *PpzMapController) ActionSearchPoi(ctx context.Context, req *ppzCs.SearchPoiRequest) (*ppzCs.SearchPoiResponse, error) {
+	return ppzBs.PpzMapBusiness.SearchPoi(ctx, req)
+}
