@@ -101,7 +101,7 @@
                 html += `
                     <div class="car-item">
                         <div class="car-info" onclick="goToCarDetail(${car.audit_id})">
-                            <div class="car-id">#${car.audit_id}</div>
+                            ${car.car_id ? `<div class="car-id">#${car.car_id}</div>` : ''}
                             <div class="car-model clickable">${car.audit_data?.car_model || ''}</div>
                         </div>
                         <div class="car-status">

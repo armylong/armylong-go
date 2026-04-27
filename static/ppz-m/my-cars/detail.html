@@ -213,10 +213,10 @@
                         <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
                     </div>
                     
-                    <div class="detail-item">
+                    ${currentCar.car_id ? `<div class="detail-item">
                         <span class="detail-label">车辆编号</span>
-                        <span class="detail-value">#${currentCar.audit_id}</span>
-                    </div>
+                        <span class="detail-value">#${currentCar.car_id}</span>
+                    </div>` : ''}
                     
                     <div class="detail-item">
                         <span class="detail-label">乘客座位数</span>
