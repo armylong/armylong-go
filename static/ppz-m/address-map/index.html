@@ -25,7 +25,7 @@
         <div id="addressListPanel" class="address-list-panel hidden">
             <div class="address-list-header">
                 <span id="searchResultCount">搜索结果</span>
-                <button class="btn-collapse-list" onclick="toggleAddressList()">▲</button>
+                <button class="btn-collapse-list" onclick="toggleAddressList()">▼</button>
             </div>
             <div class="address-list" id="addressList">
             </div>
@@ -50,16 +50,15 @@
         </div>
 
         <div class="map-zoom-controls" id="mapZoomControls">
-            <button class="zoom-btn" id="zoomInBtn" title="放大">
+            <button class="zoom-btn" id="zoomOutBtn" title="缩小">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M8 3L13 8L8 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     <path d="M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
             </button>
             <div class="zoom-divider"></div>
-            <button class="zoom-btn" id="zoomOutBtn" title="缩小">
+            <button class="zoom-btn" id="zoomInBtn" title="放大">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </button>
         </div>
