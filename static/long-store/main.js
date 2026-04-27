@@ -8,10 +8,29 @@ let userPermission = USER_PERMISSION_NORMAL;
 let applications = [];
 let games = [];
 let confirmCallback = null;
+let staticPathsLoaded = false;
+let staticPathsData = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     loadUserInfo();
     loadAppList();
+
+    const appUrlInput = document.getElementById('appUrl');
+    if (appUrlInput) {
+        appUrlInput.addEventListener('focus', function() {
+            showPathDropdown(this.value);
+        });
+        appUrlInput.addEventListener('input', function() {
+            showPathDropdown(this.value);
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('pathDropdown');
+        if (dropdown && !e.target.closest('.form-group')) {
+            dropdown.classList.remove('show');
+        }
+    });
 });
 
 function showLoading() {
@@ -242,6 +261,7 @@ function showAddAppModal() {
     document.getElementById('appType').value = '1';
     document.getElementById('appPermission').value = '0';
     document.getElementById('addAppModal').classList.add('show');
+    loadStaticPaths();
 }
 
 function editApp(appId) {
@@ -262,10 +282,61 @@ function editApp(appId) {
     document.getElementById('appType').value = app.type.toString();
     document.getElementById('appPermission').value = app.permission.toString();
     document.getElementById('addAppModal').classList.add('show');
+    loadStaticPaths();
 }
 
 function closeAddAppModal() {
     document.getElementById('addAppModal').classList.remove('show');
+}
+
+async function loadStaticPaths() {
+    if (staticPathsLoaded) return;
+    try {
+        const data = await Auth.fetchApi(API_BASE, 'staticPaths');
+        if (data.paths) {
+            staticPathsData = data.paths;
+            staticPathsLoaded = true;
+        }
+    } catch (e) {
+        console.error('加载静态路径失败:', e);
+    }
+}
+
+function showPathDropdown(filter) {
+    const dropdown = document.getElementById('pathDropdown');
+    if (!staticPathsData.length) return;
+
+    const keyword = (filter || '').toLowerCase();
+    const filtered = keyword
+        ? staticPathsData.filter(p => p.name.toLowerCase().includes(keyword) || p.path.toLowerCase().includes(keyword))
+        : staticPathsData;
+
+    if (!filtered.length) {
+        dropdown.classList.remove('show');
+        return;
+    }
+
+    dropdown.innerHTML = filtered.map((p, i) => `
+        <div class="path-dropdown-item" data-index="${i}">
+            <div class="item-name">${p.name}</div>
+            <div class="item-path">${p.path}/index.html</div>
+            ${p.desc ? `<div class="item-desc">${p.desc}</div>` : ''}
+        </div>
+    `).join('');
+    dropdown.classList.add('show');
+
+    dropdown.querySelectorAll('.path-dropdown-item').forEach(el => {
+        el.addEventListener('click', function() {
+            const idx = parseInt(this.dataset.index);
+            const item = filtered[idx];
+            document.getElementById('appUrl').value = item.path + '/index.html';
+            document.getElementById('appName').value = item.name;
+            if (item.desc) {
+                document.getElementById('appDesc').value = item.desc;
+            }
+            dropdown.classList.remove('show');
+        });
+    });
 }
 
 async function submitAppForm(event) {

@@ -93,3 +93,11 @@ func (c *LongStoreController) ActionInstalled(ctx context.Context, req *longStor
 	}
 	return longStoreBiz.LongStoreBusiness.GetUserInstalledApps(uid)
 }
+
+func (c *LongStoreController) ActionStaticPaths(ctx context.Context, req *longStoreCs.StaticPathsRequest) (*longStoreCs.StaticPathsResponse, error) {
+	uid := auth.LoginUid(ctx)
+	if uid == 0 {
+		return nil, nil
+	}
+	return longStoreBiz.LongStoreBusiness.GetStaticPaths()
+}

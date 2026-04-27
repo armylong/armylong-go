@@ -3,6 +3,9 @@ package long_store
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 
 	longStoreCs "github.com/armylong/armylong-go/internal/cs/long_store"
 	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
@@ -400,4 +403,50 @@ func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.Deskto
 		DesktopApps: desktopApps,
 		DockApps:    dockApps,
 	}, nil
+}
+
+func (b *longStoreBusiness) GetStaticPaths() (*longStoreCs.StaticPathsResponse, error) {
+	staticDir := "./static"
+	entries, err := os.ReadDir(staticDir)
+	if err != nil {
+		return nil, errors.New("扫描静态目录失败")
+	}
+
+	var paths []*longStoreCs.StaticPathItem
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		dirName := entry.Name()
+		indexFile := filepath.Join(staticDir, dirName, "index.html")
+		if _, err := os.Stat(indexFile); err != nil {
+			continue
+		}
+
+		item := &longStoreCs.StaticPathItem{
+			Name: dirName,
+			Path: dirName,
+		}
+
+		subEntries, _ := os.ReadDir(filepath.Join(staticDir, dirName))
+		for _, sub := range subEntries {
+			if sub.IsDir() || !strings.HasSuffix(strings.ToLower(sub.Name()), ".md") {
+				continue
+			}
+			name := strings.TrimSuffix(sub.Name(), ".md")
+			if name == "" {
+				continue
+			}
+			item.Name = name
+			content, err := os.ReadFile(filepath.Join(staticDir, dirName, sub.Name()))
+			if err == nil {
+				item.Desc = strings.TrimSpace(string(content))
+			}
+			break
+		}
+
+		paths = append(paths, item)
+	}
+
+	return &longStoreCs.StaticPathsResponse{Paths: paths}, nil
 }

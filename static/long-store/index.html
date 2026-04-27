@@ -85,9 +85,10 @@
                             <input type="text" id="appIcon" name="appIcon" placeholder="如: 📱">
                         </div>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="position:relative;">
                         <label for="appUrl">应用URL *</label>
-                        <input type="text" id="appUrl" name="appUrl" placeholder="如: app-name/index.html" required>
+                        <input type="text" id="appUrl" name="appUrl" placeholder="输入或选择应用路径" required autocomplete="off">
+                        <div class="path-dropdown" id="pathDropdown"></div>
                     </div>
                     <div class="form-group">
                         <label for="appDesc">应用描述</label>

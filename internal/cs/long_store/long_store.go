@@ -83,3 +83,15 @@ type DesktopAppsResponse struct {
 	DesktopApps []*DesktopApp `json:"desktop_apps"`
 	DockApps    []*DesktopApp `json:"dock_apps"`
 }
+
+type StaticPathsRequest struct{}
+
+type StaticPathItem struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+	Desc string `json:"desc"`
+}
+
+type StaticPathsResponse struct {
+	Paths []*StaticPathItem `json:"paths"`
+}

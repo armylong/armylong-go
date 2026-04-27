@@ -17,6 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
     initEventListeners();
     loadOverview();
     loadTableList();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const tableName = urlParams.get('table');
+    if (tableName) {
+        showTable(tableName);
+    }
 });
 
 function initEventListeners() {
@@ -117,6 +123,10 @@ function showOverview() {
     });
     document.getElementById('overviewPanel').classList.add('active');
     
+    const url = new URL(window.location);
+    url.searchParams.delete('table');
+    window.history.replaceState({}, '', url);
+    
     loadOverview();
 }
 
@@ -127,6 +137,10 @@ async function showTable(tableName) {
     currentOrderDir = '';
     currentFilters = {};
     selectedRowIds.clear();
+    
+    const url = new URL(window.location);
+    url.searchParams.set('table', tableName);
+    window.history.replaceState({}, '', url);
     
     document.querySelectorAll('.sidebar-item, .table-item').forEach(item => {
         item.classList.remove('active');
