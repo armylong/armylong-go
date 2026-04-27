@@ -58,14 +58,6 @@
     };
 
     GaodeMap.prototype.initControls = function() {
-        if (AMap.ToolBar) {
-            const toolBar = new AMap.ToolBar({
-                position: 'RT',
-                offset: [10, 70]
-            });
-            this.map.addControl(toolBar);
-        }
-
         if (AMap.Scale) {
             const scale = new AMap.Scale({
                 position: 'LB'

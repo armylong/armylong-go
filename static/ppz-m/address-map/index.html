@@ -48,6 +48,21 @@
             <div class="pin"></div>
             <div class="pin-shadow"></div>
         </div>
+
+        <div class="map-zoom-controls" id="mapZoomControls">
+            <button class="zoom-btn" id="zoomInBtn" title="放大">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M8 3L13 8L8 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <div class="zoom-divider"></div>
+            <button class="zoom-btn" id="zoomOutBtn" title="缩小">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
     </div>
 
     <div class="loading" id="loading">
@@ -173,7 +188,7 @@
 
             const script = document.createElement('script');
             script.type = 'text/javascript';
-            script.src = `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Geocoder,AMap.Geolocation,AMap.ToolBar,AMap.Scale`;
+            script.src = `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Geocoder,AMap.Geolocation,AMap.Scale`;
             script.onload = () => {
                 initMap();
             };
@@ -204,6 +219,20 @@
 
             gaodeMap.on('mapMove', function() {
                 hideAddressInfoPanel();
+            });
+
+            document.getElementById('zoomInBtn').addEventListener('click', function() {
+                const currentZoom = gaodeMap.getZoom();
+                if (currentZoom !== null && currentZoom < 18) {
+                    gaodeMap.setZoom(currentZoom + 1);
+                }
+            });
+
+            document.getElementById('zoomOutBtn').addEventListener('click', function() {
+                const currentZoom = gaodeMap.getZoom();
+                if (currentZoom !== null && currentZoom > 3) {
+                    gaodeMap.setZoom(currentZoom - 1);
+                }
             });
 
             const nativeMap = gaodeMap.getNativeMap();
