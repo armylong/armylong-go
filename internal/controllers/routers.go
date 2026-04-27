@@ -68,7 +68,7 @@ func RegisterRouters(engine *gin.Engine) {
 	ppzRoot := engine.Group("/ppz", auth.Middleware)
 	longgin.RegisterJsonController(ppzRoot, &ppzController.PpzController{})
 
-	ppzMapRoot := engine.Group("/ppz/ppz_map")
+	ppzMapRoot := engine.Group("/ppz/ppz_map", auth.Middleware)
 	longgin.RegisterJsonController(ppzMapRoot, &ppzController.PpzMapController{})
 
 	ppzAdminRoot := engine.Group("/ppz_admin", auth.Middleware)

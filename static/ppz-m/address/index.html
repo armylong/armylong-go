@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>常用地址 - 拼拼坐</title>
+    <link rel="stylesheet" href="../common/css/common.css">
+    <style>
+        .address-section {
+            margin-bottom: 20px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .address-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .address-section-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .address-list {
+            padding: 0;
+            margin: 0;
+        }
+
+        .address-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+        }
+
+        .address-item:last-child {
+            border-bottom: none;
+        }
+
+        .address-item:hover {
+            background-color: #f9f9f9;
+        }
+
+        .address-item.dragging {
+            opacity: 0.5;
+            background-color: #e3f2fd;
+        }
+
+        .address-item.drag-over {
+            border-top: 2px solid #667eea;
+        }
+
+        .drag-handle {
+            margin-right: 12px;
+            color: #ccc;
+            font-size: 18px;
+            cursor: grab;
+            user-select: none;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .address-info {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .address-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+        }
+
+        .address-name .edit-btn {
+            margin-left: 8px;
+            color: #999;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .address-name .edit-btn:hover {
+            color: #667eea;
+            background-color: #f5f3ff;
+        }
+
+        .address-name .edit-input {
+            flex: 1;
+            min-width: 0;
+            padding: 4px 8px;
+            border: 1px solid #667eea;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .address-name .edit-actions {
+            display: flex;
+            gap: 4px;
+            margin-left: 8px;
+        }
+
+        .address-name .edit-actions button {
+            padding: 2px 8px;
+            font-size: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .address-name .edit-actions .btn-confirm {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+
+        .address-name .edit-actions .btn-cancel {
+            background: #f5f5f5;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+
+        .address-detail {
+            font-size: 13px;
+            color: #999;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .address-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: 12px;
+        }
+
+        .empty-address {
+            padding: 40px 20px;
+            text-align: center;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .empty-text {
+            font-size: 14px;
+        }
+
+        .btn-delete {
+            padding: 4px 8px;
+            font-size: 12px;
+            background: #fef2f2;
+            color: #ef4444;
+            border: 1px solid #fecaca;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content" id="mainContent">
+            <div class="address-management-page" id="addressManagementPage">
+                <div class="page-header">
+                    <button class="btn-back" onclick="goBackToProfile()">
+                        <span>‹</span>
+                    </button>
+                    <h1>常用地址</h1>
+                    <div class="placeholder"></div>
+                </div>
+
+                <div class="address-section">
+                    <div class="address-section-header">
+                        <span class="address-section-title">📍 出发地</span>
+                        <button class="btn btn-primary btn-sm" onclick="goToAddAddress(1)">
+                            + 添加
+                        </button>
+                    </div>
+                    <div class="address-list" id="startAddressList">
+                    </div>
+                </div>
+
+                <div class="address-section">
+                    <div class="address-section-header">
+                        <span class="address-section-title">🎯 目的地</span>
+                        <button class="btn btn-primary btn-sm" onclick="goToAddAddress(2)">
+                            + 添加
+                        </button>
+                    </div>
+                    <div class="address-list" id="destAddressList">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../common/js/utils.js"></script>
+    <script>
+        let startAddresses = [];
+        let destAddresses = [];
+        let draggedItem = null;
+        let editingAddressId = null;
+
+        function initPage() {
+            if (!Auth.isAuthenticated()) {
+                window.location.href = '/static/ppz-m/index.html';
+                return;
+            }
+            
+            loadAddressList();
+        }
+
+        async function loadAddressList() {
+            if (!Auth.isAuthenticated()) {
+                return;
+            }
+            
+            showLoading();
+            
+            try {
+                const result = await fetchApi(PPZ_API_BASE + '/ppz_map', 'addressList', { map_type: 0 });
+                if (result) {
+                    startAddresses = result.start_list || [];
+                    destAddresses = result.dest_list || [];
+                    renderAddressList();
+                }
+            } catch (error) {
+                console.error('获取地址列表失败:', error);
+                showToast(error.message || '获取地址列表失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function renderAddressList() {
+            renderAddressGroup('startAddressList', startAddresses, 1);
+            renderAddressGroup('destAddressList', destAddresses, 2);
+        }
+
+        function renderAddressGroup(elementId, addresses, mapType) {
+            const listElement = document.getElementById(elementId);
+            
+            if (addresses.length === 0) {
+                listElement.innerHTML = `
+                    <div class="empty-address">
+                        <div class="empty-icon">${mapType === 1 ? '📍' : '🎯'}</div>
+                        <p class="empty-text">暂无地址</p>
+                        <p class="empty-text" style="font-size: 12px; margin-top: 8px;">点击右上角"添加"按钮开始添加</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            addresses.forEach((addr, index) => {
+                const gaodeData = parseGaodeData(addr.gaode_data);
+                const isEditing = editingAddressId === addr.address_id;
+                
+                html += `
+                    <div class="address-item" 
+                         data-address-id="${addr.address_id}" 
+                         data-index="${index}"
+                         data-map-type="${mapType}">
+                        <span class="drag-handle" 
+                              draggable="true"
+                              ondragstart="onDragStart(event)"
+                              ondragend="onDragEnd(event)"
+                              ondragover="onDragOver(event)"
+                              ondragleave="onDragLeave(event)"
+                              ondrop="onDrop(event)">⋮⋮</span>
+                        <div class="address-info" onclick="event.stopPropagation(); goToEditAddress(${addr.address_id})">
+                            ${isEditing ? renderEditingName(addr) : renderDisplayName(addr, gaodeData)}
+                            <div class="address-detail">${gaodeData.address || ''}</div>
+                        </div>
+                        <div class="address-actions">
+                            <button class="btn-delete" onclick="event.stopPropagation(); deleteAddress(${addr.address_id})">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            listElement.innerHTML = html;
+        }
+
+        function renderDisplayName(addr, gaodeData) {
+            const displayName = addr.remark || gaodeData.name || '未命名地址';
+            return `
+                <div class="address-name">
+                    <span>${displayName}</span>
+                    <span class="edit-btn" onclick="event.stopPropagation(); startEditAddress(${addr.address_id})">✏️</span>
+                </div>
+            `;
+        }
+
+        function renderEditingName(addr) {
+            return `
+                <div class="address-name">
+                    <input type="text" class="edit-input" id="editInput_${addr.address_id}" 
+                           value="${addr.remark || ''}" 
+                           placeholder="输入地址名称"
+                           onclick="event.stopPropagation()"
+                           onkeydown="onEditKeydown(event, ${addr.address_id})">
+                    <div class="edit-actions">
+                        <button class="btn-confirm" onclick="event.stopPropagation(); confirmEditAddress(${addr.address_id})">确定</button>
+                        <button class="btn-cancel" onclick="event.stopPropagation(); cancelEditAddress()">取消</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function parseGaodeData(gaodeData) {
+            if (typeof gaodeData === 'string') {
+                try {
+                    return JSON.parse(gaodeData);
+                } catch (e) {
+                    return {};
+                }
+            }
+            return gaodeData || {};
+        }
+
+        function goBackToProfile() {
+            window.location.href = '/static/ppz-m/index.html';
+        }
+
+        function goToAddAddress(mapType) {
+            window.location.href = `/static/ppz-m/address-map/index.html?type=${mapType}`;
+        }
+
+        function goToEditAddress(addressId) {
+            window.location.href = `/static/ppz-m/address-map/index.html?address_id=${addressId}`;
+        }
+
+        function startEditAddress(addressId) {
+            editingAddressId = addressId;
+            renderAddressList();
+            
+            setTimeout(function() {
+                const input = document.getElementById('editInput_' + addressId);
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }, 50);
+        }
+
+        function cancelEditAddress() {
+            editingAddressId = null;
+            renderAddressList();
+        }
+
+        function onEditKeydown(event, addressId) {
+            if (event.key === 'Enter') {
+                confirmEditAddress(addressId);
+            } else if (event.key === 'Escape') {
+                cancelEditAddress();
+            }
+        }
+
+        async function confirmEditAddress(addressId) {
+            const input = document.getElementById('editInput_' + addressId);
+            if (!input) {
+                return;
+            }
+
+            const newRemark = input.value.trim();
+            if (!newRemark) {
+                showToast('请输入地址名称', 'error');
+                input.focus();
+                return;
+            }
+
+            const addresses = startAddresses.concat(destAddresses);
+            const addr = addresses.find(a => a.address_id === addressId);
+            if (!addr) {
+                return;
+            }
+
+            showLoading();
+            
+            try {
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                    address_id: addressId,
+                    map_type: addr.map_type,
+                    remark: newRemark,
+                    gaode_data: addr.gaode_data
+                });
+                
+                editingAddressId = null;
+                hideLoading();
+                showToast('修改成功', 'success');
+                loadAddressList();
+            } catch (error) {
+                hideLoading();
+                console.error('修改备注失败:', error);
+                showToast(error.message || '修改失败', 'error');
+            }
+        }
+
+        async function deleteAddress(addressId) {
+            if (!confirm('确定要删除这个地址吗？')) {
+                return;
+            }
+            
+            showLoading();
+            
+            try {
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'deleteAddress', {
+                    address_id: addressId
+                });
+                
+                showToast('删除成功', 'success');
+                loadAddressList();
+            } catch (error) {
+                console.error('删除地址失败:', error);
+                showToast(error.message || '删除失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function moveAddress(mapType, fromIndex, toIndex) {
+            const addresses = mapType === 1 ? startAddresses : destAddresses;
+            
+            if (fromIndex < 0 || fromIndex >= addresses.length || 
+                toIndex < 0 || toIndex >= addresses.length) {
+                return;
+            }
+
+            const fromAddr = addresses[fromIndex];
+            const toAddr = addresses[toIndex];
+
+            const fromSort = fromAddr.sort;
+            const toSort = toAddr.sort;
+
+            showLoading();
+            
+            try {
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'updateAddressSort', {
+                    address_id: fromAddr.address_id,
+                    new_sort: toSort
+                });
+
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'updateAddressSort', {
+                    address_id: toAddr.address_id,
+                    new_sort: fromSort
+                });
+                
+                showToast('排序已更新', 'success');
+                loadAddressList();
+            } catch (error) {
+                console.error('更新排序失败:', error);
+                showToast(error.message || '更新排序失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function onDragStart(event) {
+            const handleEl = event.target;
+            const itemEl = handleEl.closest('.address-item');
+            if (!itemEl) return;
+            
+            draggedItem = itemEl;
+            itemEl.classList.add('dragging');
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', itemEl.dataset.addressId);
+        }
+
+        function onDragEnd(event) {
+            if (draggedItem) {
+                draggedItem.classList.remove('dragging');
+            }
+            document.querySelectorAll('.address-item').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+            draggedItem = null;
+        }
+
+        function onDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            
+            const targetItem = event.target.closest('.address-item');
+            if (targetItem && targetItem !== draggedItem) {
+                document.querySelectorAll('.address-item').forEach(item => {
+                    item.classList.remove('drag-over');
+                });
+                targetItem.classList.add('drag-over');
+            }
+        }
+
+        function onDragLeave(event) {
+            const targetItem = event.target.closest('.address-item');
+            if (targetItem) {
+                targetItem.classList.remove('drag-over');
+            }
+        }
+
+        async function onDrop(event) {
+            event.preventDefault();
+            
+            const targetItem = event.target.closest('.address-item');
+            if (!targetItem || targetItem === draggedItem) {
+                return;
+            }
+
+            const fromMapType = parseInt(draggedItem.dataset.mapType);
+            const toMapType = parseInt(targetItem.dataset.mapType);
+            
+            if (fromMapType !== toMapType) {
+                showToast('只能在同一类型的地址间调整顺序', 'error');
+                return;
+            }
+
+            const fromIndex = parseInt(draggedItem.dataset.index);
+            const toIndex = parseInt(targetItem.dataset.index);
+
+            await moveAddress(fromMapType, fromIndex, toIndex);
+        }
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>
