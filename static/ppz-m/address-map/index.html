@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择地址 - 拼拼坐</title>
+    <link rel="stylesheet" href="../common/css/common.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container map-page-container">
+        <div class="page-header map-header">
+            <button class="btn-back" onclick="goBack()">
+                <span>‹</span>
+            </button>
+            <h1 id="pageTitle">选择地址</h1>
+            <div class="placeholder"></div>
+        </div>
+
+        <div id="mapContainer" class="map-container"></div>
+
+        <div id="addressInfoPanel" class="address-info-panel hidden">
+            <div class="address-info-content">
+                <div class="address-icon">📍</div>
+                <div class="address-text">
+                    <div class="address-name" id="selectedAddressName">正在获取地址...</div>
+                    <div class="address-detail" id="selectedAddressDetail">-</div>
+                </div>
+                <button class="btn btn-primary btn-select-address" onclick="confirmAddress()">
+                    选择此地址
+                </button>
+            </div>
+        </div>
+
+        <div class="map-center-marker" id="mapCenterMarker">
+            <div class="pin"></div>
+            <div class="pin-shadow"></div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="modal" id="addressJsonModal">
+        <div class="modal-content address-json-modal">
+            <div class="modal-header">
+                <h3 id="addressJsonTitle">地址信息</h3>
+                <button class="modal-close" onclick="closeAddressJsonModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre class="address-json-content" id="addressJsonContent"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="addressRemarkModal">
+        <div class="modal-content remark-modal">
+            <div class="modal-header">
+                <h3 id="remarkModalTitle">添加备注</h3>
+                <button class="modal-close" onclick="closeRemarkModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="remark-form">
+                    <div class="form-group">
+                        <label for="addressName">地址名称</label>
+                        <input type="text" id="addressName" placeholder="例如：我家、公司、学校" />
+                    </div>
+                    <div class="form-group">
+                        <label for="addressRemark">地址详情</label>
+                        <input type="text" id="addressRemark" placeholder="例如：XX小区3号楼2单元101室" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeRemarkModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitRemark()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../common/js/utils.js"></script>
+    <script src="../common/js/gaode-map.js"></script>
+    <script>
+        let mapType = 1;
+        let initialAddress = null;
+        let currentSelectedAddress = null;
+        let gaodeMap = null;
+        let jsonParam = false;
+
+        function initPage() {
+            mapType = parseInt(getUrlParam('type')) || 1;
+            jsonParam = getUrlParam('json') === '1';
+            initialAddress = parseAddressParams();
+
+            const pageTitle = document.getElementById('pageTitle');
+            pageTitle.textContent = mapType === 1 ? '选择出发地' : '选择目的地';
+
+            loadGaodeMapKey();
+        }
+
+        function parseAddressParams() {
+            const params = {};
+
+            const location = getUrlParam('location');
+            if (location) {
+                const parts = location.split(',');
+                if (parts.length === 2) {
+                    params.lng = parseFloat(parts[0]);
+                    params.lat = parseFloat(parts[1]);
+                }
+            }
+
+            const lng = getUrlParam('lng');
+            const lat = getUrlParam('lat');
+            if (lng && lat) {
+                params.lng = parseFloat(lng);
+                params.lat = parseFloat(lat);
+            }
+
+            const address = getUrlParam('address');
+            if (address) {
+                params.address = decodeURIComponent(address);
+            }
+
+            return Object.keys(params).length > 0 ? params : null;
+        }
+
+        async function loadGaodeMapKey() {
+            showLoading();
+            try {
+                const result = await fetch('/ppz/ppz_map/getGaodeMapKey', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({})
+                });
+
+                const data = await result.json();
+
+                if (data.code === 0 && data.data && data.data.key) {
+                    loadGaodeMapScript(data.data.key);
+                } else {
+                    throw new Error(data.message || '获取地图Key失败');
+                }
+            } catch (error) {
+                console.error('加载地图Key失败:', error);
+                hideLoading();
+                showToast(error.message || '加载地图失败', 'error');
+            }
+        }
+
+        function loadGaodeMapScript(key) {
+            if (window.AMap) {
+                initMap();
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Geocoder,AMap.Geolocation,AMap.ToolBar,AMap.Scale`;
+            script.onload = () => {
+                initMap();
+            };
+            script.onerror = () => {
+                hideLoading();
+                showToast('加载地图脚本失败', 'error');
+            };
+            document.head.appendChild(script);
+        }
+
+        async function initMap() {
+            const mapOptions = {
+                zoom: 15,
+                pitch: 0,
+                viewMode: '2D'
+            };
+
+            if (initialAddress && initialAddress.lng && initialAddress.lat) {
+                mapOptions.center = [initialAddress.lng, initialAddress.lat];
+                gaodeMap = new GaodeMap('mapContainer', mapOptions);
+
+                gaodeMap.addMarker({
+                    position: [initialAddress.lng, initialAddress.lat],
+                    title: initialAddress.address || '初始位置'
+                });
+
+                showAddressInfoPanel({
+                    name: initialAddress.address || '已选择的地址',
+                    address: initialAddress.address || '',
+                    location: { lng: initialAddress.lng, lat: initialAddress.lat }
+                });
+
+                hideLoading();
+                return;
+            }
+
+            gaodeMap = new GaodeMap('mapContainer', mapOptions);
+
+            gaodeMap.on('location', function(result) {
+                hideLoading();
+                if (result.success) {
+                    showToast('已定位到当前位置', 'info');
+                } else {
+                    showToast(result.message || '定位失败，请手动选择地址', 'error');
+                }
+            });
+
+            gaodeMap.on('addressSelected', function(addressInfo) {
+                currentSelectedAddress = addressInfo;
+                showAddressInfoPanel(addressInfo);
+            });
+
+            gaodeMap.on('mapMove', function() {
+                hideAddressInfoPanel();
+            });
+
+            await gaodeMap.locate();
+        }
+
+        function showAddressInfoPanel(addressInfo) {
+            const panel = document.getElementById('addressInfoPanel');
+            const nameEl = document.getElementById('selectedAddressName');
+            const detailEl = document.getElementById('selectedAddressDetail');
+
+            nameEl.textContent = addressInfo.name || addressInfo.address || '选择的位置';
+            detailEl.textContent = addressInfo.address || '';
+
+            currentSelectedAddress = addressInfo;
+            panel.classList.remove('hidden');
+        }
+
+        function hideAddressInfoPanel() {
+            const panel = document.getElementById('addressInfoPanel');
+            panel.classList.add('hidden');
+        }
+
+        function confirmAddress() {
+            if (!currentSelectedAddress) {
+                showToast('请先选择一个地址', 'error');
+                return;
+            }
+
+            showRemarkModal();
+        }
+
+        function showRemarkModal() {
+            const modal = document.getElementById('addressRemarkModal');
+            const titleEl = document.getElementById('remarkModalTitle');
+            const nameInput = document.getElementById('addressName');
+            const remarkInput = document.getElementById('addressRemark');
+
+            const typeTitle = mapType === 1 ? '出发地' : '目的地';
+            titleEl.textContent = `添加${typeTitle}备注`;
+
+            nameInput.value = currentSelectedAddress.name || '';
+            remarkInput.value = currentSelectedAddress.address || '';
+
+            modal.classList.add('show');
+            nameInput.focus();
+        }
+
+        function closeRemarkModal() {
+            const modal = document.getElementById('addressRemarkModal');
+            modal.classList.remove('show');
+        }
+
+        function submitRemark() {
+            const nameInput = document.getElementById('addressName');
+            const remark = nameInput.value.trim();
+
+            if (!remark) {
+                showToast('请输入地址名称', 'error');
+                nameInput.focus();
+                return;
+            }
+
+            closeRemarkModal();
+
+            const typeTitle = mapType === 1 ? '出发地' : '目的地';
+            const titleWithRemark = `${typeTitle} - ${remark}`;
+
+            const addressJson = {
+                title: typeTitle,
+                remark: remark,
+                name: currentSelectedAddress.name || '',
+                address: currentSelectedAddress.address || '',
+                province: currentSelectedAddress.province || '',
+                city: currentSelectedAddress.city || '',
+                district: currentSelectedAddress.district || '',
+                township: currentSelectedAddress.township || '',
+                street: currentSelectedAddress.street || '',
+                streetNumber: currentSelectedAddress.streetNumber || '',
+                location: {
+                    lng: currentSelectedAddress.location?.lng || 0,
+                    lat: currentSelectedAddress.location?.lat || 0
+                },
+                adcode: currentSelectedAddress.adcode || '',
+                citycode: currentSelectedAddress.citycode || ''
+            };
+
+            if (jsonParam) {
+                showAddressJsonModal(titleWithRemark, addressJson);
+            } else {
+                console.log('选择的地址信息:', addressJson);
+                showToast(`已选择${typeTitle} - ${remark}`, 'success');
+            }
+        }
+
+        function showAddressJsonModal(title, addressJson) {
+            const modal = document.getElementById('addressJsonModal');
+            const titleEl = document.getElementById('addressJsonTitle');
+            const contentEl = document.getElementById('addressJsonContent');
+
+            titleEl.textContent = title;
+            contentEl.textContent = JSON.stringify(addressJson, null, 2);
+
+            modal.classList.add('show');
+        }
+
+        function closeAddressJsonModal() {
+            const modal = document.getElementById('addressJsonModal');
+            modal.classList.remove('show');
+        }
+
+        function goBack() {
+            if (document.referrer) {
+                window.history.back();
+            } else {
+                window.location.href = '/static/ppz-m/index.html';
+            }
+        }
+
+        window.__gaodeMapSelectAddress__ = function() {
+            confirmAddress();
+        };
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>
