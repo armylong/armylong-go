@@ -260,6 +260,10 @@ function goToCarManagement() {
     window.location.href = '/static/ppz-m/my-cars/index.html';
 }
 
+function goToAddressMap() {
+    window.location.href = '/static/ppz-m/address-map/index.html';
+}
+
 function goToUserInfo() {
     showUserInfoPage();
 }
