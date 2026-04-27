@@ -19,7 +19,7 @@ type PpzMapController struct{}
 // 说明: 获取高德地图JavaScript API Key，不需要登录
 func (c *PpzMapController) ActionGetGaodeMapKey(ctx context.Context, req *ppzCs.GetGaodeMapKeyRequest) (*ppzCs.GetGaodeMapKeyResponse, error) {
 	return &ppzCs.GetGaodeMapKeyResponse{
-		Key: confLibrary.GetString("gaode_map.key"),
+		Key: confLibrary.GetString("gaode-map-ppz-web.key"),
 	}, nil
 }
 

@@ -19,6 +19,6 @@ func TestDemoBusiness_GetMessage(t *testing.T) {
 }
 
 func TestDemoBusiness_GetMessageList(t *testing.T) {
-	gaoDeMapKey := confLibrary.GetString("gaode_map.key")
+	gaoDeMapKey := confLibrary.GetString("gaode-map-ppz-web.key")
 	fmt.Println(gaoDeMapKey)
 }

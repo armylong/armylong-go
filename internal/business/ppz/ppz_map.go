@@ -23,9 +23,6 @@ var PpzMapBusiness = &ppzMapBusiness{}
 func (b *ppzMapBusiness) GetRegeo(ctx context.Context, req *ppzCs.GetRegeoRequest) (*ppzCs.GetRegeoResponse, error) {
 	key := confLibrary.GetString("gaode-map-ppz-server.key")
 	if key == "" {
-		key = confLibrary.GetString("gaode_map.key")
-	}
-	if key == "" {
 		return nil, fmt.Errorf("高德地图Key未配置")
 	}
 
@@ -165,9 +162,6 @@ func getIntFromMap(m map[string]interface{}, key string) int {
 
 func (b *ppzMapBusiness) SearchPoi(ctx context.Context, req *ppzCs.SearchPoiRequest) (*ppzCs.SearchPoiResponse, error) {
 	key := confLibrary.GetString("gaode-map-ppz-server.key")
-	if key == "" {
-		key = confLibrary.GetString("gaode_map.key")
-	}
 	if key == "" {
 		return nil, fmt.Errorf("高德地图Key未配置")
 	}
