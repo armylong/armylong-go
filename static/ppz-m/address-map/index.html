@@ -591,51 +591,19 @@
                 const nativeMap = gaodeMap ? gaodeMap.getNativeMap() : null;
 
                 if (nativeMap) {
-                    const panel = document.getElementById('addressListPanel');
-                    const header = document.querySelector('.map-header');
+                    nativeMap.setZoomAndCenter(18, lngLat);
 
-                    if (!panel.classList.contains('hidden') && !panel.classList.contains('collapsed')) {
-                        const headerHeight = header ? header.offsetHeight : 60;
-                        const panelHeight = panel.offsetHeight;
-                        const windowHeight = window.innerHeight;
+                    const markerItem = currentSearchMarkers.find(function(m) {
+                        return m.index === index;
+                    });
 
-                        const visibleCenterY = headerHeight + (windowHeight - headerHeight - panelHeight) / 2;
-                        const screenCenterY = windowHeight / 2;
-                        const pixelOffset = screenCenterY - visibleCenterY;
-
-                        nativeMap.setZoomAndCenter(18, lngLat);
-
-                        setTimeout(function() {
-                            const pixel = nativeMap.lngLatToContainer(lngLat);
-                            if (pixel) {
-                                const newPixel = new AMap.Pixel(pixel.getX(), pixel.getY() - pixelOffset);
-                                const newCenter = nativeMap.containerToLngLat(newPixel);
-                                if (newCenter) {
-                                    nativeMap.setCenter(newCenter);
-                                }
-                            }
-
-                            const markerItem = currentSearchMarkers.find(function(m) {
-                                return m.index === index;
-                            });
-
-                            if (markerItem && markerItem.infoWindow) {
-                                markerItem.infoWindow.open(nativeMap, markerItem.lngLat);
-                            }
-                        }, 100);
-                    } else {
-                        gaodeMap.setZoomAndCenter(18, location.lng, location.lat);
-
-                        setTimeout(function() {
-                            const markerItem = currentSearchMarkers.find(function(m) {
-                                return m.index === index;
-                            });
-
-                            if (markerItem && markerItem.infoWindow) {
-                                markerItem.infoWindow.open(nativeMap, markerItem.lngLat);
-                            }
-                        }, 100);
-                    }
+                    nativeMap.on('moveend', function handler() {
+                        nativeMap.off('moveend', handler);
+                        nativeMap.setCenter(lngLat);
+                        if (markerItem && markerItem.infoWindow) {
+                            markerItem.infoWindow.open(nativeMap, markerItem.lngLat);
+                        }
+                    });
                 }
 
                 collapseAddressList();
