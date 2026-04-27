@@ -15,9 +15,9 @@
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
+    "code": 0,
+    "message": "success",
+    "data": {
         // 业务数据
     }
 }
@@ -25,17 +25,18 @@
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| errorCode | int | 错误码，0 表示成功，非 0 表示失败 |
-| errorMsg | string | 错误信息，成功时为 "success" |
-| responseData | object/array | 响应数据，具体内容由各接口定义 |
+| code | int | 状态码，>=0 表示成功（0 为通用成功），<0 表示失败（-1 为通用失败） |
+| message | string | 状态信息，成功时为 "success" |
+| data | object/array | 响应数据，具体内容由各接口定义 |
 
 ### 1.3 通用错误码
 
-| 错误码 | 说明 |
+| 状态码 | 说明 |
 |--------|------|
 | 0 | 成功 |
-| 401 | 未授权/登录失效 |
-| 500 | 服务器内部错误 |
+| -401 | 未授权/登录失效 |
+| -1 | 通用失败 |
+| -500 | 服务器内部错误 |
 
 ### 1.4 认证方式
 
@@ -48,7 +49,7 @@ Authorization: <token>
 **说明**:
 - Token 在登录接口返回
 - Token 存储在前端 localStorage 中
-- 过期或无效的 Token 会返回 401 错误
+- 过期或无效的 Token 会返回 -401 错误
 
 ---
 
@@ -92,9 +93,9 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
+    "code": 0,
+    "message": "success",
+    "data": {
         "user": {
             "uid": 1,
             "account": "admin",
@@ -136,7 +137,7 @@ const result = await response.json();
 
 #### 响应字段说明
 
-**responseData**:
+**data**:
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
@@ -243,19 +244,15 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
-        "success": true
-    }
+    "code": 0,
+    "message": "success",
+    "data": null
 }
 ```
 
 #### 响应字段说明
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| success | boolean | 是否保存成功 |
+无额外响应数据，code >= 0 即表示成功。
 
 #### 业务逻辑说明
 
@@ -314,19 +311,15 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
-        "success": true
-    }
+    "code": 0,
+    "message": "success",
+    "data": null
 }
 ```
 
 #### 响应字段说明
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| success | boolean | 是否保存成功 |
+无额外响应数据，code >= 0 即表示成功。
 
 #### 业务逻辑说明
 
@@ -383,19 +376,15 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
-        "success": true
-    }
+    "code": 0,
+    "message": "success",
+    "data": null
 }
 ```
 
 #### 响应字段说明
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| success | boolean | 是否卸载成功 |
+无额外响应数据，code >= 0 即表示成功。
 
 #### 业务逻辑说明
 
@@ -455,9 +444,9 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
+    "code": 0,
+    "message": "success",
+    "data": {
         "user": {
             "uid": 1,
             "account": "admin",
@@ -537,9 +526,9 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
+    "code": 0,
+    "message": "success",
+    "data": {
         "user": {
             "uid": 2,
             "account": "newuser",
@@ -607,19 +596,15 @@ const result = await response.json();
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "success",
-    "responseData": {
-        "success": true
-    }
+    "code": 0,
+    "message": "success",
+    "data": null
 }
 ```
 
 #### 响应字段说明
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| success | boolean | 是否登出成功 |
+无额外响应数据，code >= 0 即表示成功。
 
 #### 业务逻辑说明
 
@@ -728,17 +713,17 @@ function fetchWithAuth(url, options = {}) {
 
 ```javascript
 try {
-    const response = await fetchWithAuth(url, options);
-    const result = await response.json();
+    const result = await fetchWithAuth(url, options);
+    const data = await result.json();
     
-    if (result.errorCode === 0 && result.responseData) {
-        // 处理成功响应
-    } else if (result.errorCode === 401) {
+    if (data.code >= 0) {
+        // 处理成功响应，业务数据在 data.data 中
+    } else if (data.code === -401) {
         // 处理认证失败，清除 token
         saveTokenToStorage(null);
     } else {
         // 处理业务错误
-        console.error(result.errorMsg);
+        console.error(data.message);
     }
 } catch (e) {
     // 处理网络错误

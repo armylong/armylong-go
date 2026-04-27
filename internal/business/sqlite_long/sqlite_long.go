@@ -3,6 +3,7 @@ package sqlite_long
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 
 	sqliteLong "github.com/armylong/armylong-go/internal/cs/sqlite_long"
@@ -283,24 +284,18 @@ func getTableColumnCount(db *sql.DB, tableName string) int {
 	return count
 }
 
-func (b *sqliteLongBusiness) ClearTable(ctx context.Context, req *sqliteLong.ClearTableRequest) (*sqliteLong.ClearTableResponse, error) {
+func (b *sqliteLongBusiness) ClearTable(ctx context.Context, req *sqliteLong.ClearTableRequest) error {
 	db := sqlite.DB.DB()
 
 	_, err := db.Exec("DELETE FROM " + req.TableName)
 	if err != nil {
-		return &sqliteLong.ClearTableResponse{
-			Success: false,
-			Message: "清空表失败: " + err.Error(),
-		}, nil
+		return errors.New("清空表失败: " + err.Error())
 	}
 
-	return &sqliteLong.ClearTableResponse{
-		Success: true,
-		Message: "清空表成功",
-	}, nil
+	return nil
 }
 
-func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.DeleteRowRequest) (*sqliteLong.DeleteRowResponse, error) {
+func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.DeleteRowRequest) error {
 	db := sqlite.DB.DB()
 
 	pkColumn := req.PrimaryKey
@@ -310,24 +305,15 @@ func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.Dele
 
 	result, err := db.Exec("DELETE FROM "+req.TableName+" WHERE "+pkColumn+" = ?", req.RowID)
 	if err != nil {
-		return &sqliteLong.DeleteRowResponse{
-			Success: false,
-			Message: "删除行失败: " + err.Error(),
-		}, nil
+		return errors.New("删除行失败: " + err.Error())
 	}
 
 	affected, _ := result.RowsAffected()
 	if affected == 0 {
-		return &sqliteLong.DeleteRowResponse{
-			Success: false,
-			Message: "未找到要删除的行",
-		}, nil
+		return errors.New("未找到要删除的行")
 	}
 
-	return &sqliteLong.DeleteRowResponse{
-		Success: true,
-		Message: "删除成功",
-	}, nil
+	return nil
 }
 
 func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.ExecuteSqlRequest) (*sqliteLong.ExecuteSqlResponse, error) {
@@ -340,21 +326,13 @@ func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.Exe
 	if isQuery {
 		dataRows, err := db.Query(sqlStr)
 		if err != nil {
-			return &sqliteLong.ExecuteSqlResponse{
-				Success: false,
-				Message: "执行SQL失败: " + err.Error(),
-				IsQuery: true,
-			}, nil
+			return nil, errors.New("执行SQL失败: " + err.Error())
 		}
 		defer dataRows.Close()
 
 		columns, err := dataRows.Columns()
 		if err != nil {
-			return &sqliteLong.ExecuteSqlResponse{
-				Success: false,
-				Message: "获取列信息失败: " + err.Error(),
-				IsQuery: true,
-			}, nil
+			return nil, errors.New("获取列信息失败: " + err.Error())
 		}
 
 		var rows []map[string]any
@@ -382,8 +360,6 @@ func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.Exe
 		}
 
 		return &sqliteLong.ExecuteSqlResponse{
-			Success: true,
-			Message: "查询成功",
 			IsQuery: true,
 			Columns: columns,
 			Rows:    rows,
@@ -392,17 +368,11 @@ func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.Exe
 	} else {
 		result, err := db.Exec(sqlStr)
 		if err != nil {
-			return &sqliteLong.ExecuteSqlResponse{
-				Success: false,
-				Message: "执行SQL失败: " + err.Error(),
-				IsQuery: false,
-			}, nil
+			return nil, errors.New("执行SQL失败: " + err.Error())
 		}
 
 		affected, _ := result.RowsAffected()
 		return &sqliteLong.ExecuteSqlResponse{
-			Success:  true,
-			Message:  "执行成功",
 			IsQuery:  false,
 			Affected: affected,
 		}, nil
@@ -431,7 +401,7 @@ func toUpper(s string) string {
 	return string(result)
 }
 
-func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.UpdateRowRequest) (*sqliteLong.UpdateRowResponse, error) {
+func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.UpdateRowRequest) error {
 	db := sqlite.DB.DB()
 
 	pkColumn := req.PrimaryKey
@@ -440,10 +410,7 @@ func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.Upda
 	}
 
 	if len(req.Updates) == 0 {
-		return &sqliteLong.UpdateRowResponse{
-			Success: false,
-			Message: "没有要更新的字段",
-		}, nil
+		return errors.New("没有要更新的字段")
 	}
 
 	setClause := ""
@@ -462,10 +429,7 @@ func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.Upda
 	}
 
 	if setClause == "" {
-		return &sqliteLong.UpdateRowResponse{
-			Success: false,
-			Message: "没有有效的更新字段",
-		}, nil
+		return errors.New("没有有效的更新字段")
 	}
 
 	values = append(values, req.RowID)
@@ -473,24 +437,15 @@ func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.Upda
 
 	result, err := db.Exec(sqlStr, values...)
 	if err != nil {
-		return &sqliteLong.UpdateRowResponse{
-			Success: false,
-			Message: "更新失败: " + err.Error(),
-		}, nil
+		return errors.New("更新失败: " + err.Error())
 	}
 
 	affected, _ := result.RowsAffected()
 	if affected == 0 {
-		return &sqliteLong.UpdateRowResponse{
-			Success: false,
-			Message: "未找到要更新的行",
-		}, nil
+		return errors.New("未找到要更新的行")
 	}
 
-	return &sqliteLong.UpdateRowResponse{
-		Success: true,
-		Message: "更新成功",
-	}, nil
+	return nil
 }
 
 func (b *sqliteLongBusiness) DeleteRows(ctx context.Context, req *sqliteLong.DeleteRowsRequest) (*sqliteLong.DeleteRowsResponse, error) {
@@ -502,11 +457,7 @@ func (b *sqliteLongBusiness) DeleteRows(ctx context.Context, req *sqliteLong.Del
 	}
 
 	if len(req.RowIDs) == 0 {
-		return &sqliteLong.DeleteRowsResponse{
-			Success: false,
-			Message: "没有选择要删除的行",
-			Deleted: 0,
-		}, nil
+		return nil, errors.New("没有选择要删除的行")
 	}
 
 	placeholders := ""
@@ -523,17 +474,11 @@ func (b *sqliteLongBusiness) DeleteRows(ctx context.Context, req *sqliteLong.Del
 
 	result, err := db.Exec(sqlStr, values...)
 	if err != nil {
-		return &sqliteLong.DeleteRowsResponse{
-			Success: false,
-			Message: "批量删除失败: " + err.Error(),
-			Deleted: 0,
-		}, nil
+		return nil, errors.New("批量删除失败: " + err.Error())
 	}
 
 	affected, _ := result.RowsAffected()
 	return &sqliteLong.DeleteRowsResponse{
-		Success: true,
-		Message: "删除成功",
 		Deleted: affected,
 	}, nil
 }

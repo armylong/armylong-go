@@ -95,6 +95,7 @@
         </div>
     </div>
 
+    <script src="/static/common/auth.js"></script>
     <script src="../common/js/utils.js"></script>
     <script src="../common/js/gaode-map.js"></script>
     <script>
@@ -150,32 +151,16 @@
             return Object.keys(params).length > 0 ? params : null;
         }
 
-        function getAuthHeaders() {
-            const headers = {
-                'Content-Type': 'application/json',
-            };
-            const token = Auth.getToken();
-            if (token) {
-                headers['Authorization'] = token;
-            }
-            return headers;
-        }
-
         async function loadGaodeMapKey() {
             showLoading();
             try {
-                const result = await fetch('/ppz/ppz_map/getGaodeMapKey', {
-                    method: 'POST',
-                    headers: getAuthHeaders(),
-                    body: JSON.stringify({})
-                });
+                const result = await Auth.fetchApi('/ppz/ppz_map', 'getGaodeMapKey', {});
+                const data = result.data;
 
-                const data = await result.json();
-
-                if (data.code === 0 && data.data && data.data.key) {
-                    loadGaodeMapScript(data.data.key);
+                if (data && data.key) {
+                    loadGaodeMapScript(data.key);
                 } else {
-                    throw new Error(data.message || '获取地图Key失败');
+                    throw new Error('获取地图Key失败');
                 }
             } catch (error) {
                 console.error('加载地图Key失败:', error);
@@ -213,9 +198,10 @@
             if (isEditMode) {
                 showLoading();
                 try {
-                    editingAddressData = await fetchApi(PPZ_API_BASE + '/ppz_map', 'getAddressDetail', {
+                    const result = await Auth.fetchApi('/ppz/ppz_map', 'getAddressDetail', {
                         address_id: editingAddressId
                     });
+                    editingAddressData = result.data;
                     
                     if (editingAddressData) {
                         const gaodeData = parseGaodeData(editingAddressData.gaode_data);
@@ -400,16 +386,11 @@
             }
 
             try {
-                const response = await fetch('/ppz/ppz_map/searchPoi', {
-                    method: 'POST',
-                    headers: getAuthHeaders(),
-                    body: JSON.stringify(requestBody)
-                });
+                const result = await Auth.fetchApi('/ppz/ppz_map', 'searchPoi', requestBody);
+                const data = result.data;
 
-                const data = await response.json();
-
-                if (data.code === 0 && data.data && data.data.list) {
-                    currentSearchResults = data.data.list || [];
+                if (data && data.list) {
+                    currentSearchResults = data.list || [];
                     console.log('搜索结果数量:', currentSearchResults.length);
                     renderAddressList(currentSearchResults);
                     showAddressMarkers(currentSearchResults);
@@ -798,7 +779,7 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
                     map_type: mapType,
                     remark: remark,
                     gaode_data: gaodeData
@@ -845,7 +826,7 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
                     address_id: editingAddressId,
                     map_type: mapType,
                     remark: editingAddressData.remark,

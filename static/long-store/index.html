@@ -22,6 +22,9 @@
                     <button class="btn btn-add" id="addAppBtn" onclick="showAddAppModal()" title="添加应用" style="display: none;">
                         <span>➕</span> 添加应用
                     </button>
+                    <button class="btn btn-add" id="batchAddBtn" onclick="batchAddApps()" title="一键添加所有应用" style="display: none;">
+                        <span>⚡</span> 一键添加
+                    </button>
                 </div>
             </div>
         </header>
@@ -75,6 +78,13 @@
             <div class="modal-body">
                 <form id="appForm" onsubmit="submitAppForm(event)">
                     <input type="hidden" id="editAppId">
+                    <div class="form-group">
+                        <label>快捷选择</label>
+                        <div class="quick-select" id="quickSelect">
+                            <input type="text" id="quickSelectInput" placeholder="搜索应用..." autocomplete="off">
+                            <div class="path-dropdown" id="pathDropdown"></div>
+                        </div>
+                    </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="appName">应用名称 *</label>
@@ -85,10 +95,10 @@
                             <input type="text" id="appIcon" name="appIcon" placeholder="如: 📱">
                         </div>
                     </div>
-                    <div class="form-group" style="position:relative;">
+                    <div class="form-group">
                         <label for="appUrl">应用URL *</label>
-                        <input type="text" id="appUrl" name="appUrl" placeholder="输入或选择应用路径" required autocomplete="off">
-                        <div class="path-dropdown" id="pathDropdown"></div>
+                        <input type="text" id="appUrl" name="appUrl" list="staticPathsList" placeholder="如: app-name/index.html" required>
+                        <datalist id="staticPathsList"></datalist>
                     </div>
                     <div class="form-group">
                         <label for="appDesc">应用描述</label>

@@ -58,7 +58,11 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 	user.TbUserTokenModel.Create(tokenRecord)
 
 	// 写入内存缓存
-	auth.SetCache(token, u)
+	permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
+	auth.SetCache(token, &auth.LoginUserInfo{
+		TbUser:         u,
+		UserPermission: permission,
+	})
 
 	return &LoginResponse{
 		Token: token,

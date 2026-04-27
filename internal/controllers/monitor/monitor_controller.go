@@ -245,36 +245,20 @@ func (c *MonitorController) ActionGetUptime(req *monitorCs.BaseRequest) (*monito
 
 // ActionKillProcessByPID 按进程ID杀死进程
 // pid: 进程ID，必须大于0
-func (c *MonitorController) ActionKillProcessByPID(req *monitorCs.KillProcessRequest) (*monitorCs.CommonResponse, error) {
+func (c *MonitorController) ActionKillProcessByPID(req *monitorCs.KillProcessRequest) error {
 	if req.PID <= 0 {
-		return nil, errors.New("无效的进程ID")
+		return errors.New("无效的进程ID")
 	}
 
-	err := monitorBusiness.ProcessBusiness.KillProcess(req.PID)
-	if err != nil {
-		return nil, err
-	}
-
-	return &monitorCs.CommonResponse{
-		Success: true,
-		Message: "进程已终止",
-	}, nil
+	return monitorBusiness.ProcessBusiness.KillProcess(req.PID)
 }
 
 // ActionKillProcessByPort 按端口号杀死占用进程
 // port: 端口号，范围 1-65535
-func (c *MonitorController) ActionKillProcessByPort(req *monitorCs.KillPortRequest) (*monitorCs.CommonResponse, error) {
+func (c *MonitorController) ActionKillProcessByPort(req *monitorCs.KillPortRequest) error {
 	if req.Port <= 0 || req.Port > 65535 {
-		return nil, errors.New("无效的端口号")
+		return errors.New("无效的端口号")
 	}
 
-	err := monitorBusiness.NetworkBusiness.KillProcessByPort(req.Port)
-	if err != nil {
-		return nil, err
-	}
-
-	return &monitorCs.CommonResponse{
-		Success: true,
-		Message: "占用端口的进程已终止",
-	}, nil
+	return monitorBusiness.NetworkBusiness.KillProcessByPort(req.Port)
 }

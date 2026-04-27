@@ -63,6 +63,7 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="/static/common/auth.js"></script>
     <script src="../common/js/utils.js"></script>
     <script>
         let isEditMode = false;
@@ -99,9 +100,10 @@
                     params.car_id = parseInt(currentCarId);
                 }
 
-                const result = await fetchApi(PPZ_API_BASE, 'getMyCarDetail', params);
-                if (result && result.car) {
-                    fillFormWithCarData(result.car);
+                const result = await Auth.fetchApi('/ppz', 'getMyCarDetail', params);
+                const data = result.data;
+                if (data && data.car) {
+                    fillFormWithCarData(data.car);
                 }
             } catch (error) {
                 console.error('加载车辆详情失败:', error);
@@ -184,10 +186,10 @@
                         editParams.car_id = parseInt(currentCarId);
                     }
 
-                    await fetchApi(PPZ_API_BASE, 'editMyCar', editParams);
+                    await Auth.fetchApi('/ppz', 'editMyCar', editParams);
                     showToast('提交成功，等待审核', 'success');
                 } else {
-                    await fetchApi(PPZ_API_BASE, 'addMyCar', {
+                    await Auth.fetchApi('/ppz', 'addMyCar', {
                         car_model: carModel,
                         license_photo: licensePhoto,
                         driver_photo: driverPhoto,

@@ -17,15 +17,21 @@ import (
 )
 
 var (
-	tokenCache sync.Map                             // 内存缓存，key: login_[token], value: *TbUser
+	tokenCache sync.Map                             // 内存缓存，key: login_[token], value: *LoginUserInfo
 	jwtSecret  = []byte("armylong-secret-key-2024") // JWT签名密钥
 )
 
+type LoginUserInfo struct {
+	*user.TbUser
+	UserPermission int
+}
+
 // Claims JWT Token的声明结构
 type Claims struct {
-	Uid        int64  `json:"uid"`         // 用户ID
-	Name       string `json:"name"`        // 用户名
-	DeviceType string `json:"device_type"` // 设备类型
+	Uid            int64  `json:"uid"`
+	Name           string `json:"name"`
+	DeviceType     string `json:"device_type"`
+	UserPermission int    `json:"user_permission"`
 	jwt.RegisteredClaims
 }
 
@@ -41,10 +47,12 @@ type Claims struct {
 //   - error: 错误信息
 func GenerateToken(u *user.TbUser, deviceType string, expireDuration time.Duration) (string, int64, error) {
 	expireAt := time.Now().Add(expireDuration)
+	permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
 	claims := &Claims{
-		Uid:        u.Uid,
-		Name:       u.Name,
-		DeviceType: deviceType,
+		Uid:            u.Uid,
+		Name:           u.Name,
+		DeviceType:     deviceType,
+		UserPermission: permission,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expireAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -89,15 +97,15 @@ func GenerateRandomToken() string {
 
 // SetCache 将用户信息写入内存缓存
 // key格式: login_[token]
-func SetCache(token string, u *user.TbUser) {
-	tokenCache.Store("login_"+token, u)
+func SetCache(token string, info *LoginUserInfo) {
+	tokenCache.Store("login_"+token, info)
 }
 
 // GetCache 从内存缓存获取用户信息
 // 如果缓存中没有则返回nil
-func GetCache(token string) *user.TbUser {
+func GetCache(token string) *LoginUserInfo {
 	if v, ok := tokenCache.Load("login_" + token); ok {
-		return v.(*user.TbUser)
+		return v.(*LoginUserInfo)
 	}
 	return nil
 }
@@ -119,7 +127,7 @@ func DeleteCacheByTokens(tokens []string) {
 // 用于修改密码后清除所有设备的登录状态
 func ClearCacheByUid(uid int64) {
 	tokenCache.Range(func(key, value interface{}) bool {
-		if u, ok := value.(*user.TbUser); ok && u.Uid == uid {
+		if info, ok := value.(*LoginUserInfo); ok && info.Uid == uid {
 			tokenCache.Delete(key)
 		}
 		return true
@@ -137,8 +145,8 @@ func Middleware(ctx *gin.Context) {
 	token := ctx.GetHeader("Authorization")
 	if token == "" {
 		ctx.AbortWithStatusJSON(200, gin.H{
-			"errorCode": 401,
-			"errorMsg":  "请先登录",
+			"code": -401,
+			"message":  "请先登录",
 		})
 		return
 	}
@@ -146,45 +154,90 @@ func Middleware(ctx *gin.Context) {
 	_, err := ParseToken(token)
 	if err != nil {
 		ctx.AbortWithStatusJSON(200, gin.H{
-			"errorCode": 401,
-			"errorMsg":  "Token无效或已过期",
+			"code": -401,
+			"message":  "Token无效或已过期",
 		})
 		return
 	}
 
-	u := GetCache(token)
-	if u == nil {
+	info := GetCache(token)
+	if info == nil {
 		tokenRecord, err := user.TbUserTokenModel.GetByToken(token)
 		if err != nil || tokenRecord == nil {
 			ctx.AbortWithStatusJSON(200, gin.H{
-				"errorCode": 401,
-				"errorMsg":  "请重新登录",
+				"code": -401,
+				"message":  "请重新登录",
 			})
 			return
 		}
 
 		if tokenRecord.ExpireAt > 0 && tokenRecord.ExpireAt < time.Now().Unix() {
 			ctx.AbortWithStatusJSON(200, gin.H{
-				"errorCode": 401,
-				"errorMsg":  "Token已过期",
+				"code": -401,
+				"message":  "Token已过期",
 			})
 			return
 		}
 
-		u, err = user.TbUserModel.GetByUid(tokenRecord.Uid)
+		u, err := user.TbUserModel.GetByUid(tokenRecord.Uid)
 		if err != nil || u == nil {
 			ctx.AbortWithStatusJSON(200, gin.H{
-				"errorCode": 401,
-				"errorMsg":  "用户不存在",
+				"code": -401,
+				"message":  "用户不存在",
 			})
 			return
 		}
 
-		SetCache(token, u)
+		permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
+		info = &LoginUserInfo{
+			TbUser:         u,
+			UserPermission: permission,
+		}
+		SetCache(token, info)
 	}
 
-	ctx.Set("login_user", u)
+	ctx.Set("login_user", info)
 	ctx.Set("login_token", token)
+	ctx.Next()
+}
+
+func RequireAdmin(ctx *gin.Context) {
+	info, exists := ctx.Get("login_user")
+	if !exists {
+		ctx.AbortWithStatusJSON(200, gin.H{
+			"code": -403,
+			"message":  "无访问权限",
+		})
+		return
+	}
+	loginInfo := info.(*LoginUserInfo)
+	if loginInfo.UserPermission != user.UserPermissionAdmin && loginInfo.UserPermission != user.UserPermissionSuperAdmin {
+		ctx.AbortWithStatusJSON(200, gin.H{
+			"code": -403,
+			"message":  "无访问权限",
+		})
+		return
+	}
+	ctx.Next()
+}
+
+func RequireSuperAdmin(ctx *gin.Context) {
+	info, exists := ctx.Get("login_user")
+	if !exists {
+		ctx.AbortWithStatusJSON(200, gin.H{
+			"code": -403,
+			"message":  "无访问权限",
+		})
+		return
+	}
+	loginInfo := info.(*LoginUserInfo)
+	if loginInfo.UserPermission != user.UserPermissionSuperAdmin {
+		ctx.AbortWithStatusJSON(200, gin.H{
+			"code": -403,
+			"message":  "无访问权限",
+		})
+		return
+	}
 	ctx.Next()
 }
 
@@ -200,20 +253,19 @@ func LoginUid(ctx context.Context) int64 {
 
 // LoginUser 获取当前登录用户完整信息
 // 必须在Middleware之后调用
-func LoginUser(ctx context.Context) *user.TbUser {
+func LoginUser(ctx context.Context) *LoginUserInfo {
 	return loginUser(ctx)
 }
 
-func loginUser(ctx context.Context) *user.TbUser {
+func loginUser(ctx context.Context) *LoginUserInfo {
 	ginContext, err := longgin.GetGinContext(ctx)
 	if err != nil {
 		return nil
 	}
 	if v, exists := ginContext.Get("login_user"); exists {
-		return v.(*user.TbUser)
+		return v.(*LoginUserInfo)
 	}
 	return nil
-
 }
 
 // LoginToken 获取当前登录用户的Token

@@ -1,18 +1,8 @@
-// Package long_store 提供应用商店相关的请求/响应结构定义
 package long_store
 
 import (
 	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
 )
-
-// ==================== 通用响应结构 ====================
-
-type CommonResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
-}
-
-// ==================== 应用列表相关结构 ====================
 
 type AppListRequest struct{}
 
@@ -32,8 +22,6 @@ type AppListResponse struct {
 	Games        []*AppListItem `json:"games"`
 }
 
-// ==================== 安装/卸载相关结构 ====================
-
 type InstallAppRequest struct {
 	Uid   int64 `json:"uid" form:"uid"`
 	AppId int64 `json:"app_id" form:"app_id"`
@@ -43,8 +31,6 @@ type UninstallAppRequest struct {
 	Uid   int64 `json:"uid" form:"uid"`
 	AppId int64 `json:"app_id" form:"app_id"`
 }
-
-// ==================== 超管添加应用相关结构 ====================
 
 type AddAppRequest struct {
 	Uid        int64  `json:"uid" form:"uid"`
@@ -71,8 +57,6 @@ type DeleteAppRequest struct {
 	Uid   int64 `json:"uid" form:"uid"`
 	AppId int64 `json:"app_id" form:"app_id"`
 }
-
-// ==================== 桌面应用相关结构（用于获取已安装应用）====================
 
 type DesktopApp struct {
 	*desktopModel.TbApp

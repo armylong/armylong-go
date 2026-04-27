@@ -1,10 +1,6 @@
 const API_BASE = '/long_store';
-const USER_PERMISSION_NORMAL = 0;
-const USER_PERMISSION_SUPER_ADMIN = 1;
-const USER_PERMISSION_ADMIN = 2;
 
 let currentTab = 'applications';
-let userPermission = USER_PERMISSION_NORMAL;
 let applications = [];
 let games = [];
 let confirmCallback = null;
@@ -12,22 +8,25 @@ let staticPathsLoaded = false;
 let staticPathsData = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadUserInfo();
+    if (Auth.isSuperAdmin()) {
+        document.getElementById('addAppBtn').style.display = 'flex';
+        document.getElementById('batchAddBtn').style.display = 'flex';
+    }
     loadAppList();
 
-    const appUrlInput = document.getElementById('appUrl');
-    if (appUrlInput) {
-        appUrlInput.addEventListener('focus', function() {
+    const quickInput = document.getElementById('quickSelectInput');
+    if (quickInput) {
+        quickInput.addEventListener('focus', function() {
             showPathDropdown(this.value);
         });
-        appUrlInput.addEventListener('input', function() {
+        quickInput.addEventListener('input', function() {
             showPathDropdown(this.value);
         });
     }
 
     document.addEventListener('click', function(e) {
         const dropdown = document.getElementById('pathDropdown');
-        if (dropdown && !e.target.closest('.form-group')) {
+        if (dropdown && !e.target.closest('.quick-select')) {
             dropdown.classList.remove('show');
         }
     });
@@ -55,30 +54,8 @@ function showToast(message, type = 'info') {
     }, 3000);
 }
 
-function getPermissionLabel(permission) {
-    switch (permission) {
-        case USER_PERMISSION_SUPER_ADMIN:
-            return '超级管理员';
-        case USER_PERMISSION_ADMIN:
-            return '管理员';
-        default:
-            return '';
-    }
-}
-
-function getPermissionBadgeClass(permission) {
-    switch (permission) {
-        case USER_PERMISSION_SUPER_ADMIN:
-            return 'badge-super-admin';
-        case USER_PERMISSION_ADMIN:
-            return 'badge-admin';
-        default:
-            return '';
-    }
-}
-
 function isSuperAdmin() {
-    return userPermission === USER_PERMISSION_SUPER_ADMIN;
+    return Auth.isSuperAdmin();
 }
 
 function showConfirm(icon, title, message, callback) {
@@ -94,23 +71,11 @@ function closeConfirmModal() {
     confirmCallback = null;
 }
 
-async function loadUserInfo() {
-    try {
-        const data = await Auth.fetchApi('/index', 'desktopOs', {});
-        userPermission = data.user_permission || USER_PERMISSION_NORMAL;
-        
-        if (isSuperAdmin()) {
-            document.getElementById('addAppBtn').style.display = 'flex';
-        }
-    } catch (error) {
-        console.error('加载用户信息失败:', error);
-    }
-}
-
 async function loadAppList() {
     showLoading();
     try {
-        const data = await fetchApi('list');
+        const result = await fetchApi('list');
+        const data = result.data;
         applications = data.applications || [];
         games = data.games || [];
         
@@ -129,9 +94,9 @@ function refreshAppList() {
 }
 
 function renderAppCard(app) {
-    const permissionLabel = getPermissionLabel(app.permission);
-    const permissionBadgeClass = getPermissionBadgeClass(app.permission);
-    const showPermissionBadge = app.permission !== USER_PERMISSION_NORMAL;
+    const permissionLabel = app.permission === PERMISSION.SUPER_ADMIN ? '超级管理员' : app.permission === PERMISSION.ADMIN ? '管理员' : '';
+    const permissionBadgeClass = app.permission === PERMISSION.SUPER_ADMIN ? 'badge-super-admin' : app.permission === PERMISSION.ADMIN ? 'badge-admin' : '';
+    const showPermissionBadge = app.permission !== PERMISSION.NORMAL;
     
     const installBtnClass = app.is_installed ? 'btn-uninstall' : 'btn-install';
     const installBtnText = app.is_installed ? '卸载' : '安装';
@@ -221,28 +186,24 @@ async function toggleInstall(appId, isInstalled) {
     showLoading();
     try {
         const action = isInstalled ? 'uninstall' : 'install';
-        const result = await fetchApi(action, { app_id: appId });
+        await fetchApi(action, { app_id: appId });
         
-        if (result.success) {
-            showToast(result.message, 'success');
-            
-            const updateApp = (apps) => {
-                return apps.map(app => {
-                    if (app.app_id === appId) {
-                        return { ...app, is_installed: !isInstalled };
-                    }
-                    return app;
-                });
-            };
-            
-            applications = updateApp(applications);
-            games = updateApp(games);
-            
-            renderApplications();
-            renderGames();
-        } else {
-            showToast(result.message, 'error');
-        }
+        showToast(isInstalled ? '卸载成功' : '安装成功', 'success');
+        
+        const updateApp = (apps) => {
+            return apps.map(app => {
+                if (app.app_id === appId) {
+                    return { ...app, is_installed: !isInstalled };
+                }
+                return app;
+            });
+        };
+        
+        applications = updateApp(applications);
+        games = updateApp(games);
+        
+        renderApplications();
+        renderGames();
     } catch (error) {
         console.error('操作失败:', error);
         showToast('操作失败: ' + error.message, 'error');
@@ -292,9 +253,14 @@ function closeAddAppModal() {
 async function loadStaticPaths() {
     if (staticPathsLoaded) return;
     try {
-        const data = await Auth.fetchApi(API_BASE, 'staticPaths');
+        const result = await Auth.fetchApi(API_BASE, 'staticPaths');
+        const data = result.data;
         if (data.paths) {
             staticPathsData = data.paths;
+            const datalist = document.getElementById('staticPathsList');
+            if (datalist) {
+                datalist.innerHTML = data.paths.map(p => `<option value="${p.path}">`).join('');
+            }
             staticPathsLoaded = true;
         }
     } catch (e) {
@@ -319,7 +285,7 @@ function showPathDropdown(filter) {
     dropdown.innerHTML = filtered.map((p, i) => `
         <div class="path-dropdown-item" data-index="${i}">
             <div class="item-name">${p.name}</div>
-            <div class="item-path">${p.path}/index.html</div>
+            <div class="item-path">${p.path}</div>
             ${p.desc ? `<div class="item-desc">${p.desc}</div>` : ''}
         </div>
     `).join('');
@@ -329,14 +295,54 @@ function showPathDropdown(filter) {
         el.addEventListener('click', function() {
             const idx = parseInt(this.dataset.index);
             const item = filtered[idx];
-            document.getElementById('appUrl').value = item.path + '/index.html';
+            document.getElementById('appUrl').value = item.path;
             document.getElementById('appName').value = item.name;
+            document.getElementById('appIcon').value = item.name.charAt(0);
             if (item.desc) {
                 document.getElementById('appDesc').value = item.desc;
             }
             dropdown.classList.remove('show');
         });
     });
+}
+
+async function batchAddApps() {
+    const btn = document.getElementById('batchAddBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> 添加中...';
+
+    try {
+        await loadStaticPaths();
+        if (!staticPathsData.length) {
+            showToast('未获取到应用列表', 'error');
+            return;
+        }
+
+        let added = 0;
+        let skipped = 0;
+        for (const item of staticPathsData) {
+            try {
+                await Auth.fetchApi(API_BASE, 'add', {
+                    app_name: item.name,
+                    url: item.path,
+                    desc: item.desc || '',
+                    icon: item.name.charAt(0),
+                    type: 1,
+                    permission: 0
+                });
+                added++;
+            } catch (e) {
+                skipped++;
+            }
+        }
+        showToast(`添加完成：新增 ${added} 个，跳过 ${skipped} 个`, 'success');
+        loadAppList();
+    } catch (e) {
+        showToast('一键添加失败: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>⚡</span> 一键添加';
+    }
 }
 
 async function submitAppForm(event) {
@@ -365,21 +371,16 @@ async function submitAppForm(event) {
     
     showLoading();
     try {
-        let result;
         if (isEdit) {
             data.app_id = parseInt(editAppId);
-            result = await fetchApi('update', data);
+            await fetchApi('update', data);
         } else {
-            result = await fetchApi('add', data);
+            await fetchApi('add', data);
         }
         
-        if (result.success) {
-            showToast(result.message, 'success');
-            closeAddAppModal();
-            loadAppList();
-        } else {
-            showToast(result.message, 'error');
-        }
+        showToast(isEdit ? '更新成功' : '添加成功', 'success');
+        closeAddAppModal();
+        loadAppList();
     } catch (error) {
         console.error('保存失败:', error);
         showToast('保存失败: ' + error.message, 'error');
@@ -394,13 +395,9 @@ function confirmDeleteApp(appId, appName) {
     showConfirm('🗑️', '删除应用', `确定要删除应用"${appName}"吗？`, async () => {
         showLoading();
         try {
-            const result = await fetchApi('delete', { app_id: appId });
-            if (result.success) {
-                showToast(result.message, 'success');
-                loadAppList();
-            } else {
-                showToast(result.message, 'error');
-            }
+            await fetchApi('delete', { app_id: appId });
+            showToast('删除成功', 'success');
+            loadAppList();
         } catch (error) {
             console.error('删除失败:', error);
             showToast('删除失败: ' + error.message, 'error');

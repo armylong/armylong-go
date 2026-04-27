@@ -94,7 +94,8 @@ function stopPolling() {
 async function pollData() {
     try {
         const date = document.getElementById('datePicker').value;
-        const data = await fetchApi('download', { id: lastId, limit: 50, date: date });
+        const result = await fetchApi('download', { id: lastId, limit: 50, date: date });
+        const data = result.data;
         
         if (data.list && data.list.length > 0) {
             renderApiList(data.list);
@@ -116,7 +117,8 @@ async function pollData() {
 async function loadInitialData() {
     const date = document.getElementById('datePicker').value;
     try {
-        const data = await fetchApi('list', { limit: 1, offset: 0 });
+        const result = await fetchApi('list', { limit: 1, offset: 0 });
+        const data = result.data;
         
         if (data.list && data.list.length > 0) {
             const firstItem = data.list[0];
@@ -126,8 +128,9 @@ async function loadInitialData() {
         
         document.getElementById('todayCount').textContent = data.total || 0;
         
-        const listData = await fetchApi('download', { id: 0, limit: 20, date: date });
-        renderApiList(listData.list || []);
+        const downloadResult = await fetchApi('download', { id: 0, limit: 20, date: date });
+        const downloadData = downloadResult.data;
+        renderApiList(downloadData.list || []);
     } catch (error) {
         console.error('加载初始数据失败:', error);
     }
@@ -138,7 +141,8 @@ async function loadHistory() {
     try {
         const offset = (currentPage - 1) * pageSize;
         
-        const data = await fetchApi('list', { limit: pageSize, offset: offset });
+        const result = await fetchApi('list', { limit: pageSize, offset: offset });
+        const data = result.data;
         
         totalRows = data.total || 0;
         renderHistoryTable(data.list || [], totalRows, currentPage, pageSize);

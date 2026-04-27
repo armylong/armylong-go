@@ -45,6 +45,7 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="/static/common/auth.js"></script>
     <script src="../common/js/utils.js"></script>
     <script>
         let myCars = [];
@@ -67,9 +68,10 @@
             showLoading();
             
             try {
-                const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
-                if (result) {
-                    myCars = result.list || [];
+                const result = await Auth.fetchApi('/ppz', 'getMyCars', { review_status: 0 });
+                const data = result.data;
+                if (data) {
+                    myCars = data.list || [];
                     renderCarList();
                     renderCarousel();
                 }
@@ -231,7 +233,7 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE, 'deleteMyCar', {
+                await Auth.fetchApi('/ppz', 'deleteMyCar', {
                     audit_id: carId
                 });
                 

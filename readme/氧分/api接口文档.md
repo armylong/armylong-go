@@ -16,9 +16,9 @@
 
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "uid": "123",
         "balance": 100
     }
@@ -29,9 +29,9 @@
 
 ```json
 {
-    "errorCode": 401,
-    "errorMsg": "请先登录",
-    "responseData": null
+    "code": -401,
+    "message": "请先登录",
+    "data": null
 }
 ```
 
@@ -39,9 +39,9 @@
 
 | 字段名 | 类型 | 说明 |
 |--------|------|------|
-| errorCode | int | 错误码，0表示成功，非0表示失败 |
-| errorMsg | string | 错误信息，成功时为空字符串 |
-| responseData | object/any | 响应数据，具体结构取决于接口 |
+| code | int | 状态码，>=0 表示成功（0 为通用成功），<0 表示失败（-1 为通用失败） |
+| message | string | 状态信息，成功时为空字符串 |
+| data | object/any | 响应数据，具体结构取决于接口 |
 
 ### 1.4 接口调用方式
 
@@ -92,9 +92,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "uid": "123",
         "balance": 100
     }
@@ -134,9 +134,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "uid": "123",
         "balance": 200
     }
@@ -172,9 +172,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "uid": "123",
         "balance": 150
     }
@@ -212,9 +212,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "success": true,
         "message": "转账成功",
         "data": {
@@ -253,9 +253,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "uid": "123",
         "balance": 170
     }
@@ -284,9 +284,9 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 **响应示例**:
 ```json
 {
-    "errorCode": 0,
-    "errorMsg": "",
-    "responseData": {
+    "code": 0,
+    "message": "",
+    "data": {
         "list": [
             {
                 "id": "TX1714000000000000000",
@@ -395,11 +395,12 @@ await apiCall('recharge', { amount: 100, expire_sec: 86400 });
 
 ## 5. 错误码说明
 
-| 错误码 | 说明 |
+| 状态码 | 说明 |
 |--------|------|
 | 0 | 成功 |
-| 401 | 未登录或Token无效 |
-| 其他 | 业务错误，具体见errorMsg |
+| -401 | 未登录或Token无效 |
+| -1 | 通用失败 |
+| 其他 | 业务错误，具体见message |
 
 **常见业务错误信息**:
 - "请先登录" - 未登录访问

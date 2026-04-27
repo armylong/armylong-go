@@ -118,18 +118,19 @@ async function handleLogin(e) {
     showLoading();
     
     try {
-        const result = await fetchApi(AUTH_API_BASE, 'login', {
+        const result = await Auth.fetchApi('/auth', 'login', {
             account: account,
             password: password
         });
         
-        if (result && result.token) {
-            Auth.setToken(result.token);
+        const data = result.data;
+        if (data && data.token) {
+            Auth.setToken(data.token);
             showToast('登录成功', 'success');
             showProfilePage();
             loadUserInfo();
         } else {
-            showToast(result.message || '登录失败', 'error');
+            showToast('登录失败', 'error');
         }
     } catch (error) {
         console.error('登录失败:', error);
@@ -161,19 +162,15 @@ async function handleRegister(e) {
     showLoading();
     
     try {
-        const result = await fetchApi(AUTH_API_BASE, 'register', {
+        await Auth.fetchApi('/auth', 'register', {
             account: account,
             password: password,
             confirmPassword: confirmPassword
         });
         
-        if (result && result.success) {
-            showToast('注册成功，请登录', 'success');
-            showLogin();
-            document.getElementById('loginAccount').value = account;
-        } else {
-            showToast(result.message || '注册失败', 'error');
-        }
+        showToast('注册成功，请登录', 'success');
+        showLogin();
+        document.getElementById('loginAccount').value = account;
     } catch (error) {
         console.error('注册失败:', error);
         showToast(error.message || '注册失败', 'error');
@@ -190,9 +187,10 @@ async function loadUserInfo() {
     }
     
     try {
-            const result = await fetchApi(USER_API_BASE, 'getUserInfo', {});
-            if (result) {
-                currentUser = result;
+            const result = await Auth.fetchApi('/user', 'getUserInfo', {});
+            const data = result.data;
+            if (data) {
+                currentUser = data;
                 await loadPpzUserInfo();
                 updateUserInfoDisplay();
             }
@@ -208,9 +206,10 @@ async function loadUserInfo() {
 
 async function loadPpzUserInfo() {
     try {
-        const result = await fetchApi(PPZ_API_BASE, 'getPpzUserInfo', {});
-        if (result) {
-            isCertifiedDriver = (result.car_count || 0) > 0;
+        const result = await Auth.fetchApi('/ppz', 'getPpzUserInfo', {});
+        const data = result.data;
+        if (data) {
+            isCertifiedDriver = (data.car_count || 0) > 0;
         }
     } catch (error) {
         console.error('获取拼拼坐用户信息失败:', error);
@@ -284,7 +283,7 @@ async function logout() {
     showLoading();
     
     try {
-        await fetchApi(AUTH_API_BASE, 'logout', {});
+        await Auth.fetchApi('/auth', 'logout', {});
     } catch (error) {
         console.error('登出接口调用失败:', error);
     }
@@ -347,7 +346,7 @@ async function submitEditField(e) {
     showLoading();
     
     try {
-        const result = await fetchApi(USER_API_BASE, 'updateUserInfo', {
+        const result = await Auth.fetchApi('/user', 'updateUserInfo', {
             [fieldName]: value
         });
         
@@ -396,21 +395,17 @@ async function submitChangePassword(e) {
     showLoading();
     
     try {
-        const result = await fetchApi(USER_API_BASE, 'changePassword', {
+        await Auth.fetchApi('/user', 'changePassword', {
             oldPassword: oldPassword,
             newPassword: newPassword,
             confirmNewPassword: confirmNewPassword
         });
         
-        if (result && result.success) {
-            showToast('密码修改成功，请重新登录', 'success');
-            closeChangePasswordModal();
-            Auth.clearToken();
-            switchTab('profile');
-            showLogin();
-        } else {
-            showToast(result.message || '修改失败', 'error');
-        }
+        showToast('密码修改成功，请重新登录', 'success');
+        closeChangePasswordModal();
+        Auth.clearToken();
+        switchTab('profile');
+        showLogin();
     } catch (error) {
         console.error('修改密码失败:', error);
         showToast(error.message || '修改失败', 'error');

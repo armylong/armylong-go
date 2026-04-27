@@ -5,8 +5,7 @@ let totalDrivers = 0;
 let currentStatusFilter = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        window.location.href = '/';
+    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
         return;
     }
     loadDriverList(1);
@@ -52,11 +51,12 @@ async function loadDriverList(page) {
     showLoading();
     try {
         currentDriverPage = page;
-        const data = await fetchApi('driverList', {
+        const result = await fetchApi('driverList', {
             page: page,
             page_size: driverPageSize,
             status: currentStatusFilter
         });
+        const data = result.data;
         
         totalDrivers = data.total || 0;
         const drivers = data.drivers || [];
@@ -289,9 +289,10 @@ async function unbanDriver(uid) {
 async function showCarDetail(carId) {
     showLoading();
     try {
-        const data = await fetchApi('getCarDetail', {
+        const result = await fetchApi('getCarDetail', {
             car_id: carId
         });
+        const data = result.data;
         
         if (!data.car) {
             showToast('获取车辆详情失败', 'error');

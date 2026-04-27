@@ -258,13 +258,7 @@ function updateChart(chart, data, datasetKeys) {
 }
 
 async function checkAdminPermission() {
-    try {
-        const result = await Auth.fetchApi('/index', 'desktopOs', {});
-        return result && result.is_admin === true;
-    } catch (error) {
-        console.error('检查管理员权限失败:', error);
-        return false;
-    }
+    return Auth.isSuperAdmin();
 }
 
 function showNoAccess() {
@@ -543,11 +537,12 @@ async function refreshCPUProcesses() {
         const sortBy = document.getElementById('cpuSortBy')?.value || 'cpu';
         const sortDirection = document.getElementById('cpuSortDirection')?.value || 'desc';
         
-        const data = await fetchApi('getCPUProcesses', {
+        const result = await fetchApi('getCPUProcesses', {
             sort_by: sortBy,
             sort_direction: sortDirection,
             limit: 50
         });
+        const data = result.data;
         
         const tbody = document.getElementById('cpuProcessTableBody');
         if (!tbody) return;
@@ -901,11 +896,12 @@ async function refreshNetworkProcesses() {
         const sortBy = document.getElementById('networkSortBy')?.value || 'usage';
         const sortDirection = document.getElementById('networkSortDirection')?.value || 'desc';
         
-        const data = await fetchApi('getNetworkProcesses', {
+        const result = await fetchApi('getNetworkProcesses', {
             sort_by: sortBy,
             sort_direction: sortDirection,
             limit: 50
         });
+        const data = result.data;
         
         const tbody = document.getElementById('networkProcessTableBody');
         if (!tbody) return;
@@ -1044,11 +1040,12 @@ async function refreshProcessList() {
         const sortBy = document.getElementById('processSortBy')?.value || 'cpu';
         const sortDirection = document.getElementById('processSortDirection')?.value || 'desc';
         
-        const data = await fetchApi('getProcessList', {
+        const result = await fetchApi('getProcessList', {
             sort_by: sortBy,
             sort_direction: sortDirection,
             limit: 100
         });
+        const data = result.data;
         
         const tbody = document.getElementById('processTableBody');
         if (!tbody) return;
@@ -1117,12 +1114,13 @@ async function refreshPort() {
         const sortBy = document.getElementById('portSortBy')?.value || 'port';
         const sortDirection = document.getElementById('portSortDirection')?.value || 'desc';
         
-        const data = await fetchApi('getPortInfo', {
+        const result = await fetchApi('getPortInfo', {
             port: portFilter,
             sort_by: sortBy,
             sort_direction: sortDirection,
             limit: 100
         });
+        const data = result.data;
         
         const tbody = document.getElementById('portTableBody');
         if (!tbody) return;
@@ -1185,13 +1183,9 @@ function killProcessByPID(pid, name) {
         `确定要杀死进程 "${name}" (PID: ${pid}) 吗？`,
         async () => {
             try {
-                const result = await fetchApi('killProcessByPID', { pid: pid });
-                if (result && result.success) {
-                    showToast(result.message || '进程已终止', 'success');
-                    refreshCurrentPage();
-                } else {
-                    showToast(result?.message || '操作失败', 'error');
-                }
+                await fetchApi('killProcessByPID', { pid: pid });
+                showToast('进程已终止', 'success');
+                refreshCurrentPage();
             } catch (error) {
                 showToast('杀死进程失败: ' + error.message, 'error');
             }
@@ -1205,13 +1199,9 @@ function killProcessByPort(port, pid) {
         `确定要杀死占用端口 ${port} 的进程 (PID: ${pid}) 吗？`,
         async () => {
             try {
-                const result = await fetchApi('killProcessByPort', { port: port });
-                if (result && result.success) {
-                    showToast(result.message || '进程已终止', 'success');
-                    refreshCurrentPage();
-                } else {
-                    showToast(result?.message || '操作失败', 'error');
-                }
+                await fetchApi('killProcessByPort', { port: port });
+                showToast('进程已终止', 'success');
+                refreshCurrentPage();
             } catch (error) {
                 showToast('杀死进程失败: ' + error.message, 'error');
             }
@@ -1256,10 +1246,7 @@ function startAutoRefresh() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const isAdmin = await checkAdminPermission();
-    
-    if (!isAdmin) {
-        showNoAccess();
+    if (!Auth.requirePermission(PERMISSION.SUPER_ADMIN)) {
         return;
     }
     

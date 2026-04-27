@@ -26,6 +26,13 @@ type TransferRequest struct {
 	Amount int    `json:"amount" form:"amount"`
 }
 
+type TransferResponse struct {
+	FromUid     string `json:"from_uid"`
+	FromBalance int    `json:"from_balance"`
+	ToUid       string `json:"to_uid"`
+	ToBalance   int    `json:"to_balance"`
+}
+
 type RefundRequest struct {
 	BaseRequest
 	TransactionId string `json:"transactionId" form:"transactionId"`
@@ -44,10 +51,4 @@ type TransactionRecord struct {
 type TransactionListResponse struct {
 	List  []TransactionRecord `json:"list"`
 	Total int                 `json:"total"`
-}
-
-type CommonResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
-	Data    any    `json:"data,omitempty"`
 }

@@ -138,6 +138,7 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="/static/common/auth.js"></script>
     <script src="../common/js/utils.js"></script>
     <script>
         let currentCar = null;
@@ -168,9 +169,10 @@
             showLoading();
             
             try {
-                const result = await fetchApi(PPZ_API_BASE, 'getMyCars', { review_status: 0 });
-                if (result) {
-                    const cars = result.list || [];
+                const result = await Auth.fetchApi('/ppz', 'getMyCars', { review_status: 0 });
+                const data = result.data;
+                if (data) {
+                    const cars = data.list || [];
                     currentCar = cars.find(car => car.audit_id === auditId);
                     
                     if (currentCar) {

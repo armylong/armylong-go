@@ -34,46 +34,35 @@ func RegisterRouters(engine *gin.Engine) {
 		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.CodeNotFound))
 	})
 
+	// ==================== 无需登录 ====================
 	authGroup := engine.Group("/auth")
 	longgin.RegisterJsonController(authGroup, &authController.AuthController{})
-
-	userRoot := engine.Group("/user", auth.Middleware)
-	longgin.RegisterJsonController(userRoot, &user.UserController{})
-	longgin.RegisterJsonController(userRoot.Group("/demo"), &user.DemoController{})
-
-	yangfenRoot := engine.Group("/yangfen", auth.Middleware)
-	longgin.RegisterJsonController(yangfenRoot, &yangfen.YangfenController{})
-
-	settingsRoot := engine.Group("/settings", auth.Middleware)
-	longgin.RegisterJsonController(settingsRoot, &settings.SettingsController{})
-
-	indexRoot := engine.Group("/index", auth.Middleware)
-	longgin.RegisterJsonController(indexRoot, &index.IndexController{})
-
-	sqliteLongRoot := engine.Group("/sqlite_long", auth.Middleware)
-	longgin.RegisterJsonController(sqliteLongRoot, &sqlite_long.SqliteLongController{})
-
-	userManagementRoot := engine.Group("/user_management", auth.Middleware)
-	longgin.RegisterJsonController(userManagementRoot, &userManagementController.UserManagementController{})
 
 	apiCatcherRoot := engine.Group("/api_catcher")
 	longgin.RegisterJsonController(apiCatcherRoot, &apiCatcherController.ApiCatcherController{})
 
-	monitorRoot := engine.Group("/monitor", auth.Middleware)
-	longgin.RegisterJsonController(monitorRoot, &monitorController.MonitorController{})
+	// ==================== 登录即可访问 ====================
+	publicGroup := engine.Group("", auth.Middleware)
 
-	longStoreRoot := engine.Group("/long_store", auth.Middleware)
-	longgin.RegisterJsonController(longStoreRoot, &longStoreController.LongStoreController{})
+	longgin.RegisterJsonController(publicGroup.Group("/user"), &user.UserController{})
+	longgin.RegisterJsonController(publicGroup.Group("/user/demo"), &user.DemoController{})
+	longgin.RegisterJsonController(publicGroup.Group("/yangfen"), &yangfen.YangfenController{})
+	longgin.RegisterJsonController(publicGroup.Group("/index"), &index.IndexController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_store"), &longStoreController.LongStoreController{})
+	longgin.RegisterJsonController(publicGroup.Group("/ppz"), &ppzController.PpzController{})
+	longgin.RegisterJsonController(publicGroup.Group("/ppz/ppz_map"), &ppzController.PpzMapController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_doc"), &longDocController.LongDocController{})
 
-	ppzRoot := engine.Group("/ppz", auth.Middleware)
-	longgin.RegisterJsonController(ppzRoot, &ppzController.PpzController{})
+	// ==================== 管理员及以上 ====================
+	adminGroup := engine.Group("", auth.Middleware, auth.RequireAdmin)
 
-	ppzMapRoot := engine.Group("/ppz/ppz_map", auth.Middleware)
-	longgin.RegisterJsonController(ppzMapRoot, &ppzController.PpzMapController{})
+	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
+	longgin.RegisterJsonController(adminGroup.Group("/user_management"), &userManagementController.UserManagementController{})
 
-	ppzAdminRoot := engine.Group("/ppz_admin", auth.Middleware)
-	longgin.RegisterJsonController(ppzAdminRoot, &ppzController.PpzAdminController{})
+	// ==================== 仅超级管理员 ====================
+	superAdminGroup := engine.Group("", auth.Middleware, auth.RequireSuperAdmin)
 
-	longDocRoot := engine.Group("/long_doc", auth.Middleware)
-	longgin.RegisterJsonController(longDocRoot, &longDocController.LongDocController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/monitor"), &monitorController.MonitorController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/sqlite_long"), &sqlite_long.SqliteLongController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/settings"), &settings.SettingsController{})
 }

@@ -86,31 +86,31 @@ func (b *longStoreBusiness) GetAppList(uid int64) (*longStoreCs.AppListResponse,
 }
 
 // InstallApp 安装应用到桌面
-func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) (*longStoreCs.CommonResponse, error) {
+func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 
 	app, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || app == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	userPermission := userModel.TbAdminUserModel.GetUserPermission(req.Uid)
 	if !hasPermission(userPermission, app.Permission) {
-		return nil, errors.New("没有权限安装该应用")
+		return errors.New("没有权限安装该应用")
 	}
 
 	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) || desktopModel.TbAppModel.IsLongStoreAppByUrl(app.Url) {
-		return nil, errors.New("不能安装应用商店本身")
+		return errors.New("不能安装应用商店本身")
 	}
 
 	existing, err := desktopModel.TbUserAppModel.GetByUidAndAppId(req.Uid, req.AppId)
 	if err == nil && existing != nil && existing.Status == desktopModel.UserAppStatusInstalled {
-		return &longStoreCs.CommonResponse{Success: true, Message: "应用已安装"}, nil
+		return nil
 	}
 
 	x, y := desktopModel.TbUserAppModel.FindNextAvailablePosition(req.Uid)
@@ -128,33 +128,33 @@ func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) (*lon
 		desktopModel.UserAppStatusInstalled,
 	)
 	if err != nil {
-		return nil, errors.New("安装应用失败")
+		return errors.New("安装应用失败")
 	}
 
-	return &longStoreCs.CommonResponse{Success: true, Message: "安装成功"}, nil
+	return nil
 }
 
 // UninstallApp 从桌面卸载应用
-func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) (*longStoreCs.CommonResponse, error) {
+func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 
 	app, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || app == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) {
-		return nil, errors.New("不能卸载应用商店")
+		return errors.New("不能卸载应用商店")
 	}
 
 	userApp, err := desktopModel.TbUserAppModel.GetByUidAndAppId(req.Uid, req.AppId)
 	if err != nil || userApp == nil {
-		return &longStoreCs.CommonResponse{Success: true, Message: "应用已卸载"}, nil
+		return nil
 	}
 
 	if userApp.Ext != nil && userApp.Ext.Position == desktopModel.UserAppPositionDock {
@@ -173,35 +173,35 @@ func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) (
 
 	err = desktopModel.TbUserAppModel.Delete(req.Uid, req.AppId)
 	if err != nil {
-		return nil, errors.New("卸载应用失败")
+		return errors.New("卸载应用失败")
 	}
 
-	return &longStoreCs.CommonResponse{Success: true, Message: "卸载成功"}, nil
+	return nil
 }
 
 // AddApp 超级管理员添加新应用
-func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) (*longStoreCs.CommonResponse, error) {
+func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppName == "" {
-		return nil, errors.New("应用名称不能为空")
+		return errors.New("应用名称不能为空")
 	}
 	if req.Url == "" {
-		return nil, errors.New("应用URL不能为空")
+		return errors.New("应用URL不能为空")
 	}
 
 	if !isSuperAdmin(req.Uid) {
-		return nil, errors.New("只有超级管理员可以添加应用")
+		return errors.New("只有超级管理员可以添加应用")
 	}
 
 	if desktopModel.TbAppModel.IsLongStoreApp(req.AppName) {
-		return nil, errors.New("不能添加应用商店名称")
+		return errors.New("不能添加应用商店名称")
 	}
 
 	existing, _ := desktopModel.TbAppModel.GetByAppName(req.AppName)
 	if existing != nil {
-		return nil, errors.New("应用名称已存在")
+		return errors.New("应用名称已存在")
 	}
 
 	icon := req.Icon
@@ -225,38 +225,38 @@ func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) (*longStoreCs
 
 	_, err := desktopModel.TbAppModel.Create(app)
 	if err != nil {
-		return nil, errors.New("添加应用失败")
+		return errors.New("添加应用失败")
 	}
 
-	return &longStoreCs.CommonResponse{Success: true, Message: "添加成功"}, nil
+	return nil
 }
 
 // UpdateApp 超级管理员更新应用
-func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) (*longStoreCs.CommonResponse, error) {
+func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 
 	if !isSuperAdmin(req.Uid) {
-		return nil, errors.New("只有超级管理员可以更新应用")
+		return errors.New("只有超级管理员可以更新应用")
 	}
 
 	existing, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || existing == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	if desktopModel.TbAppModel.IsLongStoreApp(existing.AppName) {
-		return nil, errors.New("不能修改应用商店")
+		return errors.New("不能修改应用商店")
 	}
 
 	if req.AppName != "" && req.AppName != existing.AppName {
 		nameExists, _ := desktopModel.TbAppModel.GetByAppName(req.AppName)
 		if nameExists != nil {
-			return nil, errors.New("应用名称已存在")
+			return errors.New("应用名称已存在")
 		}
 		existing.AppName = req.AppName
 	}
@@ -279,40 +279,40 @@ func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) (*longS
 
 	err = desktopModel.TbAppModel.Update(existing)
 	if err != nil {
-		return nil, errors.New("更新应用失败")
+		return errors.New("更新应用失败")
 	}
 
-	return &longStoreCs.CommonResponse{Success: true, Message: "更新成功"}, nil
+	return nil
 }
 
 // DeleteApp 超级管理员删除应用
-func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) (*longStoreCs.CommonResponse, error) {
+func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 
 	if !isSuperAdmin(req.Uid) {
-		return nil, errors.New("只有超级管理员可以删除应用")
+		return errors.New("只有超级管理员可以删除应用")
 	}
 
 	app, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || app == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) {
-		return nil, errors.New("不能删除应用商店")
+		return errors.New("不能删除应用商店")
 	}
 
 	err = desktopModel.TbAppModel.Delete(req.AppId)
 	if err != nil {
-		return nil, errors.New("删除应用失败")
+		return errors.New("删除应用失败")
 	}
 
-	return &longStoreCs.CommonResponse{Success: true, Message: "删除成功"}, nil
+	return nil
 }
 
 // InitUserDesktopApps 初始化用户桌面应用（新用户注册后调用）

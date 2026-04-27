@@ -18,9 +18,7 @@ func (c *ApiCatcherController) ActionUpload(ctx *gin.Context, req *apiCatcherCs.
 	}
 
 	return &apiCatcherCs.UploadResponse{
-		Success: true,
-		Message: "上传成功",
-		ID:      id,
+		ID: id,
 	}, nil
 }
 
@@ -44,16 +42,8 @@ func (c *ApiCatcherController) ActionGet(ctx *gin.Context, req *apiCatcherCs.Get
 	return record, nil
 }
 
-func (c *ApiCatcherController) ActionDelete(ctx *gin.Context, req *apiCatcherCs.DeleteRequest) (*apiCatcherCs.CommonResponse, error) {
-	err := apiCatcherBusiness.ApiCatcherBusiness.Delete(ctx, req.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return &apiCatcherCs.CommonResponse{
-		Success: true,
-		Message: "删除成功",
-	}, nil
+func (c *ApiCatcherController) ActionDelete(ctx *gin.Context, req *apiCatcherCs.DeleteRequest) error {
+	return apiCatcherBusiness.ApiCatcherBusiness.Delete(ctx, req.ID)
 }
 
 func (c *ApiCatcherController) ActionDownload(ctx *gin.Context, req *apiCatcherCs.DownloadRequest) (*apiCatcherCs.ListResponse, error) {

@@ -224,6 +224,7 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="/static/common/auth.js"></script>
     <script src="../common/js/utils.js"></script>
     <script>
         let startAddresses = [];
@@ -351,10 +352,11 @@
             showLoading();
             
             try {
-                const result = await fetchApi(PPZ_API_BASE + '/ppz_map', 'addressList', { map_type: 0 });
-                if (result) {
-                    startAddresses = result.start_list || [];
-                    destAddresses = result.dest_list || [];
+                const result = await Auth.fetchApi('/ppz/ppz_map', 'addressList', { map_type: 0 });
+                const data = result.data;
+                if (data) {
+                    startAddresses = data.start_list || [];
+                    destAddresses = data.dest_list || [];
                     renderAddressList();
                 }
             } catch (error) {
@@ -519,7 +521,7 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
                     address_id: addressId,
                     map_type: addr.map_type,
                     remark: newRemark,
@@ -545,7 +547,7 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'deleteAddress', {
+                await Auth.fetchApi('/ppz/ppz_map', 'deleteAddress', {
                     address_id: addressId
                 });
                 
@@ -576,12 +578,12 @@
             showLoading();
             
             try {
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'updateAddressSort', {
+                await Auth.fetchApi('/ppz/ppz_map', 'updateAddressSort', {
                     address_id: fromAddr.address_id,
                     new_sort: toSort
                 });
 
-                await fetchApi(PPZ_API_BASE + '/ppz_map', 'updateAddressSort', {
+                await Auth.fetchApi('/ppz/ppz_map', 'updateAddressSort', {
                     address_id: toAddr.address_id,
                     new_sort: fromSort
                 });

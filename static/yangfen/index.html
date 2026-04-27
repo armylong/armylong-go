@@ -348,7 +348,7 @@
         async function apiCall(action, params = {}) {
             try {
                 const data = await Auth.fetchApi(API_BASE, action, params);
-                showResult(data, data.errorCode !== 0 && data.errorCode !== undefined);
+                showResult(data, data.code !== 0 && data.code !== undefined);
                 return data;
             } catch (error) {
                 showResult({ error: error.message }, true);

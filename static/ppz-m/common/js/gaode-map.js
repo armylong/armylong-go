@@ -182,11 +182,12 @@
     GaodeMap.prototype.getAddressByLocation = function(lnglat, callback) {
         const self = this;
 
-        fetchApi(PPZ_API_BASE + '/ppz_map', 'getRegeo', {
+        Auth.fetchApi('/ppz/ppz_map', 'getRegeo', {
             lng: lnglat.lng,
             lat: lnglat.lat
         })
-        .then(function(data) {
+        .then(function(result) {
+            const data = result.data;
             if (data) {
                 const addressInfo = {
                     name: data.name || '',

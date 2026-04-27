@@ -279,10 +279,4 @@ type UptimeInfo struct {
 	UptimeStr string `json:"uptime_str"` // 格式化的运行时间字符串，如 "2天 3小时 15分钟"
 }
 
-// CommonResponse 通用响应
-// 用于操作类型接口的响应
-type CommonResponse struct {
-	Success bool   `json:"success"`         // 是否成功
-	Message string `json:"message"`         // 消息
-	Data    any    `json:"data,omitempty"` // 附加数据(可选)
-}
+

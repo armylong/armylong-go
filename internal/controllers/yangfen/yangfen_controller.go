@@ -84,7 +84,7 @@ func (c *YangfenController) ActionConsume(ctx *gin.Context, req *yangfenCs.Consu
 	}, nil
 }
 
-func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.TransferRequest) (*yangfenCs.CommonResponse, error) {
+func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.TransferRequest) (*yangfenCs.TransferResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
 		return nil, err
@@ -106,15 +106,11 @@ func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.Tran
 	fromBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, uid)
 	toBalance, _ := yangfenBusiness.YangfenBusiness.GetBalance(ctx, req.ToUid)
 
-	return &yangfenCs.CommonResponse{
-		Success: true,
-		Message: "转账成功",
-		Data: map[string]any{
-			"fromUid":     uid,
-			"fromBalance": fromBalance,
-			"toUid":       req.ToUid,
-			"toBalance":   toBalance,
-		},
+	return &yangfenCs.TransferResponse{
+		FromUid:     uid,
+		FromBalance: fromBalance,
+		ToUid:       req.ToUid,
+		ToBalance:   toBalance,
 	}, nil
 }
 

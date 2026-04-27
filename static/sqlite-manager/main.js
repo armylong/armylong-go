@@ -14,6 +14,9 @@ let editingRowData = null;
 let inlineEditingCell = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.requirePermission(PERMISSION.SUPER_ADMIN)) {
+        return;
+    }
     initEventListeners();
     loadOverview();
     loadTableList();
@@ -76,7 +79,8 @@ function fetchApi(action, params = {}) {
 async function loadOverview() {
     showLoading();
     try {
-        const data = await fetchApi('overview');
+        const result = await fetchApi('overview');
+        const data = result.data;
         
         document.getElementById('dbPath').textContent = data.database_path;
         document.getElementById('dbSize').textContent = formatSize(data.database_size);
@@ -98,7 +102,8 @@ async function loadOverview() {
 
 async function loadTableList() {
     try {
-        const data = await fetchApi('tableList', { page: 1, page_size: 100 });
+        const result = await fetchApi('tableList', { page: 1, page_size: 100 });
+        const data = result.data;
         
         const list = document.getElementById('tablesList');
         list.innerHTML = data.tables.map(table => `
@@ -172,7 +177,8 @@ async function showTable(tableName) {
 
 async function loadTableSchema(tableName) {
     try {
-        const data = await fetchApi('tableSchema', { table_name: tableName });
+        const result = await fetchApi('tableSchema', { table_name: tableName });
+        const data = result.data;
         primaryKeyColumn = 'id';
         
         if (data.columns) {
@@ -205,7 +211,8 @@ async function loadTableData(tableName, page) {
             params.filters = currentFilters;
         }
         
-        const data = await fetchApi('tableData', params);
+        const result = await fetchApi('tableData', params);
+        const data = result.data;
         
         totalRows = data.total || 0;
         const columns = data.columns || [];
@@ -363,25 +370,22 @@ async function executeSql() {
             sql: sql,
             table_name: currentTable
         });
+        const data = result.data;
         
-        if (result.success) {
-            if (result.is_query) {
-                renderTableFromSqlResult(result);
-                showToast(`查询成功，共 ${result.total} 条记录`, 'success');
-            } else {
-                showToast(`执行成功，影响 ${result.affected} 行`, 'success');
-                if (currentTable) {
-                    currentPage = 1;
-                    currentOrderBy = '';
-                    currentOrderDir = '';
-                    currentFilters = {};
-                    selectedRowIds.clear();
-                    loadTableData(currentTable, currentPage);
-                    loadTableList();
-                }
-            }
+        if (data.is_query) {
+            renderTableFromSqlResult(data);
+            showToast(`查询成功，共 ${data.total} 条记录`, 'success');
         } else {
-            showToast('执行失败: ' + result.message, 'error');
+            showToast(`执行成功，影响 ${data.affected} 行`, 'success');
+            if (currentTable) {
+                currentPage = 1;
+                currentOrderBy = '';
+                currentOrderDir = '';
+                currentFilters = {};
+                selectedRowIds.clear();
+                loadTableData(currentTable, currentPage);
+                loadTableList();
+            }
         }
         
     } catch (error) {
@@ -411,10 +415,10 @@ function showToast(message, type = 'success') {
     }, 1000);
 }
 
-function renderTableFromSqlResult(result) {
-    const columns = result.columns || [];
-    const rows = result.rows || [];
-    totalRows = result.total || 0;
+function renderTableFromSqlResult(data) {
+    const columns = data.columns || [];
+    const rows = data.rows || [];
+    totalRows = data.total || 0;
     currentColumns = columns;
     
     document.getElementById('totalRows').textContent = totalRows;
@@ -620,15 +624,11 @@ async function deleteSelectedRows() {
             row_ids: rowIds,
             primary_key: primaryKeyColumn
         });
-        
-        if (result.success) {
-            alert(result.message + '，已删除 ' + result.deleted + ' 条记录');
-            selectedRowIds.clear();
-            loadTableList();
-            loadTableData(currentTable, currentPage);
-        } else {
-            alert(result.message);
-        }
+        const data = result.data;
+        alert(`已删除 ${data.deleted} 条记录`);
+        selectedRowIds.clear();
+        loadTableList();
+        loadTableData(currentTable, currentPage);
     } catch (error) {
         console.error('批量删除失败:', error);
         alert('批量删除失败: ' + error.message);
@@ -649,16 +649,11 @@ async function clearTable() {
     
     showLoading();
     try {
-        const result = await fetchApi('clearTable', { table_name: currentTable });
-        
-        if (result.success) {
-            alert(result.message);
-            selectedRowIds.clear();
-            loadTableData(currentTable, 1);
-            loadTableList();
-        } else {
-            alert(result.message);
-        }
+        await fetchApi('clearTable', { table_name: currentTable });
+        alert('清空表成功');
+        selectedRowIds.clear();
+        loadTableData(currentTable, 1);
+        loadTableList();
     } catch (error) {
         console.error('清空表失败:', error);
         alert('清空表失败: ' + error.message);
@@ -679,20 +674,15 @@ async function deleteRow(rowId) {
     
     showLoading();
     try {
-        const result = await fetchApi('deleteRow', {
+        await fetchApi('deleteRow', {
             table_name: currentTable,
             row_id: rowId,
             primary_key: primaryKeyColumn
         });
-        
-        if (result.success) {
-            alert(result.message);
-            selectedRowIds.delete(String(rowId));
-            loadTableData(currentTable, currentPage);
-            loadTableList();
-        } else {
-            alert(result.message);
-        }
+        alert('删除成功');
+        selectedRowIds.delete(String(rowId));
+        loadTableData(currentTable, currentPage);
+        loadTableList();
     } catch (error) {
         console.error('删除行失败:', error);
         alert('删除行失败: ' + error.message);
@@ -765,21 +755,16 @@ async function saveEdit() {
     
     showLoading();
     try {
-        const result = await fetchApi('updateRow', {
+        await fetchApi('updateRow', {
             table_name: currentTable,
             row_id: editingRowId,
             primary_key: primaryKeyColumn,
             updates: updates
         });
-        
-        if (result.success) {
-            alert(result.message);
-            closeEditModal();
-            loadTableData(currentTable, currentPage);
-            loadTableList();
-        } else {
-            alert(result.message);
-        }
+        alert('保存成功');
+        closeEditModal();
+        loadTableData(currentTable, currentPage);
+        loadTableList();
     } catch (error) {
         console.error('保存编辑失败:', error);
         alert('保存编辑失败: ' + error.message);
@@ -845,21 +830,15 @@ async function saveInlineEdit(event, rowId, column) {
     
     showLoading();
     try {
-        const result = await fetchApi('updateRow', {
+        await fetchApi('updateRow', {
             table_name: currentTable,
             row_id: rowId,
             primary_key: primaryKeyColumn,
             updates: updates
         });
-        
-        if (result.success) {
-            cell.setAttribute('data-value', newValue);
-            cell.innerHTML = newValue === '' ? '<span style="color: #999;">NULL</span>' : escapeHtml(newValue);
-            loadTableList();
-        } else {
-            alert(result.message);
-            cancelInlineEdit();
-        }
+        cell.setAttribute('data-value', newValue);
+        cell.innerHTML = newValue === '' ? '<span style="color: #999;">NULL</span>' : escapeHtml(newValue);
+        loadTableList();
     } catch (error) {
         console.error('保存编辑失败:', error);
         alert('保存编辑失败: ' + error.message);

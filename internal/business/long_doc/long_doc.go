@@ -102,25 +102,25 @@ func (b *longDocBusiness) CreateDoc(uid int64, req *longDocCs.CreateDocRequest) 
 }
 
 // DeleteDoc 删除文档（包括所有子文档）
-func (b *longDocBusiness) DeleteDoc(uid int64, req *longDocCs.DeleteDocRequest) (*longDocCs.CommonResponse, error) {
+func (b *longDocBusiness) DeleteDoc(uid int64, req *longDocCs.DeleteDocRequest) error {
 	if uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.DocId <= 0 {
-		return nil, errors.New("文档ID不能为空")
+		return errors.New("文档ID不能为空")
 	}
 
 	doc, err := longDocModel.TbLongDocModel.GetByIdAndUid(req.DocId, uid)
 	if err != nil || doc == nil {
-		return nil, errors.New("文档不存在")
+		return errors.New("文档不存在")
 	}
 
 	err = longDocModel.TbLongDocModel.Delete(req.DocId, uid)
 	if err != nil {
-		return nil, errors.New("删除文档失败")
+		return errors.New("删除文档失败")
 	}
 
-	return &longDocCs.CommonResponse{Success: true, Message: "删除成功"}, nil
+	return nil
 }
 
 // GetDoc 获取文档详情
@@ -146,74 +146,74 @@ func (b *longDocBusiness) GetDoc(uid int64, req *longDocCs.GetDocRequest) (*long
 }
 
 // SaveDoc 保存文档内容
-func (b *longDocBusiness) SaveDoc(uid int64, req *longDocCs.SaveDocRequest) (*longDocCs.CommonResponse, error) {
+func (b *longDocBusiness) SaveDoc(uid int64, req *longDocCs.SaveDocRequest) error {
 	if uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.DocId <= 0 {
-		return nil, errors.New("文档ID不能为空")
+		return errors.New("文档ID不能为空")
 	}
 
 	doc, err := longDocModel.TbLongDocModel.GetByIdAndUid(req.DocId, uid)
 	if err != nil || doc == nil {
-		return nil, errors.New("文档不存在")
+		return errors.New("文档不存在")
 	}
 
 	err = longDocModel.TbLongDocModel.UpdateDocValue(req.DocId, uid, req.DocValue)
 	if err != nil {
-		return nil, errors.New("保存文档失败")
+		return errors.New("保存文档失败")
 	}
 
-	return &longDocCs.CommonResponse{Success: true, Message: "保存成功"}, nil
+	return nil
 }
 
 // RenameDoc 重命名文档
-func (b *longDocBusiness) RenameDoc(uid int64, req *longDocCs.RenameDocRequest) (*longDocCs.CommonResponse, error) {
+func (b *longDocBusiness) RenameDoc(uid int64, req *longDocCs.RenameDocRequest) error {
 	if uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.DocId <= 0 {
-		return nil, errors.New("文档ID不能为空")
+		return errors.New("文档ID不能为空")
 	}
 	if req.DocName == "" {
-		return nil, errors.New("文档名称不能为空")
+		return errors.New("文档名称不能为空")
 	}
 
 	doc, err := longDocModel.TbLongDocModel.GetByIdAndUid(req.DocId, uid)
 	if err != nil || doc == nil {
-		return nil, errors.New("文档不存在")
+		return errors.New("文档不存在")
 	}
 
 	doc.DocName = req.DocName
 	err = longDocModel.TbLongDocModel.Update(doc)
 	if err != nil {
-		return nil, errors.New("重命名失败")
+		return errors.New("重命名失败")
 	}
 
-	return &longDocCs.CommonResponse{Success: true, Message: "重命名成功"}, nil
+	return nil
 }
 
 // MoveDoc 移动文档（拖拽排序）
-func (b *longDocBusiness) MoveDoc(uid int64, req *longDocCs.MoveDocRequest) (*longDocCs.CommonResponse, error) {
+func (b *longDocBusiness) MoveDoc(uid int64, req *longDocCs.MoveDocRequest) error {
 	if uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.DocId <= 0 {
-		return nil, errors.New("文档ID不能为空")
+		return errors.New("文档ID不能为空")
 	}
 
 	doc, err := longDocModel.TbLongDocModel.GetByIdAndUid(req.DocId, uid)
 	if err != nil || doc == nil {
-		return nil, errors.New("文档不存在")
+		return errors.New("文档不存在")
 	}
 
 	if isDescendant(uid, req.DocId, req.ParentDocId) {
-		return nil, errors.New("不能将文档移动到其子文档下")
+		return errors.New("不能将文档移动到其子文档下")
 	}
 
 	siblings, err := longDocModel.TbLongDocModel.ListByParentId(uid, req.ParentDocId)
 	if err != nil {
-		return nil, errors.New("获取同级文档失败")
+		return errors.New("获取同级文档失败")
 	}
 
 	var newSortOrder int
@@ -237,8 +237,8 @@ func (b *longDocBusiness) MoveDoc(uid int64, req *longDocCs.MoveDocRequest) (*lo
 
 	err = longDocModel.TbLongDocModel.UpdateParentAndSort(req.DocId, uid, req.ParentDocId, newSortOrder)
 	if err != nil {
-		return nil, errors.New("移动文档失败")
+		return errors.New("移动文档失败")
 	}
 
-	return &longDocCs.CommonResponse{Success: true, Message: "移动成功"}, nil
+	return nil
 }

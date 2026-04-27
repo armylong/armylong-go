@@ -62,7 +62,9 @@ func TestCache(t *testing.T) {
 
 	fmt.Println("========== TestCache ==========")
 
-	SetCache(token, u)
+	SetCache(token, &LoginUserInfo{
+		TbUser: u,
+	})
 	fmt.Println("SetCache: 写入缓存")
 
 	cached := GetCache(token)

@@ -11,8 +11,7 @@ let currentFilters = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        window.location.href = '/';
+    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
         return;
     }
     loadOverview();
@@ -79,7 +78,8 @@ function getAuditStatusClass(status) {
 
 async function loadOverview() {
     try {
-        const data = await fetchApi('carAuditOverviewStats');
+        const result = await fetchApi('carAuditOverviewStats');
+        const data = result.data;
         
         const pendingCount = data.pending_count || 0;
         const approvedCount = data.approved_count || 0;
@@ -140,7 +140,7 @@ async function loadAuditList(page) {
     showLoading();
     try {
         currentAuditPage = page;
-        const data = await fetchApi('carAuditList', {
+        const result = await fetchApi('carAuditList', {
             page: page,
             page_size: auditPageSize,
             audit_status: getTabAuditStatus(currentTab),
@@ -149,6 +149,7 @@ async function loadAuditList(page) {
             name: currentFilters.name,
             phone: currentFilters.phone
         });
+        const data = result.data;
         
         totalAudits = data.total || 0;
         const drivers = data.drivers || [];
@@ -307,9 +308,10 @@ async function openAuditDetail(auditId) {
     showLoading();
     
     try {
-        const data = await fetchApi('getCarDetail', {
+        const result = await fetchApi('getCarDetail', {
             audit_id: auditId
         });
+        const data = result.data;
         
         if (!data.car) {
             showToast('获取车辆详情失败', 'error');

@@ -15,9 +15,7 @@ type UploadRequest struct {
 }
 
 type UploadResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
-	ID      int64  `json:"id,omitempty"`
+	ID int64 `json:"id,omitempty"`
 }
 
 type ApiCatcherRecord struct {
@@ -39,9 +37,4 @@ type DownloadRequest struct {
 	ID    int64  `json:"id" form:"id"`
 	Limit int    `json:"limit" form:"limit"`
 	Date  string `json:"date" form:"date"`
-}
-
-type CommonResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
 }

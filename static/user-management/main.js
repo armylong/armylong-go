@@ -4,6 +4,9 @@ const pageSize = 20;
 let totalUsers = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
+        return;
+    }
     loadStats();
     loadUserList(1);
 });
@@ -32,7 +35,8 @@ function showToast(message, type = 'info') {
 
 async function loadStats() {
     try {
-        const data = await fetchApi('stats');
+        const result = await fetchApi('stats');
+        const data = result.data;
         document.getElementById('totalUsers').textContent = data.total_users;
         document.getElementById('adminUsers').textContent = data.admin_users;
     } catch (error) {
@@ -45,10 +49,11 @@ async function loadUserList(page) {
     showLoading();
     try {
         currentPage = page;
-        const data = await fetchApi('userList', {
+        const result = await fetchApi('userList', {
             page: page,
             page_size: pageSize
         });
+        const data = result.data;
         
         totalUsers = data.total || 0;
         const users = data.users || [];
@@ -185,17 +190,9 @@ async function banUser(uid) {
     
     showLoading();
     try {
-        const result = await fetchApi('updateStatus', {
-            uid: uid,
-            status: 0
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-            refreshUserList();
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('updateStatus', { uid: uid, status: 0 });
+        showToast('封禁成功', 'success');
+        refreshUserList();
     } catch (error) {
         console.error('封禁用户失败:', error);
         showToast('封禁用户失败: ' + error.message, 'error');
@@ -211,17 +208,9 @@ async function unbanUser(uid) {
     
     showLoading();
     try {
-        const result = await fetchApi('updateStatus', {
-            uid: uid,
-            status: 1
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-            refreshUserList();
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('updateStatus', { uid: uid, status: 1 });
+        showToast('解封成功', 'success');
+        refreshUserList();
     } catch (error) {
         console.error('解封用户失败:', error);
         showToast('解封用户失败: ' + error.message, 'error');
@@ -237,16 +226,8 @@ async function kickoffUser(uid) {
     
     showLoading();
     try {
-        const result = await fetchApi('kickoff', {
-            uid: uid,
-            device_type: ''
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('kickoff', { uid: uid, device_type: '' });
+        showToast('踢下线成功', 'success');
     } catch (error) {
         console.error('踢下线失败:', error);
         showToast('踢下线失败: ' + error.message, 'error');
@@ -285,17 +266,9 @@ async function submitPassword(event) {
     
     showLoading();
     try {
-        const result = await fetchApi('updatePassword', {
-            uid: uid,
-            new_password: newPassword
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-            closePasswordModal();
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('updatePassword', { uid: uid, new_password: newPassword });
+        showToast('密码修改成功', 'success');
+        closePasswordModal();
     } catch (error) {
         console.error('修改密码失败:', error);
         showToast('修改密码失败: ' + error.message, 'error');
@@ -313,17 +286,9 @@ async function setAdmin(uid) {
     
     showLoading();
     try {
-        const result = await fetchApi('updateAdmin', {
-            uid: uid,
-            is_admin: true
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-            refreshUserList();
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('updateAdmin', { uid: uid, is_admin: true });
+        showToast('设置管理员成功', 'success');
+        refreshUserList();
     } catch (error) {
         console.error('设置管理员失败:', error);
         showToast('设置管理员失败: ' + error.message, 'error');
@@ -339,17 +304,9 @@ async function removeAdmin(uid) {
     
     showLoading();
     try {
-        const result = await fetchApi('updateAdmin', {
-            uid: uid,
-            is_admin: false
-        });
-        
-        if (result.success) {
-            showToast(result.message, 'success');
-            refreshUserList();
-        } else {
-            showToast(result.message, 'error');
-        }
+        await fetchApi('updateAdmin', { uid: uid, is_admin: false });
+        showToast('取消管理员成功', 'success');
+        refreshUserList();
     } catch (error) {
         console.error('取消管理员失败:', error);
         showToast('取消管理员失败: ' + error.message, 'error');

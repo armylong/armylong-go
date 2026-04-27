@@ -26,25 +26,25 @@ func hasPermission(userPermission, appPermission int) bool {
 	}
 }
 
-func (b *settingsBusiness) SetDesktopApp(req *settingsCs.SetDesktopAppRequest) (*settingsCs.CommonResponse, error) {
+func (b *settingsBusiness) SetDesktopApp(req *settingsCs.SetDesktopAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 	if req.X < 0 || req.X > 100 || req.Y < 0 || req.Y > 100 {
-		return nil, errors.New("坐标必须在0-100之间")
+		return errors.New("坐标必须在0-100之间")
 	}
 
 	app, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || app == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	userPermission := userModel.TbAdminUserModel.GetUserPermission(req.Uid)
 	if !hasPermission(userPermission, app.Permission) {
-		return nil, errors.New("没有权限访问该应用")
+		return errors.New("没有权限访问该应用")
 	}
 
 	ext := &desktopModel.UserAppExt{
@@ -60,36 +60,36 @@ func (b *settingsBusiness) SetDesktopApp(req *settingsCs.SetDesktopAppRequest) (
 		desktopModel.UserAppStatusInstalled,
 	)
 	if err != nil {
-		return nil, errors.New("保存应用位置失败")
+		return errors.New("保存应用位置失败")
 	}
 
-	return &settingsCs.CommonResponse{Success: true, Message: "保存成功"}, nil
+	return nil
 }
 
-func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) (*settingsCs.CommonResponse, error) {
+func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 	if req.DockIndex < 0 {
-		return nil, errors.New("Dock位置索引不能为负数")
+		return errors.New("Dock位置索引不能为负数")
 	}
 
 	app, err := desktopModel.TbAppModel.GetByAppId(req.AppId)
 	if err != nil || app == nil {
-		return nil, errors.New("应用不存在")
+		return errors.New("应用不存在")
 	}
 
 	userPermission := userModel.TbAdminUserModel.GetUserPermission(req.Uid)
 	if !hasPermission(userPermission, app.Permission) {
-		return nil, errors.New("没有权限访问该应用")
+		return errors.New("没有权限访问该应用")
 	}
 
 	currentDockApps, err := desktopModel.TbUserAppModel.ListDockAppsByUid(req.Uid)
 	if err != nil {
-		return nil, errors.New("获取当前Dock栏应用失败")
+		return errors.New("获取当前Dock栏应用失败")
 	}
 
 	var existingApp *desktopModel.TbUserApp
@@ -144,23 +144,23 @@ func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) (*setti
 		desktopModel.UserAppStatusInstalled,
 	)
 	if err != nil {
-		return nil, errors.New("保存应用位置失败")
+		return errors.New("保存应用位置失败")
 	}
 
-	return &settingsCs.CommonResponse{Success: true, Message: "保存成功"}, nil
+	return nil
 }
 
-func (b *settingsBusiness) RemoveApp(req *settingsCs.RemoveAppRequest) (*settingsCs.CommonResponse, error) {
+func (b *settingsBusiness) RemoveApp(req *settingsCs.RemoveAppRequest) error {
 	if req.Uid <= 0 {
-		return nil, errors.New("用户ID不能为空")
+		return errors.New("用户ID不能为空")
 	}
 	if req.AppId <= 0 {
-		return nil, errors.New("应用ID不能为空")
+		return errors.New("应用ID不能为空")
 	}
 
 	userApp, err := desktopModel.TbUserAppModel.GetByUidAndAppId(req.Uid, req.AppId)
 	if err != nil || userApp == nil {
-		return &settingsCs.CommonResponse{Success: true, Message: "应用已移除"}, nil
+		return nil
 	}
 
 	if userApp.Ext != nil && userApp.Ext.Position == desktopModel.UserAppPositionDock {
@@ -179,8 +179,8 @@ func (b *settingsBusiness) RemoveApp(req *settingsCs.RemoveAppRequest) (*setting
 
 	err = desktopModel.TbUserAppModel.Delete(req.Uid, req.AppId)
 	if err != nil {
-		return nil, errors.New("移除应用失败")
+		return errors.New("移除应用失败")
 	}
 
-	return &settingsCs.CommonResponse{Success: true, Message: "移除成功"}, nil
+	return nil
 }
