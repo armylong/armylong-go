@@ -230,6 +230,109 @@
         let destAddresses = [];
         let draggedItem = null;
         let editingAddressId = null;
+        let touchDragItem = null;
+        let touchStartY = 0;
+        let touchClone = null;
+        let touchLongPress = false;
+        let touchLongPressTimer = null;
+
+        function onTouchStart(event) {
+            const handleEl = event.target.closest('.drag-handle');
+            if (!handleEl) return;
+            const itemEl = handleEl.closest('.address-item');
+            if (!itemEl) return;
+
+            touchDragItem = itemEl;
+            touchStartY = event.touches[0].clientY;
+            touchLongPress = false;
+
+            touchLongPressTimer = setTimeout(function() {
+                touchLongPress = true;
+                itemEl.classList.add('dragging');
+
+                touchClone = itemEl.cloneNode(true);
+                touchClone.style.position = 'fixed';
+                touchClone.style.zIndex = '10000';
+                touchClone.style.width = itemEl.offsetWidth + 'px';
+                touchClone.style.opacity = '0.85';
+                touchClone.style.pointerEvents = 'none';
+                touchClone.style.boxShadow = '0 4px 16px rgba(0,0,0,0.15)';
+                touchClone.style.borderRadius = '8px';
+                const rect = itemEl.getBoundingClientRect();
+                touchClone.style.left = rect.left + 'px';
+                touchClone.style.top = rect.top + 'px';
+                document.body.appendChild(touchClone);
+            }, 300);
+        }
+
+        function onTouchMove(event) {
+            if (!touchDragItem) return;
+
+            if (touchLongPressTimer) {
+                clearTimeout(touchLongPressTimer);
+                touchLongPressTimer = null;
+            }
+
+            if (!touchLongPress) return;
+            event.preventDefault();
+
+            const touch = event.touches[0];
+            if (touchClone) {
+                touchClone.style.top = (touch.clientY - touchDragItem.offsetHeight / 2) + 'px';
+            }
+
+            document.querySelectorAll('.address-item').forEach(function(item) {
+                item.classList.remove('drag-over');
+            });
+
+            const targetItem = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (targetItem) {
+                const targetAddrItem = targetItem.closest('.address-item');
+                if (targetAddrItem && targetAddrItem !== touchDragItem) {
+                    targetAddrItem.classList.add('drag-over');
+                }
+            }
+        }
+
+        function onTouchEnd(event) {
+            if (touchLongPressTimer) {
+                clearTimeout(touchLongPressTimer);
+                touchLongPressTimer = null;
+            }
+
+            if (!touchDragItem) return;
+
+            if (touchClone) {
+                document.body.removeChild(touchClone);
+                touchClone = null;
+            }
+
+            if (touchLongPress) {
+                const touch = event.changedTouches[0];
+                const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (targetEl) {
+                    const targetItem = targetEl.closest('.address-item');
+                    if (targetItem && targetItem !== touchDragItem) {
+                        const fromMapType = parseInt(touchDragItem.dataset.mapType);
+                        const toMapType = parseInt(targetItem.dataset.mapType);
+                        if (fromMapType !== toMapType) {
+                            showToast('只能在同一类型的地址间调整顺序', 'error');
+                        } else {
+                            const fromIndex = parseInt(touchDragItem.dataset.index);
+                            const toIndex = parseInt(targetItem.dataset.index);
+                            moveAddress(fromMapType, fromIndex, toIndex);
+                        }
+                    }
+                }
+            }
+
+            touchDragItem.classList.remove('dragging');
+            document.querySelectorAll('.address-item').forEach(function(item) {
+                item.classList.remove('drag-over');
+            });
+            touchDragItem = null;
+            touchLongPress = false;
+        }
 
         function initPage() {
             if (!Auth.isAuthenticated()) {
@@ -297,7 +400,10 @@
                               ondragend="onDragEnd(event)"
                               ondragover="onDragOver(event)"
                               ondragleave="onDragLeave(event)"
-                              ondrop="onDrop(event)">⋮⋮</span>
+                              ondrop="onDrop(event)"
+                              ontouchstart="onTouchStart(event)"
+                              ontouchmove="onTouchMove(event)"
+                              ontouchend="onTouchEnd(event)">⋮⋮</span>
                         <div class="address-info" onclick="event.stopPropagation(); goToEditAddress(${addr.address_id})">
                             ${isEditing ? renderEditingName(addr) : renderDisplayName(addr, gaodeData)}
                             <div class="address-detail">${gaodeData.address || ''}</div>
@@ -317,7 +423,11 @@
             return `
                 <div class="address-name">
                     <span>${displayName}</span>
-                    <span class="edit-btn" onclick="event.stopPropagation(); startEditAddress(${addr.address_id})">✏️</span>
+                    <span class="edit-btn" onclick="event.stopPropagation(); startEditAddress(${addr.address_id})">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path d="M9.5 1.5L12.5 4.5L4 13H1V10L9.5 1.5Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
                 </div>
             `;
         }
