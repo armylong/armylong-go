@@ -182,37 +182,28 @@
     GaodeMap.prototype.getAddressByLocation = function(lnglat, callback) {
         const self = this;
 
-        fetch('/ppz/ppz_map/getRegeo', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                lng: lnglat.lng,
-                lat: lnglat.lat
-            })
-        })
-        .then(function(response) {
-            return response.json();
+        fetchApi(PPZ_API_BASE + '/ppz_map', 'getRegeo', {
+            lng: lnglat.lng,
+            lat: lnglat.lat
         })
         .then(function(data) {
-            if (data.code === 0 && data.data) {
+            if (data) {
                 const addressInfo = {
-                    name: data.data.name || '',
-                    address: data.data.address || '',
-                    province: data.data.province || '',
-                    city: data.data.city || '',
-                    district: data.data.district || '',
-                    township: data.data.township || '',
-                    street: data.data.street || '',
-                    streetNumber: data.data.streetNumber || '',
-                    adcode: data.data.adcode || '',
-                    citycode: data.data.citycode || '',
-                    pois: data.data.pois || []
+                    name: data.name || '',
+                    address: data.address || '',
+                    province: data.province || '',
+                    city: data.city || '',
+                    district: data.district || '',
+                    township: data.township || '',
+                    street: data.street || '',
+                    streetNumber: data.streetNumber || '',
+                    adcode: data.adcode || '',
+                    citycode: data.citycode || '',
+                    pois: data.pois || []
                 };
                 callback(null, addressInfo);
             } else {
-                console.warn('后端获取地址失败:', data.message, '，将只返回经纬度信息');
+                console.warn('后端获取地址失败，将只返回经纬度信息');
                 callback(null, null);
             }
         })

@@ -70,18 +70,6 @@
 
     <div class="toast" id="toast"></div>
 
-    <div class="modal" id="addressJsonModal">
-        <div class="modal-content address-json-modal">
-            <div class="modal-header">
-                <h3 id="addressJsonTitle">地址信息</h3>
-                <button class="modal-close" onclick="closeAddressJsonModal()">&times;</button>
-            </div>
-            <div class="modal-body">
-                <pre class="address-json-content" id="addressJsonContent"></pre>
-            </div>
-        </div>
-    </div>
-
     <div class="modal" id="addressRemarkModal">
         <div class="modal-content remark-modal">
             <div class="modal-header">
@@ -114,15 +102,23 @@
         let initialAddress = null;
         let currentSelectedAddress = null;
         let gaodeMap = null;
-        let jsonParam = false;
+        let isEditMode = false;
+        let editingAddressId = null;
+        let editingAddressData = null;
 
         function initPage() {
             mapType = parseInt(getUrlParam('type')) || 1;
-            jsonParam = getUrlParam('json') === '1';
+            editingAddressId = parseInt(getUrlParam('address_id')) || null;
+            isEditMode = editingAddressId !== null;
+            
             initialAddress = parseAddressParams();
 
             const searchInput = document.getElementById('searchInput');
-            searchInput.placeholder = mapType === 1 ? '搜索出发地地址' : '搜索目的地地址';
+            if (isEditMode) {
+                searchInput.placeholder = '搜索新地址';
+            } else {
+                searchInput.placeholder = mapType === 1 ? '搜索出发地地址' : '搜索目的地地址';
+            }
 
             loadGaodeMapKey();
         }
@@ -154,14 +150,23 @@
             return Object.keys(params).length > 0 ? params : null;
         }
 
+        function getAuthHeaders() {
+            const headers = {
+                'Content-Type': 'application/json',
+            };
+            const token = Auth.getToken();
+            if (token) {
+                headers['Authorization'] = token;
+            }
+            return headers;
+        }
+
         async function loadGaodeMapKey() {
             showLoading();
             try {
                 const result = await fetch('/ppz/ppz_map/getGaodeMapKey', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: getAuthHeaders(),
                     body: JSON.stringify({})
                 });
 
@@ -205,7 +210,31 @@
                 viewMode: '2D'
             };
 
-            if (initialAddress && initialAddress.lng && initialAddress.lat) {
+            if (isEditMode) {
+                showLoading();
+                try {
+                    editingAddressData = await fetchApi(PPZ_API_BASE + '/ppz_map', 'getAddressDetail', {
+                        address_id: editingAddressId
+                    });
+                    
+                    if (editingAddressData) {
+                        const gaodeData = parseGaodeData(editingAddressData.gaode_data);
+                        if (gaodeData && gaodeData.location) {
+                            mapOptions.center = [gaodeData.location.lng, gaodeData.location.lat];
+                            initialAddress = {
+                                lng: gaodeData.location.lng,
+                                lat: gaodeData.location.lat,
+                                address: gaodeData.address
+                            };
+                        }
+                        mapType = editingAddressData.map_type;
+                    }
+                } catch (error) {
+                    console.error('加载地址详情失败:', error);
+                    showToast(error.message || '加载地址失败', 'error');
+                    hideLoading();
+                }
+            } else if (initialAddress && initialAddress.lng && initialAddress.lat) {
                 mapOptions.center = [initialAddress.lng, initialAddress.lat];
             }
 
@@ -258,6 +287,12 @@
                 return;
             }
 
+            if (isEditMode && editingAddressData) {
+                hideLoading();
+                initSearch();
+                return;
+            }
+
             gaodeMap.on('location', function(result) {
                 hideLoading();
                 if (result.success) {
@@ -269,6 +304,17 @@
 
             await gaodeMap.locate();
             initSearch();
+        }
+
+        function parseGaodeData(gaodeData) {
+            if (typeof gaodeData === 'string') {
+                try {
+                    return JSON.parse(gaodeData);
+                } catch (e) {
+                    return {};
+                }
+            }
+            return gaodeData || {};
         }
 
         let searchDebounceTimer = null;
@@ -356,9 +402,7 @@
             try {
                 const response = await fetch('/ppz/ppz_map/searchPoi', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: getAuthHeaders(),
                     body: JSON.stringify(requestBody)
                 });
 
@@ -646,7 +690,12 @@
             currentSelectedAddress = addressInfo;
             closeAddressList();
             clearSearchMarkers();
-            showRemarkModal();
+            
+            if (isEditMode) {
+                saveAddress(addressInfo);
+            } else {
+                showRemarkModal();
+            }
         }
 
         window.__selectSearchAddress__ = function(index) {
@@ -683,7 +732,11 @@
                 return;
             }
 
-            showRemarkModal();
+            if (isEditMode) {
+                saveAddress(currentSelectedAddress);
+            } else {
+                showRemarkModal();
+            }
         }
 
         function showRemarkModal() {
@@ -707,7 +760,7 @@
             modal.classList.remove('show');
         }
 
-        function submitRemark() {
+        async function submitRemark() {
             const nameInput = document.getElementById('addressName');
             const remark = nameInput.value.trim();
 
@@ -719,12 +772,7 @@
 
             closeRemarkModal();
 
-            const typeTitle = mapType === 1 ? '出发地' : '目的地';
-            const titleWithRemark = `${typeTitle} - ${remark}`;
-
-            const addressJson = {
-                title: typeTitle,
-                remark: remark,
+            const gaodeData = {
                 name: currentSelectedAddress.name || '',
                 address: currentSelectedAddress.address || '',
                 province: currentSelectedAddress.province || '',
@@ -741,28 +789,80 @@
                 citycode: currentSelectedAddress.citycode || ''
             };
 
-            if (jsonParam) {
-                showAddressJsonModal(titleWithRemark, addressJson);
-            } else {
-                console.log('选择的地址信息:', addressJson);
-                showToast(`已选择${typeTitle} - ${remark}`, 'success');
+            console.log('选择的地址信息:', {
+                map_type: mapType,
+                remark: remark,
+                gaode_data: gaodeData
+            });
+
+            showLoading();
+            
+            try {
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                    map_type: mapType,
+                    remark: remark,
+                    gaode_data: gaodeData
+                });
+                
+                hideLoading();
+                showToast('地址保存成功', 'success');
+                
+                setTimeout(function() {
+                    window.location.href = '/static/ppz-m/address/index.html';
+                }, 500);
+            } catch (error) {
+                hideLoading();
+                console.error('保存地址失败:', error);
+                showToast(error.message || '保存地址失败', 'error');
             }
         }
 
-        function showAddressJsonModal(title, addressJson) {
-            const modal = document.getElementById('addressJsonModal');
-            const titleEl = document.getElementById('addressJsonTitle');
-            const contentEl = document.getElementById('addressJsonContent');
+        async function saveAddress(addressInfo) {
+            const gaodeData = {
+                name: addressInfo.name || '',
+                address: addressInfo.address || '',
+                province: addressInfo.province || '',
+                city: addressInfo.city || '',
+                district: addressInfo.district || '',
+                township: addressInfo.township || '',
+                street: addressInfo.street || '',
+                streetNumber: addressInfo.streetNumber || '',
+                location: {
+                    lng: addressInfo.location?.lng || 0,
+                    lat: addressInfo.location?.lat || 0
+                },
+                adcode: addressInfo.adcode || '',
+                citycode: addressInfo.citycode || ''
+            };
 
-            titleEl.textContent = title;
-            contentEl.textContent = JSON.stringify(addressJson, null, 2);
+            console.log('更新地址信息:', {
+                address_id: editingAddressId,
+                map_type: mapType,
+                remark: editingAddressData.remark,
+                gaode_data: gaodeData
+            });
 
-            modal.classList.add('show');
-        }
-
-        function closeAddressJsonModal() {
-            const modal = document.getElementById('addressJsonModal');
-            modal.classList.remove('show');
+            showLoading();
+            
+            try {
+                await fetchApi(PPZ_API_BASE + '/ppz_map', 'uploadAddress', {
+                    address_id: editingAddressId,
+                    map_type: mapType,
+                    remark: editingAddressData.remark,
+                    gaode_data: gaodeData
+                });
+                
+                hideLoading();
+                showToast('地址更新成功', 'success');
+                
+                setTimeout(function() {
+                    window.location.href = '/static/ppz-m/address/index.html';
+                }, 500);
+            } catch (error) {
+                hideLoading();
+                console.error('更新地址失败:', error);
+                showToast(error.message || '更新地址失败', 'error');
+            }
         }
 
         function goBack() {
