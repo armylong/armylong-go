@@ -1,7 +1,7 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
-import { getUrlParam } from '../../_index/js/utils.js';
-import GaodeMap from '../../_index/js/gaode-map.js';
+import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
+import GaodeMap from '/static/ppz-m/_index/js/gaode-map.js';
 
 let mapType = 1;
 let initialAddress = null;

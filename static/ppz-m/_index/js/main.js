@@ -2,6 +2,8 @@ import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 
 let currentTab = 'ride';
+let currentUser = null;
+let isCertifiedDriver = false;
 
 function initPage() {
     setupEventListeners();
