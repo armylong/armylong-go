@@ -71,9 +71,11 @@ type DesktopAppsResponse struct {
 type StaticPathsRequest struct{}
 
 type StaticPathItem struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
-	Desc string `json:"desc"`
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Desc       string `json:"desc"`
+	Type       int    `json:"type"`
+	Permission int    `json:"permission"`
 }
 
 type StaticPathsResponse struct {

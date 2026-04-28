@@ -4,12 +4,11 @@ package long_store
 import (
 	"errors"
 	"os"
-	"path/filepath"
-	"strings"
 
 	longStoreCs "github.com/armylong/armylong-go/internal/cs/long_store"
 	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
+	"gopkg.in/yaml.v3"
 )
 
 type longStoreBusiness struct{}
@@ -404,46 +403,44 @@ func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.Deskto
 }
 
 func (b *longStoreBusiness) GetStaticPaths() (*longStoreCs.StaticPathsResponse, error) {
-	staticDir := "./static"
-	entries, err := os.ReadDir(staticDir)
+	yamlPath := "./static/projects.yaml"
+	data, err := os.ReadFile(yamlPath)
 	if err != nil {
-		return nil, errors.New("扫描静态目录失败")
+		return nil, errors.New("读取 projects.yaml 失败")
+	}
+
+	var projects map[string]struct {
+		NameCn    string `yaml:"name_cn"`
+		Type      string `yaml:"type"`
+		Permission string `yaml:"permission"`
+		Desc      string `yaml:"desc"`
+	}
+	if err := yaml.Unmarshal(data, &projects); err != nil {
+		return nil, errors.New("解析 projects.yaml 失败")
 	}
 
 	var paths []*longStoreCs.StaticPathItem
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		dirName := entry.Name()
-		indexFile := filepath.Join(staticDir, dirName, "index.html")
-		if _, err := os.Stat(indexFile); err != nil {
-			continue
+	for dirName, proj := range projects {
+		appType := desktopModel.AppTypeApplication
+		if proj.Type == "game" {
+			appType = desktopModel.AppTypeGame
 		}
 
-		item := &longStoreCs.StaticPathItem{
-			Name: dirName,
-			Path: dirName,
+		permission := userModel.UserPermissionNormal
+		switch proj.Permission {
+		case "admin":
+			permission = userModel.UserPermissionAdmin
+		case "super":
+			permission = userModel.UserPermissionSuperAdmin
 		}
 
-		subEntries, _ := os.ReadDir(filepath.Join(staticDir, dirName))
-		for _, sub := range subEntries {
-			if sub.IsDir() || !strings.HasSuffix(strings.ToLower(sub.Name()), ".md") {
-				continue
-			}
-			name := strings.TrimSuffix(sub.Name(), ".md")
-			if name == "" {
-				continue
-			}
-			item.Name = name
-			content, err := os.ReadFile(filepath.Join(staticDir, dirName, sub.Name()))
-			if err == nil {
-				item.Desc = strings.TrimSpace(string(content))
-			}
-			break
-		}
-
-		paths = append(paths, item)
+		paths = append(paths, &longStoreCs.StaticPathItem{
+			Name:       proj.NameCn,
+			Path:       dirName,
+			Desc:       proj.Desc,
+			Type:       appType,
+			Permission: permission,
+		})
 	}
 
 	return &longStoreCs.StaticPathsResponse{Paths: paths}, nil

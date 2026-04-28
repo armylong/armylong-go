@@ -155,6 +155,14 @@ func (h *homeBusiness) getUserAppLayout(uid int64, apps []*desktopModel.TbApp, i
 		}
 	}
 
+	for i := 0; i < len(dockApps); i++ {
+		for j := i + 1; j < len(dockApps); j++ {
+			if dockApps[i].DockIndex > dockApps[j].DockIndex {
+				dockApps[i], dockApps[j] = dockApps[j], dockApps[i]
+			}
+		}
+	}
+
 	return &indexCs.UserAppLayout{
 		DesktopApps: desktopApps,
 		DockApps:    dockApps,

@@ -272,7 +272,7 @@ function showPathDropdown(filter) {
 
     dropdown.innerHTML = filtered.map((p, i) => `
         <div class="path-dropdown-item" data-index="${i}">
-            <div class="item-name">${p.name}</div>
+            <div class="item-name">${p.name} <span class="item-type-badge">${p.type === 2 ? '游戏' : '应用'}</span></div>
             <div class="item-path">${p.path}</div>
             ${p.desc ? `<div class="item-desc">${p.desc}</div>` : ''}
         </div>
@@ -286,6 +286,8 @@ function showPathDropdown(filter) {
             document.getElementById('appUrl').value = item.path;
             document.getElementById('appName').value = item.name;
             document.getElementById('appIcon').value = item.name.charAt(0);
+            document.getElementById('appType').value = item.type.toString();
+            document.getElementById('appPermission').value = item.permission.toString();
             if (item.desc) {
                 document.getElementById('appDesc').value = item.desc;
             }
@@ -315,8 +317,8 @@ async function batchAddApps() {
                     url: item.path,
                     desc: item.desc || '',
                     icon: item.name.charAt(0),
-                    type: 1,
-                    permission: 0
+                    type: item.type || 1,
+                    permission: item.permission || 0
                 });
                 added++;
             } catch (e) {
