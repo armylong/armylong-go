@@ -1,15 +1,32 @@
-const PERMISSION = {
+export const PERMISSION = {
     NORMAL: 0,
     ADMIN: 1,
     SUPER_ADMIN: 2
 };
 
-const RESPONSE_CODE = {
+export const PERMISSION_LABELS = {
+    [PERMISSION.NORMAL]: '所有人可见',
+    [PERMISSION.ADMIN]: '仅管理员可见',
+    [PERMISSION.SUPER_ADMIN]: '仅超级管理员可见'
+};
+
+export const PERMISSION_NAMES = {
+    [PERMISSION.NORMAL]: '普通用户',
+    [PERMISSION.ADMIN]: '管理员',
+    [PERMISSION.SUPER_ADMIN]: '超级管理员'
+};
+
+export const PERMISSION_ACCESS_MSG = {
+    [PERMISSION.ADMIN]: '仅管理员可访问',
+    [PERMISSION.SUPER_ADMIN]: '仅超级管理员可访问'
+};
+
+export const RESPONSE_CODE = {
     UNAUTHORIZED: -401,
     FORBIDDEN: -403
 };
 
-const Auth = {
+export const Auth = {
     getToken() {
         return localStorage.getItem('auth_token');
     },
@@ -64,7 +81,7 @@ const Auth = {
     requirePermission(requiredPermission) {
         const userPermission = this.getUserPermission();
         if (userPermission < requiredPermission) {
-            const msg = requiredPermission >= PERMISSION.SUPER_ADMIN ? '仅超级管理员可访问' : '仅管理员可访问';
+            const msg = PERMISSION_ACCESS_MSG[requiredPermission] || '权限不足';
             if (typeof alert !== 'undefined') {
                 alert(msg);
             }

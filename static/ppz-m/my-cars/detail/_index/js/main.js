@@ -1,0 +1,169 @@
+import { Auth } from '/static/common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+
+let currentCar = null;
+
+function initPage() {
+    if (!Auth.isAuthenticated()) {
+        window.location.href = '/static/ppz-m/index.html';
+        return;
+    }
+    
+    const auditId = getUrlParam('id');
+    if (!auditId) {
+        showToast('缺少车辆ID', 'error');
+        setTimeout(() => {
+            goBackToCarManagement();
+        }, 1500);
+        return;
+    }
+    
+    loadCarDetail(parseInt(auditId));
+}
+
+async function loadCarDetail(auditId) {
+    if (!Auth.isAuthenticated()) {
+        return;
+    }
+    
+    showLoading();
+    
+    try {
+        const result = await Auth.fetchApi('/ppz', 'getMyCars', { review_status: 0 });
+        const data = result.data;
+        if (data) {
+            const cars = data.list || [];
+            currentCar = cars.find(car => car.audit_id === auditId);
+            
+            if (currentCar) {
+                renderCarDetail();
+            } else {
+                showToast('车辆不存在', 'error');
+                setTimeout(() => {
+                    goBackToCarManagement();
+                }, 1500);
+            }
+        }
+    } catch (error) {
+        console.error('获取车辆详情失败:', error);
+        showToast(error.message || '获取车辆详情失败', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function renderCarDetail() {
+    if (!currentCar) {
+        return;
+    }
+    
+    const detailImage = document.getElementById('detailImage');
+    const detailInfo = document.getElementById('detailInfo');
+    const statusConfig = getReviewStatusConfig(currentCar.audit_status);
+    
+    if (detailImage && currentCar.audit_data?.car_photo) {
+        detailImage.innerHTML = `
+            <img src="${currentCar.audit_data.car_photo}" alt="${currentCar.audit_data?.car_model || ''}"
+                 onerror="this.parentElement.innerHTML='<div class=\\'detail-image-placeholder\\'>🚗</div>'">
+        `;
+    }
+    
+    if (detailInfo) {
+        detailInfo.innerHTML = `
+            <div class="detail-header">
+                <div class="detail-title">${currentCar.audit_data?.car_model || ''}</div>
+                <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
+            </div>
+            
+            ${currentCar.car_id ? `<div class="detail-item">
+                <span class="detail-label">车辆编号</span>
+                <span class="detail-value">#${currentCar.car_id}</span>
+            </div>` : ''}
+            
+            <div class="detail-item">
+                <span class="detail-label">乘客座位数</span>
+                <span class="detail-value">${currentCar.audit_data?.seats || '-'} 座</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">行驶证照片</span>
+                <span class="detail-value">
+                    <div class="photo-grid">
+                        ${currentCar.audit_data?.license_photo ? 
+                            `<img class="photo-thumbnail" src="${currentCar.audit_data.license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.audit_data.license_photo}', '行驶证')">` : 
+                            '<div class="photo-placeholder">📄</div>'
+                        }
+                    </div>
+                </span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">驾驶证照片</span>
+                <span class="detail-value">
+                    <div class="photo-grid">
+                        ${currentCar.audit_data?.driver_photo ? 
+                            `<img class="photo-thumbnail" src="${currentCar.audit_data.driver_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.audit_data.driver_photo}', '驾驶证')">` : 
+                            '<div class="photo-placeholder">📄</div>'
+                        }
+                    </div>
+                </span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">提交时间</span>
+                <span class="detail-value">${formatDate(currentCar.created_at)}</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">车辆简介</span>
+                <span class="detail-value multiline">${escapeHtml(currentCar.audit_data?.description)}</span>
+            </div>
+        `;
+    }
+}
+
+function openImageModal(imageUrl, title) {
+    const modal = document.getElementById('imageModal');
+    const modalImage = document.getElementById('modalImage');
+    const modalTitle = document.getElementById('modalTitle');
+    
+    modalImage.src = imageUrl;
+    modalTitle.textContent = title;
+    modal.classList.add('show');
+    
+    document.body.style.overflow = 'hidden';
+}
+
+function closeImageModal() {
+    const modal = document.getElementById('imageModal');
+    modal.classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeImageModal();
+    }
+});
+
+function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleString('zh-CN');
+    } catch (e) {
+        return dateStr;
+    }
+}
+
+
+
+function goBackToCarManagement() {
+    window.location.href = '../';
+}
+
+document.addEventListener('DOMContentLoaded', initPage);
+
+window.openImageModal = openImageModal;
+window.closeImageModal = closeImageModal;
+window.goBackToCarManagement = goBackToCarManagement;

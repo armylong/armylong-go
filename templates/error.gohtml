@@ -34,16 +34,17 @@
         <a href="javascript:void(0);" id="logout">点此退出登录</a>
     </p>
 </div>
+<script src="/static/common/auth.js"></script>
+    <script src="/static/common/ui.js"></script>
 <script>
     document.querySelector("#logout").addEventListener("click", async function (){
-        let resp = await (await fetch("/_/auth/logout", {
-            "headers": {
-                "content-type": "application/json;charset=UTF-8"
-            },
-            "method": "POST"
-        })).json();
-        console.log(resp)
-        location.href = resp.responseData.redirect_url
+        try {
+            await Auth.fetchApi('/auth', 'logout');
+        } catch (e) {
+            console.error(e);
+        }
+        Auth.clearToken();
+        location.href = '/';
     }, false)
 </script>
 </body>

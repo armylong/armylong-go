@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>系统监控</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/static/common/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -524,16 +525,6 @@
         </div>
     </div>
 
-    <div class="no-access" id="noAccess">
-        <div class="no-access-content">
-            <div class="no-access-icon">🔒</div>
-            <h2>无访问权限</h2>
-            <p>此页面仅管理员可访问</p>
-            <button class="btn btn-primary" onclick="redirectToPrevious()">返回</button>
-        </div>
-    </div>
-
-    <script src="/static/common/auth.js"></script>
-    <script src="main.js"></script>
+    <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>

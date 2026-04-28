@@ -1,0 +1,173 @@
+.address-section {
+    margin-bottom: 20px;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.address-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.address-section-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.address-list {
+    padding: 0;
+    margin: 0;
+}
+
+.address-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background-color 0.2s;
+}
+
+.address-item:last-child {
+    border-bottom: none;
+}
+
+.address-item:hover {
+    background-color: #f9f9f9;
+}
+
+.address-item.dragging {
+    opacity: 0.5;
+    background-color: #e3f2fd;
+}
+
+.address-item.drag-over {
+    border-top: 2px solid #667eea;
+}
+
+.drag-handle {
+    margin-right: 12px;
+    color: #ccc;
+    font-size: 18px;
+    cursor: grab;
+    user-select: none;
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+}
+
+.address-info {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.address-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+}
+
+.address-name .edit-btn {
+    margin-left: 8px;
+    color: #999;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.address-name .edit-btn:hover {
+    color: #667eea;
+    background-color: #f5f3ff;
+}
+
+.address-name .edit-input {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid #667eea;
+    border-radius: 4px;
+    font-size: 14px;
+    outline: none;
+}
+
+.address-name .edit-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+.address-name .edit-actions button {
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.address-name .edit-actions .btn-confirm {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.address-name .edit-actions .btn-cancel {
+    background: #f5f5f5;
+    color: #666;
+    border: 1px solid #ddd;
+}
+
+.address-detail {
+    font-size: 13px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.address-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 12px;
+}
+
+.empty-address {
+    padding: 40px 20px;
+    text-align: center;
+    color: #999;
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.empty-text {
+    font-size: 14px;
+}
+
+.btn-delete {
+    padding: 4px 8px;
+    font-size: 12px;
+    background: #fef2f2;
+    color: #ef4444;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-delete:hover {
+    background: #fee2e2;
+}

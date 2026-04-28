@@ -1,0 +1,156 @@
+import { Auth } from '/static/common/auth.js';
+import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+
+let isEditMode = false;
+let currentAuditId = null;
+let currentCarId = null;
+
+function initPage() {
+    if (!Auth.isAuthenticated()) {
+        window.location.href = '/static/ppz-m/index.html';
+        return;
+    }
+
+    currentAuditId = getUrlParam('audit_id');
+    currentCarId = getUrlParam('car_id');
+
+    if (currentAuditId || currentCarId) {
+        isEditMode = true;
+        document.getElementById('pageTitle').textContent = '编辑车辆';
+        loadCarDetail();
+    }
+
+    setupEventListeners();
+}
+
+async function loadCarDetail() {
+    showLoading();
+
+    try {
+        const params = {};
+        if (currentAuditId) {
+            params.audit_id = parseInt(currentAuditId);
+        }
+        if (currentCarId) {
+            params.car_id = parseInt(currentCarId);
+        }
+
+        const result = await Auth.fetchApi('/ppz', 'getMyCarDetail', params);
+        const data = result.data;
+        if (data && data.car) {
+            fillFormWithCarData(data.car);
+        }
+    } catch (error) {
+        console.error('加载车辆详情失败:', error);
+        showToast(error.message || '加载车辆详情失败', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function fillFormWithCarData(car) {
+    const auditData = car.audit_data || car;
+
+    document.getElementById('carModel').value = auditData.car_model || car.car_model || '';
+    document.getElementById('licensePhoto').value = auditData.license_photo || car.license_photo || '';
+    document.getElementById('driverPhoto').value = auditData.driver_photo || car.driver_photo || '';
+    document.getElementById('seats').value = auditData.seats || car.seats || '';
+    document.getElementById('carPhoto').value = auditData.car_photo || car.car_photo || '';
+    document.getElementById('description').value = auditData.description || car.description || '';
+}
+
+function setupEventListeners() {
+    const addCarForm = document.getElementById('addCarForm');
+    if (addCarForm) {
+        addCarForm.addEventListener('submit', handleSubmit);
+    }
+}
+
+async function handleSubmit(e) {
+    e.preventDefault();
+
+    const carModel = document.getElementById('carModel').value.trim();
+    const licensePhoto = document.getElementById('licensePhoto').value.trim();
+    const driverPhoto = document.getElementById('driverPhoto').value.trim();
+    const seats = parseInt(document.getElementById('seats').value);
+    const carPhoto = document.getElementById('carPhoto').value.trim();
+    const description = document.getElementById('description').value.trim();
+
+    if (!carModel) {
+        showToast('请输入车辆型号', 'error');
+        return;
+    }
+    if (!licensePhoto) {
+        showToast('请输入行驶证照片URL', 'error');
+        return;
+    }
+    if (!driverPhoto) {
+        showToast('请输入驾驶证照片URL', 'error');
+        return;
+    }
+    if (!seats || seats <= 0) {
+        showToast('请输入有效的座位数', 'error');
+        return;
+    }
+    if (!carPhoto) {
+        showToast('请输入车辆照片URL', 'error');
+        return;
+    }
+    if (!description) {
+        showToast('请输入车辆简介', 'error');
+        return;
+    }
+
+    showLoading();
+
+    try {
+        if (isEditMode) {
+            const editParams = {
+                car_model: carModel,
+                license_photo: licensePhoto,
+                driver_photo: driverPhoto,
+                seats: seats,
+                car_photo: carPhoto,
+                description: description
+            };
+
+            if (currentAuditId) {
+                editParams.audit_id = parseInt(currentAuditId);
+            }
+            if (currentCarId) {
+                editParams.car_id = parseInt(currentCarId);
+            }
+
+            await Auth.fetchApi('/ppz', 'editMyCar', editParams);
+            showToast('提交成功，等待审核', 'success');
+        } else {
+            await Auth.fetchApi('/ppz', 'addMyCar', {
+                car_model: carModel,
+                license_photo: licensePhoto,
+                driver_photo: driverPhoto,
+                seats: seats,
+                car_photo: carPhoto,
+                description: description
+            });
+            showToast('提交成功，等待审核', 'success');
+        }
+
+        goBackToCarManagement();
+    } catch (error) {
+        console.error('提交车辆信息失败:', error);
+        showToast(error.message || '提交失败', 'error');
+    } finally {
+        hideLoading();
+    }
+
+    return false;
+}
+
+function goBackToCarManagement() {
+    window.location.href = '../';
+}
+
+document.addEventListener('DOMContentLoaded', initPage);
+
+window.goBackToCarManagement = goBackToCarManagement;
+window.handleSubmit = handleSubmit;
