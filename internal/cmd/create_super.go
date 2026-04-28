@@ -15,6 +15,14 @@ func CreateSuperHandler(c *cli.Context) error {
 		return fmt.Errorf("用法: create-super <账号> <密码>")
 	}
 
+	count, err := user.TbAdminUserModel.CountSuperAdmins()
+	if err != nil {
+		return fmt.Errorf("检查超管数量失败: %v", err)
+	}
+	if count > 0 {
+		return fmt.Errorf("已存在超级管理员，不允许重复创建。如需修改，请先取消现有超管权限")
+	}
+
 	existing, _ := user.TbUserModel.GetByAccount(account)
 	if existing != nil {
 		err := user.TbAdminUserModel.SetPermission(existing.Uid, user.UserPermissionSuperAdmin)

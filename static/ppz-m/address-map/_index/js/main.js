@@ -766,6 +766,8 @@ document.addEventListener('DOMContentLoaded', initPage);
 
 window.clearSearch = clearSearch;
 window.toggleAddressList = toggleAddressList;
+window.onAddressItemClick = onAddressItemClick;
+window.selectAddressByIndex = selectAddressByIndex;
 window.confirmAddress = confirmAddress;
 window.closeRemarkModal = closeRemarkModal;
 window.submitRemark = submitRemark;

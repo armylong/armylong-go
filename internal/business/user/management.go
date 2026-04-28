@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -11,6 +12,24 @@ import (
 type userBusiness struct{}
 
 var UserBusiness = &userBusiness{}
+
+func checkPermission(ctx context.Context, targetUid int64) error {
+	loginUser := middlewares.GetLoginUserFromContext(ctx)
+	if loginUser == nil {
+		return errors.New("请先登录")
+	}
+
+	if loginUser.UserPermission < user.UserPermissionAdmin {
+		return errors.New("权限不足")
+	}
+
+	targetPermission := user.TbAdminUserModel.GetUserPermission(targetUid)
+	if targetPermission >= loginUser.UserPermission {
+		return errors.New("不能操作大于等于自己权限的用户")
+	}
+
+	return nil
+}
 
 func (b *userBusiness) Stats(ctx context.Context, req *StatsRequest) (*StatsResponse, error) {
 	totalUsers, err := user.TbUserModel.Count()
@@ -49,27 +68,27 @@ func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*Use
 		return nil, errors.New("获取用户总数失败")
 	}
 
-	adminUids, err := user.TbAdminUserModel.ListAdminUids()
+	adminUids, err := user.TbAdminUserModel.ListAll()
 	if err != nil {
-		adminUids = []int64{}
+		adminUids = []*user.TbAdminUser{}
 	}
 
-	adminUidMap := make(map[int64]bool)
-	for _, uid := range adminUids {
-		adminUidMap[uid] = true
+	adminPermMap := make(map[int64]int)
+	for _, admin := range adminUids {
+		adminPermMap[admin.Uid] = admin.Permission
 	}
 
 	userList := make([]*UserInfo, len(users))
 	for i, u := range users {
 		u.ClearPassword()
 		userList[i] = &UserInfo{
-			Uid:     u.Uid,
-			Account: u.Account,
-			Name:    u.Name,
-			Email:   u.Email,
-			Phone:   u.Phone,
-			Status:  u.Status,
-			IsAdmin: adminUidMap[u.Uid],
+			Uid:        u.Uid,
+			Account:    u.Account,
+			Name:       u.Name,
+			Email:      u.Email,
+			Phone:      u.Phone,
+			Status:     u.Status,
+			Permission: adminPermMap[u.Uid],
 		}
 	}
 
@@ -84,6 +103,10 @@ func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*Use
 func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
+	}
+
+	if err := checkPermission(ctx, req.Uid); err != nil {
+		return err
 	}
 
 	u, err := user.TbUserModel.GetByUid(req.Uid)
@@ -109,6 +132,10 @@ func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) err
 		return errors.New("用户ID不能为空")
 	}
 
+	if err := checkPermission(ctx, req.Uid); err != nil {
+		return err
+	}
+
 	err := Kickoff(req.Uid, req.DeviceType)
 	if err != nil {
 		return errors.New("踢下线失败: " + err.Error())
@@ -120,6 +147,10 @@ func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) err
 func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
+	}
+
+	if err := checkPermission(ctx, req.Uid); err != nil {
+		return err
 	}
 
 	if req.NewPassword == "" {
@@ -148,6 +179,10 @@ func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRe
 func (b *userBusiness) UpdateAdmin(ctx context.Context, req *UpdateAdminRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
+	}
+
+	if err := checkPermission(ctx, req.Uid); err != nil {
+		return err
 	}
 
 	_, err := user.TbUserModel.GetByUid(req.Uid)

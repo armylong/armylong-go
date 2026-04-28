@@ -47,13 +47,13 @@ type UserListRequest struct {
 }
 
 type UserInfo struct {
-	Uid     int64  `json:"uid"`
-	Account string `json:"account"`
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	Phone   string `json:"phone"`
-	Status  int    `json:"status"`
-	IsAdmin bool   `json:"is_admin"`
+	Uid        int64  `json:"uid"`
+	Account    string `json:"account"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Phone      string `json:"phone"`
+	Status     int    `json:"status"`
+	Permission int    `json:"permission"`
 }
 
 type UserListResponse struct {

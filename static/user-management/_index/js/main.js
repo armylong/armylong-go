@@ -5,6 +5,7 @@ const API_BASE = '/user_management';
 let currentPage = 1;
 const pageSize = 20;
 let totalUsers = 0;
+const myPermission = Auth.getUserPermission();
 
 document.addEventListener('DOMContentLoaded', () => {
     if (!Auth.requirePermission(PERMISSION.ADMIN)) {
@@ -51,6 +52,21 @@ async function loadUserList(page) {
     }
 }
 
+function getPermissionBadgeClass(permission) {
+    switch (permission) {
+        case PERMISSION.SUPER_ADMIN:
+            return 'permission-super';
+        case PERMISSION.ADMIN:
+            return 'permission-admin';
+        default:
+            return 'permission-normal';
+    }
+}
+
+function canOperate(targetPermission) {
+    return myPermission > targetPermission;
+}
+
 function renderUserTable(users) {
     const tbody = document.getElementById('userTableBody');
     
@@ -65,7 +81,23 @@ function renderUserTable(users) {
         return;
     }
     
-    tbody.innerHTML = users.map(user => `
+    tbody.innerHTML = users.map(user => {
+        const permBadge = `<span class="permission-badge ${getPermissionBadgeClass(user.permission)}">${PERMISSION_NAMES[user.permission] || PERMISSION_NAMES[PERMISSION.NORMAL]}</span>`;
+        const canOp = canOperate(user.permission);
+        const actions = canOp ? `
+                    ${user.status === 1 
+                        ? `<button class="btn btn-danger btn-sm" onclick="banUser(${user.uid})">封禁</button>`
+                        : `<button class="btn btn-success btn-sm" onclick="unbanUser(${user.uid})">解封</button>`
+                    }
+                    <button class="btn btn-warning btn-sm" onclick="kickoffUser(${user.uid})">踢下线</button>
+                    <button class="btn btn-info btn-sm" onclick="openPasswordModal(${user.uid})">修改密码</button>
+                    ${user.permission >= PERMISSION.ADMIN
+                        ? `<button class="btn btn-secondary btn-sm" onclick="removeAdmin(${user.uid})">取消管理员</button>`
+                        : `<button class="btn btn-primary btn-sm" onclick="setAdmin(${user.uid})">设置管理员</button>`
+                    }
+                ` : '';
+
+        return `
         <tr>
             <td>${user.uid}</td>
             <td>${escapeHtml(user.account)}</td>
@@ -77,27 +109,15 @@ function renderUserTable(users) {
                     ${user.status === 1 ? '正常' : '禁用'}
                 </span>
             </td>
-            <td>
-                <span class="admin-badge ${user.is_admin ? 'admin-yes' : 'admin-no'}">
-                    ${user.is_admin ? PERMISSION_NAMES[PERMISSION.ADMIN] : PERMISSION_NAMES[PERMISSION.NORMAL]}
-                </span>
-            </td>
+            <td>${permBadge}</td>
             <td>
                 <div class="action-buttons">
-                    ${user.status === 1 
-                        ? `<button class="btn btn-danger btn-sm" onclick="banUser(${user.uid})">封禁</button>`
-                        : `<button class="btn btn-success btn-sm" onclick="unbanUser(${user.uid})">解封</button>`
-                    }
-                    <button class="btn btn-warning btn-sm" onclick="kickoffUser(${user.uid})">踢下线</button>
-                    <button class="btn btn-info btn-sm" onclick="openPasswordModal(${user.uid})">修改密码</button>
-                    ${user.is_admin
-                        ? `<button class="btn btn-secondary btn-sm" onclick="removeAdmin(${user.uid})">取消管理员</button>`
-                        : `<button class="btn btn-primary btn-sm" onclick="setAdmin(${user.uid})">设置管理员</button>`
-                    }
+                    ${actions}
                 </div>
             </td>
         </tr>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function renderPagination(currentPage, totalCount) {

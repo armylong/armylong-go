@@ -136,7 +136,7 @@
     color: #721c24;
 }
 
-.admin-badge {
+.permission-badge {
     display: inline-block;
     padding: 4px 12px;
     border-radius: 20px;
@@ -144,12 +144,17 @@
     font-weight: 500;
 }
 
-.admin-yes {
+.permission-super {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.permission-admin {
     background-color: #fff3cd;
     color: #856404;
 }
 
-.admin-no {
+.permission-normal {
     background-color: #e2e3e5;
     color: #383d41;
 }

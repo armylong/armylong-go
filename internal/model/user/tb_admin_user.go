@@ -93,6 +93,10 @@ func (m *tbAdminUserModel) CountAdmins() (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "permission >= ?", UserPermissionAdmin)
 }
 
+func (m *tbAdminUserModel) CountSuperAdmins() (int64, error) {
+	return sqlite.DB.Count(m.TableName(), "permission = ?", UserPermissionSuperAdmin)
+}
+
 func (m *tbAdminUserModel) ListAdminUids() ([]int64, error) {
 	var admins []*TbAdminUser
 	err := sqlite.DB.Find(m.TableName(), &admins, "permission >= ?", UserPermissionAdmin)
@@ -104,4 +108,13 @@ func (m *tbAdminUserModel) ListAdminUids() ([]int64, error) {
 		uids[i] = admin.Uid
 	}
 	return uids, nil
+}
+
+func (m *tbAdminUserModel) ListAll() ([]*TbAdminUser, error) {
+	var admins []*TbAdminUser
+	err := sqlite.DB.Find(m.TableName(), &admins, "permission >= ?", UserPermissionAdmin)
+	if err != nil {
+		return nil, err
+	}
+	return admins, nil
 }
