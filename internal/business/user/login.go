@@ -6,7 +6,6 @@ import (
 
 	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
-	libAuth "github.com/armylong/go-library/service/auth"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -34,9 +33,8 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 		return nil, errors.New("密码错误")
 	}
 
-	jwtConfig := middlewares.GetJWTConfig()
 	permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
-	token, expireAt, err := libAuth.GenerateToken(jwtConfig, u.Uid, u.Name, deviceType, permission, 7*24*time.Hour)
+	token, expireAt, err := middlewares.GenerateToken(u.Uid, u.Name, deviceType, permission, 7*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("生成Token失败")
 	}

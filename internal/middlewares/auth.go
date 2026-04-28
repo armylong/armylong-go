@@ -2,12 +2,22 @@ package middlewares
 
 import (
 	"context"
+	"time"
 
 	"github.com/armylong/armylong-go/internal/model/user"
 	libAuth "github.com/armylong/go-library/service/auth"
 	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
+
+type Claims struct {
+	UID            int64  `json:"uid"`
+	Name           string `json:"name"`
+	DeviceType     string `json:"device_type"`
+	UserPermission int    `json:"user_permission"`
+	jwt.RegisteredClaims
+}
 
 type LoginUserInfo struct {
 	*user.TbUser
@@ -29,6 +39,41 @@ var (
 		Unauthorized: libAuth.DefaultUnauthorized,
 	}
 )
+
+func GenerateToken(uid int64, name string, deviceType string, userPermission int, expireDuration time.Duration) (string, int64, error) {
+	expireAt := time.Now().Add(expireDuration)
+	claims := &Claims{
+		UID:            uid,
+		Name:           name,
+		DeviceType:     deviceType,
+		UserPermission: userPermission,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expireAt),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Issuer:    jwtConfig.Issuer,
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(jwtConfig.Secret))
+	if err != nil {
+		return "", 0, err
+	}
+	return tokenString, expireAt.Unix(), nil
+}
+
+func ParseToken(tokenString string) (*Claims, error) {
+	claims := &Claims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+		return []byte(jwtConfig.Secret), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if claims, ok := token.Claims.(*Claims); ok && token.Valid {
+		return claims, nil
+	}
+	return nil, jwt.ErrTokenInvalidClaims
+}
 
 func loadUserByToken(token string) (*LoginUserInfo, error) {
 	tokenRecord, err := user.TbUserTokenModel.GetByToken(token)
