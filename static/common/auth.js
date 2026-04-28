@@ -4,6 +4,11 @@ const PERMISSION = {
     SUPER_ADMIN: 2
 };
 
+const RESPONSE_CODE = {
+    UNAUTHORIZED: -401,
+    FORBIDDEN: -403
+};
+
 const Auth = {
     getToken() {
         return localStorage.getItem('auth_token');
@@ -97,13 +102,13 @@ const Auth = {
         const response = await this.fetchWithAuth(url, fetchOptions);
         const result = await response.json();
 
-        if (result.code === -401) {
+        if (result.code === RESPONSE_CODE.UNAUTHORIZED) {
             this.clearToken();
             window.location.href = '/';
             throw new Error(result.message || '请先登录');
         }
 
-        if (result.code === -403) {
+        if (result.code === RESPONSE_CODE.FORBIDDEN) {
             alert(result.message || '无访问权限');
             if (window.history.length > 1) {
                 window.history.back();
