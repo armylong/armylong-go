@@ -1,27 +1,39 @@
-// Package user 提供用户相关的Controller
-// 包括获取用户信息、更新用户信息、修改密码等功能
-// 路由路径: /user/*
-// 需要登录认证
 package user
 
 import (
 	"context"
 	"errors"
 
-	authBiz "github.com/armylong/armylong-go/internal/business/auth"
-	"github.com/armylong/armylong-go/internal/common/auth"
+	userBiz "github.com/armylong/armylong-go/internal/business/user"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
 	"github.com/armylong/armylong-go/internal/model/user"
+	"github.com/gin-gonic/gin"
 )
 
-// UserController 用户控制器
+type AuthController struct{}
+
+func (c *AuthController) ActionRegister(ctx *gin.Context, req *userBiz.RegisterRequest) (*userBiz.LoginResponse, error) {
+	return userBiz.Register(req)
+}
+
+func (c *AuthController) ActionLogin(ctx *gin.Context, req *userBiz.LoginRequest) (*userBiz.LoginResponse, error) {
+	return userBiz.Login(req)
+}
+
+func (c *AuthController) ActionLogout(ctx *gin.Context) error {
+	token := middlewares.GetLoginToken(ctx)
+	return userBiz.Logout(token)
+}
+
+func (c *AuthController) ActionKickoff(ctx *gin.Context, req *userBiz.KickoffRequest) error {
+	return userBiz.Kickoff(req.Uid, req.DeviceType)
+}
+
 type UserController struct{}
 
-// ActionGetUserInfo 获取当前登录用户的信息
-// 路由: POST /user/getUserInfo
-// 说明: 需要登录认证
 func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetUserInfoRequest) (*userCs.GetUserInfoResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, errors.New("请先登录")
 	}
@@ -45,11 +57,8 @@ func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetU
 	}, nil
 }
 
-// ActionUpdateUserInfo 更新当前登录用户的信息
-// 路由: POST /user/updateUserInfo
-// 说明: 需要登录认证，支持更新昵称、邮箱、手机号
 func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.UpdateUserInfoRequest) (*userCs.UpdateUserInfoResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, errors.New("请先登录")
 	}
@@ -86,20 +95,37 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 	}, nil
 }
 
-// ActionChangePassword 用户修改密码
-// 路由: POST /user/changePassword
-// 说明: 需要登录认证，验证旧密码后修改为新密码
-// 修改成功后会踢掉所有设备的登录状态
-func (c *UserController) ActionChangePassword(ctx context.Context, req *authBiz.ChangePasswordRequest) error {
-	uid := auth.LoginUid(ctx)
+func (c *UserController) ActionChangePassword(ctx context.Context, req *userBiz.ChangePasswordRequest) error {
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return errors.New("请先登录")
 	}
 
-	err := authBiz.ChangePassword(uid, req)
-	if err != nil {
-		return err
-	}
+	return userBiz.ChangePassword(uid, req)
+}
 
-	return nil
+type UserManagementController struct{}
+
+func (c *UserManagementController) ActionStats(ctx context.Context, req *userBiz.StatsRequest) (*userBiz.StatsResponse, error) {
+	return userBiz.UserBusiness.Stats(ctx, req)
+}
+
+func (c *UserManagementController) ActionUserList(ctx context.Context, req *userBiz.UserListRequest) (*userBiz.UserListResponse, error) {
+	return userBiz.UserBusiness.UserList(ctx, req)
+}
+
+func (c *UserManagementController) ActionUpdateStatus(ctx context.Context, req *userBiz.UpdateStatusRequest) error {
+	return userBiz.UserBusiness.UpdateStatus(ctx, req)
+}
+
+func (c *UserManagementController) ActionKickoff(ctx context.Context, req *userBiz.KickoffRequest) error {
+	return userBiz.UserBusiness.KickoffUser(ctx, req)
+}
+
+func (c *UserManagementController) ActionUpdatePassword(ctx context.Context, req *userBiz.UpdatePasswordRequest) error {
+	return userBiz.UserBusiness.UpdatePassword(ctx, req)
+}
+
+func (c *UserManagementController) ActionUpdateAdmin(ctx context.Context, req *userBiz.UpdateAdminRequest) error {
+	return userBiz.UserBusiness.UpdateAdmin(ctx, req)
 }

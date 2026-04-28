@@ -4,14 +4,14 @@ import (
 	"context"
 
 	longDocBiz "github.com/armylong/armylong-go/internal/business/long_doc"
-	auth "github.com/armylong/armylong-go/internal/common/auth"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	longDocCs "github.com/armylong/armylong-go/internal/cs/long_doc"
 )
 
 type LongDocController struct{}
 
 func (c *LongDocController) ActionList(ctx context.Context, req *longDocCs.DocListRequest) (*longDocCs.DocListResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -19,7 +19,7 @@ func (c *LongDocController) ActionList(ctx context.Context, req *longDocCs.DocLi
 }
 
 func (c *LongDocController) ActionCreate(ctx context.Context, req *longDocCs.CreateDocRequest) (*longDocCs.CreateDocResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -27,7 +27,7 @@ func (c *LongDocController) ActionCreate(ctx context.Context, req *longDocCs.Cre
 }
 
 func (c *LongDocController) ActionDelete(ctx context.Context, req *longDocCs.DeleteDocRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -35,7 +35,7 @@ func (c *LongDocController) ActionDelete(ctx context.Context, req *longDocCs.Del
 }
 
 func (c *LongDocController) ActionGet(ctx context.Context, req *longDocCs.GetDocRequest) (*longDocCs.GetDocResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -43,7 +43,7 @@ func (c *LongDocController) ActionGet(ctx context.Context, req *longDocCs.GetDoc
 }
 
 func (c *LongDocController) ActionSave(ctx context.Context, req *longDocCs.SaveDocRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -51,7 +51,7 @@ func (c *LongDocController) ActionSave(ctx context.Context, req *longDocCs.SaveD
 }
 
 func (c *LongDocController) ActionRename(ctx context.Context, req *longDocCs.RenameDocRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -59,7 +59,7 @@ func (c *LongDocController) ActionRename(ctx context.Context, req *longDocCs.Ren
 }
 
 func (c *LongDocController) ActionMove(ctx context.Context, req *longDocCs.MoveDocRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}

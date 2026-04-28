@@ -5,16 +5,15 @@ import (
 	"fmt"
 
 	yangfenBusiness "github.com/armylong/armylong-go/internal/business/yangfen"
-	"github.com/armylong/armylong-go/internal/common/auth"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	yangfenCs "github.com/armylong/armylong-go/internal/cs/yangfen"
 	"github.com/gin-gonic/gin"
 )
 
-type YangfenController struct {
-}
+type YangfenController struct{}
 
 func (c *YangfenController) getUid(ctx *gin.Context) (string, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUID(ctx)
 	if uid == 0 {
 		return "", errors.New("请先登录")
 	}

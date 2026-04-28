@@ -1,20 +1,18 @@
-package user_management
+package user
 
 import (
 	"context"
 	"errors"
 
-	"github.com/armylong/armylong-go/internal/business/auth"
-	userManagement "github.com/armylong/armylong-go/internal/cs/user_management"
 	"github.com/armylong/armylong-go/internal/model/user"
 	"golang.org/x/crypto/bcrypt"
 )
 
-type userManagementBusiness struct{}
+type userBusiness struct{}
 
-var UserManagementBusiness = &userManagementBusiness{}
+var UserBusiness = &userBusiness{}
 
-func (b *userManagementBusiness) Stats(ctx context.Context, req *userManagement.StatsRequest) (*userManagement.StatsResponse, error) {
+func (b *userBusiness) Stats(ctx context.Context, req *StatsRequest) (*StatsResponse, error) {
 	totalUsers, err := user.TbUserModel.Count()
 	if err != nil {
 		return nil, errors.New("获取用户总数失败")
@@ -25,13 +23,13 @@ func (b *userManagementBusiness) Stats(ctx context.Context, req *userManagement.
 		return nil, errors.New("获取管理员数量失败")
 	}
 
-	return &userManagement.StatsResponse{
+	return &StatsResponse{
 		TotalUsers: totalUsers,
 		AdminUsers: adminUsers,
 	}, nil
 }
 
-func (b *userManagementBusiness) UserList(ctx context.Context, req *userManagement.UserListRequest) (*userManagement.UserListResponse, error) {
+func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*UserListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
 	}
@@ -61,10 +59,10 @@ func (b *userManagementBusiness) UserList(ctx context.Context, req *userManageme
 		adminUidMap[uid] = true
 	}
 
-	userList := make([]*userManagement.UserInfo, len(users))
+	userList := make([]*UserInfo, len(users))
 	for i, u := range users {
 		u.ClearPassword()
-		userList[i] = &userManagement.UserInfo{
+		userList[i] = &UserInfo{
 			Uid:     u.Uid,
 			Account: u.Account,
 			Name:    u.Name,
@@ -75,7 +73,7 @@ func (b *userManagementBusiness) UserList(ctx context.Context, req *userManageme
 		}
 	}
 
-	return &userManagement.UserListResponse{
+	return &UserListResponse{
 		Users:    userList,
 		Total:    total,
 		Page:     req.Page,
@@ -83,7 +81,7 @@ func (b *userManagementBusiness) UserList(ctx context.Context, req *userManageme
 	}, nil
 }
 
-func (b *userManagementBusiness) UpdateStatus(ctx context.Context, req *userManagement.UpdateStatusRequest) error {
+func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
 	}
@@ -100,18 +98,18 @@ func (b *userManagementBusiness) UpdateStatus(ctx context.Context, req *userMana
 	}
 
 	if req.Status == 0 {
-		_ = auth.Kickoff(req.Uid, "")
+		_ = Kickoff(req.Uid, "")
 	}
 
 	return nil
 }
 
-func (b *userManagementBusiness) Kickoff(ctx context.Context, req *userManagement.KickoffRequest) error {
+func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
 	}
 
-	err := auth.Kickoff(req.Uid, req.DeviceType)
+	err := Kickoff(req.Uid, req.DeviceType)
 	if err != nil {
 		return errors.New("踢下线失败: " + err.Error())
 	}
@@ -119,7 +117,7 @@ func (b *userManagementBusiness) Kickoff(ctx context.Context, req *userManagemen
 	return nil
 }
 
-func (b *userManagementBusiness) UpdatePassword(ctx context.Context, req *userManagement.UpdatePasswordRequest) error {
+func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
 	}
@@ -147,13 +145,13 @@ func (b *userManagementBusiness) UpdatePassword(ctx context.Context, req *userMa
 	return nil
 }
 
-func (b *userManagementBusiness) UpdateAdmin(ctx context.Context, req *userManagement.UpdateAdminRequest) error {
+func (b *userBusiness) UpdateAdmin(ctx context.Context, req *UpdateAdminRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
 	}
 
-	u, err := user.TbUserModel.GetByUid(req.Uid)
-	if err != nil || u == nil {
+	_, err := user.TbUserModel.GetByUid(req.Uid)
+	if err != nil || err != nil {
 		return errors.New("用户不存在")
 	}
 

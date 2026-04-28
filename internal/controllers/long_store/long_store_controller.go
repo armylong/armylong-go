@@ -4,14 +4,14 @@ import (
 	"context"
 
 	longStoreBiz "github.com/armylong/armylong-go/internal/business/long_store"
-	auth "github.com/armylong/armylong-go/internal/common/auth"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	longStoreCs "github.com/armylong/armylong-go/internal/cs/long_store"
 )
 
 type LongStoreController struct{}
 
 func (c *LongStoreController) ActionList(ctx context.Context, req *longStoreCs.AppListRequest) (*longStoreCs.AppListResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -19,7 +19,7 @@ func (c *LongStoreController) ActionList(ctx context.Context, req *longStoreCs.A
 }
 
 func (c *LongStoreController) ActionInstall(ctx context.Context, req *longStoreCs.InstallAppRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -28,7 +28,7 @@ func (c *LongStoreController) ActionInstall(ctx context.Context, req *longStoreC
 }
 
 func (c *LongStoreController) ActionUninstall(ctx context.Context, req *longStoreCs.UninstallAppRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -37,7 +37,7 @@ func (c *LongStoreController) ActionUninstall(ctx context.Context, req *longStor
 }
 
 func (c *LongStoreController) ActionAdd(ctx context.Context, req *longStoreCs.AddAppRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -46,7 +46,7 @@ func (c *LongStoreController) ActionAdd(ctx context.Context, req *longStoreCs.Ad
 }
 
 func (c *LongStoreController) ActionUpdate(ctx context.Context, req *longStoreCs.UpdateAppRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -55,7 +55,7 @@ func (c *LongStoreController) ActionUpdate(ctx context.Context, req *longStoreCs
 }
 
 func (c *LongStoreController) ActionDelete(ctx context.Context, req *longStoreCs.DeleteAppRequest) error {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil
 	}
@@ -64,7 +64,7 @@ func (c *LongStoreController) ActionDelete(ctx context.Context, req *longStoreCs
 }
 
 func (c *LongStoreController) ActionInstalled(ctx context.Context, req *longStoreCs.AppListRequest) (*longStoreCs.DesktopAppsResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -72,7 +72,7 @@ func (c *LongStoreController) ActionInstalled(ctx context.Context, req *longStor
 }
 
 func (c *LongStoreController) ActionStaticPaths(ctx context.Context, req *longStoreCs.StaticPathsRequest) (*longStoreCs.StaticPathsResponse, error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}

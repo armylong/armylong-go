@@ -3,8 +3,8 @@ package index
 import (
 	"context"
 
-	auth "github.com/armylong/armylong-go/internal/common/auth"
 	indexCs "github.com/armylong/armylong-go/internal/cs/index"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
@@ -14,7 +14,7 @@ type homeBusiness struct{}
 var HomeBusiness = &homeBusiness{}
 
 func (h *homeBusiness) DesktopOs(ctx context.Context, req *indexCs.DesktopOsRequest) (res *indexCs.DesktopOsResponse, err error) {
-	uid := auth.LoginUid(ctx)
+	uid := middlewares.GetLoginUIDFromContext(ctx)
 	if uid == 0 {
 		return nil, nil
 	}
@@ -71,8 +71,6 @@ func (h *homeBusiness) DesktopOs(ctx context.Context, req *indexCs.DesktopOsRequ
 	}, nil
 }
 
-// getOrCreateLongStoreApp 获取或创建 Long Store 应用
-// 用 URL 查找，因为数据库中可能有旧的 "long-store" 应用
 func (h *homeBusiness) getOrCreateLongStoreApp() *desktopModel.TbApp {
 	allApps, err := desktopModel.TbAppModel.ListByPermission(userModel.UserPermissionNormal)
 	if err != nil {
@@ -110,13 +108,11 @@ func (h *homeBusiness) getOrCreateLongStoreApp() *desktopModel.TbApp {
 	return newApp
 }
 
-// checkUserHasLongStore 检查用户是否已安装 Long Store
 func (h *homeBusiness) checkUserHasLongStore(uid, longStoreAppId int64) bool {
 	userApp, _ := desktopModel.TbUserAppModel.GetByUidAndAppId(uid, longStoreAppId)
 	return userApp != nil && userApp.Status == desktopModel.UserAppStatusInstalled
 }
 
-// installLongStoreForUser 为用户安装 Long Store
 func (h *homeBusiness) installLongStoreForUser(uid, longStoreAppId int64) {
 	x, y := desktopModel.TbUserAppModel.FindNextAvailablePosition(uid)
 	ext := &desktopModel.UserAppExt{
@@ -132,8 +128,6 @@ func (h *homeBusiness) installLongStoreForUser(uid, longStoreAppId int64) {
 	)
 }
 
-// getUserAppLayout 获取用户应用布局
-// 逻辑: 只显示已安装的应用，从 tb_user_app 读取位置
 func (h *homeBusiness) getUserAppLayout(uid int64, apps []*desktopModel.TbApp, installedAppMap map[int64]*desktopModel.TbUserApp) *indexCs.UserAppLayout {
 	if len(apps) == 0 {
 		return &indexCs.UserAppLayout{

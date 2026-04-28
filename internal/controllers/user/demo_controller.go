@@ -6,8 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type DemoController struct {
-}
+type DemoController struct{}
 
 func (c *DemoController) ActionHello(ctx *gin.Context) (res *userCs.DemoMessage, err error) {
 	message, err := demoBiz.DemoBusiness.GetMessage(ctx)

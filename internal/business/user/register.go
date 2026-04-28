@@ -1,35 +1,31 @@
-package auth
+package user
 
 import (
 	"errors"
 	"time"
 
 	longStoreBiz "github.com/armylong/armylong-go/internal/business/long_store"
-	"github.com/armylong/armylong-go/internal/common/auth"
+	libAuth "github.com/armylong/go-library/service/auth"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Register 用户注册
-// 注册成功后自动登录，返回Token和用户信息
 func Register(req *RegisterRequest) (*LoginResponse, error) {
 	if req.Account == "" || req.Password == "" {
 		return nil, errors.New("账号和密码不能为空")
 	}
 
-	// 检查账号是否已存在
 	existingUser, _ := user.TbUserModel.GetByAccount(req.Account)
 	if existingUser != nil {
 		return nil, errors.New("账号已存在")
 	}
 
-	// 密码加密
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, errors.New("密码加密失败")
 	}
 
-	// 创建用户
 	u := &user.TbUser{
 		Account:  req.Account,
 		Password: string(hashedPassword),
@@ -44,19 +40,16 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 		return nil, errors.New("创建用户失败: " + err.Error())
 	}
 
-	// 查询创建后的用户
 	createdUser, _ := user.TbUserModel.GetByAccount(req.Account)
 
-	// 初始化用户桌面应用（只安装 long-store）
 	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)
 
-	// 生成Token
-	token, expireAt, err := auth.GenerateToken(createdUser, "pc", 7*24*time.Hour)
+	jwtConfig := middlewares.GetJWTConfig()
+	token, expireAt, err := libAuth.GenerateToken(jwtConfig, createdUser.Uid, createdUser.Name, "pc", 7*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("生成Token失败")
 	}
 
-	// 保存Token到数据库
 	tokenRecord := &user.TbUserToken{
 		Uid:        createdUser.Uid,
 		Token:      token,
@@ -65,9 +58,8 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 	}
 	user.TbUserTokenModel.Create(tokenRecord)
 
-	// 写入内存缓存
 	permission := user.TbAdminUserModel.GetUserPermission(createdUser.Uid)
-	auth.SetCache(token, &auth.LoginUserInfo{
+	middlewares.SetCache(token, &middlewares.LoginUserInfo{
 		TbUser:         createdUser,
 		UserPermission: permission,
 	})
