@@ -7,21 +7,17 @@ import (
 )
 
 const (
-	SuperAdminAccount = "armylong"
-)
-
-const (
 	UserPermissionNormal     = 0
-	UserPermissionSuperAdmin = 1
-	UserPermissionAdmin      = 2
+	UserPermissionAdmin      = 1
+	UserPermissionSuperAdmin = 2
 )
 
 type TbAdminUser struct {
-	ID        int64     `json:"id" db:"pk"`
-	Uid       int64     `json:"uid"`
-	Status    int       `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID         int64     `json:"id" db:"pk"`
+	Uid        int64     `json:"uid"`
+	Permission int       `json:"permission"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type tbAdminUserModel struct{}
@@ -41,7 +37,7 @@ func (m *tbAdminUserModel) CreateTable() error {
 	CREATE TABLE IF NOT EXISTS tb_admin_user (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL UNIQUE,
-		status INTEGER DEFAULT 0,
+		permission INTEGER DEFAULT 0,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	)
@@ -63,39 +59,43 @@ func (m *tbAdminUserModel) GetByUid(uid int64) (*TbAdminUser, error) {
 	return &admin, nil
 }
 
-func (m *tbAdminUserModel) IsAdmin(uid int64) bool {
+func (m *tbAdminUserModel) GetUserPermission(uid int64) int {
 	admin, err := m.GetByUid(uid)
 	if err != nil || admin == nil {
-		return false
+		return UserPermissionNormal
 	}
-	return admin.Status == 1
+	return admin.Permission
 }
 
-func (m *tbAdminUserModel) SetAdmin(uid int64, isAdmin bool) error {
+func (m *tbAdminUserModel) SetPermission(uid int64, permission int) error {
 	existing, _ := m.GetByUid(uid)
-	status := 0
-	if isAdmin {
-		status = 1
-	}
 	if existing != nil {
-		existing.Status = status
+		existing.Permission = permission
 		return sqlite.DB.UpdateByPkId(m.TableName(), existing)
 	}
 	admin := &TbAdminUser{
-		Uid:    uid,
-		Status: status,
+		Uid:        uid,
+		Permission: permission,
 	}
 	_, err := m.Create(admin)
 	return err
 }
 
+func (m *tbAdminUserModel) SetAdmin(uid int64, isAdmin bool) error {
+	permission := UserPermissionNormal
+	if isAdmin {
+		permission = UserPermissionAdmin
+	}
+	return m.SetPermission(uid, permission)
+}
+
 func (m *tbAdminUserModel) CountAdmins() (int64, error) {
-	return sqlite.DB.Count(m.TableName(), "status = 1")
+	return sqlite.DB.Count(m.TableName(), "permission >= ?", UserPermissionAdmin)
 }
 
 func (m *tbAdminUserModel) ListAdminUids() ([]int64, error) {
 	var admins []*TbAdminUser
-	err := sqlite.DB.Find(m.TableName(), &admins, "status = 1")
+	err := sqlite.DB.Find(m.TableName(), &admins, "permission >= ?", UserPermissionAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -104,22 +104,4 @@ func (m *tbAdminUserModel) ListAdminUids() ([]int64, error) {
 		uids[i] = admin.Uid
 	}
 	return uids, nil
-}
-
-func (m *tbAdminUserModel) IsSuperAdmin(uid int64) bool {
-	user, err := TbUserModel.GetByUid(uid)
-	if err != nil || user == nil {
-		return false
-	}
-	return user.Account == SuperAdminAccount
-}
-
-func (m *tbAdminUserModel) GetUserPermission(uid int64) int {
-	if m.IsSuperAdmin(uid) {
-		return UserPermissionSuperAdmin
-	}
-	if m.IsAdmin(uid) {
-		return UserPermissionAdmin
-	}
-	return UserPermissionNormal
 }

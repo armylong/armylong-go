@@ -1,7 +1,7 @@
 const PERMISSION = {
-    SUPER_ADMIN: 1,
-    ADMIN: 2,
-    NORMAL: 0
+    NORMAL: 0,
+    ADMIN: 1,
+    SUPER_ADMIN: 2
 };
 
 const Auth = {
@@ -49,28 +49,17 @@ const Auth = {
     },
 
     isSuperAdmin() {
-        return this.getUserPermission() === PERMISSION.SUPER_ADMIN;
+        return this.getUserPermission() >= PERMISSION.SUPER_ADMIN;
     },
 
     isAdmin() {
-        const p = this.getUserPermission();
-        return p === PERMISSION.ADMIN || p === PERMISSION.SUPER_ADMIN;
+        return this.getUserPermission() >= PERMISSION.ADMIN;
     },
 
     requirePermission(requiredPermission) {
         const userPermission = this.getUserPermission();
-        let hasPermission = false;
-
-        if (requiredPermission === PERMISSION.SUPER_ADMIN) {
-            hasPermission = userPermission === PERMISSION.SUPER_ADMIN;
-        } else if (requiredPermission === PERMISSION.ADMIN) {
-            hasPermission = userPermission === PERMISSION.ADMIN || userPermission === PERMISSION.SUPER_ADMIN;
-        } else {
-            hasPermission = true;
-        }
-
-        if (!hasPermission) {
-            const msg = requiredPermission === PERMISSION.SUPER_ADMIN ? '仅超级管理员可访问' : '仅管理员可访问';
+        if (userPermission < requiredPermission) {
+            const msg = requiredPermission >= PERMISSION.SUPER_ADMIN ? '仅超级管理员可访问' : '仅管理员可访问';
             if (typeof alert !== 'undefined') {
                 alert(msg);
             }

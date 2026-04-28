@@ -12,14 +12,11 @@ type settingsBusiness struct{}
 
 var SettingsBusiness = &settingsBusiness{}
 
-// hasPermission 检查用户是否有权限访问应用
-// 用户权限: 0=普通用户, 1=超管, 2=管理员
-// 应用权限: 0=所有人可见, 1=仅超管可见, 2=管理员和超管可见
 func hasPermission(userPermission, appPermission int) bool {
-	switch userPermission {
-	case userModel.UserPermissionSuperAdmin:
+	switch {
+	case userPermission >= userModel.UserPermissionSuperAdmin:
 		return true
-	case userModel.UserPermissionAdmin:
+	case userPermission >= userModel.UserPermissionAdmin:
 		return appPermission == userModel.UserPermissionNormal || appPermission == userModel.UserPermissionAdmin
 	default:
 		return appPermission == userModel.UserPermissionNormal

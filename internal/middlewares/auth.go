@@ -3,8 +3,8 @@ package middlewares
 import (
 	"context"
 
-	libAuth "github.com/armylong/go-library/service/auth"
 	"github.com/armylong/armylong-go/internal/model/user"
+	libAuth "github.com/armylong/go-library/service/auth"
 	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
 )
@@ -58,13 +58,13 @@ func Middleware(ctx *gin.Context) {
 
 func RequireAdmin(ctx *gin.Context) {
 	libAuth.RequirePermission(func(u *LoginUserInfo) bool {
-		return u.UserPermission == user.UserPermissionAdmin || u.UserPermission == user.UserPermissionSuperAdmin
+		return u.UserPermission >= user.UserPermissionAdmin
 	}, libAuth.DefaultForbidden)(ctx)
 }
 
 func RequireSuperAdmin(ctx *gin.Context) {
 	libAuth.RequirePermission(func(u *LoginUserInfo) bool {
-		return u.UserPermission == user.UserPermissionSuperAdmin
+		return u.UserPermission >= user.UserPermissionSuperAdmin
 	}, libAuth.DefaultForbidden)(ctx)
 }
 

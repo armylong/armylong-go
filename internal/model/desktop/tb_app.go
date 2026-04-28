@@ -103,18 +103,15 @@ func (m *tbAppModel) GetByAppName(appName string) (*TbApp, error) {
 	return &app, nil
 }
 
-// ListByPermission 根据用户权限查询可见应用
-// 用户权限: 0=普通用户, 1=超管, 2=管理员
-// 应用权限: 0=所有人可见, 1=仅超管可见, 2=管理员和超管可见
 func (m *tbAppModel) ListByPermission(userPermission int) ([]*TbApp, error) {
 	var apps []*TbApp
 	var err error
 
-	switch userPermission {
-	case userModel.UserPermissionSuperAdmin:
+	switch {
+	case userPermission >= userModel.UserPermissionSuperAdmin:
 		err = sqlite.DB.Find(m.TableName(), &apps, "status = 1 ORDER BY type, app_id")
-	case userModel.UserPermissionAdmin:
-		err = sqlite.DB.Find(m.TableName(), &apps, "status = 1 AND (permission = 0 OR permission = 2) ORDER BY type, app_id")
+	case userPermission >= userModel.UserPermissionAdmin:
+		err = sqlite.DB.Find(m.TableName(), &apps, "status = 1 AND (permission = 0 OR permission = 1) ORDER BY type, app_id")
 	default:
 		err = sqlite.DB.Find(m.TableName(), &apps, "status = 1 AND permission = 0 ORDER BY type, app_id")
 	}
@@ -132,17 +129,15 @@ func (m *tbAppModel) Delete(appId int64) error {
 	return sqlite.DB.DeleteByPkId(m.TableName(), app)
 }
 
-// ListForLongStore 获取应用商店的应用列表（排除long-store本身）
-// 按权限排序：超级管理员应用 -> 管理员应用 -> 用户应用
 func (m *tbAppModel) ListForLongStore(userPermission int) ([]*TbApp, error) {
 	var allApps []*TbApp
 	var err error
 
-	switch userPermission {
-	case userModel.UserPermissionSuperAdmin:
+	switch {
+	case userPermission >= userModel.UserPermissionSuperAdmin:
 		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ?", LongStoreAppUrl)
-	case userModel.UserPermissionAdmin:
-		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND (permission = 0 OR permission = 2)", LongStoreAppUrl)
+	case userPermission >= userModel.UserPermissionAdmin:
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND (permission = 0 OR permission = 1)", LongStoreAppUrl)
 	default:
 		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND permission = 0", LongStoreAppUrl)
 	}
@@ -153,10 +148,10 @@ func (m *tbAppModel) ListForLongStore(userPermission int) ([]*TbApp, error) {
 
 	var superAdminApps, adminApps, userApps []*TbApp
 	for _, app := range allApps {
-		switch app.Permission {
-		case userModel.UserPermissionSuperAdmin:
+		switch {
+		case app.Permission >= userModel.UserPermissionSuperAdmin:
 			superAdminApps = append(superAdminApps, app)
-		case userModel.UserPermissionAdmin:
+		case app.Permission >= userModel.UserPermissionAdmin:
 			adminApps = append(adminApps, app)
 		default:
 			userApps = append(userApps, app)

@@ -16,21 +16,19 @@ type longStoreBusiness struct{}
 
 var LongStoreBusiness = &longStoreBusiness{}
 
-// hasPermission 检查用户是否有权限访问应用
 func hasPermission(userPermission, appPermission int) bool {
-	switch userPermission {
-	case userModel.UserPermissionSuperAdmin:
+	switch {
+	case userPermission >= userModel.UserPermissionSuperAdmin:
 		return true
-	case userModel.UserPermissionAdmin:
+	case userPermission >= userModel.UserPermissionAdmin:
 		return appPermission == userModel.UserPermissionNormal || appPermission == userModel.UserPermissionAdmin
 	default:
 		return appPermission == userModel.UserPermissionNormal
 	}
 }
 
-// isSuperAdmin 检查用户是否是超级管理员
 func isSuperAdmin(uid int64) bool {
-	return userModel.TbAdminUserModel.IsSuperAdmin(uid)
+	return userModel.TbAdminUserModel.GetUserPermission(uid) >= userModel.UserPermissionSuperAdmin
 }
 
 // GetAppList 获取应用商店的应用列表
