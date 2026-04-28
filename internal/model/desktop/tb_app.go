@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"strings"
 	"time"
 
 	userModel "github.com/armylong/armylong-go/internal/model/user"
@@ -54,7 +55,7 @@ func (m *tbAppModel) CreateTable() error {
 
 const (
 	LongStoreAppName = "Long Store"
-	LongStoreAppUrl  = "long-store/index.html"
+	LongStoreAppUrl  = "long-store"
 )
 
 func defaultApps() []*TbApp {
@@ -167,11 +168,10 @@ func (m *tbAppModel) ListForLongStore(userPermission int) ([]*TbApp, error) {
 }
 
 // IsLongStoreApp 判断是否是long-store应用
-func (m *tbAppModel) IsLongStoreApp(appName string) bool {
-	return appName == LongStoreAppName || appName == "long-store"
-}
-
-// IsLongStoreAppByUrl 通过URL判断是否是long-store应用
-func (m *tbAppModel) IsLongStoreAppByUrl(url string) bool {
-	return url == LongStoreAppUrl
+func (m *tbAppModel) IsLongStoreApp(appName string, url string) bool {
+	// 如果名称或url包含定义的字符串，返回true
+	if strings.Contains(appName, LongStoreAppName) || strings.Contains(url, LongStoreAppUrl) {
+		return true
+	}
+	return false
 }

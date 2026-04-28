@@ -78,13 +78,7 @@ func (h *homeBusiness) getOrCreateLongStoreApp() *desktopModel.TbApp {
 	}
 
 	for _, app := range allApps {
-		if desktopModel.TbAppModel.IsLongStoreAppByUrl(app.Url) {
-			return app
-		}
-	}
-
-	for _, app := range allApps {
-		if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) {
+		if desktopModel.TbAppModel.IsLongStoreApp(app.AppName, app.Url) {
 			return app
 		}
 	}

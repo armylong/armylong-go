@@ -102,7 +102,7 @@ func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) error
 		return errors.New("没有权限安装该应用")
 	}
 
-	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) || desktopModel.TbAppModel.IsLongStoreAppByUrl(app.Url) {
+	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName, app.Url) {
 		return errors.New("不能安装应用商店本身")
 	}
 
@@ -146,7 +146,7 @@ func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) e
 		return errors.New("应用不存在")
 	}
 
-	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) {
+	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName, app.Url) {
 		return errors.New("不能卸载应用商店")
 	}
 
@@ -193,8 +193,8 @@ func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 		return errors.New("只有超级管理员可以添加应用")
 	}
 
-	if desktopModel.TbAppModel.IsLongStoreApp(req.AppName) {
-		return errors.New("不能添加应用商店名称")
+	if desktopModel.TbAppModel.IsLongStoreApp(req.AppName, req.Url) {
+		return errors.New("不能添加应用商店本身")
 	}
 
 	existing, _ := desktopModel.TbAppModel.GetByAppName(req.AppName)
@@ -247,7 +247,7 @@ func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) error {
 		return errors.New("应用不存在")
 	}
 
-	if desktopModel.TbAppModel.IsLongStoreApp(existing.AppName) {
+	if desktopModel.TbAppModel.IsLongStoreApp(existing.AppName, existing.Url) {
 		return errors.New("不能修改应用商店")
 	}
 
@@ -301,7 +301,7 @@ func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 		return errors.New("应用不存在")
 	}
 
-	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName) {
+	if desktopModel.TbAppModel.IsLongStoreApp(app.AppName, app.Url) {
 		return errors.New("不能删除应用商店")
 	}
 
