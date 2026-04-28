@@ -1,0 +1,52 @@
+package cmd
+
+import (
+	"fmt"
+
+	"github.com/armylong/armylong-go/internal/model/user"
+	"github.com/urfave/cli/v2"
+	"golang.org/x/crypto/bcrypt"
+)
+
+func CreateSuperHandler(c *cli.Context) error {
+	account := c.Args().Get(0)
+	password := c.Args().Get(1)
+	if account == "" || password == "" {
+		return fmt.Errorf("用法: create-super <账号> <密码>")
+	}
+
+	existing, _ := user.TbUserModel.GetByAccount(account)
+	if existing != nil {
+		err := user.TbAdminUserModel.SetPermission(existing.Uid, user.UserPermissionSuperAdmin)
+		if err != nil {
+			return fmt.Errorf("设置权限失败: %v", err)
+		}
+		fmt.Printf("用户 %s(%d) 已提升为超级管理员\n", existing.Name, existing.Uid)
+		return nil
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("密码加密失败: %v", err)
+	}
+
+	u := &user.TbUser{
+		Account:  account,
+		Password: string(hashedPassword),
+		Name:     account,
+		Status:   1,
+	}
+	_, err = user.TbUserModel.Create(u)
+	if err != nil {
+		return fmt.Errorf("创建用户失败: %v", err)
+	}
+
+	created, _ := user.TbUserModel.GetByAccount(account)
+	err = user.TbAdminUserModel.SetPermission(created.Uid, user.UserPermissionSuperAdmin)
+	if err != nil {
+		return fmt.Errorf("设置权限失败: %v", err)
+	}
+
+	fmt.Printf("超级管理员创建成功: %s(%d)\n", created.Name, created.Uid)
+	return nil
+}

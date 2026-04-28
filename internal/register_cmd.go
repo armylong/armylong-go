@@ -8,6 +8,14 @@ import (
 
 // RegisterCmd 集中注册所有子命令（修正所有Cli语法错误）
 func RegisterCmd(command command.BaseCommand) {
+
+	command.AddCliCommand(&cli.Command{
+		Name:      "create-super",
+		Usage:     "创建超级管理员",
+		Action:    cmd.CreateSuperHandler,
+		ArgsUsage: "<账号> <密码>",
+	})
+
 	command.AddCliCommand(&cli.Command{
 		Name:   `demo`,
 		Usage:  `演示参数接收`,
