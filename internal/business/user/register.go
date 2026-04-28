@@ -5,9 +5,9 @@ import (
 	"time"
 
 	longStoreBiz "github.com/armylong/armylong-go/internal/business/long_store"
-	libAuth "github.com/armylong/go-library/service/auth"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
+	libAuth "github.com/armylong/go-library/service/auth"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -45,7 +45,8 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)
 
 	jwtConfig := middlewares.GetJWTConfig()
-	token, expireAt, err := libAuth.GenerateToken(jwtConfig, createdUser.Uid, createdUser.Name, "pc", 7*24*time.Hour)
+	permission := user.TbAdminUserModel.GetUserPermission(createdUser.Uid)
+	token, expireAt, err := libAuth.GenerateToken(jwtConfig, createdUser.Uid, createdUser.Name, "pc", permission, 7*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("生成Token失败")
 	}
@@ -58,7 +59,6 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 	}
 	user.TbUserTokenModel.Create(tokenRecord)
 
-	permission := user.TbAdminUserModel.GetUserPermission(createdUser.Uid)
 	middlewares.SetCache(token, &middlewares.LoginUserInfo{
 		TbUser:         createdUser,
 		UserPermission: permission,

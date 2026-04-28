@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	libAuth "github.com/armylong/go-library/service/auth"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
+	libAuth "github.com/armylong/go-library/service/auth"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -35,7 +35,8 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 	}
 
 	jwtConfig := middlewares.GetJWTConfig()
-	token, expireAt, err := libAuth.GenerateToken(jwtConfig, u.Uid, u.Name, deviceType, 7*24*time.Hour)
+	permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
+	token, expireAt, err := libAuth.GenerateToken(jwtConfig, u.Uid, u.Name, deviceType, permission, 7*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("生成Token失败")
 	}
@@ -50,7 +51,6 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 	}
 	user.TbUserTokenModel.Create(tokenRecord)
 
-	permission := user.TbAdminUserModel.GetUserPermission(u.Uid)
 	middlewares.SetCache(token, &middlewares.LoginUserInfo{
 		TbUser:         u,
 		UserPermission: permission,
