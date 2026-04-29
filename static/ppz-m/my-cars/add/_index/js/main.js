@@ -78,27 +78,27 @@ async function handleSubmit(e) {
     const description = document.getElementById('description').value.trim();
 
     if (!carModel) {
-        showToast('请输入车辆型号', 'error');
+        showToast('请输入车辆型号', { type: 'error' });
         return;
     }
     if (!licensePhoto) {
-        showToast('请输入行驶证照片URL', 'error');
+        showToast('请输入行驶证照片URL', { type: 'error' });
         return;
     }
     if (!driverPhoto) {
-        showToast('请输入驾驶证照片URL', 'error');
+        showToast('请输入驾驶证照片URL', { type: 'error' });
         return;
     }
     if (!seats || seats <= 0) {
-        showToast('请输入有效的座位数', 'error');
+        showToast('请输入有效的座位数', { type: 'error' });
         return;
     }
     if (!carPhoto) {
-        showToast('请输入车辆照片URL', 'error');
+        showToast('请输入车辆照片URL', { type: 'error' });
         return;
     }
     if (!description) {
-        showToast('请输入车辆简介', 'error');
+        showToast('请输入车辆简介', { type: 'error' });
         return;
     }
 
@@ -123,7 +123,7 @@ async function handleSubmit(e) {
             }
 
             await Auth.fetchApi('/ppz', 'editMyCar', editParams);
-            showToast('提交成功，等待审核', 'success');
+            showToast('提交成功，等待审核', { type: 'success' });
         } else {
             await Auth.fetchApi('/ppz', 'addMyCar', {
                 car_model: carModel,
@@ -133,7 +133,7 @@ async function handleSubmit(e) {
                 car_photo: carPhoto,
                 description: description
             });
-            showToast('提交成功，等待审核', 'success');
+            showToast('提交成功，等待审核', { type: 'success' });
         }
 
         goBackToCarManagement();

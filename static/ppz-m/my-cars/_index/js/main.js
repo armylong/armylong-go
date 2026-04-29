@@ -191,7 +191,7 @@ async function deleteCar(carId) {
             audit_id: carId
         });
         
-        showToast('删除成功', 'success');
+        showToast('删除成功', { type: 'success' });
         loadMyCars();
     } catch (error) {
         console.error('删除车辆失败:', error);

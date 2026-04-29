@@ -92,7 +92,7 @@ function onTouchEnd(event) {
                 const fromMapType = parseInt(touchDragItem.dataset.mapType);
                 const toMapType = parseInt(targetItem.dataset.mapType);
                 if (fromMapType !== toMapType) {
-                    showToast('只能在同一类型的地址间调整顺序', 'error');
+                    showToast('只能在同一类型的地址间调整顺序', { type: 'error' });
                 } else {
                     const fromIndex = parseInt(touchDragItem.dataset.index);
                     const toIndex = parseInt(targetItem.dataset.index);
@@ -271,7 +271,7 @@ async function confirmEditAddress(addressId) {
 
     const newRemark = input.value.trim();
     if (!newRemark) {
-        showToast('请输入地址名称', 'error');
+        showToast('请输入地址名称', { type: 'error' });
         input.focus();
         return;
     }
@@ -294,7 +294,7 @@ async function confirmEditAddress(addressId) {
         
         editingAddressId = null;
         hideLoading();
-        showToast('修改成功', 'success');
+        showToast('修改成功', { type: 'success' });
         loadAddressList();
     } catch (error) {
         hideLoading();
@@ -315,7 +315,7 @@ async function deleteAddress(addressId) {
             address_id: addressId
         });
         
-        showToast('删除成功', 'success');
+        showToast('删除成功', { type: 'success' });
         loadAddressList();
     } catch (error) {
         console.error('删除地址失败:', error);
@@ -352,7 +352,7 @@ async function moveAddress(mapType, fromIndex, toIndex) {
             new_sort: fromSort
         });
         
-        showToast('排序已更新', 'success');
+        showToast('排序已更新', { type: 'success' });
         loadAddressList();
     } catch (error) {
         console.error('更新排序失败:', error);
@@ -415,7 +415,7 @@ async function onDrop(event) {
     const toMapType = parseInt(targetItem.dataset.mapType);
     
     if (fromMapType !== toMapType) {
-        showToast('只能在同一类型的地址间调整顺序', 'error');
+        showToast('只能在同一类型的地址间调整顺序', { type: 'error' });
         return;
     }
 

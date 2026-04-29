@@ -116,7 +116,7 @@ async function handleLogin(e) {
     const password = document.getElementById('loginPassword').value;
     
     if (!account || !password) {
-        showToast('请输入账号和密码', 'error');
+        showToast('请输入账号和密码', { type: 'error' });
         return;
     }
     
@@ -131,11 +131,11 @@ async function handleLogin(e) {
         const data = result.data;
         if (data && data.token) {
             Auth.setToken(data.token);
-            showToast('登录成功', 'success');
+            showToast('登录成功', { type: 'success' });
             showProfilePage();
             loadUserInfo();
         } else {
-            showToast('登录失败', 'error');
+            showToast('登录失败', { type: 'error' });
         }
     } catch (error) {
         console.error('登录失败:', error);
@@ -155,12 +155,12 @@ async function handleRegister(e) {
     const confirmPassword = document.getElementById('registerConfirmPassword').value;
     
     if (!account || !password) {
-        showToast('请输入账号和密码', 'error');
+        showToast('请输入账号和密码', { type: 'error' });
         return;
     }
     
     if (password !== confirmPassword) {
-        showToast('两次输入的密码不一致', 'error');
+        showToast('两次输入的密码不一致', { type: 'error' });
         return;
     }
     
@@ -173,7 +173,7 @@ async function handleRegister(e) {
             confirmPassword: confirmPassword
         });
         
-        showToast('注册成功，请登录', 'success');
+        showToast('注册成功，请登录', { type: 'success' });
         showLogin();
         document.getElementById('loginAccount').value = account;
     } catch (error) {
@@ -298,7 +298,7 @@ async function logout() {
     isCertifiedDriver = false;
     
     hideLoading();
-    showToast('已退出登录', 'success');
+    showToast('已退出登录', { type: 'success' });
     
     switchTab('profile');
     showLogin();
@@ -344,7 +344,7 @@ async function submitEditField(e) {
     const value = document.getElementById('editFieldValue').value.trim();
     
     if (!value) {
-        showToast('请输入内容', 'error');
+        showToast('请输入内容', { type: 'error' });
         return false;
     }
     
@@ -355,7 +355,7 @@ async function submitEditField(e) {
             [fieldName]: value
         });
         
-        showToast('修改成功', 'success');
+        showToast('修改成功', { type: 'success' });
         closeEditFieldModal();
         loadUserInfo();
     } catch (error) {
@@ -388,12 +388,12 @@ async function submitChangePassword(e) {
     const confirmNewPassword = document.getElementById('confirmNewPassword').value;
     
     if (!oldPassword || !newPassword || !confirmNewPassword) {
-        showToast('请填写所有密码字段', 'error');
+        showToast('请填写所有密码字段', { type: 'error' });
         return false;
     }
     
     if (newPassword !== confirmNewPassword) {
-        showToast('两次输入的新密码不一致', 'error');
+        showToast('两次输入的新密码不一致', { type: 'error' });
         return false;
     }
     
@@ -406,7 +406,7 @@ async function submitChangePassword(e) {
             confirmNewPassword: confirmNewPassword
         });
         
-        showToast('密码修改成功，请重新登录', 'success');
+        showToast('密码修改成功，请重新登录', { type: 'success' });
         closeChangePasswordModal();
         Auth.clearToken();
         switchTab('profile');

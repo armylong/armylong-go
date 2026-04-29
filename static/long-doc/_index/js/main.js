@@ -1060,7 +1060,7 @@ async function handleDrop(e) {
         await api.move(state.draggedDocId, parentDocId, position);
         await loadDocList();
         
-        showToast('移动成功');
+        showToast('移动成功', { closable: true });
     } catch (error) {
         showToast(error.message || '移动失败', 'error');
     }
@@ -1165,7 +1165,7 @@ async function submitCreateDoc(e) {
     
     const docName = elements.newDocName.value.trim();
     if (!docName) {
-        showToast('请输入文档名称', 'error');
+        showToast('请输入文档名称', { type: 'error', closable: true });
         return;
     }
 
@@ -1188,7 +1188,7 @@ async function submitCreateDoc(e) {
             await selectDoc(docId);
         }
         
-        showToast('创建成功');
+        showToast('创建成功', { closable: true });
     } catch (error) {
         showToast(error.message || '创建失败', 'error');
     }
@@ -1226,7 +1226,7 @@ async function confirmDelete() {
         }
         
         await loadDocList();
-        showToast('删除成功');
+        showToast('删除成功', { closable: true });
     } catch (error) {
         showToast(error.message || '删除失败', 'error');
     }
@@ -1536,7 +1536,7 @@ async function copyContent() {
     try {
         const markdown = MarkdownParser.parse(elements.richEditor.innerHTML);
         await navigator.clipboard.writeText(markdown);
-        showToast('已复制到剪贴板');
+        showToast('已复制到剪贴板', { closable: true });
     } catch (error) {
         const markdown = MarkdownParser.parse(elements.richEditor.innerHTML);
         const textarea = document.createElement('textarea');
@@ -1545,7 +1545,7 @@ async function copyContent() {
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        showToast('已复制到剪贴板');
+        showToast('已复制到剪贴板', { closable: true });
     }
 }
 

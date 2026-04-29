@@ -351,7 +351,7 @@ async function executeSql() {
     const sql = sqlInput.value.trim();
     
     if (!sql) {
-        showToast('请输入 SQL 语句', 'warning');
+        showToast('请输入 SQL 语句', { type: 'warning', closable: true });
         return;
     }
     

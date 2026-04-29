@@ -12,7 +12,7 @@ function initPage() {
     
     const auditId = getUrlParam('id');
     if (!auditId) {
-        showToast('缺少车辆ID', 'error');
+        showToast('缺少车辆ID', { type: 'error' });
         setTimeout(() => {
             goBackToCarManagement();
         }, 1500);
@@ -39,7 +39,7 @@ async function loadCarDetail(auditId) {
             if (currentCar) {
                 renderCarDetail();
             } else {
-                showToast('车辆不存在', 'error');
+                showToast('车辆不存在', { type: 'error' });
                 setTimeout(() => {
                     goBackToCarManagement();
                 }, 1500);

@@ -89,7 +89,7 @@ async function loadGaodeMapScript(key) {
         initMap();
     } catch (error) {
         hideLoading();
-        showToast('加载地图脚本失败', 'error');
+        showToast('加载地图脚本失败', { type: 'error' });
     }
 }
 
@@ -187,7 +187,7 @@ async function initMap() {
     gaodeMap.on('location', function(result) {
         hideLoading();
         if (result.success) {
-            showToast('已定位到当前位置', 'info');
+            showToast('已定位到当前位置', { type: 'info' });
         } else {
             showToast(result.message || '定位失败，请手动选择地址', 'error');
         }
@@ -309,11 +309,11 @@ async function searchAddress(keyword) {
             renderAddressList(currentSearchResults);
             showAddressMarkers(currentSearchResults);
         } else {
-            showToast('搜索失败，请重试', 'error');
+            showToast('搜索失败，请重试', { type: 'error' });
         }
     } catch (error) {
         console.error('搜索地址失败:', error);
-        showToast('搜索失败，请重试', 'error');
+        showToast('搜索失败，请重试', { type: 'error' });
     }
 }
 
@@ -547,7 +547,7 @@ function onAddressItemClick(index) {
         collapseAddressList();
     } catch (e) {
         console.error('处理地址点击失败:', e);
-        showToast('操作失败，请重试', 'error');
+        showToast('操作失败，请重试', { type: 'error' });
     }
 }
 
@@ -555,13 +555,13 @@ function selectAddressByIndex(index) {
     console.log('选择地址:', index);
 
     if (index < 0 || index >= currentSearchResults.length) {
-        showToast('地址数据无效', 'error');
+        showToast('地址数据无效', { type: 'error' });
         return;
     }
 
     const item = currentSearchResults[index];
     if (!item) {
-        showToast('地址数据无效', 'error');
+        showToast('地址数据无效', { type: 'error' });
         return;
     }
 
@@ -610,7 +610,7 @@ function hideAddressInfoPanel() {
 
 function confirmAddress() {
     if (!currentSelectedAddress) {
-        showToast('请先选择一个地址', 'error');
+        showToast('请先选择一个地址', { type: 'error' });
         return;
     }
 
@@ -648,7 +648,7 @@ async function submitRemark() {
     const remark = nameInput.value.trim();
 
     if (!remark) {
-        showToast('请输入地址名称', 'error');
+        showToast('请输入地址名称', { type: 'error' });
         nameInput.focus();
         return;
     }
@@ -673,7 +673,7 @@ async function submitRemark() {
         });
         
         hideLoading();
-        showToast('地址保存成功', 'success');
+        showToast('地址保存成功', { type: 'success' });
         
         setTimeout(function() {
             window.location.href = '/static/ppz-m/address/index.html';
@@ -706,7 +706,7 @@ async function saveAddress(addressInfo) {
         });
         
         hideLoading();
-        showToast('地址更新成功', 'success');
+        showToast('地址更新成功', { type: 'success' });
         
         setTimeout(function() {
             window.location.href = '/static/ppz-m/address/index.html';

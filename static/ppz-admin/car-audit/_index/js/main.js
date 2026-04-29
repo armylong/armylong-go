@@ -286,7 +286,7 @@ async function openAuditDetail(auditId) {
         const data = result.data;
         
         if (!data.car) {
-            showToast('获取车辆详情失败', 'error');
+            showToast('获取车辆详情失败', { type: 'error', closable: true });
             return;
         }
         
@@ -427,7 +427,7 @@ async function submitApprove() {
             audit_reason: auditReason
         });
         
-        showToast('审核通过成功', 'success');
+        showToast('审核通过成功', { type: 'success', closable: true });
         closeAuditDetailModal();
         refreshAll();
     } catch (error) {
@@ -452,7 +452,7 @@ async function submitReject() {
             audit_reason: auditReason
         });
         
-        showToast('审核驳回成功', 'success');
+        showToast('审核驳回成功', { type: 'success', closable: true });
         closeAuditDetailModal();
         refreshAll();
     } catch (error) {

@@ -15,10 +15,10 @@ let currentCityAdcode = '';
 
 let editPoints = [];
 let editMarkers = [];
-let editPolyline = null;
-let editPolygon = null;
+let editPolylines = [];
+let editPolygons = [];
 let activeMarker = null;
-let activeDeleteBtn = null;
+let activeDeleteBtns = [];
 
 const PROVINCE_DATA = [
     { name: '北京市', code: '110000' },
@@ -96,7 +96,7 @@ function bindEvents() {
         if (keyword) {
             searchDistrict(keyword);
         } else {
-            showToast('请输入搜索关键词', 'error');
+            showToast('请输入搜索关键词', { type: 'error', closable: true });
         }
     });
 
@@ -109,13 +109,13 @@ function bindEvents() {
     districtSelect.addEventListener('change', onDistrictChange);
 
     document.addEventListener('click', (e) => {
-        if (activeDeleteBtn && !e.target.closest('.point-delete-btn') && !e.target.closest('.amap-marker')) {
+        if (activeDeleteBtns.length > 0 && !e.target.closest('.point-delete-btn') && !e.target.closest('.amap-marker')) {
             hideDeleteButton();
         }
     });
 
     window.addEventListener('resize', () => {
-        if (activeDeleteBtn) {
+        if (activeDeleteBtns.length > 0) {
             hideDeleteButton();
         }
     });
@@ -133,7 +133,7 @@ async function loadGaodeMapKey() {
         }
     } catch (error) {
         safeHideLoading();
-        showToast(error.message || '加载地图失败', 'error');
+        showToast(error.message || '加载地图失败', { type: 'error', closable: true });
     }
 }
 
@@ -151,7 +151,7 @@ async function loadGaodeMapScript(key) {
         initMap();
     } catch (error) {
         safeHideLoading();
-        showToast('加载地图脚本失败', 'error');
+        showToast('加载地图脚本失败', { type: 'error', closable: true });
     }
 }
 
@@ -269,7 +269,7 @@ async function loadSubDistricts(keyword, adcode, selectElement) {
         const data = result.data;
         if (!data || !data.districts || data.districts.length === 0) {
             safeHideLoading();
-            showToast('获取行政区数据失败', 'error');
+            showToast('获取行政区数据失败', { type: 'error', closable: true });
             return;
         }
 
@@ -292,7 +292,7 @@ async function loadSubDistricts(keyword, adcode, selectElement) {
         safeHideLoading();
     } catch (error) {
         safeHideLoading();
-        showToast(error.message || '获取行政区数据失败', 'error');
+        showToast(error.message || '获取行政区数据失败', { type: 'error', closable: true });
     }
 }
 
@@ -312,7 +312,7 @@ async function navigateAndDrawFence(keyword, adcode) {
 
         const data = result.data;
         if (!data || !data.districts || data.districts.length === 0) {
-            showToast('未找到该行政区域', 'error');
+            showToast('未找到该行政区域', { type: 'error', closable: true });
             return;
         }
 
@@ -323,7 +323,9 @@ async function navigateAndDrawFence(keyword, adcode) {
             if (found) district = found;
         }
 
-        if (district.center) {
+        if (district.polyline && district.polyline.length > 0) {
+            drawFenceAsEditablePoints(district);
+        } else if (district.center) {
             const center = parseCenter(district.center);
             if (center) {
                 const level = district.level || '';
@@ -333,22 +335,18 @@ async function navigateAndDrawFence(keyword, adcode) {
                 else if (level === 'district') zoom = 12;
                 map.setZoomAndCenter(zoom, center);
             }
-        }
-
-        if (district.polyline && district.polyline.length > 0) {
-            drawFenceAsEditablePoints(district);
         } else {
             console.warn('未找到边界数据, district:', district);
             const level = district.level || '';
             if (level === 'street') {
-                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', 'error');
+                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', { type: 'error', closable: true });
             } else {
-                showToast('未找到该区域的边界数据', 'error');
+                showToast('未找到该区域的边界数据', { type: 'error', closable: true });
             }
         }
     } catch (error) {
         safeHideLoading();
-        showToast(error.message || '获取行政区数据失败', 'error');
+        showToast(error.message || '获取行政区数据失败', { type: 'error', closable: true });
     }
 }
 
@@ -365,7 +363,7 @@ function findDistrictByAdcode(districts, adcode) {
 
 async function searchDistrict(keyword) {
     if (!keyword) {
-        showToast('请输入搜索关键词', 'error');
+        showToast('请输入搜索关键词', { type: 'error', closable: true });
         return;
     }
 
@@ -390,13 +388,15 @@ async function searchDistrict(keyword) {
 
         const data = result.data;
         if (!data || !data.districts || data.districts.length === 0) {
-            showToast('未找到该行政区域', 'error');
+            showToast('未找到该行政区域', { type: 'error', closable: true });
             return;
         }
 
         const district = data.districts[0];
 
-        if (district.center) {
+        if (district.polyline && district.polyline.length > 0) {
+            drawFenceAsEditablePoints(district);
+        } else if (district.center) {
             const center = parseCenter(district.center);
             if (center) {
                 const level = district.level || '';
@@ -407,22 +407,18 @@ async function searchDistrict(keyword) {
                 else if (level === 'street') zoom = 14;
                 map.setZoomAndCenter(zoom, center);
             }
-        }
-
-        if (district.polyline && district.polyline.length > 0) {
-            drawFenceAsEditablePoints(district);
         } else {
             console.warn('未找到边界数据, district:', district);
             const level = district.level || '';
             if (level === 'street') {
-                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', 'error');
+                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', { type: 'error', closable: true });
             } else {
-                showToast('未找到该区域的边界数据', 'error');
+                showToast('未找到该区域的边界数据', { type: 'error', closable: true });
             }
         }
     } catch (error) {
         safeHideLoading();
-        showToast(error.message || '搜索失败', 'error');
+        showToast(error.message || '搜索失败', { type: 'error', closable: true });
     }
 }
 
@@ -453,7 +449,7 @@ function drawFenceAsEditablePoints(district) {
 
     const polylineData = district.polyline;
     if (!polylineData || polylineData.length === 0) {
-        showToast('没有边界数据可绘制', 'error');
+        showToast('没有边界数据可绘制', { type: 'error', closable: true });
         return;
     }
 
@@ -461,38 +457,57 @@ function drawFenceAsEditablePoints(district) {
     const paths = parsePolyline(polylineStr);
 
     if (paths.length === 0) {
-        showToast('边界数据解析失败', 'error');
+        showToast('边界数据解析失败', { type: 'error', closable: true });
         return;
     }
 
-    const firstPath = paths[0];
-    if (firstPath.length < 3) {
-        showToast('边界数据点不足', 'error');
+    paths.forEach((path, pathIndex) => {
+        if (path.length < 3) return;
+
+        let points;
+        if (path.length > 100) {
+            const step = Math.floor(path.length / 100);
+            const simplified = [];
+            for (let i = 0; i < path.length; i += step) {
+                simplified.push(path[i].slice());
+            }
+            const lastS = simplified[simplified.length - 1];
+            const lastP = path[path.length - 1];
+            if (lastS[0] !== lastP[0] || lastS[1] !== lastP[1]) {
+                simplified.push(lastP.slice());
+            }
+            points = simplified;
+        } else {
+            points = path.map(p => p.slice());
+        }
+
+        editPoints.push(points);
+    });
+
+    if (editPoints.length === 0) {
+        showToast('边界数据点不足', { type: 'error', closable: true });
         return;
     }
 
-    console.log('原始边界数据，点数量:', firstPath.length, '前10个点:', JSON.stringify(firstPath.slice(0, 10), null, 2));
-
-    if (firstPath.length > 100) {
-        const step = Math.floor(firstPath.length / 100);
-        const simplified = [];
-        for (let i = 0; i < firstPath.length; i += step) {
-            simplified.push(firstPath[i].slice());
-        }
-        if (simplified[simplified.length - 1][0] !== firstPath[firstPath.length - 1][0] ||
-            simplified[simplified.length - 1][1] !== firstPath[firstPath.length - 1][1]) {
-            simplified.push(firstPath[firstPath.length - 1].slice());
-        }
-        editPoints = simplified;
-    } else {
-        editPoints = firstPath.map(p => p.slice());
-    }
-
-    console.log('行政区域围栏转换为可编辑点，坐标数据:', JSON.stringify(editPoints, null, 2));
-
+    let totalPoints = editPoints.reduce((sum, poly) => sum + poly.length, 0);
     renderEditGraphics();
 
-    showToast(`已显示 "${district.name}" 围栏，共 ${editPoints.length} 个顶点，点击地图可添加新顶点`, 'success');
+    if (editPolygons.length > 0) {
+        map.setFitView(editPolygons, false, [60, 60, 60, 60]);
+    } else if (editPolylines.length > 0) {
+        map.setFitView(editPolylines, false, [60, 60, 60, 60]);
+    } else if (editMarkers.length > 0) {
+        map.setFitView(editMarkers, false, [60, 60, 60, 60]);
+    }
+
+    let msg = `已显示 "${district.name}" 围栏`;
+    if (editPoints.length > 1) {
+        msg += `，共 ${editPoints.length} 块区域、${totalPoints} 个顶点`;
+    } else {
+        msg += `，共 ${totalPoints} 个顶点`;
+    }
+    msg += '，点击地图可添加新顶点';
+    showToast(msg, { type: 'success', closable: true });
 }
 
 function parsePolyline(polylineStr) {
@@ -552,181 +567,137 @@ function distanceSquared(a, b) {
     return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
 }
 
-function crossProduct(o, a, b) {
-    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function pointToSegmentDistSq(p, a, b) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return distanceSquared(p, a);
+    let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const projX = a[0] + t * dx;
+    const projY = a[1] + t * dy;
+    return (p[0] - projX) * (p[0] - projX) + (p[1] - projY) * (p[1] - projY);
 }
 
-function comparePoints(a, b) {
-    if (a[1] !== b[1]) {
-        return a[1] - b[1];
-    }
-    return a[0] - b[0];
-}
+function findNearestEdge(newPoint) {
+    let bestDistSq = Infinity;
+    let bestPolyIndex = -1;
+    let bestEdgeIndex = -1;
 
-function polarAngleCompare(p0, a, b) {
-    const cross = crossProduct(p0, a, b);
-    if (cross !== 0) {
-        return -cross;
-    }
-    const distA = (a[0] - p0[0]) * (a[0] - p0[0]) + (a[1] - p0[1]) * (a[1] - p0[1]);
-    const distB = (b[0] - p0[0]) * (b[0] - p0[0]) + (b[1] - p0[1]) * (b[1] - p0[1]);
-    return distA - distB;
-}
-
-function convexHull(points) {
-    if (points.length <= 1) {
-        return points.map(p => p.slice());
-    }
-
-    const sorted = points.slice().sort(comparePoints);
-    const p0 = sorted[0];
-
-    const others = sorted.slice(1).sort((a, b) => polarAngleCompare(p0, a, b));
-
-    const cleaned = [others[0]];
-    for (let i = 1; i < others.length; i++) {
-        const cross = crossProduct(p0, cleaned[cleaned.length - 1], others[i]);
-        if (cross === 0) {
-            const distLast = (cleaned[cleaned.length - 1][0] - p0[0]) * (cleaned[cleaned.length - 1][0] - p0[0]) +
-                            (cleaned[cleaned.length - 1][1] - p0[1]) * (cleaned[cleaned.length - 1][1] - p0[1]);
-            const distCurrent = (others[i][0] - p0[0]) * (others[i][0] - p0[0]) +
-                                (others[i][1] - p0[1]) * (others[i][1] - p0[1]);
-            if (distCurrent > distLast) {
-                cleaned[cleaned.length - 1] = others[i];
-            }
-        } else {
-            cleaned.push(others[i]);
-        }
-    }
-
-    if (cleaned.length < 2) {
-        return sorted.slice(0, 2);
-    }
-
-    const stack = [p0.slice(), cleaned[0].slice(), cleaned[1].slice()];
-    for (let i = 2; i < cleaned.length; i++) {
-        while (stack.length >= 2) {
-            const top = stack[stack.length - 1];
-            const secondTop = stack[stack.length - 2];
-            const cross = crossProduct(secondTop, top, cleaned[i]);
-            if (cross <= 0) {
-                stack.pop();
-            } else {
-                break;
+    for (let pi = 0; pi < editPoints.length; pi++) {
+        const poly = editPoints[pi];
+        if (poly.length < 2) continue;
+        for (let ei = 0; ei < poly.length; ei++) {
+            const nextEi = (ei + 1) % poly.length;
+            const distSq = pointToSegmentDistSq(newPoint, poly[ei], poly[nextEi]);
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestPolyIndex = pi;
+                bestEdgeIndex = ei;
             }
         }
-        stack.push(cleaned[i].slice());
     }
 
-    return stack;
+    return { polyIndex: bestPolyIndex, edgeIndex: bestEdgeIndex, distSq: bestDistSq };
 }
 
 function onMapClick(e) {
     hideDeleteButton();
-
-    const lnglat = e.lnglat;
-    const newPoint = [lnglat.lng, lnglat.lat];
-
-    console.log('地图点击事件触发，坐标:', newPoint);
-
+    const newPoint = [e.lnglat.lng, e.lnglat.lat];
     addEditPoint(newPoint);
 }
 
 function addEditPoint(newPoint) {
-    console.log('addEditPoint 被调用，新点坐标:', newPoint, '当前点数量:', editPoints.length);
-
-    if (editPoints.length <= 2) {
-        editPoints.push(newPoint.slice());
-        console.log('新增点后，坐标数据:', JSON.stringify(editPoints, null, 2));
+    if (editPoints.length === 0) {
+        editPoints.push([newPoint.slice()]);
         renderEditGraphics();
         return;
     }
 
-    let nearestIndex = 0;
-    let minDistSq = distanceSquared(newPoint, editPoints[0]);
+    const nearest = findNearestEdge(newPoint);
 
-    for (let i = 1; i < editPoints.length; i++) {
-        const distSq = distanceSquared(newPoint, editPoints[i]);
-        if (distSq < minDistSq) {
-            minDistSq = distSq;
-            nearestIndex = i;
+    if (nearest.polyIndex === -1) {
+        let targetPoly = -1;
+        for (let pi = 0; pi < editPoints.length; pi++) {
+            if (editPoints[pi].length < 2) {
+                targetPoly = pi;
+                break;
+            }
         }
+        if (targetPoly === -1) {
+            editPoints.push([newPoint.slice()]);
+        } else {
+            editPoints[targetPoly].push(newPoint.slice());
+        }
+        renderEditGraphics();
+        return;
     }
 
-    const n = editPoints.length;
-    const b = editPoints[nearestIndex];
-    const c = editPoints[(nearestIndex - 1 + n) % n];
-    const d = editPoints[(nearestIndex + 1) % n];
-
-    const crossBC = crossProduct(b, c, newPoint);
-    const crossBD = crossProduct(b, d, newPoint);
-
-    let insertIndex;
-    if (Math.abs(crossBC) <= Math.abs(crossBD)) {
-        insertIndex = nearestIndex;
-    } else {
-        insertIndex = (nearestIndex + 1) % n;
-    }
-
-    editPoints.splice(insertIndex, 0, newPoint.slice());
-
-    console.log('新增点，插入位置:', insertIndex, '坐标数据:', JSON.stringify(editPoints, null, 2));
-
+    editPoints[nearest.polyIndex].splice(nearest.edgeIndex + 1, 0, newPoint.slice());
     renderEditGraphics();
 }
 
-function removeEditPoint(index) {
-    if (index < 0 || index >= editPoints.length) return;
+function removeEditPoint(polyIndex, pointIndex) {
+    if (polyIndex < 0 || polyIndex >= editPoints.length) return;
+    const poly = editPoints[polyIndex];
+    if (pointIndex < 0 || pointIndex >= poly.length) return;
 
-    editPoints.splice(index, 1);
+    poly.splice(pointIndex, 1);
     hideDeleteButton();
+    renderEditGraphics();
+}
 
-    console.log('删除点，索引:', index, '剩余坐标数据:', JSON.stringify(editPoints, null, 2));
+function removePolygon(polyIndex) {
+    if (polyIndex < 0 || polyIndex >= editPoints.length) return;
 
+    editPoints.splice(polyIndex, 1);
+    hideDeleteButton();
     renderEditGraphics();
 }
 
 function renderEditGraphics() {
     clearEditMarkers();
     clearEditLines();
-    clearEditPolygon();
+    clearEditPolygons();
 
-    if (editPoints.length === 0) {
-        return;
-    }
+    if (editPoints.length === 0) return;
 
-    editPoints.forEach((point, index) => {
-        createEditMarker(point, index);
+    editPoints.forEach((poly, polyIndex) => {
+        poly.forEach((point, pointIndex) => {
+            createEditMarker(point, polyIndex, pointIndex);
+        });
+
+        if (poly.length === 2) {
+            const line = new AMap.Polyline({
+                path: poly,
+                strokeColor: '#1890ff',
+                strokeWeight: 3,
+                strokeOpacity: 0.8,
+                zIndex: 50,
+                clickable: false
+            });
+            map.add(line);
+            editPolylines.push(line);
+        }
+
+        if (poly.length > 2) {
+            const polygon = new AMap.Polygon({
+                path: poly,
+                strokeColor: '#1890ff',
+                strokeWeight: 3,
+                strokeOpacity: 0.8,
+                fillColor: '#1890ff',
+                fillOpacity: 0.15,
+                zIndex: 50,
+                clickable: false
+            });
+            map.add(polygon);
+            editPolygons.push(polygon);
+        }
     });
-
-    if (editPoints.length === 2) {
-        editPolyline = new AMap.Polyline({
-            path: editPoints,
-            strokeColor: '#1890ff',
-            strokeWeight: 3,
-            strokeOpacity: 0.8,
-            zIndex: 50,
-            clickable: false
-        });
-        map.add(editPolyline);
-    }
-
-    if (editPoints.length > 2) {
-        editPolygon = new AMap.Polygon({
-            path: editPoints,
-            strokeColor: '#1890ff',
-            strokeWeight: 3,
-            strokeOpacity: 0.8,
-            fillColor: '#1890ff',
-            fillOpacity: 0.15,
-            zIndex: 50,
-            clickable: false
-        });
-        map.add(editPolygon);
-    }
 }
 
-function createEditMarker(point, index) {
+function createEditMarker(point, polyIndex, pointIndex) {
     const markerContent = document.createElement('div');
     markerContent.style.width = '22px';
     markerContent.style.height = '22px';
@@ -755,20 +726,21 @@ function createEditMarker(point, index) {
         clickable: true
     });
 
-    marker.editIndex = index;
+    marker.editPolyIndex = polyIndex;
+    marker.editPointIndex = pointIndex;
     marker.editPoint = point.slice();
 
     markerContent.addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
-        showDeleteButton(marker, index, point);
+        showDeleteButton(marker, polyIndex, pointIndex, point);
     });
 
     marker.on('click', (e) => {
         if (e.domEvent) {
             e.domEvent.stopPropagation();
         }
-        showDeleteButton(marker, index, point);
+        showDeleteButton(marker, polyIndex, pointIndex, point);
     });
 
     map.add(marker);
@@ -777,50 +749,53 @@ function createEditMarker(point, index) {
 
 function getMapContainerOffset() {
     const mapContainer = document.getElementById('mapContainer');
-    if (!mapContainer) {
-        return { left: 0, top: 0 };
-    }
+    if (!mapContainer) return { left: 0, top: 0 };
     const rect = mapContainer.getBoundingClientRect();
     return { left: rect.left, top: rect.top };
 }
 
-function showDeleteButton(marker, index, point) {
+function showDeleteButton(marker, polyIndex, pointIndex, point) {
     hideDeleteButton();
 
     activeMarker = marker;
 
     const pixel = map.lngLatToContainer(point);
     const mapOffset = getMapContainerOffset();
+    const baseLeft = mapOffset.left + pixel.getX() + 8;
+    const baseTop = mapOffset.top + pixel.getY() - 16;
 
-    console.log('计算删除按钮位置:');
-    console.log('  像素坐标 (相对于地图容器): x=' + pixel.getX() + ', y=' + pixel.getY());
-    console.log('  地图容器偏移: left=' + mapOffset.left + ', top=' + mapOffset.top);
-    console.log('  最终位置: left=' + (mapOffset.left + pixel.getX() + 8) + 'px, top=' + (mapOffset.top + pixel.getY() - 16) + 'px');
-
-    const deleteBtn = document.createElement('div');
-    deleteBtn.className = 'point-delete-btn';
-    deleteBtn.innerHTML = '×';
-    deleteBtn.style.left = (mapOffset.left + pixel.getX() + 8) + 'px';
-    deleteBtn.style.top = (mapOffset.top + pixel.getY() - 16) + 'px';
-    deleteBtn.addEventListener('click', (e) => {
+    const btnDeletePoint = document.createElement('div');
+    btnDeletePoint.className = 'point-delete-btn';
+    btnDeletePoint.textContent = '删除点';
+    btnDeletePoint.style.left = baseLeft + 'px';
+    btnDeletePoint.style.top = baseTop + 'px';
+    btnDeletePoint.addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
-        removeEditPoint(index);
+        removeEditPoint(polyIndex, pointIndex);
     });
 
-    document.body.appendChild(deleteBtn);
-    activeDeleteBtn = deleteBtn;
+    const btnDeletePoly = document.createElement('div');
+    btnDeletePoly.className = 'point-delete-btn point-delete-poly-btn';
+    btnDeletePoly.textContent = '删除整块';
+    btnDeletePoly.style.left = baseLeft + 'px';
+    btnDeletePoly.style.top = (baseTop + 28) + 'px';
+    btnDeletePoly.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        removePolygon(polyIndex);
+    });
 
-    console.log('显示删除按钮，点索引:', index, '坐标:', point);
+    document.body.appendChild(btnDeletePoint);
+    document.body.appendChild(btnDeletePoly);
+    activeDeleteBtns = [btnDeletePoint, btnDeletePoly];
 }
 
 function hideDeleteButton() {
-    if (activeDeleteBtn) {
-        if (activeDeleteBtn.parentNode) {
-            activeDeleteBtn.parentNode.removeChild(activeDeleteBtn);
-        }
-        activeDeleteBtn = null;
-    }
+    activeDeleteBtns.forEach(btn => {
+        if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+    });
+    activeDeleteBtns = [];
     activeMarker = null;
 }
 
@@ -832,22 +807,22 @@ function clearEditMarkers() {
 }
 
 function clearEditLines() {
-    if (editPolyline) {
-        map.remove(editPolyline);
-        editPolyline = null;
+    if (editPolylines.length > 0) {
+        map.remove(editPolylines);
+        editPolylines = [];
     }
 }
 
-function clearEditPolygon() {
-    if (editPolygon) {
-        map.remove(editPolygon);
-        editPolygon = null;
+function clearEditPolygons() {
+    if (editPolygons.length > 0) {
+        map.remove(editPolygons);
+        editPolygons = [];
     }
 }
 
 function clearEditGraphics() {
     clearEditMarkers();
     clearEditLines();
-    clearEditPolygon();
+    clearEditPolygons();
     hideDeleteButton();
 }

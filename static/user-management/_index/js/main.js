@@ -192,7 +192,7 @@ async function banUser(uid) {
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'updateStatus', { uid: uid, status: 0 });
-        showToast('封禁成功', 'success');
+        showToast('封禁成功', { type: 'success', closable: true });
         refreshUserList();
     } catch (error) {
         console.error('封禁用户失败:', error);
@@ -210,7 +210,7 @@ async function unbanUser(uid) {
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'updateStatus', { uid: uid, status: 1 });
-        showToast('解封成功', 'success');
+        showToast('解封成功', { type: 'success', closable: true });
         refreshUserList();
     } catch (error) {
         console.error('解封用户失败:', error);
@@ -228,7 +228,7 @@ async function kickoffUser(uid) {
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'kickoff', { uid: uid, device_type: '' });
-        showToast('踢下线成功', 'success');
+        showToast('踢下线成功', { type: 'success', closable: true });
     } catch (error) {
         console.error('踢下线失败:', error);
         showToast('踢下线失败: ' + error.message, 'error');
@@ -256,19 +256,19 @@ async function submitPassword(event) {
     const confirmPassword = document.getElementById('confirmPassword').value;
     
     if (newPassword !== confirmPassword) {
-        showToast('两次输入的密码不一致', 'error');
+        showToast('两次输入的密码不一致', { type: 'error', closable: true });
         return false;
     }
     
     if (newPassword.length < 6) {
-        showToast('密码长度至少为6位', 'error');
+        showToast('密码长度至少为6位', { type: 'error', closable: true });
         return false;
     }
     
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'updatePassword', { uid: uid, new_password: newPassword });
-        showToast('密码修改成功', 'success');
+        showToast('密码修改成功', { type: 'success', closable: true });
         closePasswordModal();
     } catch (error) {
         console.error('修改密码失败:', error);
@@ -288,7 +288,7 @@ async function setAdmin(uid) {
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'updateAdmin', { uid: uid, is_admin: true });
-        showToast('设置管理员成功', 'success');
+        showToast('设置管理员成功', { type: 'success', closable: true });
         refreshUserList();
     } catch (error) {
         console.error('设置管理员失败:', error);
@@ -306,7 +306,7 @@ async function removeAdmin(uid) {
     showLoading();
     try {
         await Auth.fetchApi(API_BASE, 'updateAdmin', { uid: uid, is_admin: false });
-        showToast('取消管理员成功', 'success');
+        showToast('取消管理员成功', { type: 'success', closable: true });
         refreshUserList();
     } catch (error) {
         console.error('取消管理员失败:', error);

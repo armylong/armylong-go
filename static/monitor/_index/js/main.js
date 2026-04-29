@@ -1141,7 +1141,7 @@ function killProcessByPID(pid, name) {
         async () => {
             try {
                 await Auth.fetchApi(API_BASE, 'killProcessByPID', { pid: pid });
-                showToast('进程已终止', 'success');
+                showToast('进程已终止', { type: 'success', closable: true });
                 refreshCurrentPage();
             } catch (error) {
                 showToast('杀死进程失败: ' + error.message, 'error');
@@ -1157,7 +1157,7 @@ function killProcessByPort(port, pid) {
         async () => {
             try {
                 await Auth.fetchApi(API_BASE, 'killProcessByPort', { port: port });
-                showToast('进程已终止', 'success');
+                showToast('进程已终止', { type: 'success', closable: true });
                 refreshCurrentPage();
             } catch (error) {
                 showToast('杀死进程失败: ' + error.message, 'error');

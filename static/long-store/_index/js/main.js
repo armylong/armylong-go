@@ -220,7 +220,7 @@ function editApp(appId) {
     const app = allApps.find(a => a.app_id === appId);
     
     if (!app) {
-        showToast('应用不存在', 'error');
+        showToast('应用不存在', { type: 'error', closable: true });
         return;
     }
     
@@ -306,7 +306,7 @@ async function batchAddApps() {
     try {
         await loadStaticPaths();
         if (!staticPathsData.length) {
-            showToast('未获取到应用列表', 'error');
+            showToast('未获取到应用列表', { type: 'error', closable: true });
             return;
         }
 
@@ -353,11 +353,11 @@ async function submitAppForm(event) {
     };
     
     if (!data.app_name) {
-        showToast('请输入应用名称', 'error');
+        showToast('请输入应用名称', { type: 'error', closable: true });
         return;
     }
     if (!data.url) {
-        showToast('请输入应用URL', 'error');
+        showToast('请输入应用URL', { type: 'error', closable: true });
         return;
     }
     
@@ -388,7 +388,7 @@ function confirmDeleteApp(appId, appName) {
         showLoading();
         try {
             await Auth.fetchApi(API_BASE, 'delete', { app_id: appId });
-            showToast('删除成功', 'success');
+            showToast('删除成功', { type: 'success', closable: true });
             loadAppList();
         } catch (error) {
             console.error('删除失败:', error);

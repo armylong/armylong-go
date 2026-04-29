@@ -224,7 +224,7 @@ async function submitBan(event) {
             ban_reason: banReason
         });
         
-        showToast('封禁成功', 'success');
+        showToast('封禁成功', { type: 'success', closable: true });
         closeBanModal();
         refreshDriverList();
     } catch (error) {
@@ -248,7 +248,7 @@ async function unbanDriver(uid) {
             uid: uid
         });
         
-        showToast('解封成功', 'success');
+        showToast('解封成功', { type: 'success', closable: true });
         refreshDriverList();
     } catch (error) {
         console.error('解封司机失败:', error);
@@ -267,7 +267,7 @@ async function showCarDetail(carId) {
         const data = result.data;
         
         if (!data.car) {
-            showToast('获取车辆详情失败', 'error');
+            showToast('获取车辆详情失败', { type: 'error', closable: true });
             return;
         }
         
