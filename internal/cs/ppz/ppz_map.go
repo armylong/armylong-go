@@ -125,3 +125,25 @@ type GetAddressDetailResponse struct {
 	GaodeData json.RawMessage `json:"gaode_data"` // 高德地图数据
 	Sort      int64           `json:"sort"`       // 排序
 }
+
+type SearchDistrictRequest struct {
+	Keyword     string `json:"keyword" form:"keyword"`       // 搜索关键字
+	Level       string `json:"level" form:"level"`           // 行政级别：country/province/city/district/street
+	Subdistrict int    `json:"subdistrict" form:"subdistrict"` // 下级行政区级数：0-3
+	Extensions  string `json:"extensions" form:"extensions"` // 返回结果控制：base（基本信息）/all（包含边界）
+	Filter      string `json:"filter" form:"filter"`         // 按照行政区划过滤，只获取指定行政区划范围内的下级行政区划
+}
+
+type SearchDistrictResponse struct {
+	Districts []*DistrictInfo `json:"districts"` // 行政区列表
+}
+
+type DistrictInfo struct {
+	Name       string          `json:"name"`        // 行政区名称
+	Adcode     string          `json:"adcode"`      // 行政区编码
+	Citycode   string          `json:"citycode"`    // 城市编码
+	Center     string          `json:"center"`      // 中心点坐标
+	Level      string          `json:"level"`       // 行政级别
+	Boundaries []string        `json:"boundaries"`  // 边界坐标数组（extensions=all 时返回）
+	Districts  []*DistrictInfo `json:"districts"`   // 下级行政区列表
+}

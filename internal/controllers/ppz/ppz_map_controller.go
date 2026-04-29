@@ -49,3 +49,13 @@ func (c *PpzMapController) ActionGetAddressDetail(ctx context.Context, req *ppzC
 	uid := middlewares.GetLoginUIDFromContext(ctx)
 	return ppzBs.PpzMapBusiness.GetAddressDetail(ctx, uid, req)
 }
+
+func (c *PpzMapController) ActionSearchDistrict(ctx context.Context, req *ppzCs.SearchDistrictRequest) (*ppzCs.SearchDistrictResponse, error) {
+	if req.Subdistrict <= 0 {
+		req.Subdistrict = 1
+	}
+	if req.Extensions == "" {
+		req.Extensions = "base"
+	}
+	return ppzBs.PpzMapBusiness.SearchDistrict(ctx, req)
+}

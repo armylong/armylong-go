@@ -394,3 +394,108 @@ func (b *ppzMapBusiness) GetAddressDetail(ctx context.Context, uid int64, req *p
 		Sort:      address.Sort,
 	}, nil
 }
+
+func (b *ppzMapBusiness) SearchDistrict(ctx context.Context, req *ppzCs.SearchDistrictRequest) (*ppzCs.SearchDistrictResponse, error) {
+	key := confLibrary.GetString("gaode-map-ppz-server.key")
+	if key == "" {
+		return nil, fmt.Errorf("高德地图Key未配置")
+	}
+
+	params := url.Values{}
+	params.Set("key", key)
+	params.Set("keywords", req.Keyword)
+	params.Set("subdistrict", strconv.Itoa(req.Subdistrict))
+	params.Set("extensions", req.Extensions)
+
+	if req.Level != "" {
+		params.Set("level", req.Level)
+	}
+
+	if req.Filter != "" {
+		params.Set("filter", req.Filter)
+	}
+
+	apiURL := fmt.Sprintf("https://restapi.amap.com/v3/config/district?%s", params.Encode())
+
+	resp, err := http.Get(apiURL)
+	if err != nil {
+		return nil, fmt.Errorf("请求高德API失败: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("读取高德API响应失败: %w", err)
+	}
+
+	var result map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("解析高德API响应失败: %w", err)
+	}
+
+	response := &ppzCs.SearchDistrictResponse{
+		Districts: make([]*ppzCs.DistrictInfo, 0),
+	}
+
+	if status, ok := result["status"].(string); ok && status != "1" {
+		return response, nil
+	}
+
+	if districts, ok := result["districts"].([]interface{}); ok && len(districts) > 0 {
+		for _, d := range districts {
+			if district, ok := d.(map[string]interface{}); ok {
+				districtInfo := parseDistrictInfo(district)
+				if districtInfo != nil {
+					response.Districts = append(response.Districts, districtInfo)
+				}
+			}
+		}
+	}
+
+	return response, nil
+}
+
+func parseDistrictInfo(data map[string]interface{}) *ppzCs.DistrictInfo {
+	if data == nil {
+		return nil
+	}
+
+	info := &ppzCs.DistrictInfo{
+		Name:     getStringFromMap(data, "name"),
+		Adcode:   getStringFromMap(data, "adcode"),
+		Citycode: getStringFromMap(data, "citycode"),
+		Center:   getStringFromMap(data, "center"),
+		Level:    getStringFromMap(data, "level"),
+	}
+
+	if polyline, ok := data["polyline"].([]interface{}); ok && len(polyline) > 0 {
+		info.Boundaries = make([]string, 0, len(polyline))
+		for _, b := range polyline {
+			if boundaryStr, ok := b.(string); ok {
+				info.Boundaries = append(info.Boundaries, boundaryStr)
+			} else if boundaryArr, ok := b.([]interface{}); ok {
+				for _, item := range boundaryArr {
+					if s, ok := item.(string); ok {
+						info.Boundaries = append(info.Boundaries, s)
+					}
+				}
+			}
+		}
+	} else if polyline, ok := data["polyline"].(string); ok && polyline != "" {
+		info.Boundaries = []string{polyline}
+	}
+
+	if subDistricts, ok := data["districts"].([]interface{}); ok && len(subDistricts) > 0 {
+		info.Districts = make([]*ppzCs.DistrictInfo, 0, len(subDistricts))
+		for _, d := range subDistricts {
+			if district, ok := d.(map[string]interface{}); ok {
+				subInfo := parseDistrictInfo(district)
+				if subInfo != nil {
+					info.Districts = append(info.Districts, subInfo)
+				}
+			}
+		}
+	}
+
+	return info
+}
