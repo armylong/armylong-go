@@ -1,5 +1,60 @@
 import { Auth } from '/static/common/auth.js';
 
+export function parseGaodeData(gaodeData) {
+    if (typeof gaodeData === 'string') {
+        try {
+            gaodeData = JSON.parse(gaodeData);
+        } catch (e) {
+            return {};
+        }
+    }
+    if (!gaodeData) return {};
+
+    var location = null;
+    if (gaodeData.location) {
+        var loc = typeof gaodeData.location === 'string' ? gaodeData.location.split(',') : [];
+        if (loc.length === 2) {
+            location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
+        }
+    }
+
+    if (gaodeData.regeocode) {
+        const regeocode = gaodeData.regeocode;
+        const addrComp = regeocode.addressComponent || {};
+        const pois = regeocode.pois || [];
+        const firstPoi = pois.length > 0 ? pois[0] : null;
+        if (!location && firstPoi && firstPoi.location) {
+            var loc = firstPoi.location.split(',');
+            if (loc.length === 2) {
+                location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
+            }
+        }
+        return {
+            name: firstPoi ? firstPoi.name : '',
+            address: regeocode.formatted_address || '',
+            province: addrComp.province || '',
+            city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
+            district: addrComp.district || '',
+            adcode: addrComp.adcode || '',
+            location: location
+        };
+    }
+
+    if (gaodeData.name !== undefined) {
+        return {
+            name: gaodeData.name || '',
+            address: gaodeData.address || '',
+            province: gaodeData.pname || '',
+            city: gaodeData.cityname || '',
+            district: gaodeData.adname || '',
+            adcode: gaodeData.adcode || '',
+            location: location
+        };
+    }
+
+    return gaodeData;
+}
+
 export default class GaodeMap {
     constructor(containerId, options) {
         this.containerId = containerId;
@@ -146,22 +201,15 @@ export default class GaodeMap {
         const lnglat = e.lnglat;
         const self = this;
 
-        this.getAddressByLocation(lnglat, function(err, result) {
+        this.getAddressByLocation(lnglat, function(err, gaodeRawData) {
             const info = {
                 location: {
                     lng: lnglat.lng,
                     lat: lnglat.lat
                 },
-                lnglat: lnglat
+                lnglat: lnglat,
+                gaodeRawData: gaodeRawData || null
             };
-
-            if (result) {
-                Object.assign(info, result.addressInfo);
-                info.gaodeRawData = result.gaodeRawData;
-            } else {
-                info.name = '选择的位置';
-                info.address = `经度: ${lnglat.lng.toFixed(6)}, 纬度: ${lnglat.lat.toFixed(6)}`;
-            }
 
             self.showClickMarker(lnglat, info);
             self.trigger('addressSelected', info);
@@ -185,29 +233,7 @@ export default class GaodeMap {
         .then(function(result) {
             const data = result.data;
             if (data && data.status === '1' && data.regeocode) {
-                const regeocode = data.regeocode;
-                const addrComp = regeocode.addressComponent || {};
-                const pois = regeocode.pois || [];
-                const firstPoi = pois.length > 0 ? pois[0] : null;
-
-                const addressInfo = {
-                    name: firstPoi ? firstPoi.name : '',
-                    address: regeocode.formatted_address || '',
-                    province: addrComp.province || '',
-                    city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
-                    district: addrComp.district || '',
-                    township: addrComp.township || '',
-                    street: (addrComp.streetNumber && addrComp.streetNumber.street) || '',
-                    streetNumber: (addrComp.streetNumber && addrComp.streetNumber.number) || '',
-                    adcode: addrComp.adcode || '',
-                    citycode: (typeof addrComp.citycode === 'string' ? addrComp.citycode : '') || '',
-                    pois: pois
-                };
-
-                callback(null, {
-                    addressInfo: addressInfo,
-                    gaodeRawData: data
-                });
+                callback(null, data);
             } else {
                 console.warn('后端获取地址失败，将只返回经纬度信息');
                 callback(null, null);
@@ -219,14 +245,16 @@ export default class GaodeMap {
         });
     }
 
-    showClickMarker(lnglat, addressInfo) {
+    showClickMarker(lnglat, info) {
         if (this.clickMarker) {
             this.map.remove(this.clickMarker);
         }
 
+        const displayInfo = info.gaodeRawData ? parseGaodeData(info.gaodeRawData) : null;
+
         this.clickMarker = new AMap.Marker({
             position: lnglat,
-            title: addressInfo?.name || addressInfo?.address || '选择的位置'
+            title: displayInfo?.name || displayInfo?.address || '选择的位置'
         });
 
         this.map.add(this.clickMarker);
@@ -235,7 +263,7 @@ export default class GaodeMap {
             this.infoWindow.close();
         }
 
-        const content = this.createInfoWindowContent(addressInfo, lnglat);
+        const content = this.createInfoWindowContent(displayInfo, lnglat);
         this.infoWindow = new AMap.InfoWindow({
             content: content,
             offset: [0, -30],
@@ -245,9 +273,9 @@ export default class GaodeMap {
         this.infoWindow.open(this.map, lnglat);
     }
 
-    createInfoWindowContent(addressInfo, lnglat) {
-        const name = addressInfo?.name || '选择的位置';
-        const address = addressInfo?.address || `${lnglat.lng.toFixed(6)}, ${lnglat.lat.toFixed(6)}`;
+    createInfoWindowContent(displayInfo, lnglat) {
+        const name = displayInfo?.name || '选择的位置';
+        const address = displayInfo?.address || `${lnglat.lng.toFixed(6)}, ${lnglat.lat.toFixed(6)}`;
 
         return `
             <div style="padding: 8px 12px; min-width: 180px;">

@@ -1,7 +1,7 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
-import GaodeMap from '/static/ppz-m/_index/js/gaode-map.js';
+import GaodeMap, { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
 let mapType = 1;
@@ -195,61 +195,6 @@ async function initMap() {
 
     await gaodeMap.locate();
     initSearch();
-}
-
-function parseGaodeData(gaodeData) {
-    if (typeof gaodeData === 'string') {
-        try {
-            gaodeData = JSON.parse(gaodeData);
-        } catch (e) {
-            return {};
-        }
-    }
-    if (!gaodeData) return {};
-
-    var location = null;
-    if (gaodeData.location) {
-        var loc = typeof gaodeData.location === 'string' ? gaodeData.location.split(',') : [];
-        if (loc.length === 2) {
-            location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
-        }
-    }
-
-    if (gaodeData.regeocode) {
-        const regeocode = gaodeData.regeocode;
-        const addrComp = regeocode.addressComponent || {};
-        const pois = regeocode.pois || [];
-        const firstPoi = pois.length > 0 ? pois[0] : null;
-        if (!location && firstPoi && firstPoi.location) {
-            var loc = firstPoi.location.split(',');
-            if (loc.length === 2) {
-                location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
-            }
-        }
-        return {
-            name: firstPoi ? firstPoi.name : '',
-            address: regeocode.formatted_address || '',
-            province: addrComp.province || '',
-            city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
-            district: addrComp.district || '',
-            adcode: addrComp.adcode || '',
-            location: location
-        };
-    }
-
-    if (gaodeData.name !== undefined) {
-        return {
-            name: gaodeData.name || '',
-            address: gaodeData.address || '',
-            province: gaodeData.pname || '',
-            city: gaodeData.cityname || '',
-            district: gaodeData.adname || '',
-            adcode: gaodeData.adcode || '',
-            location: location
-        };
-    }
-
-    return gaodeData;
 }
 
 let searchDebounceTimer = null;
@@ -620,27 +565,12 @@ function selectAddressByIndex(index) {
         return;
     }
 
-    const addressInfo = {
-        name: item.name || '',
-        address: item.address || '',
-        province: item.province || '',
-        city: item.city || '',
-        district: item.district || '',
-        location: {
-            lng: item.location?.lng || 0,
-            lat: item.location?.lat || 0
-        },
-        adcode: item.adcode || '',
-        citycode: item.citycode || '',
-        gaodeRawData: item.gaodeRawData || {}
-    };
-
-    currentSelectedAddress = addressInfo;
+    currentSelectedAddress = item;
     closeAddressList();
     clearSearchMarkers();
     
     if (isEditMode) {
-        saveAddress(addressInfo);
+        saveAddress(item);
     } else {
         showRemarkModal();
     }
@@ -662,8 +592,12 @@ function showAddressInfoPanel(addressInfo) {
     const nameEl = document.getElementById('selectedAddressName');
     const detailEl = document.getElementById('selectedAddressDetail');
 
-    nameEl.textContent = addressInfo.name || addressInfo.address || '选择的位置';
-    detailEl.textContent = addressInfo.address || '';
+    const displayInfo = parseGaodeData(addressInfo.gaodeRawData);
+    const name = addressInfo.name || displayInfo.name || displayInfo.address || '选择的位置';
+    const address = addressInfo.address || displayInfo.address || '';
+
+    nameEl.textContent = name;
+    detailEl.textContent = address;
 
     currentSelectedAddress = addressInfo;
     panel.classList.remove('hidden');
@@ -696,8 +630,9 @@ function showRemarkModal() {
     const typeTitle = mapType === 1 ? '出发地' : '目的地';
     titleEl.textContent = `添加${typeTitle}备注`;
 
-    nameInput.value = currentSelectedAddress.name || '';
-    remarkInput.value = currentSelectedAddress.address || '';
+    const displayInfo = parseGaodeData(currentSelectedAddress.gaodeRawData);
+    nameInput.value = currentSelectedAddress.name || displayInfo.name || '';
+    remarkInput.value = currentSelectedAddress.address || displayInfo.address || '';
 
     modal.classList.add('show');
     nameInput.focus();

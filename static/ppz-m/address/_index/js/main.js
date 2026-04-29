@@ -1,5 +1,6 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 
 let startAddresses = [];
 let destAddresses = [];
@@ -222,61 +223,6 @@ function renderEditingName(addr) {
             </div>
         </div>
     `;
-}
-
-function parseGaodeData(gaodeData) {
-    if (typeof gaodeData === 'string') {
-        try {
-            gaodeData = JSON.parse(gaodeData);
-        } catch (e) {
-            return {};
-        }
-    }
-    if (!gaodeData) return {};
-
-    var location = null;
-    if (gaodeData.location) {
-        var loc = typeof gaodeData.location === 'string' ? gaodeData.location.split(',') : [];
-        if (loc.length === 2) {
-            location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
-        }
-    }
-
-    if (gaodeData.regeocode) {
-        const regeocode = gaodeData.regeocode;
-        const addrComp = regeocode.addressComponent || {};
-        const pois = regeocode.pois || [];
-        const firstPoi = pois.length > 0 ? pois[0] : null;
-        if (!location && firstPoi && firstPoi.location) {
-            var loc = firstPoi.location.split(',');
-            if (loc.length === 2) {
-                location = { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) };
-            }
-        }
-        return {
-            name: firstPoi ? firstPoi.name : '',
-            address: regeocode.formatted_address || '',
-            province: addrComp.province || '',
-            city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
-            district: addrComp.district || '',
-            adcode: addrComp.adcode || '',
-            location: location
-        };
-    }
-
-    if (gaodeData.name !== undefined) {
-        return {
-            name: gaodeData.name || '',
-            address: gaodeData.address || '',
-            province: gaodeData.pname || '',
-            city: gaodeData.cityname || '',
-            district: gaodeData.adname || '',
-            adcode: gaodeData.adcode || '',
-            location: location
-        };
-    }
-
-    return gaodeData;
 }
 
 function goBackToProfile() {
