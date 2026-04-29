@@ -1082,7 +1082,7 @@ function flattenDocList(docs, result = []) {
 async function loadDocList() {
     try {
         const result = await api.list();
-        state.docList = result.documents || [];
+        state.docList = (result.data && result.data.documents) || [];
         renderDocList();
     } catch (error) {
         showToast(error.message || '加载文档列表失败', 'error');
@@ -1105,10 +1105,11 @@ async function selectDoc(docId) {
     }
 
     try {
-        const doc = await api.get(docId);
-        state.currentDocName = doc.doc_name;
+        const result = await api.get(docId);
+        const doc = result.data || {};
+        state.currentDocName = doc.doc_name || '';
         
-        elements.docTitle.innerHTML = `<span>${escapeHtml(doc.doc_name)}</span>`;
+        elements.docTitle.innerHTML = `<span>${escapeHtml(doc.doc_name || '')}</span>`;
         elements.welcomeMessage.classList.add('hidden');
         
         elements.richEditor.style.display = 'block';
@@ -1182,7 +1183,10 @@ async function submitCreateDoc(e) {
             if (childrenList) childrenList.classList.add('expanded');
         }
         
-        await selectDoc(result.doc_id);
+        const docId = (result.data && result.data.doc_id) || 0;
+        if (docId > 0) {
+            await selectDoc(docId);
+        }
         
         showToast('创建成功');
     } catch (error) {
