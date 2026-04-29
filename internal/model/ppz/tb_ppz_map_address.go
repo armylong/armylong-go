@@ -1,4 +1,3 @@
-// Package ppz 提供拼拼车相关的数据模型
 package ppz
 
 import (
@@ -11,37 +10,30 @@ import (
 )
 
 const (
-	MapTypeStart  = 1 // 出发地
-	MapTypeDest   = 2 // 目的地
+	MapTypeStart  = 1
+	MapTypeDest   = 2
 
-	AddressStatusDeleted = 0 // 已删除
-	AddressStatusNormal  = 1 // 正常
+	AddressStatusDeleted = 0
+	AddressStatusNormal  = 1
 )
 
-type GaodeMapAddressData struct {
-	Name         string                 `json:"name"`
-	Address      string                 `json:"address"`
-	Province     string                 `json:"province"`
-	City         string                 `json:"city"`
-	District     string                 `json:"district"`
-	Township     string                 `json:"township"`
-	Street       string                 `json:"street"`
-	StreetNumber string                 `json:"street_number"`
-	Location     *GaodeMapLocation      `json:"location"`
-	Adcode       string                 `json:"adcode"`
-	Citycode     string                 `json:"citycode"`
+type TbPpzMapAddress struct {
+	AddressId int64           `json:"address_id" db:"pk"`
+	Uid       int64           `json:"uid"`
+	MapType   int             `json:"map_type"`
+	Remark    string          `json:"remark"`
+	GaodeData json.RawMessage `json:"gaode_data"`
+	Sort      int64           `json:"sort"`
+	Status    int             `json:"status"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
 }
 
-type GaodeMapLocation struct {
-	Lng float64 `json:"lng"`
-	Lat float64 `json:"lat"`
-}
-
-func (d GaodeMapAddressData) Value() (driver.Value, error) {
+func (d TbPpzMapAddress) Value() (driver.Value, error) {
 	return json.Marshal(d)
 }
 
-func (d *GaodeMapAddressData) Scan(value interface{}) error {
+func (d *TbPpzMapAddress) Scan(value interface{}) error {
 	if value == nil {
 		return nil
 	}
@@ -52,21 +44,9 @@ func (d *GaodeMapAddressData) Scan(value interface{}) error {
 	case string:
 		bytes = []byte(v)
 	default:
-		return fmt.Errorf("cannot scan %T into GaodeMapAddressData", value)
+		return fmt.Errorf("cannot scan %T into TbPpzMapAddress", value)
 	}
 	return json.Unmarshal(bytes, d)
-}
-
-type TbPpzMapAddress struct {
-	AddressId int64                `json:"address_id" db:"pk"` // 地址ID（主键）
-	Uid       int64                `json:"uid"`                  // 用户ID
-	MapType   int                  `json:"map_type"`             // 地图类型：1-出发地，2-目的地
-	Remark    string               `json:"remark"`               // 备注
-	GaodeData *GaodeMapAddressData `json:"gaode_data"`           // 高德地图数据（JSON格式）
-	Sort      int64                `json:"sort"`                 // 排序（越大越靠前）
-	Status    int                  `json:"status"`               // 状态：0-删除，1-正常
-	CreatedAt time.Time            `json:"created_at"`           // 创建时间
-	UpdatedAt time.Time            `json:"updated_at"`           // 更新时间
 }
 
 type tbPpzMapAddressModel struct{}

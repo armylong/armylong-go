@@ -2,17 +2,16 @@ import { Auth, PERMISSION } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
+const API_BASE = '/gaode';
+
 let map = null;
 let geolocation = null;
-let currentFencePolygon = null;
-let currentFenceData = null;
-
+let currentFencePolygons = [];
 let provinceSelect = null;
 let citySelect = null;
 let districtSelect = null;
-
-let currentProvinceCode = '';
-let currentCityCode = '';
+let currentProvinceAdcode = '';
+let currentCityAdcode = '';
 
 const PROVINCE_DATA = [
     { name: '北京市', code: '110000' },
@@ -55,9 +54,7 @@ let loadingCounter = 0;
 
 function safeShowLoading() {
     loadingCounter++;
-    if (loadingCounter === 1) {
-        showLoading();
-    }
+    if (loadingCounter === 1) showLoading();
 }
 
 function safeHideLoading() {
@@ -68,10 +65,12 @@ function safeHideLoading() {
     }
 }
 
+async function fetchApi(action, params = {}) {
+    return Auth.fetchApi(API_BASE, action, params);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
-        return;
-    }
+    if (!Auth.requirePermission(PERMISSION.ADMIN)) return;
     initPage();
 });
 
@@ -79,28 +78,22 @@ function initPage() {
     provinceSelect = document.getElementById('provinceSelect');
     citySelect = document.getElementById('citySelect');
     districtSelect = document.getElementById('districtSelect');
-
-    loadGaodeMapKey();
     bindEvents();
+    loadGaodeMapKey();
 }
 
 function bindEvents() {
-    const searchBtn = document.getElementById('searchBtn');
-    const searchInput = document.getElementById('searchInput');
-
-    searchBtn.addEventListener('click', () => {
-        const keyword = searchInput.value.trim();
+    document.getElementById('searchBtn').addEventListener('click', () => {
+        const keyword = document.getElementById('searchInput').value.trim();
         if (keyword) {
-            searchDistrictByBackend(keyword);
+            searchDistrict(keyword);
         } else {
             showToast('请输入搜索关键词', 'error');
         }
     });
 
-    searchInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            searchBtn.click();
-        }
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') document.getElementById('searchBtn').click();
     });
 
     provinceSelect.addEventListener('change', onProvinceChange);
@@ -111,16 +104,14 @@ function bindEvents() {
 async function loadGaodeMapKey() {
     safeShowLoading();
     try {
-        const result = await Auth.fetchApi('/ppz/ppz_map', 'getGaodeMapKey', {});
+        const result = await fetchApi('getGaodeMapKey', {});
         const data = result.data;
-
         if (data && data.key) {
-            loadGaodeMapScript(data.key);
+            await loadGaodeMapScript(data.key);
         } else {
             throw new Error('获取地图Key失败');
         }
     } catch (error) {
-        console.error('加载地图Key失败:', error);
         safeHideLoading();
         showToast(error.message || '加载地图失败', 'error');
     }
@@ -131,18 +122,16 @@ async function loadGaodeMapScript(key) {
         initMap();
         return;
     }
-
     try {
         await AMapLoader.load({
             key: key,
             version: '2.0',
-            plugins: ['AMap.Geolocation', 'AMap.Scale']
+            plugins: ['AMap.Geolocation', 'AMap.Scale', 'AMap.Geocoder']
         });
         initMap();
     } catch (error) {
         safeHideLoading();
         showToast('加载地图脚本失败', 'error');
-        console.error('加载地图脚本失败:', error);
     }
 }
 
@@ -155,20 +144,21 @@ function initMap() {
         dragEnable: true
     });
 
+    map.addControl(new AMap.Scale({ position: 'LB' }));
+
     geolocation = new AMap.Geolocation({
         enableHighAccuracy: true,
         timeout: 10000,
         buttonPosition: 'RB',
         buttonOffset: new AMap.Pixel(10, 20),
         zoomToAccuracy: false,
-        showCircle: true,
-        showMarker: true
+        showCircle: false,
+        showMarker: true,
+        markerOptions: {
+            content: '<div style="width:12px;height:12px;background:#3b82f6;border:2px solid #fff;border-radius:50%;box-shadow:0 0 6px rgba(59,130,246,0.6);"></div>',
+            offset: new AMap.Pixel(-6, -6)
+        }
     });
-
-    const scale = new AMap.Scale({
-        position: 'LB'
-    });
-    map.addControl(scale);
     map.addControl(geolocation);
 
     initProvinceSelect();
@@ -181,7 +171,6 @@ function initMap() {
 
 function initProvinceSelect() {
     provinceSelect.innerHTML = '<option value="">请选择省份</option>';
-    
     PROVINCE_DATA.forEach(province => {
         const option = document.createElement('option');
         option.value = province.code;
@@ -189,7 +178,6 @@ function initProvinceSelect() {
         option.dataset.name = province.name;
         provinceSelect.appendChild(option);
     });
-
     provinceSelect.disabled = false;
 }
 
@@ -200,8 +188,8 @@ function onProvinceChange() {
     resetSelect(citySelect, '请选择城市');
     resetSelect(districtSelect, '请选择区县');
 
-    currentProvinceCode = provinceCode;
-    currentCityCode = '';
+    currentProvinceAdcode = provinceCode;
+    currentCityAdcode = '';
 
     if (!provinceCode) {
         citySelect.disabled = true;
@@ -210,7 +198,7 @@ function onProvinceChange() {
     }
 
     citySelect.disabled = false;
-    loadSubDistrictsByBackend(provinceName, 'city', citySelect, 'province');
+    loadSubDistricts(provinceName, provinceCode, citySelect);
 }
 
 function onCityChange() {
@@ -219,7 +207,7 @@ function onCityChange() {
 
     resetSelect(districtSelect, '请选择区县');
 
-    currentCityCode = cityCode;
+    currentCityAdcode = cityCode;
 
     if (!cityCode) {
         districtSelect.disabled = true;
@@ -227,18 +215,16 @@ function onCityChange() {
     }
 
     districtSelect.disabled = false;
-    loadSubDistrictsByBackend(cityName, 'district', districtSelect, 'city');
+    loadSubDistricts(cityName, cityCode, districtSelect);
 }
 
 function onDistrictChange() {
     const districtCode = districtSelect.value;
     const districtName = districtSelect.options[districtSelect.selectedIndex]?.dataset?.name || '';
 
-    if (!districtCode) {
-        return;
-    }
+    if (!districtCode) return;
 
-    searchDistrictByBackend(districtName);
+    navigateAndDrawFence(districtName, districtCode);
 }
 
 function resetSelect(select, placeholder) {
@@ -246,325 +232,272 @@ function resetSelect(select, placeholder) {
     select.disabled = true;
 }
 
-function getCurrentFilterCode() {
-    if (currentCityCode) {
-        return currentCityCode;
-    }
-    if (currentProvinceCode) {
-        return currentProvinceCode;
-    }
-    return '';
-}
-
-async function loadSubDistrictsByBackend(keyword, level, selectElement, currentLevel) {
+async function loadSubDistricts(keyword, adcode, selectElement) {
     safeShowLoading();
-    
     try {
-        const result = await Auth.fetchApi('/ppz/ppz_map', 'searchDistrict', {
-            keyword: keyword,
-            level: level,
-            subdistrict: 1,
-            extensions: 'all'
+        const result = await fetchApi('gaodeProxy', {
+            api: 'searchDistrict',
+            query: {
+                keywords: keyword,
+                subdistrict: '1',
+                extensions: 'base'
+            }
         });
-        
-        safeHideLoading();
-        
-        console.log('选择行政区响应:', result);
-        
+
         const data = result.data;
-        if (data && data.districts && data.districts.length > 0) {
-            const district = data.districts[0];
-            const subDistricts = district.districts || [];
-
-            if (district.center) {
-                const center = parseCenter(district.center);
-                if (center) {
-                    let zoom = 10;
-                    if (currentLevel === 'province') {
-                        zoom = 7;
-                    } else if (currentLevel === 'city') {
-                        zoom = 10;
-                    }
-                    map.setZoomAndCenter(zoom, center);
-                }
-            }
-
-            if (district.boundaries && district.boundaries.length > 0) {
-                console.log('找到边界数据，数量:', district.boundaries.length);
-                drawFencePolygon(district);
-            } else {
-                console.warn('未找到边界数据，district.boundaries:', district.boundaries);
-            }
-
-            if (subDistricts.length > 0) {
-                subDistricts.forEach(sub => {
-                    const option = document.createElement('option');
-                    option.value = sub.adcode;
-                    option.textContent = sub.name;
-                    option.dataset.name = sub.name;
-                    option.dataset.center = sub.center;
-                    selectElement.appendChild(option);
-                });
-                selectElement.disabled = false;
-            } else {
-                const option = document.createElement('option');
-                option.value = district.adcode;
-                option.textContent = district.name;
-                option.dataset.name = district.name;
-                option.dataset.center = district.center;
-                selectElement.appendChild(option);
-                selectElement.disabled = false;
-            }
-        } else {
-            console.warn('获取下级行政区失败: 无数据');
+        if (!data || !data.districts || data.districts.length === 0) {
+            safeHideLoading();
             showToast('获取行政区数据失败', 'error');
+            return;
         }
+
+        const district = data.districts[0];
+        const subDistricts = district.districts || [];
+
+        if (subDistricts.length > 0) {
+            subDistricts.forEach(sub => {
+                const option = document.createElement('option');
+                option.value = sub.adcode;
+                option.textContent = sub.name;
+                option.dataset.name = sub.name;
+                option.dataset.center = sub.center || '';
+                selectElement.appendChild(option);
+            });
+            selectElement.disabled = false;
+        }
+
+        await navigateAndDrawFence(keyword, adcode);
+        safeHideLoading();
     } catch (error) {
         safeHideLoading();
-        console.error('获取下级行政区失败:', error);
         showToast(error.message || '获取行政区数据失败', 'error');
     }
 }
 
-function locateCurrentPosition() {
-    if (!geolocation) {
-        return;
-    }
+async function navigateAndDrawFence(keyword, adcode) {
+    safeShowLoading();
+    try {
+        const result = await fetchApi('gaodeProxy', {
+            api: 'searchDistrict',
+            query: {
+                keywords: keyword,
+                subdistrict: '0',
+                extensions: 'all'
+            }
+        });
 
-    geolocation.getCurrentPosition((status, result) => {
-        if (status === 'complete') {
-            const position = result.position;
-            
-            console.log('定位成功:', {
-                lng: position.lng,
-                lat: position.lat
-            });
+        safeHideLoading();
 
-            map.setZoomAndCenter(12, position);
-            showToast('已定位到当前位置', 'info');
-        } else {
-            console.warn('定位失败:', result.message);
-            showToast('定位失败，将使用默认位置', 'error');
-            map.setZoomAndCenter(10, [116.397428, 39.90923]);
+        const data = result.data;
+        if (!data || !data.districts || data.districts.length === 0) {
+            showToast('未找到该行政区域', 'error');
+            return;
         }
-    });
+
+        let district = data.districts[0];
+
+        if (adcode) {
+            const found = findDistrictByAdcode(data.districts, adcode);
+            if (found) district = found;
+        }
+
+        if (district.center) {
+            const center = parseCenter(district.center);
+            if (center) {
+                const level = district.level || '';
+                let zoom = 12;
+                if (level === 'province') zoom = 7;
+                else if (level === 'city') zoom = 10;
+                else if (level === 'district') zoom = 12;
+                map.setZoomAndCenter(zoom, center);
+            }
+        }
+
+        if (district.polyline && district.polyline.length > 0) {
+            drawFencePolygon(district);
+        } else {
+            console.warn('未找到边界数据, district:', district);
+            const level = district.level || '';
+            if (level === 'street') {
+                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', 'error');
+            } else {
+                showToast('未找到该区域的边界数据', 'error');
+            }
+        }
+    } catch (error) {
+        safeHideLoading();
+        showToast(error.message || '获取行政区数据失败', 'error');
+    }
 }
 
-async function searchDistrictByBackend(keyword) {
+function findDistrictByAdcode(districts, adcode) {
+    for (const d of districts) {
+        if (d.adcode === adcode) return d;
+        if (d.districts && d.districts.length > 0) {
+            const found = findDistrictByAdcode(d.districts, adcode);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+async function searchDistrict(keyword) {
     if (!keyword) {
         showToast('请输入搜索关键词', 'error');
         return;
     }
 
     safeShowLoading();
-    
     try {
-        const requestBody = {
-            keyword: keyword,
-            level: 'district',
-            subdistrict: 0,
+        const query = {
+            keywords: keyword,
+            subdistrict: '0',
             extensions: 'all'
         };
 
         const filterCode = getCurrentFilterCode();
         if (filterCode) {
-            requestBody.filter = filterCode;
+            query.filter = filterCode;
         }
-        
-        console.log('搜索行政区请求:', requestBody);
-        
-        const result = await Auth.fetchApi('/ppz/ppz_map', 'searchDistrict', requestBody);
-        
+
+        const result = await fetchApi('gaodeProxy', {
+            api: 'searchDistrict',
+            query: query
+        });
         safeHideLoading();
-        
-        console.log('搜索行政区响应:', result);
-        
+
         const data = result.data;
-        if (data && data.districts && data.districts.length > 0) {
-            const district = data.districts[0];
-            
-            console.log('搜索到行政区域:', district);
-            
-            if (district.center) {
-                const center = parseCenter(district.center);
-                const level = district.level || 'district';
-                let zoom = 10;
-                
-                switch (level) {
-                    case 'country':
-                        zoom = 4;
-                        break;
-                    case 'province':
-                        zoom = 7;
-                        break;
-                    case 'city':
-                        zoom = 10;
-                        break;
-                    case 'district':
-                        zoom = 12;
-                        break;
-                    case 'street':
-                        zoom = 14;
-                        break;
-                }
-                
-                if (center) {
-                    map.setZoomAndCenter(zoom, center);
-                }
+        if (!data || !data.districts || data.districts.length === 0) {
+            showToast('未找到该行政区域', 'error');
+            return;
+        }
+
+        const district = data.districts[0];
+
+        if (district.center) {
+            const center = parseCenter(district.center);
+            if (center) {
+                const level = district.level || '';
+                let zoom = 12;
+                if (level === 'province') zoom = 7;
+                else if (level === 'city') zoom = 10;
+                else if (level === 'district') zoom = 12;
+                else if (level === 'street') zoom = 14;
+                map.setZoomAndCenter(zoom, center);
             }
-            
-            if (district.boundaries && district.boundaries.length > 0) {
-                console.log('找到边界数据，数量:', district.boundaries.length);
-                drawFencePolygon(district);
+        }
+
+        if (district.polyline && district.polyline.length > 0) {
+            drawFencePolygon(district);
+        } else {
+            console.warn('未找到边界数据, district:', district);
+            const level = district.level || '';
+            if (level === 'street') {
+                showToast('街道/乡镇级别不支持绘制围栏（高德API不提供该级别边界数据）', 'error');
             } else {
-                console.warn('未找到边界数据，district.boundaries:', district.boundaries);
                 showToast('未找到该区域的边界数据', 'error');
             }
-        } else {
-            console.warn('搜索行政区域失败: 无数据, data:', data);
-            showToast('未找到该行政区域', 'error');
         }
     } catch (error) {
         safeHideLoading();
-        console.error('搜索行政区域失败:', error);
         showToast(error.message || '搜索失败', 'error');
     }
 }
 
+function getCurrentFilterCode() {
+    if (currentCityAdcode) return currentCityAdcode;
+    if (currentProvinceAdcode) return currentProvinceAdcode;
+    return '';
+}
+
 function parseCenter(center) {
     if (!center) return null;
-    
-    if (Array.isArray(center)) {
-        return center;
-    }
-    
+    if (Array.isArray(center)) return center;
     if (typeof center === 'string') {
         const parts = center.split(',');
         if (parts.length === 2) {
             const lng = parseFloat(parts[0]);
             const lat = parseFloat(parts[1]);
-            if (!isNaN(lng) && !isNaN(lat)) {
-                return [lng, lat];
-            }
+            if (!isNaN(lng) && !isNaN(lat)) return [lng, lat];
         }
     }
-    
     return null;
 }
 
 function drawFencePolygon(district) {
-    if (currentFencePolygon) {
-        if (Array.isArray(currentFencePolygon)) {
-            map.remove(currentFencePolygon);
-        } else {
-            map.remove([currentFencePolygon]);
-        }
-        currentFencePolygon = null;
-    }
+    clearFence();
 
-    currentFenceData = {
-        name: district.name,
-        adcode: district.adcode,
-        center: district.center,
-        level: district.level,
-        boundaries: district.boundaries
-    };
-
-    const polygons = [];
-    const allCoordinates = [];
-
-    console.log('开始绘制围栏，boundaries:', district.boundaries);
-
-    if (!district.boundaries || district.boundaries.length === 0) {
-        console.warn('没有边界数据可绘制');
+    const polylineData = district.polyline;
+    if (!polylineData || polylineData.length === 0) {
         showToast('没有边界数据可绘制', 'error');
         return;
     }
 
-    district.boundaries.forEach((boundary, index) => {
-        const path = parseBoundaryPath(boundary);
-        
-        if (path.length > 0) {
-            console.log(`边界 ${index + 1}: ${path.length} 个点`);
-            allCoordinates.push(...path);
-            
-            const polygon = new AMap.Polygon({
-                path: path,
-                strokeColor: '#1890ff',
-                strokeWeight: 3,
-                strokeOpacity: 0.8,
-                fillColor: '#1890ff',
-                fillOpacity: 0.2,
-                zIndex: 50
-            });
+    const allPaths = [];
 
-            polygon.on('click', (e) => {
-                showFenceInfo(e.lnglat, district);
-            });
+    const polylineStr = Array.isArray(polylineData) ? polylineData.join('|') : polylineData;
+    const paths = parsePolyline(polylineStr);
+    if (paths.length > 0) {
+        allPaths.push(...paths);
+    }
 
-            polygons.push(polygon);
-        } else {
-            console.warn(`边界 ${index + 1} 解析失败，原始数据:`, boundary);
-        }
+    if (allPaths.length === 0) {
+        showToast('边界数据解析失败', 'error');
+        return;
+    }
+
+    const polygons = [];
+    const allCoordinates = [];
+
+    allPaths.forEach((path) => {
+        if (path.length < 3) return;
+
+        allCoordinates.push(...path);
+
+        const polygon = new AMap.Polygon({
+            path: path,
+            strokeColor: '#1890ff',
+            strokeWeight: 3,
+            strokeOpacity: 0.8,
+            fillColor: '#1890ff',
+            fillOpacity: 0.15,
+            zIndex: 50
+        });
+
+        polygon.on('click', (e) => {
+            showFenceInfo(e.lnglat, district);
+        });
+
+        polygons.push(polygon);
     });
 
     if (polygons.length > 0) {
         map.add(polygons);
-        currentFencePolygon = polygons;
-        
-        printFenceCoordinates(district);
-        
+        currentFencePolygons = polygons;
+        map.setFitView(polygons, false, [60, 60, 60, 60]);
+        printFenceCoordinates(district, allPaths);
         showToast(`已显示 "${district.name}" 围栏`, 'success');
-
-        if (allCoordinates.length > 0) {
-            map.setFitView(polygons, false, [100, 100, 100, 100]);
-        }
     } else {
-        console.warn('没有成功创建任何多边形');
         showToast('围栏绘制失败', 'error');
     }
 }
 
-function parseBoundaryPath(boundary) {
-    if (!boundary) return [];
-    
-    if (Array.isArray(boundary)) {
-        if (boundary.length > 0 && Array.isArray(boundary[0])) {
-            const flatPath = [];
-            boundary.forEach(subPath => {
-                if (Array.isArray(subPath)) {
-                    flatPath.push(...subPath);
-                }
-            });
-            return flatPath;
-        }
-        if (boundary.length > 0 && typeof boundary[0] === 'number') {
-            return boundary;
-        }
-        if (boundary.length > 0 && typeof boundary[0] === 'string') {
-            const path = [];
-            boundary.forEach(coordStr => {
-                const parts = coordStr.split(',');
-                if (parts.length === 2) {
-                    const lng = parseFloat(parts[0]);
-                    const lat = parseFloat(parts[1]);
-                    if (!isNaN(lng) && !isNaN(lat)) {
-                        path.push([lng, lat]);
-                    }
-                }
-            });
-            return path;
-        }
-        return boundary;
-    }
+function parsePolyline(polylineStr) {
+    if (!polylineStr) return [];
 
-    if (typeof boundary === 'string') {
+    if (typeof polylineStr !== 'string') return [];
+
+    const result = [];
+
+    const segments = polylineStr.split('|');
+
+    segments.forEach(segment => {
         const path = [];
-        const coords = boundary.split(';');
-        
-        coords.forEach(coord => {
-            const parts = coord.split(',');
-            if (parts.length === 2) {
+        const points = segment.split(';');
+
+        points.forEach(point => {
+            const parts = point.split(',');
+            if (parts.length >= 2) {
                 const lng = parseFloat(parts[0]);
                 const lat = parseFloat(parts[1]);
                 if (!isNaN(lng) && !isNaN(lat)) {
@@ -573,87 +506,64 @@ function parseBoundaryPath(boundary) {
             }
         });
 
-        return path;
-    }
+        if (path.length >= 3) {
+            result.push(path);
+        }
+    });
 
-    return [];
+    return result;
 }
 
-function printFenceCoordinates(district) {
-    console.log('========================================');
-    console.log('电子围栏坐标信息:');
-    console.log('========================================');
-    console.log('区域名称:', district.name);
-    console.log('行政区编码:', district.adcode);
-    console.log('区域级别:', district.level);
-    console.log('中心点:', district.center);
-    console.log('----------------------------------------');
-    
-    const allCoordinates = [];
-    
-    district.boundaries.forEach((boundary, boundaryIndex) => {
-        const path = parseBoundaryPath(boundary);
-        
-        console.log(`边界 ${boundaryIndex + 1}: 共 ${path.length} 个坐标点`);
-        
-        path.forEach((coord, coordIndex) => {
-            console.log(`  [${coordIndex}]: lng=${coord[0].toFixed(6)}, lat=${coord[1].toFixed(6)}`);
-        });
-        
-        allCoordinates.push({
-            boundaryIndex: boundaryIndex + 1,
-            coordinates: path
-        });
+function clearFence() {
+    if (currentFencePolygons.length > 0) {
+        map.remove(currentFencePolygons);
+        currentFencePolygons = [];
+    }
+}
+
+function locateCurrentPosition() {
+    if (!geolocation) return;
+
+    geolocation.getCurrentPosition((status, result) => {
+        if (status === 'complete') {
+            const position = result.position;
+            map.setZoomAndCenter(12, position);
+        } else {
+            console.warn('定位失败:', result.message);
+            map.setZoomAndCenter(10, [116.397428, 39.90923]);
+        }
     });
-    
-    console.log('----------------------------------------');
-    console.log('完整坐标数据 (JSON格式):');
-    console.log(JSON.stringify({
-        name: district.name,
-        adcode: district.adcode,
-        level: district.level,
-        center: district.center,
-        boundaries: allCoordinates
-    }, null, 2));
-    console.log('========================================');
 }
 
 function showFenceInfo(lnglat, district) {
     const infoWindow = new AMap.InfoWindow({
-        content: createFenceInfoContent(district),
+        content: `<div class="info-window-content">
+            <div class="info-window-title">${district.name || '未知区域'}</div>
+            <div class="info-window-detail">
+                <div>行政区编码: ${district.adcode || '-'}</div>
+                <div>区域级别: ${district.level || '-'}</div>
+                <div>边界数量: ${district.polyline ? district.polyline.length : 0} 个</div>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:#999;">坐标已输出到控制台</div>
+        </div>`,
         offset: new AMap.Pixel(0, -30)
     });
     infoWindow.open(map, lnglat);
 }
 
-function createFenceInfoContent(district) {
-    const boundariesCount = district.boundaries ? district.boundaries.length : 0;
-    
-    return `
-        <div class="info-window-content">
-            <div class="info-window-title">${district.name || '未知区域'}</div>
-            <div class="info-window-detail">
-                <div><strong>行政区编码:</strong> ${district.adcode || '-'}</div>
-                <div><strong>区域级别:</strong> ${district.level || '-'}</div>
-                <div><strong>边界数量:</strong> ${boundariesCount} 个</div>
-            </div>
-            <div style="margin-top: 8px; font-size: 11px; color: #999;">
-                坐标已输出到控制台，请查看开发者工具
-            </div>
-        </div>
-    `;
-}
+function printFenceCoordinates(district, allPaths) {
+    const boundaries = allPaths.map((path, index) => ({
+        boundaryIndex: index + 1,
+        pointCount: path.length,
+        coordinates: path
+    }));
 
-function clearFence() {
-    if (currentFencePolygon) {
-        if (Array.isArray(currentFencePolygon)) {
-            map.remove(currentFencePolygon);
-        } else {
-            map.remove([currentFencePolygon]);
-        }
-        currentFencePolygon = null;
-    }
-    currentFenceData = null;
+    console.log('电子围栏:', district.name, `(${district.adcode}, ${district.level})`, `共${boundaries.length}个边界,`, `总计${boundaries.reduce((s, b) => s + b.pointCount, 0)}个坐标点`);
+    console.log('围栏坐标数据:', {
+        name: district.name,
+        adcode: district.adcode,
+        level: district.level,
+        center: district.center,
+        boundaries: boundaries
+    });
 }
-
-window.clearFence = clearFence;

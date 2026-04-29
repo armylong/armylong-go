@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
+	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
@@ -48,6 +49,7 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(publicGroup.Group("/long_store"), &longStoreController.LongStoreController{})
 	longgin.RegisterJsonController(publicGroup.Group("/ppz"), &ppzController.PpzController{})
 	longgin.RegisterJsonController(publicGroup.Group("/ppz/ppz_map"), &ppzController.PpzMapController{})
+	longgin.RegisterJsonController(publicGroup.Group("/gaode"), &gaodeController.GaodeController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_doc"), &longDocController.LongDocController{})
 
 	// ==================== 管理员及以上 ====================

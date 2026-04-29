@@ -146,7 +146,7 @@ export default class GaodeMap {
         const lnglat = e.lnglat;
         const self = this;
 
-        this.getAddressByLocation(lnglat, function(err, addressInfo) {
+        this.getAddressByLocation(lnglat, function(err, result) {
             const info = {
                 location: {
                     lng: lnglat.lng,
@@ -155,19 +155,12 @@ export default class GaodeMap {
                 lnglat: lnglat
             };
 
-            if (addressInfo) {
-                Object.assign(info, addressInfo);
+            if (result) {
+                Object.assign(info, result.addressInfo);
+                info.gaodeRawData = result.gaodeRawData;
             } else {
                 info.name = '选择的位置';
                 info.address = `经度: ${lnglat.lng.toFixed(6)}, 纬度: ${lnglat.lat.toFixed(6)}`;
-                info.province = '';
-                info.city = '';
-                info.district = '';
-                info.township = '';
-                info.street = '';
-                info.streetNumber = '';
-                info.adcode = '';
-                info.citycode = '';
             }
 
             self.showClickMarker(lnglat, info);
@@ -182,27 +175,39 @@ export default class GaodeMap {
     getAddressByLocation(lnglat, callback) {
         const self = this;
 
-        Auth.fetchApi('/ppz/ppz_map', 'getRegeo', {
-            lng: lnglat.lng,
-            lat: lnglat.lat
+        Auth.fetchApi('/gaode', 'gaodeProxy', {
+            api: 'regeo',
+            query: {
+                location: lnglat.lng + ',' + lnglat.lat,
+                extensions: 'all'
+            }
         })
         .then(function(result) {
             const data = result.data;
-            if (data) {
+            if (data && data.status === '1' && data.regeocode) {
+                const regeocode = data.regeocode;
+                const addrComp = regeocode.addressComponent || {};
+                const pois = regeocode.pois || [];
+                const firstPoi = pois.length > 0 ? pois[0] : null;
+
                 const addressInfo = {
-                    name: data.name || '',
-                    address: data.address || '',
-                    province: data.province || '',
-                    city: data.city || '',
-                    district: data.district || '',
-                    township: data.township || '',
-                    street: data.street || '',
-                    streetNumber: data.streetNumber || '',
-                    adcode: data.adcode || '',
-                    citycode: data.citycode || '',
-                    pois: data.pois || []
+                    name: firstPoi ? firstPoi.name : '',
+                    address: regeocode.formatted_address || '',
+                    province: addrComp.province || '',
+                    city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
+                    district: addrComp.district || '',
+                    township: addrComp.township || '',
+                    street: (addrComp.streetNumber && addrComp.streetNumber.street) || '',
+                    streetNumber: (addrComp.streetNumber && addrComp.streetNumber.number) || '',
+                    adcode: addrComp.adcode || '',
+                    citycode: (typeof addrComp.citycode === 'string' ? addrComp.citycode : '') || '',
+                    pois: pois
                 };
-                callback(null, addressInfo);
+
+                callback(null, {
+                    addressInfo: addressInfo,
+                    gaodeRawData: data
+                });
             } else {
                 console.warn('后端获取地址失败，将只返回经纬度信息');
                 callback(null, null);
