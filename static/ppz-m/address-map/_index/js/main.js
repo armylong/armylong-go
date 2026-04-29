@@ -2,6 +2,7 @@ import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 import GaodeMap from '/static/ppz-m/_index/js/gaode-map.js';
+import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
 let mapType = 1;
 let initialAddress = null;
@@ -73,23 +74,23 @@ async function loadGaodeMapKey() {
     }
 }
 
-function loadGaodeMapScript(key) {
+async function loadGaodeMapScript(key) {
     if (window.AMap) {
         initMap();
         return;
     }
 
-    const script = document.createElement('script');
-    script.type = 'text/javascript';
-    script.src = `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Geocoder,AMap.Geolocation,AMap.Scale`;
-    script.onload = () => {
+    try {
+        await AMapLoader.load({
+            key: key,
+            version: '2.0',
+            plugins: ['AMap.Geocoder', 'AMap.Geolocation', 'AMap.Scale']
+        });
         initMap();
-    };
-    script.onerror = () => {
+    } catch (error) {
         hideLoading();
         showToast('加载地图脚本失败', 'error');
-    };
-    document.head.appendChild(script);
+    }
 }
 
 async function initMap() {

@@ -1,4 +1,4 @@
-import { Auth, PERMISSION, PERMISSION_LABELS } from '/static/common/auth.js';
+import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
 
 const API_BASE = '/long_store';
@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const permissionSelect = document.getElementById('appPermission');
     if (permissionSelect) {
-        Object.entries(PERMISSION_LABELS).forEach(([value, label]) => {
+        Object.entries(PERMISSION_NAMES).forEach(([value, label]) => {
             const option = document.createElement('option');
             option.value = value;
             option.textContent = label;
@@ -82,7 +82,7 @@ function refreshAppList() {
 }
 
 function renderAppCard(app) {
-    const permissionLabel = app.permission > PERMISSION.NORMAL ? PERMISSION_LABELS[app.permission] : '';
+    const permissionLabel = app.permission > PERMISSION.NORMAL ? PERMISSION_NAMES[app.permission] : '';
     const permissionBadgeClass = app.permission === PERMISSION.SUPER_ADMIN ? 'badge-super-admin' : app.permission === PERMISSION.ADMIN ? 'badge-admin' : '';
     const showPermissionBadge = app.permission !== PERMISSION.NORMAL;
     
@@ -112,10 +112,12 @@ function renderAppCard(app) {
                 <p class="app-desc">${escapeHtml(app.desc) || '暂无描述'}</p>
             </div>
             <div class="app-actions">
+                <div class="action-top">
+                    ${adminButtons}
+                </div>
                 <button class="btn ${installBtnClass}" onclick="toggleInstall(${app.app_id}, ${app.is_installed})">
                     ${installBtnText}
                 </button>
-                ${adminButtons}
             </div>
         </div>
     `;
