@@ -323,9 +323,13 @@ const MarkdownParser = {
                 return `\`${node.textContent}\``;
             case 'pre':
                 const lang = node.getAttribute('data-language') || 'text';
-                const codeContent = node.querySelector('code') ? 
-                    node.querySelector('code').textContent.trim() : 
-                    node.textContent.trim();
+                let codeContent = '';
+                const codeElement = node.querySelector('code');
+                if (codeElement) {
+                    codeContent = getCodePlainText(codeElement);
+                } else {
+                    codeContent = node.textContent;
+                }
                 return `\n\`\`\`${lang}\n${codeContent}\n\`\`\`\n\n`;
             case 'blockquote':
                 const quoteContent = this.getChildMarkdown(node).trim();
@@ -622,7 +626,9 @@ const EditorUtils = {
         pre.appendChild(langLabel);
 
         const code = document.createElement('code');
-        code.textContent = '// 在这里输入代码';
+        code.contentEditable = 'true';
+        code.spellcheck = false;
+        code.innerHTML = '<br>';
         pre.appendChild(code);
 
         const currentBlock = this.getCurrentBlockElement();
@@ -632,7 +638,10 @@ const EditorUtils = {
             elements.richEditor.appendChild(pre);
         }
 
+        setupCodeBlockEvents(pre);
+
         this.setCaretAtStart(code);
+        scheduleSave();
     },
 
     insertHr() {
@@ -1316,6 +1325,8 @@ function initCodeBlockLangLabels() {
             langLabel.textContent = lang;
             pre.insertBefore(langLabel, pre.firstChild);
         }
+        
+        setupCodeBlockEvents(pre);
     });
 }
 
@@ -1370,6 +1381,92 @@ function selectCodeLanguage(langId) {
 
     hideCodeLangMenu();
     scheduleSave();
+}
+
+function getCodePlainText(codeElement) {
+    if (!codeElement) return '';
+    
+    if (codeElement.innerText !== undefined) {
+        const innerText = codeElement.innerText;
+        if (innerText !== null && innerText.trim() !== '') {
+            return innerText;
+        }
+    }
+    
+    if (codeElement.textContent && codeElement.textContent.trim() !== '') {
+        return codeElement.textContent;
+    }
+    
+    return '';
+}
+
+function setupCodeBlockEvents(pre) {
+    const codeElement = pre.querySelector('code');
+    if (!codeElement) return;
+
+    codeElement.contentEditable = 'true';
+    codeElement.spellcheck = false;
+
+    codeElement.addEventListener('input', () => {
+        scheduleSave();
+    });
+
+    codeElement.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                range.deleteContents();
+                
+                if (e.shiftKey) {
+                    const textNode = range.startContainer;
+                    if (textNode.nodeType === Node.TEXT_NODE) {
+                        const text = textNode.textContent;
+                        const cursorPos = range.startOffset;
+                        
+                        let startPos = cursorPos;
+                        let spaceCount = 0;
+                        while (startPos > 0 && text[startPos - 1] === ' ') {
+                            startPos--;
+                            spaceCount++;
+                        }
+                        
+                        if (spaceCount > 0) {
+                            const removeCount = Math.min(4, spaceCount);
+                            const newText = text.substring(0, startPos) + text.substring(startPos + removeCount);
+                            textNode.textContent = newText;
+                            
+                            const newRange = document.createRange();
+                            newRange.setStart(textNode, cursorPos - removeCount);
+                            newRange.collapse(true);
+                            selection.removeAllRanges();
+                            selection.addRange(newRange);
+                        }
+                    }
+                } else {
+                    const textNode = document.createTextNode('    ');
+                    range.insertNode(textNode);
+                    
+                    range.setStartAfter(textNode);
+                    range.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+            }
+            
+            return false;
+        }
+    });
+}
+
+function initCodeBlockEvents() {
+    const pres = elements.richEditor.querySelectorAll('pre');
+    pres.forEach(pre => {
+        setupCodeBlockEvents(pre);
+    });
 }
 
 // ========================================================
@@ -1757,6 +1854,88 @@ function bindEvents() {
             const pre = e.target.closest('pre');
             if (pre) {
                 showCodeLangMenu(pre, e.target);
+            }
+            return;
+        }
+
+        const clickedPre = e.target.closest('pre');
+        if (clickedPre) {
+            if (e.target.closest('code')) {
+                return;
+            }
+
+            const rect = clickedPre.getBoundingClientRect();
+            const clickY = e.clientY;
+            
+            const prevSibling = clickedPre.previousElementSibling;
+            const nextSibling = clickedPre.nextElementSibling;
+            
+            let topGapStart = rect.top;
+            let topGapEnd = rect.top;
+            let bottomGapStart = rect.bottom;
+            let bottomGapEnd = rect.bottom;
+            
+            if (prevSibling) {
+                const prevRect = prevSibling.getBoundingClientRect();
+                topGapStart = prevRect.bottom;
+                topGapEnd = rect.top;
+            }
+            
+            if (nextSibling) {
+                const nextRect = nextSibling.getBoundingClientRect();
+                bottomGapStart = rect.bottom;
+                bottomGapEnd = nextRect.top;
+            }
+            
+            const topGapHeight = topGapEnd - topGapStart;
+            const bottomGapHeight = bottomGapEnd - bottomGapStart;
+
+            if (topGapHeight > 5 && clickY >= topGapStart && clickY <= topGapEnd) {
+                let needInsert = true;
+                
+                if (prevSibling && prevSibling.tagName === 'P') {
+                    const text = prevSibling.textContent.trim();
+                    if (text === '' || prevSibling.innerHTML === '<br>') {
+                        needInsert = false;
+                        EditorUtils.setCaretAtStart(prevSibling);
+                    }
+                }
+                
+                if (needInsert) {
+                    const p = document.createElement('p');
+                    p.innerHTML = '<br>';
+                    clickedPre.before(p);
+                    EditorUtils.setCaretAtStart(p);
+                    scheduleSave();
+                }
+                
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+
+            if (bottomGapHeight > 5 && clickY >= bottomGapStart && clickY <= bottomGapEnd) {
+                let needInsert = true;
+                
+                if (nextSibling && nextSibling.tagName === 'P') {
+                    const text = nextSibling.textContent.trim();
+                    if (text === '' || nextSibling.innerHTML === '<br>') {
+                        needInsert = false;
+                        EditorUtils.setCaretAtStart(nextSibling);
+                    }
+                }
+                
+                if (needInsert) {
+                    const p = document.createElement('p');
+                    p.innerHTML = '<br>';
+                    clickedPre.after(p);
+                    EditorUtils.setCaretAtStart(p);
+                    scheduleSave();
+                }
+                
+                e.preventDefault();
+                e.stopPropagation();
+                return;
             }
         }
     });

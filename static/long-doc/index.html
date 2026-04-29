@@ -6,6 +6,7 @@
     <title>Long Doc - Markdown知识库</title>
     <link rel="stylesheet" href="/static/common/style.css">
     <link rel="stylesheet" href="_index/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
     <div class="app-container">
@@ -120,6 +121,12 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script>
+        Prism.plugins.autoloader.languages_path = 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/';
+    </script>
 
     <script type="module" src="_index/js/main.js"></script>
 </body>
