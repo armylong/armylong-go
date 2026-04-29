@@ -1,5 +1,6 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 
 let startAddresses = [];
 let destAddresses = [];
@@ -222,17 +223,6 @@ function renderEditingName(addr) {
             </div>
         </div>
     `;
-}
-
-function parseGaodeData(gaodeData) {
-    if (typeof gaodeData === 'string') {
-        try {
-            return JSON.parse(gaodeData);
-        } catch (e) {
-            return {};
-        }
-    }
-    return gaodeData || {};
 }
 
 function goBackToProfile() {

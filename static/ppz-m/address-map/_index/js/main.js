@@ -1,7 +1,7 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
-import GaodeMap from '/static/ppz-m/_index/js/gaode-map.js';
+import GaodeMap, { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
 let mapType = 1;
@@ -59,7 +59,7 @@ function parseAddressParams() {
 async function loadGaodeMapKey() {
     showLoading();
     try {
-        const result = await Auth.fetchApi('/ppz/ppz_map', 'getGaodeMapKey', {});
+        const result = await Auth.fetchApi('/gaode', 'getGaodeMapKey', {});
         const data = result.data;
 
         if (data && data.key) {
@@ -197,17 +197,6 @@ async function initMap() {
     initSearch();
 }
 
-function parseGaodeData(gaodeData) {
-    if (typeof gaodeData === 'string') {
-        try {
-            return JSON.parse(gaodeData);
-        } catch (e) {
-            return {};
-        }
-    }
-    return gaodeData || {};
-}
-
 let searchDebounceTimer = null;
 let currentSearchMarkers = [];
 let currentSearchResults = [];
@@ -278,24 +267,44 @@ async function searchAddress(keyword) {
 
     console.log('开始搜索:', keyword);
 
-    const requestBody = {
-        keyword: keyword,
-        page: 1,
-        page_size: 20
+    const query = {
+        keywords: keyword,
+        offset: '20',
+        page: '1'
     };
 
     const mapCenter = getSafeMapCenter();
     if (mapCenter) {
-        requestBody.lng = mapCenter.lng;
-        requestBody.lat = mapCenter.lat;
+        query.location = mapCenter.lng + ',' + mapCenter.lat;
+        query.sortrule = 'distance';
     }
 
     try {
-        const result = await Auth.fetchApi('/ppz/ppz_map', 'searchPoi', requestBody);
+        const result = await Auth.fetchApi('/gaode', 'gaodeProxy', {
+            api: 'searchPoi',
+            query: query
+        });
         const data = result.data;
 
-        if (data && data.list) {
-            currentSearchResults = data.list || [];
+        if (data && data.status === '1' && data.pois) {
+            currentSearchResults = data.pois.map(function(poi) {
+                const loc = poi.location ? poi.location.split(',') : [];
+                return {
+                    id: poi.id || '',
+                    name: poi.name || '',
+                    address: poi.address || '',
+                    type: poi.type || '',
+                    tel: poi.tel || '',
+                    province: poi.pname || '',
+                    city: poi.cityname || '',
+                    district: poi.adname || '',
+                    adcode: poi.adcode || '',
+                    citycode: poi.citycode || '',
+                    distance: poi.distance ? parseInt(poi.distance) : 0,
+                    location: loc.length === 2 ? { lng: parseFloat(loc[0]), lat: parseFloat(loc[1]) } : null,
+                    gaodeRawData: poi
+                };
+            });
             console.log('搜索结果数量:', currentSearchResults.length);
             renderAddressList(currentSearchResults);
             showAddressMarkers(currentSearchResults);
@@ -556,29 +565,12 @@ function selectAddressByIndex(index) {
         return;
     }
 
-    const addressInfo = {
-        name: item.name || '',
-        address: item.address || '',
-        province: item.province || '',
-        city: item.city || '',
-        district: item.district || '',
-        township: '',
-        street: '',
-        streetNumber: '',
-        location: {
-            lng: item.location?.lng || 0,
-            lat: item.location?.lat || 0
-        },
-        adcode: item.adcode || '',
-        citycode: item.citycode || ''
-    };
-
-    currentSelectedAddress = addressInfo;
+    currentSelectedAddress = item;
     closeAddressList();
     clearSearchMarkers();
     
     if (isEditMode) {
-        saveAddress(addressInfo);
+        saveAddress(item);
     } else {
         showRemarkModal();
     }
@@ -600,8 +592,12 @@ function showAddressInfoPanel(addressInfo) {
     const nameEl = document.getElementById('selectedAddressName');
     const detailEl = document.getElementById('selectedAddressDetail');
 
-    nameEl.textContent = addressInfo.name || addressInfo.address || '选择的位置';
-    detailEl.textContent = addressInfo.address || '';
+    const displayInfo = parseGaodeData(addressInfo.gaodeRawData);
+    const name = addressInfo.name || displayInfo.name || displayInfo.address || '选择的位置';
+    const address = addressInfo.address || displayInfo.address || '';
+
+    nameEl.textContent = name;
+    detailEl.textContent = address;
 
     currentSelectedAddress = addressInfo;
     panel.classList.remove('hidden');
@@ -634,8 +630,9 @@ function showRemarkModal() {
     const typeTitle = mapType === 1 ? '出发地' : '目的地';
     titleEl.textContent = `添加${typeTitle}备注`;
 
-    nameInput.value = currentSelectedAddress.name || '';
-    remarkInput.value = currentSelectedAddress.address || '';
+    const displayInfo = parseGaodeData(currentSelectedAddress.gaodeRawData);
+    nameInput.value = currentSelectedAddress.name || displayInfo.name || '';
+    remarkInput.value = currentSelectedAddress.address || displayInfo.address || '';
 
     modal.classList.add('show');
     nameInput.focus();
@@ -658,22 +655,7 @@ async function submitRemark() {
 
     closeRemarkModal();
 
-    const gaodeData = {
-        name: currentSelectedAddress.name || '',
-        address: currentSelectedAddress.address || '',
-        province: currentSelectedAddress.province || '',
-        city: currentSelectedAddress.city || '',
-        district: currentSelectedAddress.district || '',
-        township: currentSelectedAddress.township || '',
-        street: currentSelectedAddress.street || '',
-        streetNumber: currentSelectedAddress.streetNumber || '',
-        location: {
-            lng: currentSelectedAddress.location?.lng || 0,
-            lat: currentSelectedAddress.location?.lat || 0
-        },
-        adcode: currentSelectedAddress.adcode || '',
-        citycode: currentSelectedAddress.citycode || ''
-    };
+    const gaodeData = currentSelectedAddress.gaodeRawData || {};
 
     console.log('选择的地址信息:', {
         map_type: mapType,
@@ -704,22 +686,7 @@ async function submitRemark() {
 }
 
 async function saveAddress(addressInfo) {
-    const gaodeData = {
-        name: addressInfo.name || '',
-        address: addressInfo.address || '',
-        province: addressInfo.province || '',
-        city: addressInfo.city || '',
-        district: addressInfo.district || '',
-        township: addressInfo.township || '',
-        street: addressInfo.street || '',
-        streetNumber: addressInfo.streetNumber || '',
-        location: {
-            lng: addressInfo.location?.lng || 0,
-            lat: addressInfo.location?.lat || 0
-        },
-        adcode: addressInfo.adcode || '',
-        citycode: addressInfo.citycode || ''
-    };
+    const gaodeData = addressInfo.gaodeRawData || {};
 
     console.log('更新地址信息:', {
         address_id: editingAddressId,

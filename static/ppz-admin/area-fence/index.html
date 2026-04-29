@@ -36,41 +36,36 @@
         </aside>
 
         <main class="main-content">
-            <div class="page-content active">
-                <div class="control-bar">
-                    <div class="city-select-group">
-                        <label class="select-label">选择城市：</label>
-                        <div class="select-row">
-                            <select class="form-select city-select" id="provinceSelect" disabled>
-                                <option value="">请选择省份</option>
-                            </select>
-                            <select class="form-select city-select" id="citySelect" disabled>
-                                <option value="">请选择城市</option>
-                            </select>
-                            <select class="form-select city-select" id="districtSelect" disabled>
-                                <option value="">请选择区县</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="search-group">
-                        <input type="text" class="search-input" id="searchInput" placeholder="搜索行政区域（如：朝阳区）" autocomplete="off" />
-                        <button class="btn btn-primary" id="searchBtn">
-                            <span>🔍</span> 搜索
-                        </button>
+            <div class="control-bar">
+                <div class="city-select-group">
+                    <label class="select-label">选择城市：</label>
+                    <div class="select-row">
+                        <select class="form-select city-select" id="provinceSelect" disabled>
+                            <option value="">请选择省份</option>
+                        </select>
+                        <select class="form-select city-select" id="citySelect" disabled>
+                            <option value="">请选择城市</option>
+                        </select>
+                        <select class="form-select city-select" id="districtSelect" disabled>
+                            <option value="">请选择区县</option>
+                        </select>
                     </div>
                 </div>
+                <div class="search-group">
+                    <input type="text" class="search-input" id="searchInput" placeholder="搜索行政区域（如：朝阳区）" autocomplete="off" />
+                    <button class="btn btn-primary" id="searchBtn">
+                        <span>🔍</span> 搜索
+                    </button>
+                </div>
+            </div>
 
-                <div class="map-wrapper">
-                    <div id="mapContainer" class="map-container"></div>
-                </div>
+            <div class="map-wrapper">
+                <div id="mapContainer" class="map-container"></div>
             </div>
         </main>
     </div>
 
-    <div class="loading" id="loading">
-        <div class="loading-spinner"></div>
-    </div>
-
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
     <div class="toast" id="toast"></div>
 
     <script type="module" src="_index/js/main.js"></script>
