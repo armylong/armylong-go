@@ -3,10 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>电子围栏 - 拼拼坐后台管理系统</title>
+    <title>运营区域围栏 - 拼拼坐后台管理系统</title>
     <link rel="stylesheet" href="/static/common/style.css">
+    <link rel="stylesheet" href="../../../_index/css/style.css">
     <link rel="stylesheet" href="../_index/css/style.css">
     <link rel="stylesheet" href="_index/css/style.css">
+    <script>
+        (function() {
+            try {
+                if (window.self !== window.top) {
+                    document.documentElement.classList.add('in-iframe');
+                }
+            } catch (e) {
+                document.documentElement.classList.add('in-iframe');
+            }
+        })();
+    </script>
 </head>
 <body>
     <div class="app-container">
@@ -16,26 +28,46 @@
                 <span class="sidebar-subtitle">后台管理</span>
             </div>
             <nav class="sidebar-nav">
-                <div class="nav-item" onclick="window.location.href='../'">
+                <div class="nav-item" onclick="window.location.href='../../../'">
                     <span class="nav-icon">📊</span>
                     <span class="nav-text">拼拼坐概览</span>
                 </div>
-                <div class="nav-item" onclick="window.location.href='../drivers/'">
+                <div class="nav-item" onclick="window.location.href='../../../drivers/'">
                     <span class="nav-icon">🚗</span>
                     <span class="nav-text">司机管理</span>
                 </div>
-                <div class="nav-item" onclick="window.location.href='../car-audit/'">
+                <div class="nav-item" onclick="window.location.href='../../../car-audit/'">
                     <span class="nav-icon">✅</span>
                     <span class="nav-text">车辆审核</span>
                 </div>
-                <div class="nav-item active" onclick="window.location.href='./'">
-                    <span class="nav-icon">🗺️</span>
-                    <span class="nav-text">电子围栏</span>
+                <div class="nav-item active" onclick="window.location.href='../'">
+                    <span class="nav-icon">📍</span>
+                    <span class="nav-text">运营区域管理</span>
                 </div>
             </nav>
         </aside>
 
         <main class="main-content">
+            <div class="page-header" style="margin-bottom: 16px;">
+                <h2 id="pageTitle">新建运营区域</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="goBack()">
+                        <span>←</span> 返回列表
+                    </button>
+                </div>
+            </div>
+
+            <div class="area-info-bar" id="areaInfoBar">
+                <div class="area-info-item">
+                    <span class="info-label">区域ID：</span>
+                    <span class="info-value" id="areaIdDisplay">-</span>
+                </div>
+                <div class="area-info-item">
+                    <span class="info-label">区域名称：</span>
+                    <input type="text" class="area-name-input" id="areaNameInput" placeholder="请输入区域名称" autocomplete="off" />
+                </div>
+            </div>
+
             <div class="control-bar">
                 <div class="city-select-group">
                     <label class="select-label">选择城市：</label>
@@ -67,10 +99,12 @@
                             <div class="legend-item">
                                 <div class="legend-color legend-blue"></div>
                                 <span>待确认围栏</span>
+                                <span class="fence-count" id="blueFenceCount">0</span>
                             </div>
                             <div class="legend-item">
                                 <div class="legend-color legend-green"></div>
                                 <span>已确认围栏</span>
+                                <span class="fence-count" id="greenFenceCount">0</span>
                             </div>
                         </div>
                         <div class="action-buttons">
@@ -93,21 +127,18 @@
         </main>
     </div>
 
-    <div class="modal" id="submitModal">
+    <div class="modal" id="confirmModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>保存围栏</h3>
-                <button class="modal-close" id="closeModalBtn">&times;</button>
+                <h3>确认操作</h3>
+                <button class="modal-close" onclick="closeConfirmModal()">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="remarkName">备注名称</label>
-                    <input type="text" id="remarkName" class="form-input" placeholder="请输入围栏备注名称" />
-                </div>
+                <p class="confirm-message" id="confirmMessage"></p>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" id="cancelModalBtn">取消</button>
-                <button class="btn btn-primary" id="confirmModalBtn">确定</button>
+                <button class="btn btn-secondary" onclick="closeConfirmModal()">取消</button>
+                <button class="btn btn-primary" id="confirmBtn">确认</button>
             </div>
         </div>
     </div>

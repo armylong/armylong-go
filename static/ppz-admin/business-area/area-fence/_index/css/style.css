@@ -20,6 +20,72 @@ html, body {
     padding: 0;
 }
 
+body.in-iframe .sidebar,
+html.in-iframe .sidebar {
+    display: none;
+}
+
+body.in-iframe .main-content,
+html.in-iframe .main-content {
+    margin-left: 0;
+}
+
+body.in-iframe .main-content .page-header,
+html.in-iframe .main-content .page-header {
+    display: none;
+}
+
+.main-content .page-header {
+    padding: 16px 24px;
+    margin-bottom: 0;
+    background: white;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+}
+
+.area-info-bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    background: white;
+    padding: 12px 24px;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+}
+
+.area-info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #555;
+}
+
+.info-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #667eea;
+}
+
+.area-name-input {
+    width: 280px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.area-name-input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
 .control-bar {
     display: flex;
     justify-content: space-between;
@@ -27,10 +93,11 @@ html, body {
     flex-wrap: wrap;
     gap: 12px;
     background: white;
-    padding: 12px 16px;
+    padding: 12px 24px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     flex-shrink: 0;
     z-index: 10;
+    border-bottom: 1px solid #eee;
 }
 
 .city-select-group {
@@ -42,7 +109,7 @@ html, body {
 .select-label {
     font-size: 13px;
     font-weight: 500;
-    color: var(--text-primary);
+    color: #555;
     white-space: nowrap;
 }
 
@@ -57,7 +124,7 @@ html, body {
 }
 
 .city-select:disabled {
-    background-color: var(--bg-tertiary);
+    background-color: #f8f9fa;
     cursor: not-allowed;
     opacity: 0.7;
 }
@@ -70,15 +137,15 @@ html, body {
 .search-input {
     width: 260px;
     padding: 9px 14px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    font-size: 13px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .search-input:focus {
     outline: none;
-    border-color: var(--primary-color);
+    border-color: #667eea;
     box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
@@ -108,8 +175,8 @@ html, body {
     gap: 24px;
     background: rgba(255, 255, 255, 0.95);
     padding: 12px 20px;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .fence-legend {
@@ -122,7 +189,7 @@ html, body {
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: var(--text-secondary);
+    color: #555;
 }
 
 .legend-color {
@@ -142,6 +209,17 @@ html, body {
     border-color: #10b981;
 }
 
+.fence-count {
+    background: #f0f4ff;
+    color: #667eea;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+}
+
 .action-buttons {
     display: flex;
     gap: 10px;
@@ -155,8 +233,8 @@ html, body {
 .form-input {
     width: 100%;
     padding: 12px 16px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border: 1px solid #ddd;
+    border-radius: 6px;
     font-size: 14px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: white;
@@ -164,7 +242,7 @@ html, body {
 
 .form-input:focus {
     outline: none;
-    border-color: var(--primary-color);
+    border-color: #667eea;
     box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
@@ -219,11 +297,25 @@ html, body {
     background: #7f1d1d;
 }
 
+.confirm-message {
+    font-size: 15px;
+    color: #333;
+    line-height: 1.8;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+}
+
 @media (max-width: 1200px) {
     .control-bar {
         flex-direction: column;
         align-items: stretch;
-        padding: 10px 12px;
+        padding: 10px 16px;
     }
 
     .city-select-group {
@@ -260,5 +352,27 @@ html, body {
 
     .city-select {
         width: 100%;
+    }
+
+    .area-info-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 16px;
+    }
+
+    .area-name-input {
+        width: 100%;
+    }
+
+    .action-bar-content {
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px 16px;
+    }
+
+    .action-buttons {
+        flex-wrap: wrap;
+        justify-content: center;
     }
 }

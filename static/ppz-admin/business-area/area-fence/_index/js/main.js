@@ -4,6 +4,12 @@ import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0
 import ClipperLib from 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/+esm';
 
 const SCALE = 1e6;
+const GAODE_API_BASE = '/gaode';
+const PPZ_ADMIN_API_BASE = '/ppz_admin';
+
+let currentAreaId = 0;
+let isEditMode = false;
+let loadedAreaFence = null;
 
 function toClipperPath(path) {
     return path.map(p => ({ X: Math.round(p[0] * SCALE), Y: Math.round(p[1] * SCALE) }));
@@ -52,8 +58,6 @@ function fenceBooleanOp(subjectFence, clipFence, clipType) {
 function blueToGreenFormat(bluePaths) {
     return bluePaths.map(path => [path.map(p => p.slice())]);
 }
-
-const API_BASE = '/gaode';
 
 let map = null;
 let geolocation = null;
@@ -112,6 +116,7 @@ const PROVINCE_DATA = [
 ];
 
 let loadingCounter = 0;
+let pendingConfirmCallback = null;
 
 function safeShowLoading() {
     loadingCounter++;
@@ -126,14 +131,97 @@ function safeHideLoading() {
     }
 }
 
-async function fetchApi(action, params = {}) {
-    return Auth.fetchApi(API_BASE, action, params);
+async function fetchGaodeApi(action, params = {}) {
+    return Auth.fetchApi(GAODE_API_BASE, action, params);
+}
+
+async function fetchAdminApi(action, params = {}) {
+    return Auth.fetchApi(PPZ_ADMIN_API_BASE, action, params);
+}
+
+function getQueryParam(name) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(name);
+}
+
+function isInIframe() {
+    try {
+        return window.self !== window.top;
+    } catch (e) {
+        return true;
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) return;
+    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
+        return;
+    }
+    
+    if (isInIframe()) {
+        document.body.classList.add('in-iframe');
+    }
+    
+    const areaIdParam = getQueryParam('area_id');
+    currentAreaId = areaIdParam ? parseInt(areaIdParam) : 0;
+    isEditMode = currentAreaId > 0;
+    
+    updatePageTitle();
     initPage();
 });
+
+function updatePageTitle() {
+    const pageTitle = document.getElementById('pageTitle');
+    const areaIdDisplay = document.getElementById('areaIdDisplay');
+    
+    if (isEditMode) {
+        pageTitle.textContent = '编辑运营区域';
+        areaIdDisplay.textContent = currentAreaId;
+    } else {
+        pageTitle.textContent = '新建运营区域';
+        areaIdDisplay.textContent = '新建';
+    }
+}
+
+async function loadAreaData() {
+    if (!isEditMode) return;
+    
+    safeShowLoading();
+    try {
+        const result = await fetchAdminApi('businessAreaGet', {
+            area_id: currentAreaId
+        });
+        const data = result.data;
+        
+        if (data && data.area) {
+            document.getElementById('areaNameInput').value = data.area.area_name || '';
+            
+            if (data.area.area_fence && data.area.area_fence.fences) {
+                loadedAreaFence = data.area.area_fence;
+                greenFence = data.area.area_fence.fences;
+                renderGreenFence();
+            }
+        }
+    } catch (error) {
+        console.error('加载区域数据失败:', error);
+        showToast('加载区域数据失败: ' + error.message, { type: 'error', closable: true });
+    } finally {
+        safeHideLoading();
+    }
+}
+
+function goBack() {
+    if (isInIframe()) {
+        window.parent.postMessage({ type: 'closeAreaFenceModal' }, '*');
+    } else {
+        window.location.href = '../';
+    }
+}
+
+function notifyParentSaved() {
+    if (isInIframe()) {
+        window.parent.postMessage({ type: 'areaFenceSaved' }, '*');
+    }
+}
 
 function initPage() {
     provinceSelect = document.getElementById('provinceSelect');
@@ -146,7 +234,6 @@ function initPage() {
 function bindEvents() {
     document.getElementById('searchBtn').addEventListener('click', () => {
         const keyword = document.getElementById('searchInput').value.trim();
-        console.log('搜索按钮被点击，关键词:', keyword, 'loadingCounter:', loadingCounter);
         if (keyword) {
             searchDistrict(keyword);
         } else {
@@ -177,19 +264,11 @@ function bindEvents() {
     document.getElementById('addFenceBtn').addEventListener('click', onAddFence);
     document.getElementById('removeFenceBtn').addEventListener('click', onRemoveFence);
     document.getElementById('clearAllBtn').addEventListener('click', onClearAllGreenFence);
-    document.getElementById('submitBtn').addEventListener('click', openSubmitModal);
+    document.getElementById('submitBtn').addEventListener('click', onSubmit);
 
-    document.getElementById('closeModalBtn').addEventListener('click', closeSubmitModal);
-    document.getElementById('cancelModalBtn').addEventListener('click', closeSubmitModal);
-    document.getElementById('confirmModalBtn').addEventListener('click', onConfirmSubmit);
-
-    document.getElementById('remarkName').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') document.getElementById('confirmModalBtn').click();
-    });
-
-    document.getElementById('submitModal').addEventListener('click', (e) => {
+    document.addEventListener('click', function(e) {
         if (e.target.classList.contains('modal')) {
-            closeSubmitModal();
+            closeConfirmModal();
         }
     });
 }
@@ -197,7 +276,7 @@ function bindEvents() {
 async function loadGaodeMapKey() {
     safeShowLoading();
     try {
-        const result = await fetchApi('getGaodeMapKey', {});
+        const result = await fetchGaodeApi('getGaodeMapKey', {});
         const data = result.data;
         if (data && data.key) {
             await loadGaodeMapScript(data.key);
@@ -259,6 +338,7 @@ function initMap() {
     map.on('complete', () => {
         safeHideLoading();
         locateCurrentPosition();
+        loadAreaData();
     });
 
     map.on('click', onMapClick);
@@ -330,7 +410,7 @@ function resetSelect(select, placeholder) {
 async function loadSubDistricts(keyword, adcode, selectElement) {
     safeShowLoading();
     try {
-        const result = await fetchApi('gaodeProxy', {
+        const result = await fetchGaodeApi('gaodeProxy', {
             api: 'searchDistrict',
             query: {
                 keywords: keyword,
@@ -372,7 +452,7 @@ async function loadSubDistricts(keyword, adcode, selectElement) {
 async function navigateAndDrawFence(keyword, adcode) {
     safeShowLoading();
     try {
-        const result = await fetchApi('gaodeProxy', {
+        const result = await fetchGaodeApi('gaodeProxy', {
             api: 'searchDistrict',
             query: {
                 keywords: keyword,
@@ -453,7 +533,7 @@ async function searchDistrict(keyword) {
             query.filter = filterCode;
         }
 
-        const result = await fetchApi('gaodeProxy', {
+        const result = await fetchGaodeApi('gaodeProxy', {
             api: 'searchDistrict',
             query: query
         });
@@ -491,7 +571,7 @@ async function searchDistrict(keyword) {
         }
     } catch (error) {
         safeHideLoading();
-        showToast(error.message || '搜索失败', { type: 'error', closable: true });
+        showToast('搜索失败: ' + error.message, { type: 'error', closable: true });
     }
 }
 
@@ -518,7 +598,6 @@ function parseCenter(center) {
 function drawFenceAsEditablePoints(district) {
     blueFence = [];
     clearBlueGraphics();
-    clearFence();
 
     const polylineData = district.polyline;
     if (!polylineData || polylineData.length === 0) {
@@ -733,6 +812,8 @@ function renderBlueGraphics() {
     clearBlueLines();
     clearBluePolygons();
 
+    updateBlueFenceCount();
+
     if (blueFence.length === 0) return;
 
     blueFence.forEach((poly, polyIndex) => {
@@ -771,6 +852,17 @@ function renderBlueGraphics() {
     });
 }
 
+function updateBlueFenceCount() {
+    const countEl = document.getElementById('blueFenceCount');
+    if (countEl) {
+        let totalPoints = 0;
+        blueFence.forEach(poly => {
+            totalPoints += poly.length;
+        });
+        countEl.textContent = totalPoints;
+    }
+}
+
 function createBlueMarker(point, polyIndex, pointIndex) {
     const markerContent = document.createElement('div');
     markerContent.style.width = '22px';
@@ -784,7 +876,7 @@ function createBlueMarker(point, polyIndex, pointIndex) {
             background: #3b82f6;
             border: 3px solid white;
             border-radius: 50%;
-            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 2px 6px rgba(59,130,246,0.4);
             position: absolute;
             top: 3px;
             left: 3px;
@@ -924,6 +1016,8 @@ function getValidBluePaths() {
 function renderGreenFence() {
     clearGreenRender();
     
+    updateGreenFenceCount();
+
     if (greenFence.length === 0) return;
 
     greenFence.forEach(polygon => {
@@ -943,6 +1037,23 @@ function renderGreenFence() {
         map.add(p);
         greenPolygons.push(p);
     });
+}
+
+function updateGreenFenceCount() {
+    const countEl = document.getElementById('greenFenceCount');
+    if (countEl) {
+        let totalPoints = 0;
+        greenFence.forEach(polygon => {
+            if (!polygon || polygon.length === 0) return;
+            
+            if (Array.isArray(polygon[0]) && Array.isArray(polygon[0][0])) {
+                totalPoints += polygon[0].length;
+            } else if (Array.isArray(polygon[0]) && !Array.isArray(polygon[0][0])) {
+                totalPoints += polygon.length;
+            }
+        });
+        countEl.textContent = totalPoints;
+    }
 }
 
 function clearGreenRender() {
@@ -1005,38 +1116,29 @@ function onClearAllGreenFence() {
         return;
     }
     
-    greenFence = [];
-    clearGreenRender();
-    
-    showToast('已清除所有绿色围栏', { type: 'success', closable: true });
+    showConfirmModal('确定要清除所有围栏吗？', () => {
+        greenFence = [];
+        clearGreenRender();
+        showToast('已清除所有绿色围栏', { type: 'success', closable: true });
+    });
 }
 
-function openSubmitModal() {
+async function onSubmit() {
+    const areaName = document.getElementById('areaNameInput').value.trim();
+    
+    if (!areaName) {
+        showToast('请输入区域名称', { type: 'error', closable: true });
+        document.getElementById('areaNameInput').focus();
+        return;
+    }
+    
     if (greenFence.length === 0) {
         showToast('请先创建绿色围栏', { type: 'error', closable: true });
         return;
     }
     
-    document.getElementById('remarkName').value = '';
-    document.getElementById('submitModal').classList.add('show');
-    document.getElementById('remarkName').focus();
-}
-
-function closeSubmitModal() {
-    document.getElementById('submitModal').classList.remove('show');
-}
-
-function onConfirmSubmit() {
-    const remarkName = document.getElementById('remarkName').value.trim();
-    
-    if (!remarkName) {
-        showToast('请输入备注名称', { type: 'error', closable: true });
-        document.getElementById('remarkName').focus();
-        return;
-    }
-    
     const fenceData = {
-        remark_name: remarkName,
+        remark_name: areaName,
         fences: greenFence.map(polygon =>
             polygon.map(ring =>
                 ring.map(point => [parseFloat(point[0].toFixed(6)), parseFloat(point[1].toFixed(6))])
@@ -1044,11 +1146,74 @@ function onConfirmSubmit() {
         )
     };
     
-    console.log('========================================');
-    console.log('围栏数据 JSON:');
-    console.log(JSON.stringify(fenceData, null, 2));
-    console.log('========================================');
-    
-    closeSubmitModal();
-    showToast('围栏数据已打印到控制台', { type: 'success', closable: true });
+    if (isEditMode) {
+        showConfirmModal('确定要更新该运营区域的围栏数据吗？', async () => {
+            await submitUpdate(areaName, fenceData);
+        });
+    } else {
+        await submitCreate(areaName, fenceData);
+    }
 }
+
+async function submitCreate(areaName, fenceData) {
+    showLoading();
+    try {
+        const result = await fetchAdminApi('businessAreaCreate', {
+            area_name: areaName,
+            area_fence: fenceData
+        });
+        
+        showToast('创建成功', { type: 'success', closable: true });
+        notifyParentSaved();
+        setTimeout(() => {
+            goBack();
+        }, 500);
+    } catch (error) {
+        console.error('创建运营区域失败:', error);
+        showToast('创建失败: ' + error.message, { type: 'error', closable: true });
+    } finally {
+        hideLoading();
+    }
+}
+
+async function submitUpdate(areaName, fenceData) {
+    showLoading();
+    try {
+        await fetchAdminApi('businessAreaUpdate', {
+            area_id: currentAreaId,
+            area_name: areaName,
+            area_fence: fenceData
+        });
+        
+        showToast('更新成功', { type: 'success', closable: true });
+        notifyParentSaved();
+        setTimeout(() => {
+            goBack();
+        }, 500);
+    } catch (error) {
+        console.error('更新运营区域失败:', error);
+        showToast('更新失败: ' + error.message, { type: 'error', closable: true });
+    } finally {
+        hideLoading();
+    }
+}
+
+function showConfirmModal(message, callback) {
+    document.getElementById('confirmMessage').textContent = message;
+    pendingConfirmCallback = callback;
+    document.getElementById('confirmBtn').onclick = () => {
+        closeConfirmModal();
+        if (pendingConfirmCallback) {
+            pendingConfirmCallback();
+        }
+    };
+    document.getElementById('confirmModal').classList.add('show');
+}
+
+function closeConfirmModal() {
+    document.getElementById('confirmModal').classList.remove('show');
+    pendingConfirmCallback = null;
+}
+
+window.goBack = goBack;
+window.closeConfirmModal = closeConfirmModal;

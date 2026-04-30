@@ -56,6 +56,7 @@ func RegisterRouters(engine *gin.Engine) {
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
 
 	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
+	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzBusinessAreaController{})
 	longgin.RegisterJsonController(adminGroup.Group("/user_management"), &userController.UserManagementController{})
 
 	// ==================== 仅超级管理员 ====================

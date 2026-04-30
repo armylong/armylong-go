@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>运营区域管理 - 拼拼坐后台管理系统</title>
+    <link rel="stylesheet" href="/static/common/style.css">
+    <link rel="stylesheet" href="../_index/css/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>拼拼坐</h1>
+                <span class="sidebar-subtitle">后台管理</span>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-item" onclick="window.location.href='../'">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">拼拼坐概览</span>
+                </div>
+                <div class="nav-item" onclick="window.location.href='../drivers/'">
+                    <span class="nav-icon">🚗</span>
+                    <span class="nav-text">司机管理</span>
+                </div>
+                <div class="nav-item" onclick="window.location.href='../car-audit/'">
+                    <span class="nav-icon">✅</span>
+                    <span class="nav-text">车辆审核</span>
+                </div>
+                <div class="nav-item active" onclick="window.location.href='./'">
+                    <span class="nav-icon">📍</span>
+                    <span class="nav-text">运营区域管理</span>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-content active">
+                <div class="page-header">
+                    <h2>运营区域管理</h2>
+                    <div class="header-actions">
+                        <button class="btn btn-success" onclick="goToAddArea()">
+                            <span>➕</span> 添加
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <div class="filter-item">
+                        <label class="filter-label">状态：</label>
+                        <select class="form-select" id="statusFilter" onchange="filterByStatus()">
+                            <option value="0">全部状态</option>
+                            <option value="1">启用</option>
+                            <option value="2">停用</option>
+                        </select>
+                    </div>
+                    <div class="filter-item search-filter">
+                        <input type="text" class="search-input" id="searchInput" placeholder="按区域名称搜索" autocomplete="off" />
+                        <button class="btn btn-primary" onclick="searchByKeyword()">
+                            <span>🔍</span> 搜索
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-section">
+                    <div class="table-container">
+                        <table class="data-table" id="areaTable">
+                            <thead>
+                                <tr>
+                                    <th>区域ID</th>
+                                    <th>区域名称</th>
+                                    <th>区域围栏数据</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="areaTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <div class="pagination-info">
+                            共 <span id="totalAreaCount">0</span> 条记录
+                        </div>
+                        <div class="pagination-controls">
+                            <button class="page-btn" id="prevAreaPage" onclick="prevAreaPage()">
+                                <span>‹</span>
+                            </button>
+                            <div class="page-numbers" id="areaPageNumbers"></div>
+                            <button class="page-btn" id="nextAreaPage" onclick="nextAreaPage()">
+                                <span>›</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="jsonViewModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>围栏数据详情</h3>
+                <button class="modal-close" onclick="closeJsonViewModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre class="json-display" id="jsonDisplay"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>确认操作</h3>
+                <button class="modal-close" onclick="closeConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="confirm-message" id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeConfirmModal()">取消</button>
+                <button class="btn btn-primary" id="confirmBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="fullscreen-modal" id="areaFenceModal">
+        <div class="fullscreen-modal-header">
+            <h3 id="areaFenceModalTitle">新建运营区域</h3>
+            <button class="fullscreen-modal-close" onclick="closeAreaFenceModal()">&times;</button>
+        </div>
+        <div class="fullscreen-modal-body">
+            <iframe id="areaFenceIframe" frameborder="0"></iframe>
+        </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>
