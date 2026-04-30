@@ -4,6 +4,53 @@ import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 import GaodeMap, { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
+function compactGaodeData(gaodeRawData, lng, lat) {
+    if (!gaodeRawData) {
+        return { formatted_address: '', lng: lng || 0, lat: lat || 0, province: '', city: '', district: '', township: '', adcode: '', aoi_name: '' };
+    }
+
+    var data = gaodeRawData;
+    if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch (e) {
+            return { formatted_address: '', lng: lng || 0, lat: lat || 0, province: '', city: '', district: '', township: '', adcode: '', aoi_name: '' };
+        }
+    }
+
+    if (data.regeocode) {
+        var regeocode = data.regeocode;
+        var addrComp = regeocode.addressComponent || {};
+        var aois = regeocode.aois || [];
+        return {
+            formatted_address: regeocode.formatted_address || '',
+            lng: lng || 0,
+            lat: lat || 0,
+            province: addrComp.province || '',
+            city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
+            district: addrComp.district || '',
+            township: addrComp.township || '',
+            adcode: addrComp.adcode || '',
+            aoi_name: aois.length > 0 ? (aois[0].name || '') : ''
+        };
+    }
+
+    if (data.name !== undefined) {
+        var loc = data.location ? data.location.split(',') : [];
+        return {
+            formatted_address: data.address || data.pname + data.cityname + data.adname + data.name,
+            lng: loc.length === 2 ? parseFloat(loc[0]) : (lng || 0),
+            lat: loc.length === 2 ? parseFloat(loc[1]) : (lat || 0),
+            province: data.pname || '',
+            city: data.cityname || '',
+            district: data.adname || '',
+            township: '',
+            adcode: data.adcode || '',
+            aoi_name: ''
+        };
+    }
+
+    return { formatted_address: '', lng: lng || 0, lat: lat || 0, province: '', city: '', district: '', township: '', adcode: '', aoi_name: '' };
+}
+
 let mapType = 1;
 let initialAddress = null;
 let currentSelectedAddress = null;
@@ -655,7 +702,9 @@ async function submitRemark() {
 
     closeRemarkModal();
 
-    const gaodeData = currentSelectedAddress.gaodeRawData || {};
+    const lng = currentSelectedAddress.location ? currentSelectedAddress.location.lng : 0;
+    const lat = currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0;
+    const gaodeData = compactGaodeData(currentSelectedAddress.gaodeRawData, lng, lat);
 
     console.log('选择的地址信息:', {
         map_type: mapType,
@@ -686,7 +735,9 @@ async function submitRemark() {
 }
 
 async function saveAddress(addressInfo) {
-    const gaodeData = addressInfo.gaodeRawData || {};
+    const lng = addressInfo.location ? addressInfo.location.lng : 0;
+    const lat = addressInfo.location ? addressInfo.location.lat : 0;
+    const gaodeData = compactGaodeData(addressInfo.gaodeRawData, lng, lat);
 
     console.log('更新地址信息:', {
         address_id: editingAddressId,

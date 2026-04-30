@@ -10,6 +10,18 @@ export function parseGaodeData(gaodeData) {
     }
     if (!gaodeData) return {};
 
+    if (gaodeData.formatted_address !== undefined) {
+        return {
+            name: gaodeData.aoi_name || '',
+            address: gaodeData.formatted_address || '',
+            province: gaodeData.province || '',
+            city: gaodeData.city || '',
+            district: gaodeData.district || '',
+            adcode: gaodeData.adcode || '',
+            location: (gaodeData.lng && gaodeData.lat) ? { lng: gaodeData.lng, lat: gaodeData.lat } : null
+        };
+    }
+
     var location = null;
     if (gaodeData.location) {
         var loc = typeof gaodeData.location === 'string' ? gaodeData.location.split(',') : [];
