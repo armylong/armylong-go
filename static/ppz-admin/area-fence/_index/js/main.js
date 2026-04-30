@@ -1,6 +1,57 @@
 import { Auth, PERMISSION } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
+import ClipperLib from 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/+esm';
+
+const SCALE = 1e6;
+
+function toClipperPath(path) {
+    return path.map(p => ({ X: Math.round(p[0] * SCALE), Y: Math.round(p[1] * SCALE) }));
+}
+
+function fromClipperPath(path) {
+    return path.map(p => [p.X / SCALE, p.Y / SCALE]);
+}
+
+function fenceBooleanOp(subjectFence, clipFence, clipType) {
+    const cpr = new ClipperLib.Clipper();
+    const pft = ClipperLib.PolyFillType.pftEvenOdd;
+
+    for (const polygon of subjectFence) {
+        for (const ring of polygon) {
+            cpr.AddPath(toClipperPath(ring), ClipperLib.PolyType.ptSubject, true);
+        }
+    }
+    for (const polygon of clipFence) {
+        for (const ring of polygon) {
+            cpr.AddPath(toClipperPath(ring), ClipperLib.PolyType.ptClip, true);
+        }
+    }
+
+    const polyTree = new ClipperLib.PolyTree();
+    cpr.Execute(clipType, polyTree, pft, pft);
+
+    const result = [];
+    const topChilds = typeof polyTree.Childs === 'function' ? polyTree.Childs() : (polyTree.Childs || []);
+    for (const node of topChilds) {
+        const contour = typeof node.Contour === 'function' ? node.Contour() : node.Contour;
+        if (!contour || contour.length < 3) continue;
+        const polygon = [fromClipperPath(contour)];
+        const holeChilds = typeof node.Childs === 'function' ? node.Childs() : (node.Childs || []);
+        for (const hole of holeChilds) {
+            const holeContour = typeof hole.Contour === 'function' ? hole.Contour() : hole.Contour;
+            if (holeContour && holeContour.length >= 3) {
+                polygon.push(fromClipperPath(holeContour));
+            }
+        }
+        result.push(polygon);
+    }
+    return result;
+}
+
+function blueToGreenFormat(bluePaths) {
+    return bluePaths.map(path => [path.map(p => p.slice())]);
+}
 
 const API_BASE = '/gaode';
 
@@ -13,15 +64,15 @@ let districtSelect = null;
 let currentProvinceAdcode = '';
 let currentCityAdcode = '';
 
-let editPoints = [];
-let editMarkers = [];
-let editPolylines = [];
-let editPolygons = [];
-let activeMarker = null;
-let activeDeleteBtns = [];
+let blueFence = [];
+let blueMarkers = [];
+let bluePolylines = [];
+let bluePolygons = [];
+let blueActiveMarker = null;
+let blueDeleteBtns = [];
 
-let greenFencePolygons = [];
-let greenFencePaths = [];
+let greenPolygons = [];
+let greenFence = [];
 
 const PROVINCE_DATA = [
     { name: '北京市', code: '110000' },
@@ -112,13 +163,13 @@ function bindEvents() {
     districtSelect.addEventListener('change', onDistrictChange);
 
     document.addEventListener('click', (e) => {
-        if (activeDeleteBtns.length > 0 && !e.target.closest('.point-delete-btn') && !e.target.closest('.amap-marker')) {
+        if (blueDeleteBtns.length > 0 && !e.target.closest('.point-delete-btn') && !e.target.closest('.amap-marker')) {
             hideDeleteButton();
         }
     });
 
     window.addEventListener('resize', () => {
-        if (activeDeleteBtns.length > 0) {
+        if (blueDeleteBtns.length > 0) {
             hideDeleteButton();
         }
     });
@@ -465,8 +516,8 @@ function parseCenter(center) {
 }
 
 function drawFenceAsEditablePoints(district) {
-    editPoints = [];
-    clearEditGraphics();
+    blueFence = [];
+    clearBlueGraphics();
     clearFence();
 
     const polylineData = district.polyline;
@@ -503,28 +554,28 @@ function drawFenceAsEditablePoints(district) {
             points = path.map(p => p.slice());
         }
 
-        editPoints.push(points);
+        blueFence.push(points);
     });
 
-    if (editPoints.length === 0) {
+    if (blueFence.length === 0) {
         showToast('边界数据点不足', { type: 'error', closable: true });
         return;
     }
 
-    let totalPoints = editPoints.reduce((sum, poly) => sum + poly.length, 0);
-    renderEditGraphics();
+    let totalPoints = blueFence.reduce((sum, poly) => sum + poly.length, 0);
+    renderBlueGraphics();
 
-    if (editPolygons.length > 0) {
-        map.setFitView(editPolygons, false, [60, 60, 60, 60]);
-    } else if (editPolylines.length > 0) {
-        map.setFitView(editPolylines, false, [60, 60, 60, 60]);
-    } else if (editMarkers.length > 0) {
-        map.setFitView(editMarkers, false, [60, 60, 60, 60]);
+    if (bluePolygons.length > 0) {
+        map.setFitView(bluePolygons, false, [60, 60, 60, 60]);
+    } else if (bluePolylines.length > 0) {
+        map.setFitView(bluePolylines, false, [60, 60, 60, 60]);
+    } else if (blueMarkers.length > 0) {
+        map.setFitView(blueMarkers, false, [60, 60, 60, 60]);
     }
 
     let msg = `已显示 "${district.name}" 围栏`;
-    if (editPoints.length > 1) {
-        msg += `，共 ${editPoints.length} 块区域、${totalPoints} 个顶点`;
+    if (blueFence.length > 1) {
+        msg += `，共 ${blueFence.length} 块区域、${totalPoints} 个顶点`;
     } else {
         msg += `，共 ${totalPoints} 个顶点`;
     }
@@ -606,8 +657,8 @@ function findNearestEdge(newPoint) {
     let bestPolyIndex = -1;
     let bestEdgeIndex = -1;
 
-    for (let pi = 0; pi < editPoints.length; pi++) {
-        const poly = editPoints[pi];
+    for (let pi = 0; pi < blueFence.length; pi++) {
+        const poly = blueFence[pi];
         if (poly.length < 2) continue;
         for (let ei = 0; ei < poly.length; ei++) {
             const nextEi = (ei + 1) % poly.length;
@@ -626,13 +677,13 @@ function findNearestEdge(newPoint) {
 function onMapClick(e) {
     hideDeleteButton();
     const newPoint = [e.lnglat.lng, e.lnglat.lat];
-    addEditPoint(newPoint);
+    addBluePoint(newPoint);
 }
 
-function addEditPoint(newPoint) {
-    if (editPoints.length === 0) {
-        editPoints.push([newPoint.slice()]);
-        renderEditGraphics();
+function addBluePoint(newPoint) {
+    if (blueFence.length === 0) {
+        blueFence.push([newPoint.slice()]);
+        renderBlueGraphics();
         return;
     }
 
@@ -640,53 +691,53 @@ function addEditPoint(newPoint) {
 
     if (nearest.polyIndex === -1) {
         let targetPoly = -1;
-        for (let pi = 0; pi < editPoints.length; pi++) {
-            if (editPoints[pi].length < 2) {
+        for (let pi = 0; pi < blueFence.length; pi++) {
+            if (blueFence[pi].length < 2) {
                 targetPoly = pi;
                 break;
             }
         }
         if (targetPoly === -1) {
-            editPoints.push([newPoint.slice()]);
+            blueFence.push([newPoint.slice()]);
         } else {
-            editPoints[targetPoly].push(newPoint.slice());
+            blueFence[targetPoly].push(newPoint.slice());
         }
-        renderEditGraphics();
+        renderBlueGraphics();
         return;
     }
 
-    editPoints[nearest.polyIndex].splice(nearest.edgeIndex + 1, 0, newPoint.slice());
-    renderEditGraphics();
+    blueFence[nearest.polyIndex].splice(nearest.edgeIndex + 1, 0, newPoint.slice());
+    renderBlueGraphics();
 }
 
-function removeEditPoint(polyIndex, pointIndex) {
-    if (polyIndex < 0 || polyIndex >= editPoints.length) return;
-    const poly = editPoints[polyIndex];
+function removeBluePoint(polyIndex, pointIndex) {
+    if (polyIndex < 0 || polyIndex >= blueFence.length) return;
+    const poly = blueFence[polyIndex];
     if (pointIndex < 0 || pointIndex >= poly.length) return;
 
     poly.splice(pointIndex, 1);
     hideDeleteButton();
-    renderEditGraphics();
+    renderBlueGraphics();
 }
 
-function removePolygon(polyIndex) {
-    if (polyIndex < 0 || polyIndex >= editPoints.length) return;
+function removeBluePolygon(polyIndex) {
+    if (polyIndex < 0 || polyIndex >= blueFence.length) return;
 
-    editPoints.splice(polyIndex, 1);
+    blueFence.splice(polyIndex, 1);
     hideDeleteButton();
-    renderEditGraphics();
+    renderBlueGraphics();
 }
 
-function renderEditGraphics() {
-    clearEditMarkers();
-    clearEditLines();
-    clearEditPolygons();
+function renderBlueGraphics() {
+    clearBlueMarkers();
+    clearBlueLines();
+    clearBluePolygons();
 
-    if (editPoints.length === 0) return;
+    if (blueFence.length === 0) return;
 
-    editPoints.forEach((poly, polyIndex) => {
+    blueFence.forEach((poly, polyIndex) => {
         poly.forEach((point, pointIndex) => {
-            createEditMarker(point, polyIndex, pointIndex);
+            createBlueMarker(point, polyIndex, pointIndex);
         });
 
         if (poly.length === 2) {
@@ -699,7 +750,7 @@ function renderEditGraphics() {
                 clickable: false
             });
             map.add(line);
-            editPolylines.push(line);
+            bluePolylines.push(line);
         }
 
         if (poly.length > 2) {
@@ -714,12 +765,12 @@ function renderEditGraphics() {
                 clickable: false
             });
             map.add(polygon);
-            editPolygons.push(polygon);
+            bluePolygons.push(polygon);
         }
     });
 }
 
-function createEditMarker(point, polyIndex, pointIndex) {
+function createBlueMarker(point, polyIndex, pointIndex) {
     const markerContent = document.createElement('div');
     markerContent.style.width = '22px';
     markerContent.style.height = '22px';
@@ -766,7 +817,7 @@ function createEditMarker(point, polyIndex, pointIndex) {
     });
 
     map.add(marker);
-    editMarkers.push(marker);
+    blueMarkers.push(marker);
 }
 
 function getMapContainerOffset() {
@@ -779,7 +830,7 @@ function getMapContainerOffset() {
 function showDeleteButton(marker, polyIndex, pointIndex, point) {
     hideDeleteButton();
 
-    activeMarker = marker;
+    blueActiveMarker = marker;
 
     const pixel = map.lngLatToContainer(point);
     const mapOffset = getMapContainerOffset();
@@ -794,7 +845,7 @@ function showDeleteButton(marker, polyIndex, pointIndex, point) {
     btnDeletePoint.addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
-        removeEditPoint(polyIndex, pointIndex);
+        removeBluePoint(polyIndex, pointIndex);
     });
 
     const btnDeletePoly = document.createElement('div');
@@ -805,80 +856,80 @@ function showDeleteButton(marker, polyIndex, pointIndex, point) {
     btnDeletePoly.addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
-        removePolygon(polyIndex);
+        removeBluePolygon(polyIndex);
     });
 
     document.body.appendChild(btnDeletePoint);
     document.body.appendChild(btnDeletePoly);
-    activeDeleteBtns = [btnDeletePoint, btnDeletePoly];
+    blueDeleteBtns = [btnDeletePoint, btnDeletePoly];
 }
 
 function hideDeleteButton() {
-    activeDeleteBtns.forEach(btn => {
+    blueDeleteBtns.forEach(btn => {
         if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
     });
-    activeDeleteBtns = [];
-    activeMarker = null;
+    blueDeleteBtns = [];
+    blueActiveMarker = null;
 }
 
-function clearEditMarkers() {
-    if (editMarkers.length > 0) {
-        map.remove(editMarkers);
-        editMarkers = [];
+function clearBlueMarkers() {
+    if (blueMarkers.length > 0) {
+        map.remove(blueMarkers);
+        blueMarkers = [];
     }
 }
 
-function clearEditLines() {
-    if (editPolylines.length > 0) {
-        map.remove(editPolylines);
-        editPolylines = [];
+function clearBlueLines() {
+    if (bluePolylines.length > 0) {
+        map.remove(bluePolylines);
+        bluePolylines = [];
     }
 }
 
-function clearEditPolygons() {
-    if (editPolygons.length > 0) {
-        map.remove(editPolygons);
-        editPolygons = [];
+function clearBluePolygons() {
+    if (bluePolygons.length > 0) {
+        map.remove(bluePolygons);
+        bluePolygons = [];
     }
 }
 
-function clearEditGraphics() {
-    clearEditMarkers();
-    clearEditLines();
-    clearEditPolygons();
+function clearBlueGraphics() {
+    clearBlueMarkers();
+    clearBlueLines();
+    clearBluePolygons();
     hideDeleteButton();
 }
 
 function hasValidBlueFence() {
-    if (editPoints.length === 0) return false;
-    for (let i = 0; i < editPoints.length; i++) {
-        if (editPoints[i].length >= 3) {
+    if (blueFence.length === 0) return false;
+    for (let i = 0; i < blueFence.length; i++) {
+        if (blueFence[i].length >= 3) {
             return true;
         }
     }
     return false;
 }
 
-function getValidBlueFencePaths() {
+function getValidBluePaths() {
     const validPaths = [];
-    for (let i = 0; i < editPoints.length; i++) {
-        if (editPoints[i].length >= 3) {
-            validPaths.push(editPoints[i].map(p => [p[0], p[1]]));
+    for (let i = 0; i < blueFence.length; i++) {
+        if (blueFence[i].length >= 3) {
+            validPaths.push(blueFence[i].map(p => [p[0], p[1]]));
         }
     }
     return validPaths;
 }
 
 function renderGreenFence() {
-    clearGreenFence();
+    clearGreenRender();
     
-    if (greenFencePaths.length === 0) return;
+    if (greenFence.length === 0) return;
 
-    greenFencePaths.forEach(path => {
-        if (path.length < 3) return;
+    greenFence.forEach(polygon => {
+        if (polygon.length === 0 || polygon[0].length < 3) return;
         
-        const polygon = new AMap.Polygon({
-            path: path,
+        const p = new AMap.Polygon({
+            path: polygon,
             strokeColor: '#10b981',
             strokeWeight: 3,
             strokeOpacity: 0.8,
@@ -888,401 +939,16 @@ function renderGreenFence() {
             clickable: false,
             bubble: true
         });
-        map.add(polygon);
-        greenFencePolygons.push(polygon);
+        map.add(p);
+        greenPolygons.push(p);
     });
 }
 
-function clearGreenFence() {
-    if (greenFencePolygons.length > 0) {
-        map.remove(greenFencePolygons);
-        greenFencePolygons = [];
+function clearGreenRender() {
+    if (greenPolygons.length > 0) {
+        map.remove(greenPolygons);
+        greenPolygons = [];
     }
-}
-
-function pointInPolygon(point, polygon) {
-    let inside = false;
-    const x = point[0];
-    const y = point[1];
-    
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const xi = polygon[i][0];
-        const yi = polygon[i][1];
-        const xj = polygon[j][0];
-        const yj = polygon[j][1];
-        
-        const intersect = ((yi > y) !== (yj > y) &&
-            (x < (xj - xi) * (y - yi) / (yj - yi) + xi));
-        if (intersect) inside = !inside;
-    }
-    
-    return inside;
-}
-
-function pointsEqual(p1, p2) {
-    return Math.abs(p1[0] - p2[0]) < 1e-10 && Math.abs(p1[1] - p2[1]) < 1e-10;
-}
-
-function getIntersectionPoint(p1, p2, p3, p4) {
-    const x1 = p1[0], y1 = p1[1];
-    const x2 = p2[0], y2 = p2[1];
-    const x3 = p3[0], y3 = p3[1];
-    const x4 = p4[0], y4 = p4[1];
-    
-    const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
-    if (Math.abs(denom) < 1e-10) return null;
-    
-    const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
-    const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denom;
-    
-    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
-        const x = x1 + t * (x2 - x1);
-        const y = y1 + t * (y2 - y1);
-        return [x, y];
-    }
-    
-    return null;
-}
-
-function isPointOnSegment(p, a, b) {
-    if (pointsEqual(p, a) || pointsEqual(p, b)) return true;
-    
-    const minX = Math.min(a[0], b[0]) - 1e-10;
-    const maxX = Math.max(a[0], b[0]) + 1e-10;
-    const minY = Math.min(a[1], b[1]) - 1e-10;
-    const maxY = Math.max(a[1], b[1]) + 1e-10;
-    
-    if (p[0] < minX || p[0] > maxX) return false;
-    if (p[1] < minY || p[1] > maxY) return false;
-    
-    const cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
-    return Math.abs(cross) < 1e-10;
-}
-
-function isPointStrictlyInside(point, polygon) {
-    let inside = false;
-    const x = point[0];
-    const y = point[1];
-    
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const xi = polygon[i][0];
-        const yi = polygon[i][1];
-        const xj = polygon[j][0];
-        const yj = polygon[j][1];
-        
-        if (isPointOnSegment(point, polygon[i], polygon[j])) {
-            return false;
-        }
-        
-        if (((yi > y) !== (yj > y)) &&
-            (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
-            inside = !inside;
-        }
-    }
-    
-    return inside;
-}
-
-function isPointInPolygonOrOnEdge(point, polygon) {
-    if (isPointStrictlyInside(point, polygon)) return true;
-    
-    for (let i = 0; i < polygon.length; i++) {
-        const j = (i + 1) % polygon.length;
-        if (isPointOnSegment(point, polygon[i], polygon[j])) {
-            return true;
-        }
-    }
-    
-    return false;
-}
-
-function isPolygonCompletelyOutside(poly1, poly2) {
-    for (let i = 0; i < poly1.length; i++) {
-        if (isPointInPolygonOrOnEdge(poly1[i], poly2)) {
-            return false;
-        }
-    }
-    
-    for (let i = 0; i < poly2.length; i++) {
-        if (isPointInPolygonOrOnEdge(poly2[i], poly1)) {
-            return false;
-        }
-    }
-    
-    for (let i = 0; i < poly1.length; i++) {
-        const j = (i + 1) % poly1.length;
-        for (let k = 0; k < poly2.length; k++) {
-            const l = (k + 1) % poly2.length;
-            const intersection = getIntersectionPoint(poly1[i], poly1[j], poly2[k], poly2[l]);
-            if (intersection) {
-                return false;
-            }
-        }
-    }
-    
-    return true;
-}
-
-function isPolygonCompletelyInside(innerPoly, outerPoly) {
-    for (let i = 0; i < innerPoly.length; i++) {
-        if (!isPointInPolygonOrOnEdge(innerPoly[i], outerPoly)) {
-            return false;
-        }
-    }
-    
-    const midIdx = Math.floor(innerPoly.length / 2);
-    const testPoint = innerPoly[midIdx];
-    if (!isPointStrictlyInside(testPoint, outerPoly)) {
-        if (!isPointOnSegment(testPoint, outerPoly[0], outerPoly[0])) {
-        }
-    }
-    
-    for (let i = 0; i < outerPoly.length; i++) {
-        if (isPointStrictlyInside(outerPoly[i], innerPoly)) {
-            return false;
-        }
-    }
-    
-    return true;
-}
-
-function collectAllIntersections(subjectPoly, clipPoly) {
-    const intersections = [];
-    
-    for (let i = 0; i < subjectPoly.length; i++) {
-        const j = (i + 1) % subjectPoly.length;
-        const s1 = subjectPoly[i];
-        const s2 = subjectPoly[j];
-        
-        for (let k = 0; k < clipPoly.length; k++) {
-            const l = (k + 1) % clipPoly.length;
-            const c1 = clipPoly[k];
-            const c2 = clipPoly[l];
-            
-            const intersection = getIntersectionPoint(s1, s2, c1, c2);
-            if (intersection) {
-                intersections.push({
-                    point: intersection,
-                    subjectEdge: { from: i, to: j },
-                    clipEdge: { from: k, to: l }
-                });
-            }
-        }
-    }
-    
-    return intersections;
-}
-
-function polygonDifference(subjectPoly, clipPoly) {
-    console.log('>>> polygonDifference 开始计算差集');
-    console.log('Subject (绿色) 顶点数:', subjectPoly.length);
-    console.log('Clip (蓝色) 顶点数:', clipPoly.length);
-    
-    if (isPolygonCompletelyOutside(subjectPoly, clipPoly)) {
-        console.log('>>> 没有交集，返回原多边形');
-        return [subjectPoly.slice()];
-    }
-    
-    if (isPolygonCompletelyInside(subjectPoly, clipPoly)) {
-        console.log('>>> 绿色完全在蓝色内部，返回空');
-        return [];
-    }
-    
-    if (isPolygonCompletelyInside(clipPoly, subjectPoly)) {
-        console.log('>>> 蓝色完全在绿色内部（掏洞场景）');
-        console.log('>>> 注意：简单多边形不支持孔洞，返回原绿色多边形');
-        return [subjectPoly.slice()];
-    }
-    
-    const intersections = collectAllIntersections(subjectPoly, clipPoly);
-    console.log('>>> 交点数量:', intersections.length);
-    
-    if (intersections.length === 0) {
-        console.log('>>> 没有找到交点，但检测到包含关系');
-        if (isPointStrictlyInside(subjectPoly[0], clipPoly)) {
-            console.log('>>> 绿色在蓝色内部，返回空');
-            return [];
-        }
-        console.log('>>> 绿色在蓝色外部，返回原多边形');
-        return [subjectPoly.slice()];
-    }
-    
-    const resultPolygon = [];
-    let currentIndex = 0;
-    let enteringSubject = true;
-    
-    for (let i = 0; i < subjectPoly.length; i++) {
-        const currentPoint = subjectPoly[i];
-        const nextPoint = subjectPoly[(i + 1) % subjectPoly.length];
-        
-        const currentInsideClip = isPointInPolygonOrOnEdge(currentPoint, clipPoly);
-        
-        resultPolygon.push(currentPoint);
-        
-        for (const inter of intersections) {
-            if (inter.subjectEdge.from === i) {
-                const nextInsideClip = isPointInPolygonOrOnEdge(nextPoint, clipPoly);
-                
-                if (!currentInsideClip && nextInsideClip) {
-                    console.log('>>> 从绿色外部进入蓝色内部，添加交点，停止追踪');
-                    resultPolygon.push(inter.point);
-                    break;
-                } else if (currentInsideClip && !nextInsideClip) {
-                    console.log('>>> 从蓝色内部进入绿色外部，添加交点，继续追踪');
-                    resultPolygon.push(inter.point);
-                }
-            }
-        }
-    }
-    
-    const finalResult = [];
-    for (const p of resultPolygon) {
-        if (!isPointInPolygonOrOnEdge(p, clipPoly)) {
-            finalResult.push(p);
-        }
-    }
-    
-    console.log('>>> 结果多边形顶点数:', finalResult.length);
-    
-    if (finalResult.length >= 3) {
-        return [finalResult];
-    }
-    
-    console.log('>>> 结果顶点不足3个，检查是否完全被包含');
-    const subjectCenter = subjectPoly[Math.floor(subjectPoly.length / 2)];
-    if (isPointInPolygonOrOnEdge(subjectCenter, clipPoly)) {
-        console.log('>>> 中心点在蓝色内部，返回空');
-        return [];
-    }
-    
-    console.log('>>> 中心点在蓝色外部，返回原多边形');
-    return [subjectPoly.slice()];
-}
-
-function polygonUnion(poly1, poly2) {
-    if (isPolygonCompletelyOutside(poly1, poly2)) {
-        return [poly1.slice(), poly2.slice()];
-    }
-    
-    if (isPolygonCompletelyInside(poly1, poly2)) {
-        return [poly2.slice()];
-    }
-    
-    if (isPolygonCompletelyInside(poly2, poly1)) {
-        return [poly1.slice()];
-    }
-    
-    return [poly1.slice(), poly2.slice()];
-}
-
-function combinePolygons(existingPolys, newPolys) {
-    let result = existingPolys.map(p => p.slice());
-    
-    for (const newPoly of newPolys) {
-        if (newPoly.length < 3) continue;
-        
-        let merged = false;
-        for (let i = 0; i < result.length; i++) {
-            const existing = result[i];
-            const unionResult = polygonUnion(existing, newPoly);
-            
-            if (unionResult.length === 1) {
-                result[i] = unionResult[0];
-                merged = true;
-                break;
-            }
-        }
-        
-        if (!merged) {
-            result.push(newPoly.slice());
-        }
-    }
-    
-    return result.filter(p => p.length >= 3);
-}
-
-function subtractPolygons(existingPolys, subtractPolys) {
-    let result = [];
-    
-    for (const existing of existingPolys) {
-        let currentPolys = [existing.slice()];
-        
-        for (const subtract of subtractPolys) {
-            if (subtract.length < 3) continue;
-            
-            const newCurrentPolys = [];
-            
-            for (const current of currentPolys) {
-                const diffResult = polygonDifference(current, subtract);
-                if (diffResult.length > 0) {
-                    newCurrentPolys.push(...diffResult);
-                }
-            }
-            
-            currentPolys = newCurrentPolys;
-            if (currentPolys.length === 0) break;
-        }
-        
-        result = result.concat(currentPolys);
-    }
-    
-    return result.filter(p => p.length >= 3);
-}
-
-function simplifyPolygon(polygon, tolerance = 0.0001) {
-    if (polygon.length <= 3) return polygon.slice();
-    
-    const result = [];
-    const n = polygon.length;
-    
-    result.push(polygon[0]);
-    
-    for (let i = 1; i < n - 1; i++) {
-        const prev = result[result.length - 1];
-        const curr = polygon[i];
-        const next = polygon[i + 1];
-        
-        const dist = Math.abs(
-            (next[0] - prev[0]) * (prev[1] - curr[1]) - 
-            (prev[0] - curr[0]) * (next[1] - prev[1]));
-        
-        if (dist > tolerance) {
-            result.push(curr);
-        }
-    }
-    
-    result.push(polygon[n - 1]);
-    
-    if (result.length < 3) {
-        return polygon.slice();
-    }
-    
-    return result;
-}
-
-function printFenceData(operation) {
-    const blueData = {
-        paths: editPoints.map(path => 
-            path.map(point => [parseFloat(point[0].toFixed(6)), parseFloat(point[1].toFixed(6))])
-        ),
-        count: editPoints.length,
-        validCount: editPoints.filter(p => p.length >= 3).length
-    };
-    
-    const greenData = {
-        paths: greenFencePaths.map(path => 
-            path.map(point => [parseFloat(point[0].toFixed(6)), parseFloat(point[1].toFixed(6))])
-        ),
-        count: greenFencePaths.length
-    };
-    
-    console.log('========================================');
-    console.log(`【操作: ${operation}】`);
-    console.log('--- 蓝色围栏数据 ---');
-    console.log(JSON.stringify(blueData, null, 2));
-    console.log('--- 绿色围栏数据 ---');
-    console.log(JSON.stringify(greenData, null, 2));
-    console.log('========================================');
 }
 
 function onAddFence() {
@@ -1291,23 +957,20 @@ function onAddFence() {
         return;
     }
     
-    printFenceData('加入围栏(操作前)');
+    const bluePaths = getValidBluePaths();
+    const blueAsGreen = blueToGreenFormat(bluePaths);
     
-    const bluePaths = getValidBlueFencePaths();
-    
-    if (greenFencePaths.length === 0) {
-        greenFencePaths = bluePaths.map(p => simplifyPolygon(p));
+    if (greenFence.length === 0) {
+        greenFence = blueAsGreen;
     } else {
-        greenFencePaths = combinePolygons(greenFencePaths, bluePaths);
-        greenFencePaths = greenFencePaths.map(p => simplifyPolygon(p));
+        greenFence = fenceBooleanOp(greenFence, blueAsGreen, ClipperLib.ClipType.ctUnion);
     }
     
     renderGreenFence();
     
-    editPoints = [];
-    clearEditGraphics();
+    blueFence = [];
+    clearBlueGraphics();
     
-    printFenceData('加入围栏(操作后)');
     showToast('已将蓝色围栏加入绿色围栏', { type: 'success', closable: true });
 }
 
@@ -1317,44 +980,38 @@ function onRemoveFence() {
         return;
     }
     
-    if (greenFencePaths.length === 0) {
+    if (greenFence.length === 0) {
         showToast('暂无绿色围栏可删除', { type: 'warning', closable: true });
         return;
     }
     
-    printFenceData('删除围栏(操作前)');
+    const bluePaths = getValidBluePaths();
+    const blueAsGreen = blueToGreenFormat(bluePaths);
     
-    const bluePaths = getValidBlueFencePaths();
-    
-    greenFencePaths = subtractPolygons(greenFencePaths, bluePaths);
-    greenFencePaths = greenFencePaths.map(p => simplifyPolygon(p));
+    greenFence = fenceBooleanOp(greenFence, blueAsGreen, ClipperLib.ClipType.ctDifference);
     
     renderGreenFence();
     
-    editPoints = [];
-    clearEditGraphics();
+    blueFence = [];
+    clearBlueGraphics();
     
-    printFenceData('删除围栏(操作后)');
     showToast('已删除与蓝色围栏交集部分', { type: 'success', closable: true });
 }
 
 function onClearAllGreenFence() {
-    if (greenFencePaths.length === 0) {
+    if (greenFence.length === 0) {
         showToast('暂无绿色围栏可清除', { type: 'warning', closable: true });
         return;
     }
     
-    printFenceData('清除所有(操作前)');
+    greenFence = [];
+    clearGreenRender();
     
-    greenFencePaths = [];
-    clearGreenFence();
-    
-    printFenceData('清除所有(操作后)');
     showToast('已清除所有绿色围栏', { type: 'success', closable: true });
 }
 
 function openSubmitModal() {
-    if (greenFencePaths.length === 0) {
+    if (greenFence.length === 0) {
         showToast('请先创建绿色围栏', { type: 'error', closable: true });
         return;
     }
@@ -1379,9 +1036,10 @@ function onConfirmSubmit() {
     
     const fenceData = {
         remark_name: remarkName,
-        created_at: new Date().toISOString(),
-        paths: greenFencePaths.map(path => 
-            path.map(point => [parseFloat(point[0].toFixed(6)), parseFloat(point[1].toFixed(6))])
+        fences: greenFence.map(polygon =>
+            polygon.map(ring =>
+                ring.map(point => [parseFloat(point[0].toFixed(6)), parseFloat(point[1].toFixed(6))])
+            )
         )
     };
     
