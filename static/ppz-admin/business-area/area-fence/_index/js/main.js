@@ -59,6 +59,7 @@ const BUSINESS_AREA_API_BASE = '/business_area';
 let areaId = 0;
 let areaName = '';
 let isEditMode = false;
+let isOnlyView = false;
 
 let map = null;
 let geolocation = null;
@@ -139,8 +140,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     areaId = parseInt(urlParams.get('area_id')) || 0;
     isEditMode = areaId > 0;
+    isOnlyView = urlParams.get('only_view') === '1';
 
-    if (isEditMode) {
+    if (isOnlyView) {
+        document.getElementById('pageTitle').textContent = '查看运营区域';
+    } else if (isEditMode) {
         document.getElementById('pageTitle').textContent = '编辑运营区域';
     } else {
         document.getElementById('pageTitle').textContent = '添加运营区域';
@@ -154,7 +158,26 @@ function initPage() {
     citySelect = document.getElementById('citySelect');
     districtSelect = document.getElementById('districtSelect');
     bindEvents();
+    if (isOnlyView) {
+        applyOnlyViewMode();
+    }
     loadGaodeMapKey();
+}
+
+function applyOnlyViewMode() {
+    document.getElementById('provinceSelect').disabled = true;
+    document.getElementById('citySelect').disabled = true;
+    document.getElementById('districtSelect').disabled = true;
+    document.getElementById('searchInput').disabled = true;
+    document.getElementById('searchBtn').disabled = true;
+
+    document.getElementById('addFenceBtn').disabled = true;
+    document.getElementById('removeFenceBtn').disabled = true;
+    document.getElementById('clearAllBtn').disabled = true;
+    document.getElementById('submitBtn').disabled = true;
+
+    const actionBar = document.getElementById('actionBar');
+    if (actionBar) actionBar.style.display = 'none';
 }
 
 function bindEvents() {
@@ -171,6 +194,8 @@ function bindEvents() {
     document.getElementById('searchInput').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') document.getElementById('searchBtn').click();
     });
+
+    document.getElementById('cancelBtn').addEventListener('click', cancelEdit);
 
     provinceSelect.addEventListener('change', onProvinceChange);
     citySelect.addEventListener('change', onCityChange);
@@ -331,7 +356,7 @@ function initProvinceSelect() {
         option.dataset.name = province.name;
         provinceSelect.appendChild(option);
     });
-    provinceSelect.disabled = false;
+    provinceSelect.disabled = isOnlyView;
 }
 
 function onProvinceChange() {
@@ -350,7 +375,7 @@ function onProvinceChange() {
         return;
     }
 
-    citySelect.disabled = false;
+    citySelect.disabled = isOnlyView;
     loadSubDistricts(provinceName, provinceCode, citySelect);
 }
 
@@ -733,6 +758,7 @@ function findNearestEdge(newPoint) {
 }
 
 function onMapClick(e) {
+    if (isOnlyView) return;
     hideDeleteButton();
     const newPoint = [e.lnglat.lng, e.lnglat.lat];
     addBluePoint(newPoint);
@@ -1146,5 +1172,3 @@ async function onConfirmEdit() {
 function cancelEdit() {
     window.parent.postMessage({ type: 'fenceCancel' }, '*');
 }
-
-window.cancelEdit = cancelEdit;

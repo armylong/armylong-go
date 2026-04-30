@@ -152,6 +152,11 @@ func (b *businessAreaBusiness) Disable(ctx context.Context, req *ppzCs.BusinessA
 		return nil, errors.New("该运营区域已停用")
 	}
 
+	routeCount, _ := ppzModel.TbPpzBusinessRouteModel.CountByAreaId(req.AreaId)
+	if routeCount > 0 {
+		return nil, fmt.Errorf("该区域下存在 %d 条运营路线，请先处理相关路线", routeCount)
+	}
+
 	err = ppzModel.TbPpzBusinessAreaModel.Disable(req.AreaId)
 	if err != nil {
 		return nil, fmt.Errorf("停用运营区域失败: %w", err)
@@ -200,10 +205,34 @@ func (b *businessAreaBusiness) Delete(ctx context.Context, req *ppzCs.BusinessAr
 		return nil, errors.New("该运营区域已删除")
 	}
 
+	routeCount, _ := ppzModel.TbPpzBusinessRouteModel.CountByAreaId(req.AreaId)
+	if routeCount > 0 {
+		return nil, fmt.Errorf("该区域下存在 %d 条运营路线，请先处理相关路线", routeCount)
+	}
+
 	err = ppzModel.TbPpzBusinessAreaModel.Delete(req.AreaId)
 	if err != nil {
 		return nil, fmt.Errorf("删除运营区域失败: %w", err)
 	}
 
 	return &ppzCs.BusinessAreaDeleteResponse{}, nil
+}
+
+func (b *businessAreaBusiness) ListActive(ctx context.Context) (*ppzCs.BusinessAreaListActiveResponse, error) {
+	areas, err := ppzModel.TbPpzBusinessAreaModel.ListActive()
+	if err != nil {
+		return nil, fmt.Errorf("获取运营区域列表失败: %w", err)
+	}
+
+	list := make([]*ppzCs.BusinessAreaActiveItem, 0, len(areas))
+	for _, area := range areas {
+		list = append(list, &ppzCs.BusinessAreaActiveItem{
+			AreaId:   area.AreaId,
+			AreaName: area.AreaName,
+		})
+	}
+
+	return &ppzCs.BusinessAreaListActiveResponse{
+		List: list,
+	}, nil
 }

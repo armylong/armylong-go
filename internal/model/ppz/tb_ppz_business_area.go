@@ -149,3 +149,9 @@ func (m *tbPpzBusinessAreaModel) Count(status int, keyword string) (int64, error
 	}
 	return sqlite.DB.Count(m.TableName(), "status > 0")
 }
+
+func (m *tbPpzBusinessAreaModel) ListActive() ([]*TbPpzBusinessArea, error) {
+	var areas []*TbPpzBusinessArea
+	err := sqlite.DB.Find(m.TableName(), &areas, "status = ? ORDER BY area_name ASC", BusinessAreaStatusNormal)
+	return areas, err
+}

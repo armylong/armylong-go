@@ -36,7 +36,7 @@ async function loadAreaList(page) {
         document.getElementById('totalCount').textContent = totalCount;
     } catch (error) {
         console.error('加载运营区域列表失败:', error);
-        showToast('加载运营区域列表失败: ' + error.message, 'error');
+        showToast('加载运营区域列表失败: ' + error.message, { type: 'error', closable: true });
     } finally {
         hideLoading();
     }
@@ -176,7 +176,7 @@ async function showFenceData(areaId) {
             showToast('该区域无围栏数据', { type: 'info', closable: true });
         }
     } catch (error) {
-        showToast('获取围栏数据失败: ' + error.message, 'error');
+        showToast('获取围栏数据失败: ' + error.message, { type: 'error', closable: true });
     } finally {
         hideLoading();
     }
@@ -227,7 +227,7 @@ async function disableArea(areaId) {
         showToast('停用成功', { type: 'success', closable: true });
         refreshList();
     } catch (error) {
-        showToast('停用失败: ' + error.message, 'error');
+        showToast('停用失败: ' + error.message, { type: 'error', closable: true });
     } finally {
         hideLoading();
     }
@@ -242,7 +242,7 @@ async function enableArea(areaId) {
         showToast('启用成功', { type: 'success', closable: true });
         refreshList();
     } catch (error) {
-        showToast('启用失败: ' + error.message, 'error');
+        showToast('启用失败: ' + error.message, { type: 'error', closable: true });
     } finally {
         hideLoading();
     }
@@ -257,7 +257,7 @@ async function deleteArea(areaId, areaName) {
         showToast('删除成功', { type: 'success', closable: true });
         refreshList();
     } catch (error) {
-        showToast('删除失败: ' + error.message, 'error');
+        showToast('删除失败: ' + error.message, { type: 'error', closable: true });
     } finally {
         hideLoading();
     }
