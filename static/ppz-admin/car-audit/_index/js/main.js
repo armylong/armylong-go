@@ -1,5 +1,6 @@
 import { Auth, PERMISSION } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+import { renderSidebar } from '/static/common/sidebar.js';
 
 const API_BASE = '/ppz_admin';
 let currentAuditPage = 1;
@@ -17,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!Auth.requirePermission(PERMISSION.ADMIN)) {
         return;
     }
+    renderSidebar();
     loadOverview();
     loadAuditList(1);
 });

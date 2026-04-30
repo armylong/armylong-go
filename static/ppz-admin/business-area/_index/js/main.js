@@ -1,5 +1,6 @@
 import { Auth, PERMISSION } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+import { renderSidebar } from '/static/common/sidebar.js';
 
 const API_BASE = '/business_area';
 let currentPage = 1;
@@ -10,6 +11,7 @@ let currentKeyword = '';
 
 document.addEventListener('DOMContentLoaded', () => {
     if (!Auth.requirePermission(PERMISSION.ADMIN)) return;
+    renderSidebar();
     loadAreaList(1);
 });
 
