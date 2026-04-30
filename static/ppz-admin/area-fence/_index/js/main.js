@@ -762,7 +762,8 @@ function renderBlueGraphics() {
                 fillColor: '#1890ff',
                 fillOpacity: 0.15,
                 zIndex: 50,
-                clickable: false
+                clickable: false,
+                bubble: true
             });
             map.add(polygon);
             bluePolygons.push(polygon);
