@@ -189,16 +189,17 @@ function openFencePage(areaId) {
     const iframe = document.getElementById('fenceIframe');
     iframe.src = 'area-fence/?area_id=' + areaId;
     overlay.classList.add('show');
+    requestAnimationFrame(() => {
+        overlay.classList.add('show-active');
+    });
 
     window.addEventListener('message', function handler(e) {
         if (e.data && e.data.type === 'fenceSaved') {
-            overlay.classList.remove('show');
-            iframe.src = '';
+            closeFenceOverlay();
             window.removeEventListener('message', handler);
             refreshList();
         } else if (e.data && e.data.type === 'fenceCancel') {
-            overlay.classList.remove('show');
-            iframe.src = '';
+            closeFenceOverlay();
             window.removeEventListener('message', handler);
         }
     });
@@ -207,8 +208,12 @@ function openFencePage(areaId) {
 function closeFenceOverlay() {
     const overlay = document.getElementById('fenceOverlay');
     const iframe = document.getElementById('fenceIframe');
-    overlay.classList.remove('show');
-    iframe.src = '';
+    overlay.classList.remove('show-active');
+    overlay.addEventListener('transitionend', function handler() {
+        overlay.removeEventListener('transitionend', handler);
+        overlay.classList.remove('show');
+        iframe.src = '';
+    }, { once: true });
 }
 
 async function disableArea(areaId) {

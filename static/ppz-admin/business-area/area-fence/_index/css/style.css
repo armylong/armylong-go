@@ -16,9 +16,8 @@ html, body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 16px;
+    padding: 8px 16px 0 16px;
     background: white;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     flex-shrink: 0;
     z-index: 10;
 }
@@ -54,7 +53,7 @@ html, body {
     flex-wrap: wrap;
     gap: 12px;
     background: white;
-    padding: 12px 16px;
+    padding: 8px 16px 12px 16px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     flex-shrink: 0;
     z-index: 10;

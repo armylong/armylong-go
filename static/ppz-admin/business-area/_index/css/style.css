@@ -227,16 +227,24 @@
     left: 256px;
     right: 16px;
     bottom: 16px;
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(0, 0, 0, 0.5);
     display: none;
     z-index: 1000;
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    transform: scale(0.96);
+    transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
 .fence-overlay.show {
     display: block;
+}
+
+.fence-overlay.show-active {
+    opacity: 1;
+    transform: scale(1);
 }
 
 .fence-overlay-content {
@@ -245,6 +253,8 @@
     background: white;
     border-radius: 12px;
     overflow: hidden;
+    border: 2px solid rgba(0, 0, 0, 0.15);
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
 .fence-overlay-content iframe {
