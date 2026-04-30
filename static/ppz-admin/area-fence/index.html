@@ -61,8 +61,55 @@
 
             <div class="map-wrapper">
                 <div id="mapContainer" class="map-container"></div>
+                <div class="action-bar" id="actionBar">
+                    <div class="action-bar-content">
+                        <div class="fence-legend">
+                            <div class="legend-item">
+                                <div class="legend-color legend-blue"></div>
+                                <span>待确认围栏</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color legend-green"></div>
+                                <span>已确认围栏</span>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" id="addFenceBtn">
+                                <span>➕</span> 加入围栏
+                            </button>
+                            <button class="btn btn-danger" id="removeFenceBtn">
+                                <span>➖</span> 删除围栏
+                            </button>
+                            <button class="btn btn-secondary" id="clearAllBtn">
+                                <span>🗑️</span> 清除所有
+                            </button>
+                            <button class="btn btn-success" id="submitBtn">
+                                <span>💾</span> 提交保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
+    </div>
+
+    <div class="modal" id="submitModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>保存围栏</h3>
+                <button class="modal-close" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="remarkName">备注名称</label>
+                    <input type="text" id="remarkName" class="form-input" placeholder="请输入围栏备注名称" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelModalBtn">取消</button>
+                <button class="btn btn-primary" id="confirmModalBtn">确定</button>
+            </div>
+        </div>
     </div>
 
     <div class="loading" id="loading"><div class="loading-spinner"></div></div>
