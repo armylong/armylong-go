@@ -59,6 +59,7 @@ const BUSINESS_AREA_API_BASE = '/business_area';
 let areaId = 0;
 let areaName = '';
 let isEditMode = false;
+let isOnlyView = false;
 
 let map = null;
 let geolocation = null;
@@ -139,14 +140,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     areaId = parseInt(urlParams.get('area_id')) || 0;
     isEditMode = areaId > 0;
+    isOnlyView = urlParams.get('only_view') === '1';
 
-    if (isEditMode) {
+    if (isOnlyView) {
+        document.getElementById('pageTitle').textContent = '查看运营区域';
+    } else if (isEditMode) {
         document.getElementById('pageTitle').textContent = '编辑运营区域';
     } else {
         document.getElementById('pageTitle').textContent = '添加运营区域';
     }
 
     initPage();
+
+    if (isOnlyView) {
+        applyReadOnlyMode();
+    }
 });
 
 function initPage() {
@@ -280,6 +288,11 @@ function initMap() {
 
     initProvinceSelect();
 
+    if (isOnlyView) {
+        if (citySelect) citySelect.disabled = true;
+        if (districtSelect) districtSelect.disabled = true;
+    }
+
     map.on('complete', () => {
         safeHideLoading();
         if (isEditMode) {
@@ -289,7 +302,9 @@ function initMap() {
         }
     });
 
-    map.on('click', onMapClick);
+    if (!isOnlyView) {
+        map.on('click', onMapClick);
+    }
 }
 
 async function loadExistingFenceData() {
@@ -331,7 +346,7 @@ function initProvinceSelect() {
         option.dataset.name = province.name;
         provinceSelect.appendChild(option);
     });
-    provinceSelect.disabled = false;
+    provinceSelect.disabled = isOnlyView;
 }
 
 function onProvinceChange() {
@@ -1148,3 +1163,50 @@ function cancelEdit() {
 }
 
 window.cancelEdit = cancelEdit;
+
+function applyReadOnlyMode() {
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.disabled = true;
+        searchInput.style.backgroundColor = '#f5f5f5';
+    }
+
+    const searchBtn = document.getElementById('searchBtn');
+    if (searchBtn) {
+        searchBtn.disabled = true;
+        searchBtn.classList.add('disabled');
+    }
+
+    const actionBar = document.getElementById('actionBar');
+    if (actionBar) {
+        actionBar.style.display = 'none';
+    }
+
+    const addFenceBtn = document.getElementById('addFenceBtn');
+    if (addFenceBtn) {
+        addFenceBtn.disabled = true;
+        addFenceBtn.classList.add('disabled');
+    }
+
+    const removeFenceBtn = document.getElementById('removeFenceBtn');
+    if (removeFenceBtn) {
+        removeFenceBtn.disabled = true;
+        removeFenceBtn.classList.add('disabled');
+    }
+
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    if (clearAllBtn) {
+        clearAllBtn.disabled = true;
+        clearAllBtn.classList.add('disabled');
+    }
+
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('disabled');
+    }
+
+    if (map) {
+        map.off('click', onMapClick);
+    }
+}

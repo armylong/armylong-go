@@ -2,7 +2,8 @@ const MENU_ITEMS = [
     { icon: '📊', text: '拼拼坐概览', path: '' },
     { icon: '🚗', text: '司机管理', path: 'drivers/' },
     { icon: '✅', text: '车辆审核', path: 'car-audit/' },
-    { icon: '🗺️', text: '运营区域', path: 'business-area/' }
+    { icon: '🗺️', text: '运营区域', path: 'business-area/' },
+    { icon: '🛣️', text: '运营路线', path: 'business-route/' }
 ];
 
 function getBasePath() {
