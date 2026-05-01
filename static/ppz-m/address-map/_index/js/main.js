@@ -643,7 +643,15 @@ function closeRemarkModal() {
     modal.classList.remove('show');
 }
 
-async function submitRemark() {
+function isInIframe() {
+    try {
+        return window.parent !== window;
+    } catch (e) {
+        return false;
+    }
+}
+
+function submitRemark() {
     const nameInput = document.getElementById('addressName');
     const remark = nameInput.value.trim();
 
@@ -660,62 +668,103 @@ async function submitRemark() {
     console.log('选择的地址信息:', {
         map_type: mapType,
         remark: remark,
-        gaode_data: gaodeData
+        gaode_data: gaodeData,
+        address_id: editingAddressId
     });
 
-    showLoading();
-    
-    try {
-        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
+    const messageData = {
+        type: 'SAVE_ADDRESS',
+        data: {
             map_type: mapType,
             remark: remark,
             gaode_data: gaodeData
-        });
-        
-        hideLoading();
-        showToast('地址保存成功', { type: 'success' });
-        
-        setTimeout(function() {
-            window.location.href = '/static/ppz-m/address/index.html';
-        }, 500);
-    } catch (error) {
-        hideLoading();
-        console.error('保存地址失败:', error);
-        showToast(error.message || '保存地址失败', 'error');
+        }
+    };
+
+    if (editingAddressId) {
+        messageData.data.address_id = editingAddressId;
     }
+
+    if (isInIframe()) {
+        try {
+            window.parent.postMessage(messageData, window.location.origin);
+            return;
+        } catch (e) {
+            console.warn('postMessage 发送失败:', e);
+        }
+    }
+
+    if (window.opener && !window.opener.closed) {
+        try {
+            window.opener.postMessage(messageData, window.location.origin);
+            window.close();
+            return;
+        } catch (e) {
+            console.warn('postMessage 发送失败:', e);
+        }
+    }
+
+    const params = new URLSearchParams();
+    params.set('action', 'save_address');
+    params.set('map_type', mapType);
+    params.set('remark', remark);
+    params.set('gaode_data', JSON.stringify(gaodeData));
+    
+    if (editingAddressId) {
+        params.set('address_id', editingAddressId);
+    }
+
+    window.location.href = '/static/ppz-m/address/index.html?' + params.toString();
 }
 
-async function saveAddress(addressInfo) {
+function saveAddress(addressInfo) {
     const gaodeData = addressInfo.gaodeRawData || {};
+    const remark = editingAddressData ? editingAddressData.remark : '';
 
     console.log('更新地址信息:', {
         address_id: editingAddressId,
         map_type: mapType,
-        remark: editingAddressData.remark,
+        remark: remark,
         gaode_data: gaodeData
     });
 
-    showLoading();
-    
-    try {
-        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
-            address_id: editingAddressId,
+    const messageData = {
+        type: 'SAVE_ADDRESS',
+        data: {
             map_type: mapType,
-            remark: editingAddressData.remark,
-            gaode_data: gaodeData
-        });
-        
-        hideLoading();
-        showToast('地址更新成功', { type: 'success' });
-        
-        setTimeout(function() {
-            window.location.href = '/static/ppz-m/address/index.html';
-        }, 500);
-    } catch (error) {
-        hideLoading();
-        console.error('更新地址失败:', error);
-        showToast(error.message || '更新地址失败', 'error');
+            remark: remark,
+            gaode_data: gaodeData,
+            address_id: editingAddressId
+        }
+    };
+
+    if (isInIframe()) {
+        try {
+            window.parent.postMessage(messageData, window.location.origin);
+            return;
+        } catch (e) {
+            console.warn('postMessage 发送失败:', e);
+        }
     }
+
+    if (window.opener && !window.opener.closed) {
+        try {
+            window.opener.postMessage(messageData, window.location.origin);
+            window.close();
+            return;
+        } catch (e) {
+            console.warn('postMessage 发送失败:', e);
+        }
+    }
+
+    const params = new URLSearchParams();
+    params.set('action', 'save_address');
+    params.set('map_type', mapType);
+    params.set('remark', remark);
+    params.set('gaode_data', JSON.stringify(gaodeData));
+    params.set('address_id', editingAddressId);
+
+    window.location.href = '/static/ppz-m/address/index.html?' + params.toString();
 }
 
 function goBack() {

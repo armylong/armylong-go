@@ -171,3 +171,25 @@
 .btn-delete:hover {
     background: #fee2e2;
 }
+
+.map-iframe-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    z-index: 10000;
+    display: none;
+}
+
+.map-iframe-container.show {
+    display: block;
+}
+
+.map-iframe-container iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
