@@ -1,0 +1,59 @@
+<div class="auth-modal" id="authModal">
+    <div class="auth-modal-content">
+        <button class="auth-modal-close">&times;</button>
+        
+        <div class="auth-modal-page" id="modalLoginPage">
+            <div class="auth-modal-header">
+                <div class="auth-modal-logo">🚗</div>
+                <h2 class="auth-modal-title">欢迎回来</h2>
+                <p class="auth-modal-subtitle">登录您的拼拼坐账号</p>
+            </div>
+            <div class="auth-modal-body">
+                <form id="modalLoginForm" class="auth-modal-form">
+                    <div class="form-group">
+                        <label for="modalLoginAccount">账号</label>
+                        <input type="text" id="modalLoginAccount" name="account" placeholder="请输入账号" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modalLoginPassword">密码</label>
+                        <input type="password" id="modalLoginPassword" name="password" placeholder="请输入密码" required>
+                    </div>
+                    <button type="submit" class="auth-modal-btn auth-modal-btn-primary">登录</button>
+                </form>
+                <div class="auth-modal-footer">
+                    <span>还没有账号？</span>
+                    <a href="javascript:void(0)" class="auth-modal-link" onclick="showRegisterForm()">立即注册</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="auth-modal-page hidden" id="modalRegisterPage">
+            <div class="auth-modal-header">
+                <div class="auth-modal-logo">🚗</div>
+                <h2 class="auth-modal-title">创建账号</h2>
+                <p class="auth-modal-subtitle">加入拼拼坐，开启便捷出行</p>
+            </div>
+            <div class="auth-modal-body">
+                <form id="modalRegisterForm" class="auth-modal-form">
+                    <div class="form-group">
+                        <label for="modalRegisterAccount">用户名</label>
+                        <input type="text" id="modalRegisterAccount" name="account" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modalRegisterPassword">密码</label>
+                        <input type="password" id="modalRegisterPassword" name="password" placeholder="请输入密码" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modalRegisterConfirmPassword">确认密码</label>
+                        <input type="password" id="modalRegisterConfirmPassword" name="confirmPassword" placeholder="请再次输入密码" required>
+                    </div>
+                    <button type="submit" class="auth-modal-btn auth-modal-btn-primary">注册</button>
+                </form>
+                <div class="auth-modal-footer">
+                    <span>已有账号？</span>
+                    <a href="javascript:void(0)" class="auth-modal-link" onclick="showLoginForm()">立即登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
