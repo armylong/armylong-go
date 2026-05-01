@@ -268,10 +268,6 @@ function goToAddressManagement() {
     window.location.href = '/static/ppz-m/address/index.html';
 }
 
-function goToAddressMap() {
-    window.location.href = '/static/ppz-m/address-map/index.html';
-}
-
 function goToUserInfo() {
     showUserInfoPage();
 }
@@ -428,7 +424,6 @@ window.showLogin = showLogin;
 window.showRegister = showRegister;
 window.goToCarManagement = goToCarManagement;
 window.goToAddressManagement = goToAddressManagement;
-window.goToAddressMap = goToAddressMap;
 window.goToUserInfo = goToUserInfo;
 window.goBackToProfile = goBackToProfile;
 window.logout = logout;

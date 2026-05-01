@@ -51,28 +51,14 @@ function compactGaodeData(gaodeRawData, lng, lat) {
     return { formatted_address: '', lng: lng || 0, lat: lat || 0, province: '', city: '', district: '', township: '', adcode: '', aoi_name: '' };
 }
 
-let mapType = 1;
 let initialAddress = null;
 let currentSelectedAddress = null;
 let gaodeMap = null;
 let isEditMode = false;
-let editingAddressId = null;
-let editingAddressData = null;
 
 function initPage() {
-    mapType = parseInt(getUrlParam('type')) || 1;
-    editingAddressId = parseInt(getUrlParam('address_id')) || null;
-    isEditMode = editingAddressId !== null;
-    
     initialAddress = parseAddressParams();
-
-    const searchInput = document.getElementById('searchInput');
-    if (isEditMode) {
-        searchInput.placeholder = '搜索新地址';
-    } else {
-        searchInput.placeholder = mapType === 1 ? '搜索出发地地址' : '搜索目的地地址';
-    }
-
+    isEditMode = initialAddress && initialAddress.lng && initialAddress.lat;
     loadGaodeMapKey();
 }
 
@@ -147,32 +133,7 @@ async function initMap() {
         viewMode: '2D'
     };
 
-    if (isEditMode) {
-        showLoading();
-        try {
-            const result = await Auth.fetchApi('/ppz/ppz_map', 'getAddressDetail', {
-                address_id: editingAddressId
-            });
-            editingAddressData = result.data;
-            
-            if (editingAddressData) {
-                const gaodeData = parseGaodeData(editingAddressData.gaode_data);
-                if (gaodeData && gaodeData.location) {
-                    mapOptions.center = [gaodeData.location.lng, gaodeData.location.lat];
-                    initialAddress = {
-                        lng: gaodeData.location.lng,
-                        lat: gaodeData.location.lat,
-                        address: gaodeData.address
-                    };
-                }
-                mapType = editingAddressData.map_type;
-            }
-        } catch (error) {
-            console.error('加载地址详情失败:', error);
-            showToast(error.message || '加载地址失败', 'error');
-            hideLoading();
-        }
-    } else if (initialAddress && initialAddress.lng && initialAddress.lat) {
+    if (initialAddress && initialAddress.lng && initialAddress.lat) {
         mapOptions.center = [initialAddress.lng, initialAddress.lat];
     }
 
@@ -220,12 +181,6 @@ async function initMap() {
             location: { lng: initialAddress.lng, lat: initialAddress.lat }
         });
 
-        hideLoading();
-        initSearch();
-        return;
-    }
-
-    if (isEditMode && editingAddressData) {
         hideLoading();
         initSearch();
         return;
@@ -615,12 +570,7 @@ function selectAddressByIndex(index) {
     currentSelectedAddress = item;
     closeAddressList();
     clearSearchMarkers();
-    
-    if (isEditMode) {
-        saveAddress(item);
-    } else {
-        showRemarkModal();
-    }
+    confirmSelect();
 }
 
 window.__selectSearchAddress__ = function(index) {
@@ -655,14 +605,17 @@ function hideAddressInfoPanel() {
     panel.classList.add('hidden');
 }
 
-function confirmAddress() {
+function confirmSelect() {
     if (!currentSelectedAddress) {
         showToast('请先选择一个地址', { type: 'error' });
         return;
     }
 
     if (isEditMode) {
-        saveAddress(currentSelectedAddress);
+        const lng = currentSelectedAddress.location ? currentSelectedAddress.location.lng : 0;
+        const lat = currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0;
+        const gaodeData = compactGaodeData(currentSelectedAddress.gaodeRawData, lng, lat);
+        window.parent.postMessage({ type: 'addressSelected', data: { gaode_data: gaodeData } }, '*');
     } else {
         showRemarkModal();
     }
@@ -670,16 +623,17 @@ function confirmAddress() {
 
 function showRemarkModal() {
     const modal = document.getElementById('addressRemarkModal');
-    const titleEl = document.getElementById('remarkModalTitle');
     const nameInput = document.getElementById('addressName');
     const remarkInput = document.getElementById('addressRemark');
 
-    const typeTitle = mapType === 1 ? '出发地' : '目的地';
-    titleEl.textContent = `添加${typeTitle}备注`;
+    const gaodeData = currentSelectedAddress ? compactGaodeData(
+        currentSelectedAddress.gaodeRawData,
+        currentSelectedAddress.location ? currentSelectedAddress.location.lng : 0,
+        currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0
+    ) : {};
 
-    const displayInfo = parseGaodeData(currentSelectedAddress.gaodeRawData);
-    nameInput.value = currentSelectedAddress.name || displayInfo.name || '';
-    remarkInput.value = currentSelectedAddress.address || displayInfo.address || '';
+    nameInput.value = gaodeData.aoi_name || '';
+    remarkInput.value = gaodeData.formatted_address || '';
 
     modal.classList.add('show');
     nameInput.focus();
@@ -690,7 +644,7 @@ function closeRemarkModal() {
     modal.classList.remove('show');
 }
 
-async function submitRemark() {
+function submitRemark() {
     const nameInput = document.getElementById('addressName');
     const remark = nameInput.value.trim();
 
@@ -706,80 +660,12 @@ async function submitRemark() {
     const lat = currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0;
     const gaodeData = compactGaodeData(currentSelectedAddress.gaodeRawData, lng, lat);
 
-    console.log('选择的地址信息:', {
-        map_type: mapType,
-        remark: remark,
-        gaode_data: gaodeData
-    });
-
-    showLoading();
-    
-    try {
-        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
-            map_type: mapType,
-            remark: remark,
-            gaode_data: gaodeData
-        });
-        
-        hideLoading();
-        showToast('地址保存成功', { type: 'success' });
-        
-        setTimeout(function() {
-            window.location.href = '/static/ppz-m/address/index.html';
-        }, 500);
-    } catch (error) {
-        hideLoading();
-        console.error('保存地址失败:', error);
-        showToast(error.message || '保存地址失败', 'error');
-    }
+    window.parent.postMessage({ type: 'addressSelected', data: { gaode_data: gaodeData, remark: remark } }, '*');
 }
 
-async function saveAddress(addressInfo) {
-    const lng = addressInfo.location ? addressInfo.location.lng : 0;
-    const lat = addressInfo.location ? addressInfo.location.lat : 0;
-    const gaodeData = compactGaodeData(addressInfo.gaodeRawData, lng, lat);
-
-    console.log('更新地址信息:', {
-        address_id: editingAddressId,
-        map_type: mapType,
-        remark: editingAddressData.remark,
-        gaode_data: gaodeData
-    });
-
-    showLoading();
-    
-    try {
-        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
-            address_id: editingAddressId,
-            map_type: mapType,
-            remark: editingAddressData.remark,
-            gaode_data: gaodeData
-        });
-        
-        hideLoading();
-        showToast('地址更新成功', { type: 'success' });
-        
-        setTimeout(function() {
-            window.location.href = '/static/ppz-m/address/index.html';
-        }, 500);
-    } catch (error) {
-        hideLoading();
-        console.error('更新地址失败:', error);
-        showToast(error.message || '更新地址失败', 'error');
-    }
+function cancelSelect() {
+    window.parent.postMessage({ type: 'addressCancel' }, '*');
 }
-
-function goBack() {
-    if (document.referrer) {
-        window.history.back();
-    } else {
-        window.location.href = '/static/ppz-m/index.html';
-    }
-}
-
-window.__gaodeMapSelectAddress__ = function() {
-    confirmAddress();
-};
 
 document.addEventListener('DOMContentLoaded', initPage);
 
@@ -787,7 +673,8 @@ window.clearSearch = clearSearch;
 window.toggleAddressList = toggleAddressList;
 window.onAddressItemClick = onAddressItemClick;
 window.selectAddressByIndex = selectAddressByIndex;
-window.confirmAddress = confirmAddress;
+window.confirmSelect = confirmSelect;
+window.cancelSelect = cancelSelect;
 window.closeRemarkModal = closeRemarkModal;
 window.submitRemark = submitRemark;
-window.goBack = goBack;
+window.__gaodeMapSelectAddress__ = confirmSelect;

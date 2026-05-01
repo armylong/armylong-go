@@ -12,6 +12,9 @@ let touchClone = null;
 let touchLongPress = false;
 let touchLongPressTimer = null;
 
+let pendingMapType = null;
+let pendingEditAddressId = null;
+
 function onTouchStart(event) {
     const handleEl = event.target.closest('.drag-handle');
     if (!handleEl) return;
@@ -115,17 +118,19 @@ function initPage() {
         window.location.href = '/static/ppz-m/index.html';
         return;
     }
-    
+
     loadAddressList();
+
+    window.addEventListener('message', handleMapPickerMessage);
 }
 
 async function loadAddressList() {
     if (!Auth.isAuthenticated()) {
         return;
     }
-    
+
     showLoading();
-    
+
     try {
         const result = await Auth.fetchApi('/ppz/ppz_map', 'addressList', { map_type: 0 });
         const data = result.data;
@@ -149,7 +154,7 @@ function renderAddressList() {
 
 function renderAddressGroup(elementId, addresses, mapType) {
     const listElement = document.getElementById(elementId);
-    
+
     if (addresses.length === 0) {
         listElement.innerHTML = `
             <div class="empty-address">
@@ -160,12 +165,12 @@ function renderAddressGroup(elementId, addresses, mapType) {
         `;
         return;
     }
-    
+
     let html = '';
     addresses.forEach((addr, index) => {
         const gaodeData = parseGaodeData(addr.gaode_data);
         const isEditing = editingAddressId === addr.address_id;
-        
+
         html += `
             <div class="address-item" 
                  data-address-id="${addr.address_id}" 
@@ -181,7 +186,7 @@ function renderAddressGroup(elementId, addresses, mapType) {
                       ontouchstart="onTouchStart(event)"
                       ontouchmove="onTouchMove(event)"
                       ontouchend="onTouchEnd(event)">⋮⋮</span>
-                <div class="address-info" onclick="event.stopPropagation(); goToEditAddress(${addr.address_id})">
+                <div class="address-info" onclick="event.stopPropagation(); openMapPickerEdit(${addr.address_id}, ${mapType})">
                     ${isEditing ? renderEditingName(addr) : renderDisplayName(addr, gaodeData)}
                     <div class="address-detail">${gaodeData.address || ''}</div>
                 </div>
@@ -191,7 +196,7 @@ function renderAddressGroup(elementId, addresses, mapType) {
             </div>
         `;
     });
-    
+
     listElement.innerHTML = html;
 }
 
@@ -229,18 +234,133 @@ function goBackToProfile() {
     window.location.href = '/static/ppz-m/index.html';
 }
 
-function goToAddAddress(mapType) {
-    window.location.href = `/static/ppz-m/address-map/index.html?type=${mapType}`;
+function openMapPicker(mapType) {
+    pendingMapType = mapType;
+    pendingEditAddressId = null;
+
+    const overlay = document.getElementById('mapPickerOverlay');
+    const iframe = document.getElementById('mapPickerFrame');
+
+    iframe.src = '/static/ppz-m/address-map/index.html';
+    overlay.classList.add('show');
+
+    requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+            overlay.classList.add('show-active');
+        });
+    });
 }
 
-function goToEditAddress(addressId) {
-    window.location.href = `/static/ppz-m/address-map/index.html?address_id=${addressId}`;
+function openMapPickerEdit(addressId, mapType) {
+    const addresses = startAddresses.concat(destAddresses);
+    const addr = addresses.find(a => a.address_id === addressId);
+    if (!addr) return;
+
+    const gaodeData = parseGaodeData(addr.gaode_data);
+    const lng = gaodeData.location ? gaodeData.location.lng : '';
+    const lat = gaodeData.location ? gaodeData.location.lat : '';
+
+    pendingMapType = mapType;
+    pendingEditAddressId = addressId;
+
+    const overlay = document.getElementById('mapPickerOverlay');
+    const iframe = document.getElementById('mapPickerFrame');
+
+    let src = '/static/ppz-m/address-map/index.html';
+    if (lng && lat) {
+        src += '?lng=' + lng + '&lat=' + lat;
+    }
+
+    iframe.src = src;
+    overlay.classList.add('show');
+
+    requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+            overlay.classList.add('show-active');
+        });
+    });
+}
+
+function closeMapPicker() {
+    const overlay = document.getElementById('mapPickerOverlay');
+    overlay.classList.remove('show-active');
+
+    overlay.addEventListener('transitionend', function handler() {
+        overlay.removeEventListener('transitionend', handler);
+        overlay.classList.remove('show');
+        document.getElementById('mapPickerFrame').src = '';
+    });
+}
+
+function handleMapPickerMessage(event) {
+    if (event.data.type === 'addressSelected') {
+        closeMapPicker();
+
+        const result = event.data.data;
+
+        if (pendingEditAddressId) {
+            saveEditAddress(pendingEditAddressId, pendingMapType, result.gaode_data);
+        } else {
+            saveNewAddress(pendingMapType, result.remark, result.gaode_data);
+        }
+    } else if (event.data.type === 'addressCancel') {
+        closeMapPicker();
+    }
+}
+
+async function saveNewAddress(mapType, remark, gaodeData) {
+    showLoading();
+
+    try {
+        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
+            map_type: mapType,
+            remark: remark,
+            gaode_data: gaodeData
+        });
+
+        hideLoading();
+        showToast('地址保存成功', { type: 'success' });
+        loadAddressList();
+    } catch (error) {
+        hideLoading();
+        console.error('保存地址失败:', error);
+        showToast(error.message || '保存地址失败', 'error');
+    }
+}
+
+async function saveEditAddress(addressId, mapType, gaodeData) {
+    const addresses = startAddresses.concat(destAddresses);
+    const addr = addresses.find(a => a.address_id === addressId);
+    if (!addr) return;
+
+    if (!confirm('确定要更改此地址的位置吗？')) {
+        return;
+    }
+
+    showLoading();
+
+    try {
+        await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
+            address_id: addressId,
+            map_type: mapType,
+            remark: addr.remark,
+            gaode_data: gaodeData
+        });
+
+        hideLoading();
+        showToast('地址更新成功', { type: 'success' });
+        loadAddressList();
+    } catch (error) {
+        hideLoading();
+        console.error('更新地址失败:', error);
+        showToast(error.message || '更新地址失败', 'error');
+    }
 }
 
 function startEditAddress(addressId) {
     editingAddressId = addressId;
     renderAddressList();
-    
+
     setTimeout(function() {
         const input = document.getElementById('editInput_' + addressId);
         if (input) {
@@ -283,7 +403,7 @@ async function confirmEditAddress(addressId) {
     }
 
     showLoading();
-    
+
     try {
         await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
             address_id: addressId,
@@ -291,7 +411,7 @@ async function confirmEditAddress(addressId) {
             remark: newRemark,
             gaode_data: addr.gaode_data
         });
-        
+
         editingAddressId = null;
         hideLoading();
         showToast('修改成功', { type: 'success' });
@@ -307,14 +427,14 @@ async function deleteAddress(addressId) {
     if (!confirm('确定要删除这个地址吗？')) {
         return;
     }
-    
+
     showLoading();
-    
+
     try {
         await Auth.fetchApi('/ppz/ppz_map', 'deleteAddress', {
             address_id: addressId
         });
-        
+
         showToast('删除成功', { type: 'success' });
         loadAddressList();
     } catch (error) {
@@ -327,8 +447,8 @@ async function deleteAddress(addressId) {
 
 async function moveAddress(mapType, fromIndex, toIndex) {
     const addresses = mapType === 1 ? startAddresses : destAddresses;
-    
-    if (fromIndex < 0 || fromIndex >= addresses.length || 
+
+    if (fromIndex < 0 || fromIndex >= addresses.length ||
         toIndex < 0 || toIndex >= addresses.length) {
         return;
     }
@@ -340,7 +460,7 @@ async function moveAddress(mapType, fromIndex, toIndex) {
     const toSort = toAddr.sort;
 
     showLoading();
-    
+
     try {
         await Auth.fetchApi('/ppz/ppz_map', 'updateAddressSort', {
             address_id: fromAddr.address_id,
@@ -351,7 +471,7 @@ async function moveAddress(mapType, fromIndex, toIndex) {
             address_id: toAddr.address_id,
             new_sort: fromSort
         });
-        
+
         showToast('排序已更新', { type: 'success' });
         loadAddressList();
     } catch (error) {
@@ -366,7 +486,7 @@ function onDragStart(event) {
     const handleEl = event.target;
     const itemEl = handleEl.closest('.address-item');
     if (!itemEl) return;
-    
+
     draggedItem = itemEl;
     itemEl.classList.add('dragging');
     event.dataTransfer.effectAllowed = 'move';
@@ -386,7 +506,7 @@ function onDragEnd(event) {
 function onDragOver(event) {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    
+
     const targetItem = event.target.closest('.address-item');
     if (targetItem && targetItem !== draggedItem) {
         document.querySelectorAll('.address-item').forEach(item => {
@@ -405,7 +525,7 @@ function onDragLeave(event) {
 
 async function onDrop(event) {
     event.preventDefault();
-    
+
     const targetItem = event.target.closest('.address-item');
     if (!targetItem || targetItem === draggedItem) {
         return;
@@ -413,7 +533,7 @@ async function onDrop(event) {
 
     const fromMapType = parseInt(draggedItem.dataset.mapType);
     const toMapType = parseInt(targetItem.dataset.mapType);
-    
+
     if (fromMapType !== toMapType) {
         showToast('只能在同一类型的地址间调整顺序', { type: 'error' });
         return;
@@ -428,8 +548,8 @@ async function onDrop(event) {
 document.addEventListener('DOMContentLoaded', initPage);
 
 window.goBackToProfile = goBackToProfile;
-window.goToAddAddress = goToAddAddress;
-window.goToEditAddress = goToEditAddress;
+window.openMapPicker = openMapPicker;
+window.openMapPickerEdit = openMapPickerEdit;
 window.startEditAddress = startEditAddress;
 window.cancelEditAddress = cancelEditAddress;
 window.onEditKeydown = onEditKeydown;
@@ -440,3 +560,6 @@ window.onDragEnd = onDragEnd;
 window.onDragOver = onDragOver;
 window.onDragLeave = onDragLeave;
 window.onDrop = onDrop;
+window.onTouchStart = onTouchStart;
+window.onTouchMove = onTouchMove;
+window.onTouchEnd = onTouchEnd;

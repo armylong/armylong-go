@@ -23,7 +23,7 @@
                 <div class="address-section">
                     <div class="address-section-header">
                         <span class="address-section-title">📍 出发地</span>
-                        <button class="btn btn-primary btn-sm" onclick="goToAddAddress(1)">
+                        <button class="btn btn-primary btn-sm" onclick="openMapPicker(1)">
                             + 添加
                         </button>
                     </div>
@@ -34,7 +34,7 @@
                 <div class="address-section">
                     <div class="address-section-header">
                         <span class="address-section-title">🎯 目的地</span>
-                        <button class="btn btn-primary btn-sm" onclick="goToAddAddress(2)">
+                        <button class="btn btn-primary btn-sm" onclick="openMapPicker(2)">
                             + 添加
                         </button>
                     </div>
@@ -43,6 +43,10 @@
                 </div>
             </div>
         </main>
+    </div>
+
+    <div class="subpage-overlay" id="mapPickerOverlay">
+        <iframe id="mapPickerFrame" class="subpage-iframe"></iframe>
     </div>
 
     <div class="loading" id="loading">
