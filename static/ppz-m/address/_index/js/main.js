@@ -1,7 +1,6 @@
 import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
-import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 
 let startAddresses = [];
 let destAddresses = [];
@@ -117,43 +116,58 @@ function initPage() {
         return;
     }
     
-    window.addEventListener('message', function(event) {
-        if (event.origin !== window.location.origin) {
-            return;
-        }
-        
-        if (event.data && event.data.type === 'SAVE_ADDRESS') {
-            handleMapPageMessage(event.data.data);
-        }
-    });
+    window.addEventListener('message', handleMapMessage);
     
-    const action = getUrlParam('action');
-    if (action === 'save_address') {
-        handleSaveAddressFromMapPage();
-    } else {
-        loadAddressList();
-    }
+    loadAddressList();
 }
 
-async function submitAddressData(data) {
-    const mapType = data.map_type;
-    const remark = data.remark;
-    const gaodeData = data.gaode_data;
-    const addressId = data.address_id;
+function openMapPage(url) {
+    const overlay = document.getElementById('mapIframeOverlay');
+    const iframe = document.getElementById('mapIframe');
+    
+    iframe.src = url;
+    overlay.classList.add('show');
+}
 
-    if (!mapType || !remark || !gaodeData) {
-        showToast('参数不完整', { type: 'error' });
+function closeMapPage() {
+    const overlay = document.getElementById('mapIframeOverlay');
+    const iframe = document.getElementById('mapIframe');
+    
+    overlay.classList.remove('show');
+    iframe.src = 'about:blank';
+}
+
+async function handleMapMessage(event) {
+    const data = event.data;
+    
+    if (!data) {
+        return;
+    }
+
+    if (data.type === 'close_map_page') {
+        closeMapPage();
+        return;
+    }
+
+    if (data.type !== 'address_selected') {
+        return;
+    }
+
+    const { map_type: mapType, remark, gaode_data: gaodeData, address_id: addressId } = data.payload;
+
+    if (mapType === undefined || !remark || !gaodeData) {
+        showToast('数据不完整', { type: 'error' });
         return;
     }
 
     const requestData = {
-        map_type: parseInt(mapType),
+        map_type: mapType,
         remark: remark,
         gaode_data: gaodeData
     };
 
     if (addressId) {
-        requestData.address_id = parseInt(addressId);
+        requestData.address_id = addressId;
     }
 
     showLoading();
@@ -162,65 +176,14 @@ async function submitAddressData(data) {
         await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', requestData);
         hideLoading();
         showToast(addressId ? '地址更新成功' : '地址保存成功', { type: 'success' });
+        
+        closeMapPage();
         loadAddressList();
     } catch (error) {
         hideLoading();
         console.error('保存地址失败:', error);
         showToast(error.message || '保存地址失败', 'error');
     }
-}
-
-function handleMapPageMessage(data) {
-    closeMapIframe();
-    submitAddressData(data);
-}
-
-async function handleSaveAddressFromMapPage() {
-    const mapType = getUrlParam('map_type');
-    const remark = getUrlParam('remark');
-    const gaodeDataStr = getUrlParam('gaode_data');
-    const addressId = getUrlParam('address_id');
-
-    if (!mapType || !remark || !gaodeDataStr) {
-        showToast('参数不完整', { type: 'error' });
-        loadAddressList();
-        return;
-    }
-
-    let gaodeData;
-    try {
-        gaodeData = JSON.parse(gaodeDataStr);
-    } catch (e) {
-        try {
-            gaodeData = JSON.parse(decodeURIComponent(gaodeDataStr));
-        } catch (e2) {
-            console.error('解析 gaode_data 失败:', e2);
-            showToast('数据解析失败', { type: 'error' });
-            loadAddressList();
-            return;
-        }
-    }
-
-    const data = {
-        map_type: parseInt(mapType),
-        remark: remark,
-        gaode_data: gaodeData
-    };
-
-    if (addressId) {
-        data.address_id = parseInt(addressId);
-    }
-
-    const url = new URL(window.location.href);
-    url.searchParams.delete('action');
-    url.searchParams.delete('map_type');
-    url.searchParams.delete('remark');
-    url.searchParams.delete('gaode_data');
-    url.searchParams.delete('address_id');
-    
-    window.history.replaceState({}, '', url.toString());
-    
-    await submitAddressData(data);
 }
 
 async function loadAddressList() {
@@ -333,28 +296,12 @@ function goBackToProfile() {
     window.location.href = '/static/ppz-m/index.html';
 }
 
-function openMapIframe(url) {
-    const container = document.getElementById('mapIframeContainer');
-    const iframe = document.getElementById('mapIframe');
-    
-    iframe.src = url;
-    container.classList.add('show');
-}
-
-function closeMapIframe() {
-    const container = document.getElementById('mapIframeContainer');
-    const iframe = document.getElementById('mapIframe');
-    
-    container.classList.remove('show');
-    iframe.src = 'about:blank';
-}
-
 function goToAddAddress(mapType) {
-    openMapIframe(`/static/ppz-m/address-map/index.html?type=${mapType}`);
+    openMapPage(`/static/ppz-m/address-map/index.html?type=${mapType}`);
 }
 
 function goToEditAddress(addressId) {
-    openMapIframe(`/static/ppz-m/address-map/index.html?address_id=${addressId}`);
+    openMapPage(`/static/ppz-m/address-map/index.html?address_id=${addressId}`);
 }
 
 function startEditAddress(addressId) {

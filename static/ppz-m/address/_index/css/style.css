@@ -172,24 +172,28 @@
     background: #fee2e2;
 }
 
-.map-iframe-container {
+.map-iframe-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     background: #fff;
-    z-index: 10000;
+    z-index: 9999;
     display: none;
 }
 
-.map-iframe-container.show {
+.map-iframe-overlay.show {
     display: block;
+}
+
+.map-iframe-container {
+    width: 100%;
+    height: 100%;
 }
 
 .map-iframe-container iframe {
     width: 100%;
     height: 100%;
     border: none;
-    display: block;
 }

@@ -643,14 +643,6 @@ function closeRemarkModal() {
     modal.classList.remove('show');
 }
 
-function isInIframe() {
-    try {
-        return window.parent !== window;
-    } catch (e) {
-        return false;
-    }
-}
-
 function submitRemark() {
     const nameInput = document.getElementById('addressName');
     const remark = nameInput.value.trim();
@@ -672,49 +664,27 @@ function submitRemark() {
         address_id: editingAddressId
     });
 
-    const messageData = {
-        type: 'SAVE_ADDRESS',
-        data: {
-            map_type: mapType,
-            remark: remark,
-            gaode_data: gaodeData
-        }
+    const addressData = {
+        map_type: mapType,
+        remark: remark,
+        gaode_data: gaodeData
     };
 
     if (editingAddressId) {
-        messageData.data.address_id = editingAddressId;
+        addressData.address_id = editingAddressId;
     }
 
-    if (isInIframe()) {
-        try {
-            window.parent.postMessage(messageData, window.location.origin);
-            return;
-        } catch (e) {
-            console.warn('postMessage 发送失败:', e);
-        }
-    }
+    const message = {
+        type: 'address_selected',
+        payload: addressData
+    };
 
-    if (window.opener && !window.opener.closed) {
-        try {
-            window.opener.postMessage(messageData, window.location.origin);
-            window.close();
-            return;
-        } catch (e) {
-            console.warn('postMessage 发送失败:', e);
-        }
+    if (window.parent !== window) {
+        window.parent.postMessage(message, '*');
+    } else {
+        localStorage.setItem('pending_address_data', JSON.stringify(addressData));
+        window.location.href = '/static/ppz-m/address/index.html';
     }
-
-    const params = new URLSearchParams();
-    params.set('action', 'save_address');
-    params.set('map_type', mapType);
-    params.set('remark', remark);
-    params.set('gaode_data', JSON.stringify(gaodeData));
-    
-    if (editingAddressId) {
-        params.set('address_id', editingAddressId);
-    }
-
-    window.location.href = '/static/ppz-m/address/index.html?' + params.toString();
 }
 
 function saveAddress(addressInfo) {
@@ -728,47 +698,33 @@ function saveAddress(addressInfo) {
         gaode_data: gaodeData
     });
 
-    const messageData = {
-        type: 'SAVE_ADDRESS',
-        data: {
-            map_type: mapType,
-            remark: remark,
-            gaode_data: gaodeData,
-            address_id: editingAddressId
-        }
+    const addressData = {
+        map_type: mapType,
+        remark: remark,
+        gaode_data: gaodeData,
+        address_id: editingAddressId
     };
 
-    if (isInIframe()) {
-        try {
-            window.parent.postMessage(messageData, window.location.origin);
-            return;
-        } catch (e) {
-            console.warn('postMessage 发送失败:', e);
-        }
+    const message = {
+        type: 'address_selected',
+        payload: addressData
+    };
+
+    if (window.parent !== window) {
+        window.parent.postMessage(message, '*');
+    } else {
+        localStorage.setItem('pending_address_data', JSON.stringify(addressData));
+        window.location.href = '/static/ppz-m/address/index.html';
     }
-
-    if (window.opener && !window.opener.closed) {
-        try {
-            window.opener.postMessage(messageData, window.location.origin);
-            window.close();
-            return;
-        } catch (e) {
-            console.warn('postMessage 发送失败:', e);
-        }
-    }
-
-    const params = new URLSearchParams();
-    params.set('action', 'save_address');
-    params.set('map_type', mapType);
-    params.set('remark', remark);
-    params.set('gaode_data', JSON.stringify(gaodeData));
-    params.set('address_id', editingAddressId);
-
-    window.location.href = '/static/ppz-m/address/index.html?' + params.toString();
 }
 
 function goBack() {
-    if (document.referrer) {
+    if (window.parent !== window) {
+        const message = {
+            type: 'close_map_page'
+        };
+        window.parent.postMessage(message, '*');
+    } else if (document.referrer) {
         window.history.back();
     } else {
         window.location.href = '/static/ppz-m/index.html';
