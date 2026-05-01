@@ -1,27 +1,52 @@
-.address-section {
-    margin-bottom: 20px;
-    background: #fff;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.address-section-header {
+.page-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 12px 16px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background-color: #fff;
+    border-bottom: 1px solid #eee;
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
-.address-section-title {
-    font-size: 16px;
+.btn-back {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #667eea;
+    cursor: pointer;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.btn-back:hover {
+    background-color: #f5f7fa;
+}
+
+.page-header h1 {
+    font-size: 17px;
     font-weight: 600;
+    color: #333;
+}
+
+.drag-tip {
+    text-align: center;
+    font-size: 12px;
+    color: #b8860b;
+    background: #fff8e1;
+    padding: 4px 0;
+    border-bottom: 1px solid #fef3c7;
 }
 
 .address-list {
-    padding: 0;
-    margin: 0;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
 .address-item {

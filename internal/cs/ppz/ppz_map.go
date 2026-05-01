@@ -4,7 +4,6 @@ import "encoding/json"
 
 type UploadAddressRequest struct {
 	AddressId int64           `json:"address_id" form:"address_id"`
-	MapType   int             `json:"map_type" form:"map_type"`
 	Remark    string          `json:"remark" form:"remark"`
 	GaodeData json.RawMessage `json:"gaode_data" form:"gaode_data"`
 }
@@ -13,18 +12,14 @@ type UploadAddressResponse struct {
 	AddressId int64 `json:"address_id"`
 }
 
-type AddressListRequest struct {
-	MapType int `json:"map_type" form:"map_type"`
-}
+type AddressListRequest struct{}
 
 type AddressListResponse struct {
-	StartList []*AddressListItem `json:"start_list"`
-	DestList  []*AddressListItem `json:"dest_list"`
+	List []*AddressListItem `json:"list"`
 }
 
 type AddressListItem struct {
 	AddressId int64           `json:"address_id"`
-	MapType   int             `json:"map_type"`
 	Remark    string          `json:"remark"`
 	GaodeData json.RawMessage `json:"gaode_data"`
 	Sort      int64           `json:"sort"`
@@ -49,7 +44,6 @@ type GetAddressDetailRequest struct {
 
 type GetAddressDetailResponse struct {
 	AddressId int64           `json:"address_id"`
-	MapType   int             `json:"map_type"`
 	Remark    string          `json:"remark"`
 	GaodeData json.RawMessage `json:"gaode_data"`
 	Sort      int64           `json:"sort"`
