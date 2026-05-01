@@ -6,7 +6,7 @@ let currentCar = null;
 
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/index.html';
+        window.location.href = '/static/ppz-m/profile/';
         return;
     }
     

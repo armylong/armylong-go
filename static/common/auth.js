@@ -142,6 +142,68 @@ export const Auth = {
         return result;
     },
 
+    async fetchInit() {
+        const cached = localStorage.getItem('init_data');
+        if (cached) {
+            try {
+                return JSON.parse(cached);
+            } catch (e) {
+                localStorage.removeItem('init_data');
+            }
+        }
+
+        if (!this.getToken()) {
+            return null;
+        }
+
+        try {
+            const result = await this.fetchApi('/init', 'init', {});
+            const data = result.data;
+            if (data) {
+                localStorage.setItem('init_data', JSON.stringify(data));
+            }
+            return data;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    clearInit() {
+        localStorage.removeItem('init_data');
+    },
+
+    async refreshInit() {
+        this.clearInit();
+        return this.fetchInit();
+    },
+
+    getUser() {
+        const cached = localStorage.getItem('init_data');
+        if (!cached) return null;
+        try {
+            const data = JSON.parse(cached);
+            return data.user || null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    getPpzUser() {
+        const cached = localStorage.getItem('init_data');
+        if (!cached) return null;
+        try {
+            const data = JSON.parse(cached);
+            return data.ppz_user || null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    isDriver() {
+        const ppzUser = this.getPpzUser();
+        return ppzUser ? (ppzUser.car_count || 0) > 0 : false;
+    },
+
     async getUserInfo() {
         if (!this.getToken()) {
             return null;

@@ -6,6 +6,7 @@ import (
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
 	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
+	initController "github.com/armylong/armylong-go/internal/controllers/init"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
@@ -42,6 +43,7 @@ func RegisterRouters(engine *gin.Engine) {
 	// ==================== 登录即可访问 ====================
 	publicGroup := engine.Group("", middlewares.Middleware)
 
+	longgin.RegisterJsonController(publicGroup.Group("/init"), &initController.InitController{})
 	longgin.RegisterJsonController(publicGroup.Group("/user"), &userController.UserController{})
 	longgin.RegisterJsonController(publicGroup.Group("/user/demo"), &userController.DemoController{})
 	longgin.RegisterJsonController(publicGroup.Group("/yangfen"), &yangfen.YangfenController{})

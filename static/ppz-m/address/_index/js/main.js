@@ -115,7 +115,7 @@ function onTouchEnd(event) {
 
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/index.html';
+        window.location.href = '/static/ppz-m/profile/';
         return;
     }
 
@@ -231,7 +231,7 @@ function renderEditingName(addr) {
 }
 
 function goBackToProfile() {
-    window.location.href = '/static/ppz-m/index.html';
+    window.history.back();
 }
 
 function openMapPicker(mapType) {

@@ -1,0 +1,169 @@
+.login-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10002;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.login-modal-overlay.show {
+    display: flex;
+    opacity: 1;
+}
+
+.login-modal-card {
+    width: 90%;
+    max-width: 380px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    padding: 36px 28px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transform: translateY(20px) scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.login-modal-overlay.show .login-modal-card {
+    transform: translateY(0) scale(1);
+}
+
+.login-modal-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.login-modal-logo {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.login-modal-header h2 {
+    font-size: 22px;
+    color: #333;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.login-modal-header p {
+    font-size: 13px;
+    color: #999;
+}
+
+.login-modal-form .form-group {
+    margin-bottom: 16px;
+}
+
+.login-modal-form .form-group input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid #e8e8e8;
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.25s ease;
+    background-color: #fafafa;
+    outline: none;
+}
+
+.login-modal-form .form-group input:focus {
+    border-color: #667eea;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+}
+
+.login-modal-form .form-group input::placeholder {
+    color: #bbb;
+}
+
+.login-modal-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-top: 4px;
+}
+
+.login-modal-btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.login-modal-btn-primary:hover {
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    transform: translateY(-1px);
+}
+
+.login-modal-btn-primary:active {
+    transform: translateY(0);
+}
+
+.login-modal-footer {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #999;
+}
+
+.login-modal-link {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.login-modal-link:hover {
+    text-decoration: underline;
+}
+
+.login-modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 50%;
+    font-size: 18px;
+    color: #999;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.login-modal-close:hover {
+    background: rgba(0, 0, 0, 0.1);
+    color: #666;
+}
+
+.login-modal-card {
+    position: relative;
+}
+
+@media (max-width: 480px) {
+    .login-modal-card {
+        padding: 28px 20px;
+        border-radius: 16px;
+    }
+
+    .login-modal-logo {
+        font-size: 40px;
+    }
+
+    .login-modal-header h2 {
+        font-size: 20px;
+    }
+}

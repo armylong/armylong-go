@@ -8,7 +8,7 @@ let carouselInterval = null;
 
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/index.html';
+        window.location.href = '/static/ppz-m/profile/';
         return;
     }
     loadMyCars();
@@ -157,7 +157,7 @@ function updateCarousel() {
 }
 
 function goBackToProfile() {
-    window.location.href = '/static/ppz-m/index.html';
+    window.history.back();
 }
 
 function goToAddCar() {
