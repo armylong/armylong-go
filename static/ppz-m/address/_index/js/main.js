@@ -2,8 +2,7 @@ import { Auth } from '/static/common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
 import { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 
-let startAddresses = [];
-let destAddresses = [];
+let addresses = [];
 let draggedItem = null;
 let editingAddressId = null;
 let touchDragItem = null;
@@ -12,7 +11,6 @@ let touchClone = null;
 let touchLongPress = false;
 let touchLongPressTimer = null;
 
-let pendingMapType = null;
 let pendingEditAddressId = null;
 
 function onTouchStart(event) {
@@ -92,15 +90,9 @@ function onTouchEnd(event) {
         if (targetEl) {
             const targetItem = targetEl.closest('.address-item');
             if (targetItem && targetItem !== touchDragItem) {
-                const fromMapType = parseInt(touchDragItem.dataset.mapType);
-                const toMapType = parseInt(targetItem.dataset.mapType);
-                if (fromMapType !== toMapType) {
-                    showToast('只能在同一类型的地址间调整顺序', { type: 'error' });
-                } else {
-                    const fromIndex = parseInt(touchDragItem.dataset.index);
-                    const toIndex = parseInt(targetItem.dataset.index);
-                    moveAddress(fromMapType, fromIndex, toIndex);
-                }
+                const fromIndex = parseInt(touchDragItem.dataset.index);
+                const toIndex = parseInt(targetItem.dataset.index);
+                moveAddress(fromIndex, toIndex);
             }
         }
     }
@@ -135,8 +127,7 @@ async function loadAddressList() {
         const result = await Auth.fetchApi('/ppz/ppz_map', 'addressList', { map_type: 0 });
         const data = result.data;
         if (data) {
-            startAddresses = data.start_list || [];
-            destAddresses = data.dest_list || [];
+            addresses = data.list || [];
             renderAddressList();
         }
     } catch (error) {
@@ -148,17 +139,12 @@ async function loadAddressList() {
 }
 
 function renderAddressList() {
-    renderAddressGroup('startAddressList', startAddresses, 1);
-    renderAddressGroup('destAddressList', destAddresses, 2);
-}
-
-function renderAddressGroup(elementId, addresses, mapType) {
-    const listElement = document.getElementById(elementId);
+    const listElement = document.getElementById('addressList');
 
     if (addresses.length === 0) {
         listElement.innerHTML = `
             <div class="empty-address">
-                <div class="empty-icon">${mapType === 1 ? '📍' : '🎯'}</div>
+                <div class="empty-icon">📍</div>
                 <p class="empty-text">暂无地址</p>
                 <p class="empty-text" style="font-size: 12px; margin-top: 8px;">点击右上角"添加"按钮开始添加</p>
             </div>
@@ -174,8 +160,7 @@ function renderAddressGroup(elementId, addresses, mapType) {
         html += `
             <div class="address-item" 
                  data-address-id="${addr.address_id}" 
-                 data-index="${index}"
-                 data-map-type="${mapType}">
+                 data-index="${index}">
                 <span class="drag-handle" 
                       draggable="true"
                       ondragstart="onDragStart(event)"
@@ -186,7 +171,7 @@ function renderAddressGroup(elementId, addresses, mapType) {
                       ontouchstart="onTouchStart(event)"
                       ontouchmove="onTouchMove(event)"
                       ontouchend="onTouchEnd(event)">⋮⋮</span>
-                <div class="address-info" onclick="event.stopPropagation(); openMapPickerEdit(${addr.address_id}, ${mapType})">
+                <div class="address-info" onclick="event.stopPropagation(); openMapPickerEdit(${addr.address_id})">
                     ${isEditing ? renderEditingName(addr) : renderDisplayName(addr, gaodeData)}
                     <div class="address-detail">${gaodeData.address || ''}</div>
                 </div>
@@ -234,8 +219,7 @@ function goBackToProfile() {
     window.history.back();
 }
 
-function openMapPicker(mapType) {
-    pendingMapType = mapType;
+function openMapPicker() {
     pendingEditAddressId = null;
 
     const overlay = document.getElementById('mapPickerOverlay');
@@ -251,8 +235,7 @@ function openMapPicker(mapType) {
     });
 }
 
-function openMapPickerEdit(addressId, mapType) {
-    const addresses = startAddresses.concat(destAddresses);
+function openMapPickerEdit(addressId) {
     const addr = addresses.find(a => a.address_id === addressId);
     if (!addr) return;
 
@@ -260,7 +243,6 @@ function openMapPickerEdit(addressId, mapType) {
     const lng = gaodeData.location ? gaodeData.location.lng : '';
     const lat = gaodeData.location ? gaodeData.location.lat : '';
 
-    pendingMapType = mapType;
     pendingEditAddressId = addressId;
 
     const overlay = document.getElementById('mapPickerOverlay');
@@ -299,21 +281,21 @@ function handleMapPickerMessage(event) {
         const result = event.data.data;
 
         if (pendingEditAddressId) {
-            saveEditAddress(pendingEditAddressId, pendingMapType, result.gaode_data);
+            saveEditAddress(pendingEditAddressId, result.gaode_data);
         } else {
-            saveNewAddress(pendingMapType, result.remark, result.gaode_data);
+            saveNewAddress(result.remark, result.gaode_data);
         }
     } else if (event.data.type === 'addressCancel') {
         closeMapPicker();
     }
 }
 
-async function saveNewAddress(mapType, remark, gaodeData) {
+async function saveNewAddress(remark, gaodeData) {
     showLoading();
 
     try {
         await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
-            map_type: mapType,
+            map_type: 1,
             remark: remark,
             gaode_data: gaodeData
         });
@@ -328,8 +310,7 @@ async function saveNewAddress(mapType, remark, gaodeData) {
     }
 }
 
-async function saveEditAddress(addressId, mapType, gaodeData) {
-    const addresses = startAddresses.concat(destAddresses);
+async function saveEditAddress(addressId, gaodeData) {
     const addr = addresses.find(a => a.address_id === addressId);
     if (!addr) return;
 
@@ -342,7 +323,7 @@ async function saveEditAddress(addressId, mapType, gaodeData) {
     try {
         await Auth.fetchApi('/ppz/ppz_map', 'uploadAddress', {
             address_id: addressId,
-            map_type: mapType,
+            map_type: addr.map_type,
             remark: addr.remark,
             gaode_data: gaodeData
         });
@@ -396,7 +377,6 @@ async function confirmEditAddress(addressId) {
         return;
     }
 
-    const addresses = startAddresses.concat(destAddresses);
     const addr = addresses.find(a => a.address_id === addressId);
     if (!addr) {
         return;
@@ -445,9 +425,7 @@ async function deleteAddress(addressId) {
     }
 }
 
-async function moveAddress(mapType, fromIndex, toIndex) {
-    const addresses = mapType === 1 ? startAddresses : destAddresses;
-
+async function moveAddress(fromIndex, toIndex) {
     if (fromIndex < 0 || fromIndex >= addresses.length ||
         toIndex < 0 || toIndex >= addresses.length) {
         return;
@@ -531,18 +509,10 @@ async function onDrop(event) {
         return;
     }
 
-    const fromMapType = parseInt(draggedItem.dataset.mapType);
-    const toMapType = parseInt(targetItem.dataset.mapType);
-
-    if (fromMapType !== toMapType) {
-        showToast('只能在同一类型的地址间调整顺序', { type: 'error' });
-        return;
-    }
-
     const fromIndex = parseInt(draggedItem.dataset.index);
     const toIndex = parseInt(targetItem.dataset.index);
 
-    await moveAddress(fromMapType, fromIndex, toIndex);
+    await moveAddress(fromIndex, toIndex);
 }
 
 document.addEventListener('DOMContentLoaded', initPage);

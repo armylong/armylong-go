@@ -18,8 +18,9 @@ type AddressListRequest struct {
 }
 
 type AddressListResponse struct {
-	StartList []*AddressListItem `json:"start_list"`
-	DestList  []*AddressListItem `json:"dest_list"`
+	List      []*AddressListItem `json:"list"`
+	StartList []*AddressListItem `json:"start_list,omitempty"`
+	DestList  []*AddressListItem `json:"dest_list,omitempty"`
 }
 
 type AddressListItem struct {

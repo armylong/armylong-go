@@ -13,8 +13,8 @@ type ppzMapBusiness struct{}
 var PpzMapBusiness = &ppzMapBusiness{}
 
 func (b *ppzMapBusiness) UploadAddress(ctx context.Context, uid int64, req *ppzCs.UploadAddressRequest) (*ppzCs.UploadAddressResponse, error) {
-	if req.MapType != ppzModel.MapTypeStart && req.MapType != ppzModel.MapTypeDest {
-		return nil, fmt.Errorf("无效的地图类型")
+	if req.MapType <= 0 {
+		req.MapType = ppzModel.MapTypeStart
 	}
 
 	if req.AddressId > 0 {
@@ -56,39 +56,30 @@ func (b *ppzMapBusiness) UploadAddress(ctx context.Context, uid int64, req *ppzC
 
 func (b *ppzMapBusiness) GetAddressList(ctx context.Context, uid int64, req *ppzCs.AddressListRequest) (*ppzCs.AddressListResponse, error) {
 	response := &ppzCs.AddressListResponse{
+		List:      make([]*ppzCs.AddressListItem, 0),
 		StartList: make([]*ppzCs.AddressListItem, 0),
 		DestList:  make([]*ppzCs.AddressListItem, 0),
 	}
 
-	if req.MapType == 0 || req.MapType == ppzModel.MapTypeStart {
-		startAddresses, err := ppzModel.TbPpzMapAddressModel.ListByUidAndType(uid, ppzModel.MapTypeStart)
-		if err != nil {
-			return nil, fmt.Errorf("获取出发地列表失败: %w", err)
-		}
-		for _, addr := range startAddresses {
-			response.StartList = append(response.StartList, &ppzCs.AddressListItem{
-				AddressId: addr.AddressId,
-				MapType:   addr.MapType,
-				Remark:    addr.Remark,
-				GaodeData: addr.GaodeData,
-				Sort:      addr.Sort,
-			})
-		}
+	allAddresses, err := ppzModel.TbPpzMapAddressModel.ListByUid(uid)
+	if err != nil {
+		return nil, fmt.Errorf("获取地址列表失败: %w", err)
 	}
 
-	if req.MapType == 0 || req.MapType == ppzModel.MapTypeDest {
-		destAddresses, err := ppzModel.TbPpzMapAddressModel.ListByUidAndType(uid, ppzModel.MapTypeDest)
-		if err != nil {
-			return nil, fmt.Errorf("获取目的地列表失败: %w", err)
+	for _, addr := range allAddresses {
+		item := &ppzCs.AddressListItem{
+			AddressId: addr.AddressId,
+			MapType:   addr.MapType,
+			Remark:    addr.Remark,
+			GaodeData: addr.GaodeData,
+			Sort:      addr.Sort,
 		}
-		for _, addr := range destAddresses {
-			response.DestList = append(response.DestList, &ppzCs.AddressListItem{
-				AddressId: addr.AddressId,
-				MapType:   addr.MapType,
-				Remark:    addr.Remark,
-				GaodeData: addr.GaodeData,
-				Sort:      addr.Sort,
-			})
+		response.List = append(response.List, item)
+
+		if addr.MapType == ppzModel.MapTypeStart {
+			response.StartList = append(response.StartList, item)
+		} else if addr.MapType == ppzModel.MapTypeDest {
+			response.DestList = append(response.DestList, item)
 		}
 	}
 
