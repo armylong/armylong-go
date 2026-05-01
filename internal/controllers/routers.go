@@ -26,6 +26,7 @@ func RegisterRouters(engine *gin.Engine) {
 	engine.LoadHTMLGlob(`./templates/*.gohtml`)
 
 	engine.Static("/static", "./static")
+	engine.StaticFile("/favicon.ico", "./static/favicon.svg")
 
 	engine.Any(`/`, homepage)
 
