@@ -1,20 +1,21 @@
 import { Auth } from '/static/_common/auth.js';
+import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
-import { renderTabNav } from '/static/ppz-m/_common/tab-nav.js';
+import { renderTabNav, checkIsDriver } from '/static/ppz-m/_common/tab-nav.js';
 
 let currentUser = null;
 let isCertifiedDriver = false;
 
-function initPage() {
-    renderTabNav('profile');
+async function initPage() {
     setupEventListeners();
 
     if (!Auth.isAuthenticated()) {
+        renderTabNav('profile', false);
         window.location.href = '/static/ppz-m/';
         return;
     }
 
-    loadUserInfo();
+    await loadUserInfo();
 }
 
 function setupEventListeners() {
@@ -32,27 +33,21 @@ async function loadUserInfo() {
         return;
     }
 
-    const initData = Auth.getUser() ? { user: Auth.getUser(), ppz_user: Auth.getPpzUser() } : null;
-
-    if (!initData) {
-        try {
-            const data = await Auth.fetchInit();
-            if (!data) return;
-        } catch (error) {
-            console.error('获取初始化数据失败:', error);
-            if (error.message && (error.message.includes('登录') || error.message.includes('401'))) {
-                Auth.clearToken();
-                Auth.clearInit();
-                window.location.href = '/static/ppz-m/';
-            }
-            return;
+    try {
+        const data = await SessionData.fetch(['user', 'ppz_user']);
+        currentUser = data.user;
+        const ppzUser = data.ppz_user;
+        isCertifiedDriver = checkIsDriver(ppzUser);
+        renderTabNav('profile', isCertifiedDriver);
+        updateUserInfoDisplay();
+    } catch (error) {
+        console.error('获取用户数据失败:', error);
+        if (error.message && (error.message.includes('登录') || error.message.includes('401'))) {
+            Auth.clearToken();
+            SessionData.clear();
+            window.location.href = '/static/ppz-m/';
         }
     }
-
-    currentUser = Auth.getUser();
-    const ppzUser = Auth.getPpzUser();
-    isCertifiedDriver = ppzUser ? (ppzUser.car_count || 0) > 0 : false;
-    updateUserInfoDisplay();
 }
 
 function updateUserInfoDisplay() {
@@ -131,7 +126,7 @@ async function logout() {
     }
 
     Auth.clearToken();
-    Auth.clearInit();
+    SessionData.clear();
     currentUser = null;
     isCertifiedDriver = false;
 
@@ -194,7 +189,7 @@ async function submitEditField(e) {
 
         showToast('修改成功', { type: 'success' });
         closeEditFieldModal();
-        Auth.refreshInit().then(function() {
+        SessionData.refresh(['user']).then(function() {
             loadUserInfo();
         });
     } catch (error) {
@@ -248,7 +243,7 @@ async function submitChangePassword(e) {
         showToast('密码修改成功，请重新登录', { type: 'success' });
         closeChangePasswordModal();
         Auth.clearToken();
-        Auth.clearInit();
+        SessionData.clear();
         window.location.href = '/static/ppz-m/';
     } catch (error) {
         console.error('修改密码失败:', error);

@@ -1,4 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
+import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 
 let pendingCallback = null;
@@ -129,7 +130,7 @@ async function handleModalLogin(e) {
         const data = result.data;
         if (data && data.token) {
             Auth.setToken(data.token);
-            await Auth.fetchInit();
+            await SessionData.fetch(['user']);
             hideLoading();
             showToast('登录成功', { type: 'success' });
             closeLoginModal();
