@@ -1,47 +1,229 @@
+.detail-page {
+    min-height: 100vh;
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+.page-header h1 {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.btn-back {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.placeholder {
+    width: 36px;
+}
+
+.detail-content {
+    padding: 16px;
+}
+
+.detail-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+}
+
+.detail-image {
+    width: 100%;
+    height: 240px;
+    background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.detail-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.detail-image-placeholder {
+    font-size: 80px;
+    opacity: 0.5;
+}
+
+.detail-info {
+    padding: 20px;
+}
+
+.detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.status-pending {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.status-approved {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+}
+
+.status-rejected {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-item:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    min-width: 80px;
+}
+
+.detail-value {
+    font-size: 14px;
+    color: var(--text-primary);
+    text-align: right;
+    flex: 1;
+    margin-left: 12px;
+}
+
+.detail-value.multiline {
+    text-align: left;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+.plate-number-badge {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e40af;
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    padding: 6px 16px;
+    border-radius: 8px;
+    border: 2px solid #3b82f6;
+    letter-spacing: 3px;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15);
+}
+
+.color-badge {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid #d1d5db;
+}
+
 .photo-grid {
     display: flex;
-    gap: 16px;
-    margin-top: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 .photo-thumbnail {
-    width: 100px;
-    height: 75px;
-    border-radius: 8px;
+    width: 80px;
+    height: 80px;
     object-fit: cover;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    border: 2px solid #e5e7eb;
-    transition: all 0.3s ease;
+    border: 2px solid var(--border-color);
+    transition: all 0.2s;
 }
 
 .photo-thumbnail:hover {
-    border-color: #3b82f6;
+    border-color: var(--primary-color);
     transform: scale(1.05);
 }
 
 .photo-placeholder {
-    width: 100px;
-    height: 75px;
-    border-radius: 8px;
-    background: #f3f4f6;
+    width: 80px;
+    height: 80px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 24px;
-    border: 2px dashed #d1d5db;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    font-size: 32px;
+    border: 2px dashed var(--border-color);
 }
 
 .image-modal {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.9);
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.85);
     display: none;
     align-items: center;
     justify-content: center;
     z-index: 10000;
+    padding: 20px;
 }
 
 .image-modal.show {
@@ -49,42 +231,44 @@
 }
 
 .image-modal-content {
-    max-width: 90%;
-    max-height: 90%;
     position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
 }
 
 .image-modal-content img {
     max-width: 100%;
     max-height: 80vh;
-    border-radius: 8px;
-    object-fit: contain;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
 .image-modal-close {
     position: absolute;
     top: -40px;
     right: 0;
-    background: none;
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.2);
     border: none;
-    color: white;
-    font-size: 32px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 24px;
     cursor: pointer;
-    padding: 0;
-    width: 40px;
-    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: all 0.2s;
 }
 
 .image-modal-close:hover {
-    opacity: 0.8;
+    background: rgba(255, 255, 255, 0.3);
 }
 
 .image-modal-title {
-    color: white;
     text-align: center;
+    color: #fff;
     margin-top: 16px;
     font-size: 16px;
+    font-weight: 500;
 }

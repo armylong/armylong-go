@@ -16,6 +16,8 @@ type TbPpzCars struct {
 	CarId        int64     `json:"car_id" db:"pk"` // 车辆ID（主键）
 	Uid          int64     `json:"uid"`            // 用户ID
 	CarModel     string    `json:"car_model"`      // 车辆型号
+	PlateNumber  string    `json:"plate_number"`   // 车牌号
+	CarColor     string    `json:"car_color"`      // 车辆颜色
 	LicensePhoto string    `json:"license_photo"`  // 行驶证照片
 	DriverPhoto  string    `json:"driver_photo"`   // 驾驶证照片
 	Seats        int       `json:"seats"`          // 乘客座位数
@@ -44,6 +46,8 @@ func (m *tbPpzCarsModel) CreateTable() error {
 		car_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		car_model TEXT NOT NULL,
+		plate_number TEXT NOT NULL DEFAULT '',
+		car_color TEXT NOT NULL DEFAULT '',
 		license_photo TEXT NOT NULL,
 		driver_photo TEXT NOT NULL,
 		seats INTEGER NOT NULL DEFAULT 5,

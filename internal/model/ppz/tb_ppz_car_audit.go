@@ -19,6 +19,8 @@ const (
 
 type CarAuditData struct {
 	CarModel     string `json:"car_model"`     // 车辆型号
+	PlateNumber  string `json:"plate_number"`  // 车牌号
+	CarColor     string `json:"car_color"`     // 车辆颜色
 	LicensePhoto string `json:"license_photo"` // 行驶证照片
 	DriverPhoto  string `json:"driver_photo"`  // 驾驶证照片
 	Seats        int    `json:"seats"`         // 乘客座位数

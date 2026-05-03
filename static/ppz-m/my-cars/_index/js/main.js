@@ -54,14 +54,27 @@ function renderCarList() {
     let html = '';
     myCars.forEach(car => {
         const statusConfig = getReviewStatusConfig(car.audit_status);
+        const plateNumber = car.audit_data?.plate_number || '';
+        const carColor = car.audit_data?.car_color || '';
+        const seats = car.audit_data?.seats || '';
+        
         html += `
             <div class="car-item">
                 <div class="car-info" onclick="goToCarDetail(${car.audit_id})">
-                    ${car.car_id ? `<div class="car-id">#${car.car_id}</div>` : ''}
-                    <div class="car-model clickable">${car.audit_data?.car_model || ''}</div>
-                </div>
-                <div class="car-status">
-                    <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
+                    <div class="car-header-row">
+                        <div class="car-title-group">
+                            ${car.car_id ? `<span class="car-id">#${car.car_id}</span>` : ''}
+                            <span class="car-model clickable">${car.audit_data?.car_model || ''}</span>
+                        </div>
+                        <span class="status-badge ${statusConfig.class}">${statusConfig.text}</span>
+                    </div>
+                    ${plateNumber || carColor || seats ? `
+                    <div class="car-meta-row">
+                        ${plateNumber ? `<span class="plate-number-tag">${plateNumber}</span>` : ''}
+                        ${carColor ? `<span class="car-color-tag">${carColor}</span>` : ''}
+                        ${seats ? `<span class="seats-tag">${seats}座</span>` : ''}
+                    </div>
+                    ` : ''}
                 </div>
                 <div class="car-actions">
                     ${renderEditButton(car.audit_status, car.audit_id)}

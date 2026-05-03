@@ -42,6 +42,15 @@ func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.A
 	if req.CarModel == "" {
 		return nil, errors.New("车辆型号不能为空")
 	}
+	if req.PlateNumber == "" {
+		return nil, errors.New("车牌号不能为空")
+	}
+	if len(req.PlateNumber) != 7 && len(req.PlateNumber) != 8 {
+		return nil, errors.New("车牌号格式不正确，应为7位或8位字符")
+	}
+	if req.CarColor == "" {
+		return nil, errors.New("车辆颜色不能为空")
+	}
 	if req.LicensePhoto == "" {
 		return nil, errors.New("行驶证照片不能为空")
 	}
@@ -63,6 +72,8 @@ func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.A
 		CarId: 0,
 		AuditData: &ppzModel.CarAuditData{
 			CarModel:     req.CarModel,
+			PlateNumber:  req.PlateNumber,
+			CarColor:     req.CarColor,
 			LicensePhoto: req.LicensePhoto,
 			DriverPhoto:  req.DriverPhoto,
 			Seats:        req.Seats,
@@ -141,6 +152,15 @@ func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.
 	if req.CarModel == "" {
 		return nil, errors.New("车辆型号不能为空")
 	}
+	if req.PlateNumber == "" {
+		return nil, errors.New("车牌号不能为空")
+	}
+	if len(req.PlateNumber) != 7 && len(req.PlateNumber) != 8 {
+		return nil, errors.New("车牌号格式不正确，应为7位或8位字符")
+	}
+	if req.CarColor == "" {
+		return nil, errors.New("车辆颜色不能为空")
+	}
 	if req.LicensePhoto == "" {
 		return nil, errors.New("行驶证照片不能为空")
 	}
@@ -164,6 +184,8 @@ func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.
 
 	audit.AuditData = &ppzModel.CarAuditData{
 		CarModel:     req.CarModel,
+		PlateNumber:  req.PlateNumber,
+		CarColor:     req.CarColor,
 		LicensePhoto: req.LicensePhoto,
 		DriverPhoto:  req.DriverPhoto,
 		Seats:        req.Seats,
@@ -234,6 +256,8 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, a
 		car := &ppzModel.TbPpzCars{
 			Uid:          audit.Uid,
 			CarModel:     audit.AuditData.CarModel,
+			PlateNumber:  audit.AuditData.PlateNumber,
+			CarColor:     audit.AuditData.CarColor,
 			LicensePhoto: audit.AuditData.LicensePhoto,
 			DriverPhoto:  audit.AuditData.DriverPhoto,
 			Seats:        audit.AuditData.Seats,
@@ -251,6 +275,8 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, a
 			return fmt.Errorf("获取车辆记录失败: %w", err)
 		}
 		car.CarModel = audit.AuditData.CarModel
+		car.PlateNumber = audit.AuditData.PlateNumber
+		car.CarColor = audit.AuditData.CarColor
 		car.LicensePhoto = audit.AuditData.LicensePhoto
 		car.DriverPhoto = audit.AuditData.DriverPhoto
 		car.Seats = audit.AuditData.Seats

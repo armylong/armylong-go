@@ -17,6 +17,8 @@ type GetPpzUserInfoResponse struct {
 
 type AddMyCarRequest struct {
 	CarModel     string `json:"car_model" form:"car_model"`         // 车辆型号（必填）
+	PlateNumber  string `json:"plate_number" form:"plate_number"`   // 车牌号（必填）
+	CarColor     string `json:"car_color" form:"car_color"`         // 车辆颜色（必填）
 	LicensePhoto string `json:"license_photo" form:"license_photo"` // 行驶证照片（必填）
 	DriverPhoto  string `json:"driver_photo" form:"driver_photo"`   // 驾驶证照片（必填）
 	Seats        int    `json:"seats" form:"seats"`                 // 乘客座位数（必填）
@@ -33,6 +35,8 @@ type EditMyCarRequest struct {
 	AuditId      int64  `json:"audit_id" form:"audit_id"`           // 审核记录ID（必填）
 	CarId        int64  `json:"car_id" form:"car_id"`               // 车辆ID（兼容旧版本）
 	CarModel     string `json:"car_model" form:"car_model"`         // 车辆型号（必填）
+	PlateNumber  string `json:"plate_number" form:"plate_number"`   // 车牌号（必填）
+	CarColor     string `json:"car_color" form:"car_color"`         // 车辆颜色（必填）
 	LicensePhoto string `json:"license_photo" form:"license_photo"` // 行驶证照片（必填）
 	DriverPhoto  string `json:"driver_photo" form:"driver_photo"`   // 驾驶证照片（必填）
 	Seats        int    `json:"seats" form:"seats"`                 // 乘客座位数（必填）
@@ -55,6 +59,8 @@ type CarAuditDetail struct {
 	CarId        int64                  `json:"car_id"`        // 车辆ID（审核通过后才有值）
 	Uid          int64                  `json:"uid"`           // 用户ID
 	CarModel     string                 `json:"car_model"`     // 车辆型号
+	PlateNumber  string                 `json:"plate_number"`  // 车牌号
+	CarColor     string                 `json:"car_color"`     // 车辆颜色
 	LicensePhoto string                 `json:"license_photo"` // 行驶证照片
 	DriverPhoto  string                 `json:"driver_photo"`  // 驾驶证照片
 	Seats        int                    `json:"seats"`         // 乘客座位数
@@ -112,6 +118,8 @@ type DriverInfo struct {
 type CarSimpleInfo struct {
 	CarId        int64  `json:"car_id"`        // 车辆ID
 	CarModel     string `json:"car_model"`     // 车辆型号
+	PlateNumber  string `json:"plate_number"`  // 车牌号
+	CarColor     string `json:"car_color"`     // 车辆颜色
 	AuditStatus  int    `json:"audit_status"`  // 审核状态
 	ReviewStatus int    `json:"review_status"` // 兼容旧版本
 }
@@ -178,6 +186,8 @@ type CarAuditItem struct {
 	AuditId     int64     `json:"audit_id"`     // 审核记录ID
 	CarId       int64     `json:"car_id"`       // 车辆ID
 	CarModel    string    `json:"car_model"`    // 车辆型号
+	PlateNumber string    `json:"plate_number"` // 车牌号
+	CarColor    string    `json:"car_color"`    // 车辆颜色
 	Seats       int       `json:"seats"`        // 座位数
 	AuditStatus int       `json:"audit_status"` // 审核状态
 	CreatedAt   time.Time `json:"created_at"`   // 创建时间

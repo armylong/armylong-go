@@ -81,6 +81,20 @@ function renderCarDetail() {
                 <span class="detail-value">#${currentCar.car_id}</span>
             </div>` : ''}
             
+            ${currentCar.audit_data?.plate_number ? `<div class="detail-item">
+                <span class="detail-label">车牌号</span>
+                <span class="detail-value">
+                    <span class="plate-number-badge">${currentCar.audit_data.plate_number}</span>
+                </span>
+            </div>` : ''}
+            
+            ${currentCar.audit_data?.car_color ? `<div class="detail-item">
+                <span class="detail-label">车辆颜色</span>
+                <span class="detail-value">
+                    <span class="color-badge">${currentCar.audit_data.car_color}</span>
+                </span>
+            </div>` : ''}
+            
             <div class="detail-item">
                 <span class="detail-label">乘客座位数</span>
                 <span class="detail-value">${currentCar.audit_data?.seats || '-'} 座</span>

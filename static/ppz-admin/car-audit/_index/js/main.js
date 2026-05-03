@@ -161,6 +161,8 @@ function renderAuditList(drivers) {
                         <div class="car-details">
                             <div class="car-model">${escapeHtml(car.car_model)}</div>
                             <div class="car-meta">
+                                ${car.plate_number ? `<span class="plate-number-mini">${escapeHtml(car.plate_number)}</span>` : ''}
+                                ${car.car_color ? `<span class="car-color-mini">${escapeHtml(car.car_color)}</span>` : ''}
                                 <span>${car.seats}座</span>
                                 <span>审核ID: ${car.audit_id}</span>
                             </div>
@@ -313,6 +315,18 @@ async function openAuditDetail(auditId) {
                     <div class="audit-info-item">
                         <span class="audit-info-label">车辆型号</span>
                         <span class="audit-info-value">${escapeHtml(car.car_model)}</span>
+                    </div>
+                    <div class="audit-info-item">
+                        <span class="audit-info-label">车牌号</span>
+                        <span class="audit-info-value">
+                            ${car.plate_number ? `<span class="plate-number-badge-admin">${escapeHtml(car.plate_number)}</span>` : '-'}
+                        </span>
+                    </div>
+                    <div class="audit-info-item">
+                        <span class="audit-info-label">车辆颜色</span>
+                        <span class="audit-info-value">
+                            ${car.car_color ? `<span class="color-badge-admin">${escapeHtml(car.car_color)}</span>` : '-'}
+                        </span>
                     </div>
                     <div class="audit-info-item">
                         <span class="audit-info-label">座位数</span>
