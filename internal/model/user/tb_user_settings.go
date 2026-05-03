@@ -73,7 +73,10 @@ func (m *tbUserSettingsModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbUserSettings{})
 }
 
 func (m *tbUserSettingsModel) GetByUid(uid int64) (*TbUserSettings, error) {

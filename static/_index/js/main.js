@@ -1,4 +1,4 @@
-import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/common/auth.js';
+import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/_common/auth.js';
 
 let APPS = [];
 const APP_MAP = {};

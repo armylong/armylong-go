@@ -1,4 +1,4 @@
-import { Auth } from '/static/common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 
 const API_BASE = 'http://localhost/yangfen';
 

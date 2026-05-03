@@ -18,12 +18,14 @@ const (
 )
 
 type CarAuditData struct {
-	CarModel     string `json:"car_model"`     // 车辆型号
-	LicensePhoto string `json:"license_photo"` // 行驶证照片
-	DriverPhoto  string `json:"driver_photo"`  // 驾驶证照片
-	Seats        int    `json:"seats"`         // 乘客座位数
-	CarPhoto     string `json:"car_photo"`     // 车辆生活照
-	Description  string `json:"description"`   // 车辆简介
+	CarModel           string `json:"car_model"`            // 车辆型号
+	CarLicensePhoto    string `json:"car_license_photo"`    // 行驶证照片
+	DriverLicensePhoto string `json:"driver_license_photo"` // 驾驶证照片
+	LicensePlate       string `json:"license_plate"`        // 车牌号
+	CarColor           string `json:"car_color"`            // 车辆颜色
+	Seats              int    `json:"seats"`                // 乘客座位数
+	CarPhoto           string `json:"car_photo"`            // 车辆照片
+	Description        string `json:"description"`          // 车辆简介
 }
 
 func (d CarAuditData) Value() (driver.Value, error) {
@@ -83,7 +85,10 @@ func (m *tbPpzCarAuditModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzCarAudit{})
 }
 
 func (m *tbPpzCarAuditModel) Create(audit *TbPpzCarAudit) (int64, error) {

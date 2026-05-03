@@ -1,4 +1,4 @@
-import { Auth } from '/static/common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 
 export function parseGaodeData(gaodeData) {
     if (typeof gaodeData === 'string') {

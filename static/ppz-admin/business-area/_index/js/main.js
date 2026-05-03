@@ -1,6 +1,6 @@
-import { Auth, PERMISSION } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
-import { renderSidebar } from '/static/common/sidebar.js';
+import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
+import { renderSidebar } from '/static/_common/sidebar.js';
 
 const API_BASE = '/business_area';
 let currentPage = 1;

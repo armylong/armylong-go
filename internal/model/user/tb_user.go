@@ -52,10 +52,12 @@ func (m *tbUserModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbUser{})
 }
 
-// Create 创建用户
 func (m *tbUserModel) Create(user *TbUser) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), user)
 }

@@ -13,17 +13,19 @@ const (
 )
 
 type TbPpzCars struct {
-	CarId        int64     `json:"car_id" db:"pk"` // 车辆ID（主键）
-	Uid          int64     `json:"uid"`            // 用户ID
-	CarModel     string    `json:"car_model"`      // 车辆型号
-	LicensePhoto string    `json:"license_photo"`  // 行驶证照片
-	DriverPhoto  string    `json:"driver_photo"`   // 驾驶证照片
-	Seats        int       `json:"seats"`          // 乘客座位数
-	CarPhoto     string    `json:"car_photo"`      // 车辆生活照
-	Description  string    `json:"description"`    // 车辆简介
-	Status       int       `json:"status"`         // 状态: 1-正常 0-删除
-	CreatedAt    time.Time `json:"created_at"`     // 创建时间
-	UpdatedAt    time.Time `json:"updated_at"`     // 更新时间
+	CarId              int64     `json:"car_id" db:"pk"` // 车辆ID（主键）
+	Uid                int64     `json:"uid"`            // 用户ID
+	CarModel           string    `json:"car_model"`      // 车辆型号
+	CarLicensePhoto    string    `json:"car_license_photo"`  // 行驶证照片
+	DriverLicensePhoto string    `json:"driver_license_photo"` // 驾驶证照片
+	LicensePlate       string    `json:"license_plate"`  // 车牌号
+	CarColor           string    `json:"car_color"`      // 车辆颜色
+	Seats              int       `json:"seats"`          // 乘客座位数
+	CarPhoto           string    `json:"car_photo"`      // 车辆照片
+	Description        string    `json:"description"`    // 车辆简介
+	Status             int       `json:"status"`         // 状态: 1-正常 0-删除
+	CreatedAt          time.Time `json:"created_at"`     // 创建时间
+	UpdatedAt          time.Time `json:"updated_at"`     // 更新时间
 }
 
 type tbPpzCarsModel struct{}
@@ -44,8 +46,10 @@ func (m *tbPpzCarsModel) CreateTable() error {
 		car_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		car_model TEXT NOT NULL,
-		license_photo TEXT NOT NULL,
-		driver_photo TEXT NOT NULL,
+		car_license_photo TEXT NOT NULL,
+		driver_license_photo TEXT NOT NULL,
+		license_plate TEXT NOT NULL,
+		car_color TEXT NOT NULL,
 		seats INTEGER NOT NULL DEFAULT 5,
 		car_photo TEXT NOT NULL,
 		description TEXT NOT NULL,
@@ -55,7 +59,10 @@ func (m *tbPpzCarsModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzCars{})
 }
 
 func (m *tbPpzCarsModel) Create(car *TbPpzCars) (int64, error) {

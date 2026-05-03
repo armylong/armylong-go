@@ -1,5 +1,5 @@
-import { Auth, PERMISSION } from '/static/common/auth.js';
-import { showToast, escapeHtml } from '/static/common/ui.js';
+import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { showToast, escapeHtml } from '/static/_common/ui.js';
 
 const API_BASE = '/monitor';
 const REFRESH_INTERVAL = 10000;

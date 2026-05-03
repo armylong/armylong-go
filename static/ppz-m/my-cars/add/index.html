@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>新增车辆 - 拼拼坐</title>
-    <link rel="stylesheet" href="/static/common/style.css">
-    <link rel="stylesheet" href="../../_index/css/style.css">
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="../../_common/style.css">
+    <link rel="stylesheet" href="../../_common/license-plate-keyboard.css">
+    <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
     <div class="app-container">
@@ -27,13 +29,27 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="licensePlate">车牌号 <span class="required">*</span></label>
+                            <div class="license-plate-input" id="licensePlateInput" onclick="openLicensePlateKeyboard()">
+                                <span class="lp-placeholder" id="lpPlaceholder">点击输入车牌号</span>
+                                <span class="lp-value" id="lpValue" style="display:none;"></span>
+                            </div>
+                            <input type="hidden" id="licensePlate" name="license_plate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="carColor">车辆颜色 <span class="required">*</span></label>
+                            <input type="text" id="carColor" name="car_color" placeholder="例如：蓝色" required>
+                        </div>
+
+                        <div class="form-group">
                             <label for="licensePhoto">行驶证照片 <span class="required">*</span></label>
-                            <input type="text" id="licensePhoto" name="license_photo" placeholder="请输入行驶证照片URL" required>
+                            <input type="text" id="licensePhoto" name="car_license_photo" placeholder="请输入行驶证照片URL" required>
                         </div>
 
                         <div class="form-group">
                             <label for="driverPhoto">驾驶证照片 <span class="required">*</span></label>
-                            <input type="text" id="driverPhoto" name="driver_photo" placeholder="请输入驾驶证照片URL" required>
+                            <input type="text" id="driverPhoto" name="driver_license_photo" placeholder="请输入驾驶证照片URL" required>
                         </div>
 
                         <div class="form-group">
@@ -42,7 +58,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="carPhoto">车辆生活照 <span class="required">*</span></label>
+                            <label for="carPhoto">车辆照片 <span class="required">*</span></label>
                             <input type="text" id="carPhoto" name="car_photo" placeholder="请输入车辆照片URL" required>
                         </div>
 

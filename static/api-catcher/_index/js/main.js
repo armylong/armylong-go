@@ -1,5 +1,5 @@
-import { Auth } from '/static/common/auth.js';
-import { showLoading, hideLoading } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showLoading, hideLoading } from '/static/_common/ui.js';
 
 const API_BASE = '/api_catcher';
 let currentPanel = 'overview';

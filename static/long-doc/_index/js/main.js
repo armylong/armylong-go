@@ -1,5 +1,5 @@
-import { Auth } from '/static/common/auth.js';
-import { showToast, escapeHtml } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showToast, escapeHtml } from '/static/_common/ui.js';
 
 // ============================================================
 // Long Doc - Markdown知识库系统

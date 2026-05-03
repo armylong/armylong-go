@@ -42,10 +42,12 @@ func (m *tbUserTokenModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbUserToken{})
 }
 
-// Create 创建Token记录
 func (m *tbUserTokenModel) Create(token *TbUserToken) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), token)
 }

@@ -42,17 +42,23 @@ func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.A
 	if req.CarModel == "" {
 		return nil, errors.New("车辆型号不能为空")
 	}
-	if req.LicensePhoto == "" {
+	if req.CarLicensePhoto == "" {
 		return nil, errors.New("行驶证照片不能为空")
 	}
-	if req.DriverPhoto == "" {
+	if req.DriverLicensePhoto == "" {
 		return nil, errors.New("驾驶证照片不能为空")
+	}
+	if req.LicensePlate == "" {
+		return nil, errors.New("车牌号不能为空")
+	}
+	if req.CarColor == "" {
+		return nil, errors.New("车辆颜色不能为空")
 	}
 	if req.Seats <= 0 {
 		return nil, errors.New("乘客座位数必须大于0")
 	}
 	if req.CarPhoto == "" {
-		return nil, errors.New("车辆生活照不能为空")
+		return nil, errors.New("车辆照片不能为空")
 	}
 	if req.Description == "" {
 		return nil, errors.New("车辆简介不能为空")
@@ -62,12 +68,14 @@ func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.A
 		Uid:   uid,
 		CarId: 0,
 		AuditData: &ppzModel.CarAuditData{
-			CarModel:     req.CarModel,
-			LicensePhoto: req.LicensePhoto,
-			DriverPhoto:  req.DriverPhoto,
-			Seats:        req.Seats,
-			CarPhoto:     req.CarPhoto,
-			Description:  req.Description,
+			CarModel:           req.CarModel,
+			CarLicensePhoto:    req.CarLicensePhoto,
+			DriverLicensePhoto: req.DriverLicensePhoto,
+			LicensePlate:       req.LicensePlate,
+			CarColor:           req.CarColor,
+			Seats:              req.Seats,
+			CarPhoto:           req.CarPhoto,
+			Description:        req.Description,
 		},
 		AuditStatus: ppzModel.AuditStatusPending,
 	}
@@ -141,17 +149,23 @@ func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.
 	if req.CarModel == "" {
 		return nil, errors.New("车辆型号不能为空")
 	}
-	if req.LicensePhoto == "" {
+	if req.CarLicensePhoto == "" {
 		return nil, errors.New("行驶证照片不能为空")
 	}
-	if req.DriverPhoto == "" {
+	if req.DriverLicensePhoto == "" {
 		return nil, errors.New("驾驶证照片不能为空")
+	}
+	if req.LicensePlate == "" {
+		return nil, errors.New("车牌号不能为空")
+	}
+	if req.CarColor == "" {
+		return nil, errors.New("车辆颜色不能为空")
 	}
 	if req.Seats <= 0 {
 		return nil, errors.New("乘客座位数必须大于0")
 	}
 	if req.CarPhoto == "" {
-		return nil, errors.New("车辆生活照不能为空")
+		return nil, errors.New("车辆照片不能为空")
 	}
 	if req.Description == "" {
 		return nil, errors.New("车辆简介不能为空")
@@ -163,12 +177,14 @@ func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.
 	}
 
 	audit.AuditData = &ppzModel.CarAuditData{
-		CarModel:     req.CarModel,
-		LicensePhoto: req.LicensePhoto,
-		DriverPhoto:  req.DriverPhoto,
-		Seats:        req.Seats,
-		CarPhoto:     req.CarPhoto,
-		Description:  req.Description,
+		CarModel:           req.CarModel,
+		CarLicensePhoto:    req.CarLicensePhoto,
+		DriverLicensePhoto: req.DriverLicensePhoto,
+		LicensePlate:       req.LicensePlate,
+		CarColor:           req.CarColor,
+		Seats:              req.Seats,
+		CarPhoto:           req.CarPhoto,
+		Description:        req.Description,
 	}
 	audit.AuditStatus = ppzModel.AuditStatusPending
 
@@ -232,14 +248,16 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, a
 	var carId int64
 	if audit.CarId == 0 {
 		car := &ppzModel.TbPpzCars{
-			Uid:          audit.Uid,
-			CarModel:     audit.AuditData.CarModel,
-			LicensePhoto: audit.AuditData.LicensePhoto,
-			DriverPhoto:  audit.AuditData.DriverPhoto,
-			Seats:        audit.AuditData.Seats,
-			CarPhoto:     audit.AuditData.CarPhoto,
-			Description:  audit.AuditData.Description,
-			Status:       ppzModel.CarStatusNormal,
+			Uid:                audit.Uid,
+			CarModel:           audit.AuditData.CarModel,
+			CarLicensePhoto:    audit.AuditData.CarLicensePhoto,
+			DriverLicensePhoto: audit.AuditData.DriverLicensePhoto,
+			LicensePlate:       audit.AuditData.LicensePlate,
+			CarColor:           audit.AuditData.CarColor,
+			Seats:              audit.AuditData.Seats,
+			CarPhoto:           audit.AuditData.CarPhoto,
+			Description:        audit.AuditData.Description,
+			Status:             ppzModel.CarStatusNormal,
 		}
 		carId, err = ppzModel.TbPpzCarsModel.Create(car)
 		if err != nil {
@@ -251,8 +269,10 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, a
 			return fmt.Errorf("获取车辆记录失败: %w", err)
 		}
 		car.CarModel = audit.AuditData.CarModel
-		car.LicensePhoto = audit.AuditData.LicensePhoto
-		car.DriverPhoto = audit.AuditData.DriverPhoto
+		car.CarLicensePhoto = audit.AuditData.CarLicensePhoto
+		car.DriverLicensePhoto = audit.AuditData.DriverLicensePhoto
+		car.LicensePlate = audit.AuditData.LicensePlate
+		car.CarColor = audit.AuditData.CarColor
 		car.Seats = audit.AuditData.Seats
 		car.CarPhoto = audit.AuditData.CarPhoto
 		car.Description = audit.AuditData.Description

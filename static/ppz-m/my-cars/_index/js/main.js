@@ -1,5 +1,5 @@
-import { Auth } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { getReviewStatusConfig } from '/static/ppz-m/_index/js/utils.js';
 
 let myCars = [];

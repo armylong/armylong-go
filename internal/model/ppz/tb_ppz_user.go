@@ -68,10 +68,12 @@ func (m *tbPpzUserModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzUser{})
 }
 
-// Create 创建拼拼坐用户扩展记录
 func (m *tbPpzUserModel) Create(user *TbPpzUser) (int64, error) {
 	if user.Status == 0 {
 		user.Status = UserStatusNormal

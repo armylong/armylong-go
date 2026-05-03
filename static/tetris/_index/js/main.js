@@ -1,4 +1,4 @@
-import { Auth } from '/static/common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 
 import { Game } from './game.js';
 import { Renderer } from './renderer.js';

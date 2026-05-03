@@ -1,5 +1,5 @@
-import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 
 const API_BASE = '/user_management';
 let currentPage = 1;

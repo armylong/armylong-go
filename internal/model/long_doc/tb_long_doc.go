@@ -49,10 +49,12 @@ func (m *tbLongDocModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbLongDoc{})
 }
 
-// Create 创建新文档
 func (m *tbLongDocModel) Create(data *TbLongDoc) (int64, error) {
 	if data.SortOrder == 0 {
 		maxOrder, _ := m.GetMaxSortOrder(data.Uid, data.ParentDocId)

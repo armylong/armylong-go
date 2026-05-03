@@ -1,4 +1,4 @@
-import { Auth } from '/static/common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 
 /**
  * 入口模块

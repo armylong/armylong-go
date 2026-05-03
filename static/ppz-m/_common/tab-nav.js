@@ -1,4 +1,4 @@
-import { requireLogin } from '/static/common/login-modal.js';
+import { requireLogin } from '/static/_common/login-modal.js';
 
 const TABS = [
     { id: 'ride', icon: '🚗', label: '拼车', href: '/static/ppz-m/' },

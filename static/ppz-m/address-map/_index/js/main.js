@@ -1,5 +1,5 @@
-import { Auth } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 import GaodeMap, { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';

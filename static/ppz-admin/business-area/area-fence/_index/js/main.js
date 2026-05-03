@@ -1,5 +1,5 @@
-import { Auth, PERMISSION } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 import ClipperLib from 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/+esm';
 

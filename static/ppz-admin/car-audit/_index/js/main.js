@@ -1,6 +1,6 @@
-import { Auth, PERMISSION } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
-import { renderSidebar } from '/static/common/sidebar.js';
+import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
+import { renderSidebar } from '/static/_common/sidebar.js';
 
 const API_BASE = '/ppz_admin';
 let currentAuditPage = 1;
@@ -315,6 +315,14 @@ async function openAuditDetail(auditId) {
                         <span class="audit-info-value">${escapeHtml(car.car_model)}</span>
                     </div>
                     <div class="audit-info-item">
+                        <span class="audit-info-label">车牌号</span>
+                        <span class="audit-info-value">${escapeHtml(car.license_plate) || '-'}</span>
+                    </div>
+                    <div class="audit-info-item">
+                        <span class="audit-info-label">车辆颜色</span>
+                        <span class="audit-info-value">${escapeHtml(car.car_color) || '-'}</span>
+                    </div>
+                    <div class="audit-info-item">
                         <span class="audit-info-label">座位数</span>
                         <span class="audit-info-value">${car.seats} 座</span>
                     </div>
@@ -348,10 +356,10 @@ async function openAuditDetail(auditId) {
                 <h4>相关图片</h4>
                 <div class="audit-images-grid">
                     <div class="audit-image-card">
-                        <div class="audit-image-label">车辆生活照</div>
+                        <div class="audit-image-label">车辆照片</div>
                         <div class="audit-image-wrapper">
                             ${car.car_photo 
-                                ? `<img src="${escapeHtml(car.car_photo)}" alt="车辆生活照" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
+                                ? `<img src="${escapeHtml(car.car_photo)}" alt="车辆照片" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
                                 : '<span class="no-image">暂无图片</span>'
                             }
                         </div>
@@ -359,8 +367,8 @@ async function openAuditDetail(auditId) {
                     <div class="audit-image-card">
                         <div class="audit-image-label">行驶证照片</div>
                         <div class="audit-image-wrapper">
-                            ${car.license_photo 
-                                ? `<img src="${escapeHtml(car.license_photo)}" alt="行驶证照片" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
+                            ${car.car_license_photo 
+                                ? `<img src="${escapeHtml(car.car_license_photo)}" alt="行驶证照片" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
                                 : '<span class="no-image">暂无图片</span>'
                             }
                         </div>
@@ -368,8 +376,8 @@ async function openAuditDetail(auditId) {
                     <div class="audit-image-card">
                         <div class="audit-image-label">驾驶证照片</div>
                         <div class="audit-image-wrapper">
-                            ${car.driver_photo 
-                                ? `<img src="${escapeHtml(car.driver_photo)}" alt="驾驶证照片" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
+                            ${car.driver_license_photo 
+                                ? `<img src="${escapeHtml(car.driver_license_photo)}" alt="驾驶证照片" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>图片加载失败</span>'">`
                                 : '<span class="no-image">暂无图片</span>'
                             }
                         </div>

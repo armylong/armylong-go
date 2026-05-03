@@ -1,4 +1,4 @@
-import { renderTabNav } from '/static/common/tab-nav.js';
+import { renderTabNav } from '/static/ppz-m/_common/tab-nav.js';
 
 function initPage() {
     renderTabNav('ride');

@@ -48,7 +48,10 @@ func (m *tbPpzCarAuditLogModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzCarAuditLog{})
 }
 
 func (m *tbPpzCarAuditLogModel) Create(log *TbPpzCarAuditLog) (int64, error) {

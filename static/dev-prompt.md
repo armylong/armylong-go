@@ -42,7 +42,7 @@ ppz-m/
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>页面标题</title>
-    <link rel="stylesheet" href="/static/common/style.css">
+    <link rel="stylesheet" href="/static/_common/style.css">
     <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
@@ -60,8 +60,8 @@ ppz-m/
 ## JS 模板
 
 ```javascript
-import { Auth, PERMISSION } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 
 const API_BASE = '/your_module';
 
@@ -92,7 +92,7 @@ async function loadData() {
 ## CSS 模板
 
 ```css
-/* 只写页面特有样式，通用样式已在 /static/common/style.css */
+/* 只写页面特有样式，通用样式已在 /static/_common/style.css */
 
 .page-container {
     color: var(--text-primary);
@@ -108,7 +108,7 @@ async function loadData() {
 2. **HTML 只引入一个 `_index/js/main.js`**，其他 js 由 main.js 通过 import 导入，HTML 不再引入其他自写 js
 3. **必须引入 auth.js**，所有页面请求都带 Token
 4. **禁止重复定义公共方法**，开发前先查看 `common/` 下所有 js 模块已有的方法，按需 import 使用，不得重复自定义相同功能的方法
-5. **样式分层**：`/static/common/style.css`（通用）+ `_index/css/style.css`（页面特有），两个都要引入
+5. **样式分层**：`/static/_common/style.css`（通用）+ `_index/css/style.css`（页面特有），两个都要引入
 6. **资源放 `_index/`**：css/js/assets 放 `_index/` 下，根目录只留 index.html 和子页面目录
 7. **main.js 写主要逻辑**，如果逻辑可拆分，放到同级其他 js 文件用 ES Module import
 8. **API 调用**统一用 `Auth.fetchApi(baseUrl, action, params)`，POST JSON，自动带 Token 和错误处理

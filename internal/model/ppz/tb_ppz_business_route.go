@@ -47,7 +47,10 @@ func (m *tbPpzBusinessRouteModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzBusinessRoute{})
 }
 
 func (m *tbPpzBusinessRouteModel) Create(route *TbPpzBusinessRoute) (int64, error) {

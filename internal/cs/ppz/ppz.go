@@ -16,12 +16,14 @@ type GetPpzUserInfoResponse struct {
 }
 
 type AddMyCarRequest struct {
-	CarModel     string `json:"car_model" form:"car_model"`         // 车辆型号（必填）
-	LicensePhoto string `json:"license_photo" form:"license_photo"` // 行驶证照片（必填）
-	DriverPhoto  string `json:"driver_photo" form:"driver_photo"`   // 驾驶证照片（必填）
-	Seats        int    `json:"seats" form:"seats"`                 // 乘客座位数（必填）
-	CarPhoto     string `json:"car_photo" form:"car_photo"`         // 车辆生活照（必填）
-	Description  string `json:"description" form:"description"`     // 车辆简介（必填）
+	CarModel           string `json:"car_model" form:"car_model"`                       // 车辆型号（必填）
+	CarLicensePhoto    string `json:"car_license_photo" form:"car_license_photo"`       // 行驶证照片（必填）
+	DriverLicensePhoto string `json:"driver_license_photo" form:"driver_license_photo"` // 驾驶证照片（必填）
+	LicensePlate       string `json:"license_plate" form:"license_plate"`               // 车牌号（必填）
+	CarColor           string `json:"car_color" form:"car_color"`                       // 车辆颜色（必填）
+	Seats              int    `json:"seats" form:"seats"`                               // 乘客座位数（必填）
+	CarPhoto           string `json:"car_photo" form:"car_photo"`                       // 车辆照片（必填）
+	Description        string `json:"description" form:"description"`                   // 车辆简介（必填）
 }
 
 type AddMyCarResponse struct {
@@ -30,14 +32,16 @@ type AddMyCarResponse struct {
 }
 
 type EditMyCarRequest struct {
-	AuditId      int64  `json:"audit_id" form:"audit_id"`           // 审核记录ID（必填）
-	CarId        int64  `json:"car_id" form:"car_id"`               // 车辆ID（兼容旧版本）
-	CarModel     string `json:"car_model" form:"car_model"`         // 车辆型号（必填）
-	LicensePhoto string `json:"license_photo" form:"license_photo"` // 行驶证照片（必填）
-	DriverPhoto  string `json:"driver_photo" form:"driver_photo"`   // 驾驶证照片（必填）
-	Seats        int    `json:"seats" form:"seats"`                 // 乘客座位数（必填）
-	CarPhoto     string `json:"car_photo" form:"car_photo"`         // 车辆生活照（必填）
-	Description  string `json:"description" form:"description"`     // 车辆简介（必填）
+	AuditId            int64  `json:"audit_id" form:"audit_id"`                         // 审核记录ID（必填）
+	CarId              int64  `json:"car_id" form:"car_id"`                             // 车辆ID（兼容旧版本）
+	CarModel           string `json:"car_model" form:"car_model"`                       // 车辆型号（必填）
+	CarLicensePhoto    string `json:"car_license_photo" form:"car_license_photo"`       // 行驶证照片（必填）
+	DriverLicensePhoto string `json:"driver_license_photo" form:"driver_license_photo"` // 驾驶证照片（必填）
+	LicensePlate       string `json:"license_plate" form:"license_plate"`               // 车牌号（必填）
+	CarColor           string `json:"car_color" form:"car_color"`                       // 车辆颜色（必填）
+	Seats              int    `json:"seats" form:"seats"`                               // 乘客座位数（必填）
+	CarPhoto           string `json:"car_photo" form:"car_photo"`                       // 车辆照片（必填）
+	Description        string `json:"description" form:"description"`                   // 车辆简介（必填）
 }
 
 type EditMyCarResponse struct {
@@ -51,21 +55,23 @@ type GetMyCarsRequest struct {
 }
 
 type CarAuditDetail struct {
-	AuditId      int64                  `json:"audit_id"`      // 审核记录ID
-	CarId        int64                  `json:"car_id"`        // 车辆ID（审核通过后才有值）
-	Uid          int64                  `json:"uid"`           // 用户ID
-	CarModel     string                 `json:"car_model"`     // 车辆型号
-	LicensePhoto string                 `json:"license_photo"` // 行驶证照片
-	DriverPhoto  string                 `json:"driver_photo"`  // 驾驶证照片
-	Seats        int                    `json:"seats"`         // 乘客座位数
-	CarPhoto     string                 `json:"car_photo"`     // 车辆生活照
-	Description  string                 `json:"description"`   // 车辆简介
-	AuditStatus  int                    `json:"audit_status"`  // 审核状态: 0-删除 1-待审核 2-已审核 3-已驳回
-	ReviewStatus int                    `json:"review_status"` // 兼容旧版本，等于audit_status
-	AuditReason  string                 `json:"audit_reason"`  // 审核理由
-	AuditData    *ppzModel.CarAuditData `json:"audit_data"`    // 提交的车辆数据
-	CreatedAt    time.Time              `json:"created_at"`    // 创建时间
-	UpdatedAt    time.Time              `json:"updated_at"`    // 更新时间
+	AuditId            int64                  `json:"audit_id"`            // 审核记录ID
+	CarId              int64                  `json:"car_id"`              // 车辆ID（审核通过后才有值）
+	Uid                int64                  `json:"uid"`                 // 用户ID
+	CarModel           string                 `json:"car_model"`           // 车辆型号
+	CarLicensePhoto    string                 `json:"car_license_photo"`   // 行驶证照片
+	DriverLicensePhoto string                 `json:"driver_license_photo"` // 驾驶证照片
+	LicensePlate       string                 `json:"license_plate"`       // 车牌号
+	CarColor           string                 `json:"car_color"`           // 车辆颜色
+	Seats              int                    `json:"seats"`               // 乘客座位数
+	CarPhoto           string                 `json:"car_photo"`           // 车辆照片
+	Description        string                 `json:"description"`         // 车辆简介
+	AuditStatus        int                    `json:"audit_status"`        // 审核状态: 0-删除 1-待审核 2-已审核 3-已驳回
+	ReviewStatus       int                    `json:"review_status"`       // 兼容旧版本，等于audit_status
+	AuditReason        string                 `json:"audit_reason"`        // 审核理由
+	AuditData          *ppzModel.CarAuditData `json:"audit_data"`          // 提交的车辆数据
+	CreatedAt          time.Time              `json:"created_at"`          // 创建时间
+	UpdatedAt          time.Time              `json:"updated_at"`          // 更新时间
 }
 
 type GetMyCarsResponse struct {

@@ -1,10 +1,12 @@
-import { Auth } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
+import { LicensePlateKeyboard } from '/static/ppz-m/_common/license-plate-keyboard.js';
 
 let isEditMode = false;
 let currentAuditId = null;
 let currentCarId = null;
+let licensePlateKeyboard = null;
 
 function initPage() {
     if (!Auth.isAuthenticated()) {
@@ -53,8 +55,12 @@ function fillFormWithCarData(car) {
     const auditData = car.audit_data || car;
 
     document.getElementById('carModel').value = auditData.car_model || car.car_model || '';
-    document.getElementById('licensePhoto').value = auditData.license_photo || car.license_photo || '';
-    document.getElementById('driverPhoto').value = auditData.driver_photo || car.driver_photo || '';
+    const plateValue = auditData.license_plate || car.license_plate || '';
+    document.getElementById('licensePlate').value = plateValue;
+    updateLicensePlateDisplay(plateValue);
+    document.getElementById('carColor').value = auditData.car_color || car.car_color || '';
+    document.getElementById('licensePhoto').value = auditData.car_license_photo || car.car_license_photo || '';
+    document.getElementById('driverPhoto').value = auditData.driver_license_photo || car.driver_license_photo || '';
     document.getElementById('seats').value = auditData.seats || car.seats || '';
     document.getElementById('carPhoto').value = auditData.car_photo || car.car_photo || '';
     document.getElementById('description').value = auditData.description || car.description || '';
@@ -71,6 +77,8 @@ async function handleSubmit(e) {
     e.preventDefault();
 
     const carModel = document.getElementById('carModel').value.trim();
+    const licensePlate = document.getElementById('licensePlate').value.trim();
+    const carColor = document.getElementById('carColor').value.trim();
     const licensePhoto = document.getElementById('licensePhoto').value.trim();
     const driverPhoto = document.getElementById('driverPhoto').value.trim();
     const seats = parseInt(document.getElementById('seats').value);
@@ -79,6 +87,14 @@ async function handleSubmit(e) {
 
     if (!carModel) {
         showToast('请输入车辆型号', { type: 'error' });
+        return;
+    }
+    if (!licensePlate) {
+        showToast('请输入车牌号', { type: 'error' });
+        return;
+    }
+    if (!carColor) {
+        showToast('请输入车辆颜色', { type: 'error' });
         return;
     }
     if (!licensePhoto) {
@@ -108,8 +124,10 @@ async function handleSubmit(e) {
         if (isEditMode) {
             const editParams = {
                 car_model: carModel,
-                license_photo: licensePhoto,
-                driver_photo: driverPhoto,
+                license_plate: licensePlate,
+                car_color: carColor,
+                car_license_photo: licensePhoto,
+                driver_license_photo: driverPhoto,
                 seats: seats,
                 car_photo: carPhoto,
                 description: description
@@ -127,8 +145,10 @@ async function handleSubmit(e) {
         } else {
             await Auth.fetchApi('/ppz', 'addMyCar', {
                 car_model: carModel,
-                license_photo: licensePhoto,
-                driver_photo: driverPhoto,
+                license_plate: licensePlate,
+                car_color: carColor,
+                car_license_photo: licensePhoto,
+                driver_license_photo: driverPhoto,
                 seats: seats,
                 car_photo: carPhoto,
                 description: description
@@ -148,10 +168,40 @@ async function handleSubmit(e) {
 }
 
 function goBackToCarManagement() {
-    window.location.href = '../';
+    window.history.back();
+}
+
+function openLicensePlateKeyboard() {
+    const currentValue = document.getElementById('licensePlate').value;
+    licensePlateKeyboard = new LicensePlateKeyboard({
+        value: currentValue,
+        onConfirm: (value) => {
+            document.getElementById('licensePlate').value = value;
+            updateLicensePlateDisplay(value);
+        },
+        onClose: (value) => {
+            document.getElementById('licensePlate').value = value;
+            updateLicensePlateDisplay(value);
+        }
+    });
+    licensePlateKeyboard.show();
+}
+
+function updateLicensePlateDisplay(value) {
+    const placeholder = document.getElementById('lpPlaceholder');
+    const valueSpan = document.getElementById('lpValue');
+    if (value) {
+        placeholder.style.display = 'none';
+        valueSpan.style.display = '';
+        valueSpan.textContent = value;
+    } else {
+        placeholder.style.display = '';
+        valueSpan.style.display = 'none';
+    }
 }
 
 document.addEventListener('DOMContentLoaded', initPage);
 
 window.goBackToCarManagement = goBackToCarManagement;
 window.handleSubmit = handleSubmit;
+window.openLicensePlateKeyboard = openLicensePlateKeyboard;

@@ -36,7 +36,10 @@ func (m *tbApiCatcherModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbApiCatcher{})
 }
 
 func (m *tbApiCatcherModel) Create(data *TbApiCatcher) (int64, error) {

@@ -1,5 +1,5 @@
-import { Auth } from '/static/common/auth.js';
-import { showLoading, hideLoading, showToast, escapeHtml } from '/static/common/ui.js';
+import { Auth } from '/static/_common/auth.js';
+import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { getUrlParam, getReviewStatusConfig } from '/static/ppz-m/_index/js/utils.js';
 
 let currentCar = null;
@@ -82,6 +82,16 @@ function renderCarDetail() {
             </div>` : ''}
             
             <div class="detail-item">
+                <span class="detail-label">车牌号</span>
+                <span class="detail-value">${currentCar.audit_data?.license_plate || '-'}</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">车辆颜色</span>
+                <span class="detail-value">${currentCar.audit_data?.car_color || '-'}</span>
+            </div>
+            
+            <div class="detail-item">
                 <span class="detail-label">乘客座位数</span>
                 <span class="detail-value">${currentCar.audit_data?.seats || '-'} 座</span>
             </div>
@@ -90,8 +100,8 @@ function renderCarDetail() {
                 <span class="detail-label">行驶证照片</span>
                 <span class="detail-value">
                     <div class="photo-grid">
-                        ${currentCar.audit_data?.license_photo ? 
-                            `<img class="photo-thumbnail" src="${currentCar.audit_data.license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.audit_data.license_photo}', '行驶证')">` : 
+                        ${currentCar.audit_data?.car_license_photo ? 
+                            `<img class="photo-thumbnail" src="${currentCar.audit_data.car_license_photo}" alt="行驶证" onclick="openImageModal('${currentCar.audit_data.car_license_photo}', '行驶证')">` : 
                             '<div class="photo-placeholder">📄</div>'
                         }
                     </div>
@@ -102,8 +112,8 @@ function renderCarDetail() {
                 <span class="detail-label">驾驶证照片</span>
                 <span class="detail-value">
                     <div class="photo-grid">
-                        ${currentCar.audit_data?.driver_photo ? 
-                            `<img class="photo-thumbnail" src="${currentCar.audit_data.driver_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.audit_data.driver_photo}', '驾驶证')">` : 
+                        ${currentCar.audit_data?.driver_license_photo ? 
+                            `<img class="photo-thumbnail" src="${currentCar.audit_data.driver_license_photo}" alt="驾驶证" onclick="openImageModal('${currentCar.audit_data.driver_license_photo}', '驾驶证')">` : 
                             '<div class="photo-placeholder">📄</div>'
                         }
                     </div>
@@ -160,7 +170,7 @@ function formatDate(dateStr) {
 
 
 function goBackToCarManagement() {
-    window.location.href = '../';
+    window.history.back();
 }
 
 document.addEventListener('DOMContentLoaded', initPage);

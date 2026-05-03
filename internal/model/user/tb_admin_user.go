@@ -43,7 +43,10 @@ func (m *tbAdminUserModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbAdminUser{})
 }
 
 func (m *tbAdminUserModel) Create(admin *TbAdminUser) (int64, error) {

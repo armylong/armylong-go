@@ -72,7 +72,10 @@ func (m *tbUserAppModel) CreateTable() error {
 	)
 	`
 	_, err := sqlite.DB.DB().Exec(sql)
-	return err
+	if err != nil {
+		return err
+	}
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbUserApp{})
 }
 
 func (m *tbUserAppModel) Create(userApp *TbUserApp) (int64, error) {
