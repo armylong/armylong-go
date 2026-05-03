@@ -1,5 +1,5 @@
-github.com/armylong/go-library v1.0.2 h1:343OHsD0zlruh0S/g8zumk2pOZZdecLOLLR64dUOpSU=
-github.com/armylong/go-library v1.0.2/go.mod h1:DqaVEFykbr8Suy46rIZF2f5E3oLeEK1Flf2CJq+4lTI=
+github.com/armylong/go-library v1.0.3 h1:1qjq3E7olgy1VLlgiGeNkYuC39l4DPZeFw+RVsoY5OU=
+github.com/armylong/go-library v1.0.3/go.mod h1:+FHAqy6viNjfwXIiqd8kb6droOLAnLyzY5E0y0ImHl0=
 github.com/bsm/ginkgo/v2 v2.12.0 h1:Ny8MWAHyOepLGlLKYmXG4IEkioBysk6GpaRTLC8zwWs=
 github.com/bsm/ginkgo/v2 v2.12.0/go.mod h1:SwYbGRRDovPVboqFv0tPTcG1sN61LM1Z4ARdbAV9g4c=
 github.com/bsm/gomega v1.27.10 h1:yeMWxP2pV2fG3FgAODIY8EiRE3dy0aeFYt4l7wh6yKA=
