@@ -6,6 +6,26 @@
     overflow: hidden;
 }
 
+.order-card-step {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.order-card-step.hidden {
+    display: none;
+}
+
 .order-card-body {
     padding: 16px 20px;
 }
@@ -71,12 +91,116 @@
     margin: 0 30px;
 }
 
+.time-type-row {
+    display: flex;
+    background: #f7f8fa;
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 16px;
+}
+
+.time-type-btn {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: #999;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.time-type-btn.time-type-active {
+    background: #fff;
+    color: #667eea;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+}
+
+.time-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-radius: 8px;
+    margin: 0 -12px;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.time-row:active {
+    background: #f5f7fa;
+}
+
+.time-icon {
+    font-size: 18px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.time-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.time-label {
+    font-size: 13px;
+    color: #999;
+    line-height: 18px;
+    height: 18px;
+}
+
+.time-value {
+    font-size: 16px;
+    color: #333;
+    font-weight: 500;
+    line-height: 22px;
+    height: 22px;
+    white-space: nowrap;
+}
+
+.time-value.placeholder {
+    color: #999;
+    font-weight: normal;
+}
+
+.time-divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 0 30px;
+}
+
 .order-card-footer {
     padding: 0 20px 18px;
 }
 
+.order-card-footer.two-btns {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-prev {
+    flex: 1;
+    padding: 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: #fff;
+    color: #667eea;
+}
+
+.btn-prev:active {
+    background: #f5f7fa;
+}
+
 .btn-next {
-    width: 100%;
+    flex: 1;
     padding: 14px;
     border: none;
     border-radius: 12px;
@@ -101,6 +225,232 @@
 
 .hidden {
     display: none !important;
+}
+
+.time-picker-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.time-picker-overlay.show {
+    display: flex;
+}
+
+.time-picker {
+    width: 100%;
+    max-width: 600px;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    animation: slideUp 0.3s ease;
+}
+
+.time-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.time-picker-cancel {
+    background: none;
+    border: none;
+    font-size: 15px;
+    color: #999;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.time-picker-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+.time-picker-confirm {
+    background: none;
+    border: none;
+    font-size: 15px;
+    color: #667eea;
+    cursor: pointer;
+    padding: 4px 8px;
+    font-weight: 500;
+}
+
+.time-picker-body {
+    position: relative;
+    height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.time-picker-indicator {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 44px;
+    background: linear-gradient(to bottom, #f5f7fa 0%, #fff 50%, #f5f7fa 100%);
+    border-top: 1px solid #e8e8e8;
+    border-bottom: 1px solid #e8e8e8;
+    pointer-events: none;
+}
+
+.time-picker-wheel-container {
+    display: flex;
+    position: relative;
+    height: 240px;
+    padding: 0 12px;
+}
+
+.time-picker-wheel {
+    flex: 1;
+    height: 240px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.time-picker-wheel::-webkit-scrollbar {
+    display: none;
+}
+
+.time-picker-wheel-item {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 16px;
+    color: #999;
+    transition: color 0.2s, transform 0.2s;
+}
+
+.time-picker-wheel-item .time-item-main {
+    font-size: 16px;
+    line-height: 22px;
+}
+
+.time-picker-wheel-item .time-item-sub {
+    font-size: 11px;
+    line-height: 14px;
+    color: #999;
+}
+
+.time-picker-wheel-item.selected {
+    color: #333;
+    font-weight: 600;
+}
+
+.time-picker-wheel-item.selected .time-item-main {
+    font-size: 18px;
+}
+
+.time-picker-wheel-item.selected .time-item-sub {
+    color: #666;
+}
+
+.time-picker-wheel-item.dimmed {
+    opacity: 0.4;
+}
+
+.flex-picker-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.flex-picker-overlay.show {
+    display: flex;
+}
+
+.flex-picker {
+    width: 100%;
+    max-width: 600px;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    animation: slideUp 0.3s ease;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.flex-picker-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.flex-picker-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.flex-picker-body {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 16px 20px;
+}
+
+.flex-btn {
+    padding: 12px 0;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.flex-btn:active {
+    background: #f5f7fa;
+}
+
+.flex-btn.flex-btn-active {
+    border-color: #667eea;
+    background: #f5f7ff;
+    color: #667eea;
+}
+
+.flex-picker-footer {
+    padding: 0 20px;
+}
+
+.flex-picker-cancel {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.flex-picker-cancel:active {
+    background: #f5f7fa;
 }
 
 .address-picker-overlay {

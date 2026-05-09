@@ -14,26 +14,62 @@
     <div class="app-container">
         <main class="main-content" id="mainContent">
             <div class="order-card" id="orderCard">
-                <div class="order-card-body">
-                    <div class="location-row" id="startRow">
-                        <span class="location-icon">📍</span>
-                        <span class="location-text" id="startText">从哪出发？</span>
-                        <span class="location-clear hidden" id="startClear" onclick="event.stopPropagation(); clearStart()">✕</span>
-                        <span class="location-arrow">›</span>
+                <div class="order-card-step" id="step1Card">
+                    <div class="order-card-body">
+                        <div class="location-row" id="startRow">
+                            <span class="location-icon">📍</span>
+                            <span class="location-text" id="startText">从哪出发？</span>
+                            <span class="location-clear hidden" id="startClear" onclick="event.stopPropagation(); clearStart()">✕</span>
+                            <span class="location-arrow">›</span>
+                        </div>
+
+                        <div class="location-divider"></div>
+
+                        <div class="location-row" id="destRow">
+                            <span class="location-icon">🏁</span>
+                            <span class="location-text" id="destText">要去哪？</span>
+                            <span class="location-clear hidden" id="destClear" onclick="event.stopPropagation(); clearDest()">✕</span>
+                            <span class="location-arrow">›</span>
+                        </div>
                     </div>
 
-                    <div class="location-divider"></div>
-
-                    <div class="location-row" id="destRow">
-                        <span class="location-icon">🏁</span>
-                        <span class="location-text" id="destText">要去哪？</span>
-                        <span class="location-clear hidden" id="destClear" onclick="event.stopPropagation(); clearDest()">✕</span>
-                        <span class="location-arrow">›</span>
+                    <div class="order-card-footer">
+                        <button class="btn-next" id="btnNextStep1" disabled>下一步 →</button>
                     </div>
                 </div>
 
-                <div class="order-card-footer">
-                    <button class="btn-next" id="btnNext" disabled>下一步 →</button>
+                <div class="order-card-step hidden" id="step2Card">
+                    <div class="order-card-body">
+                        <div class="time-type-row" id="timeTypeRow">
+                            <span class="time-type-btn time-type-active" data-type="1">按时出发</span>
+                            <span class="time-type-btn" data-type="2">按时到达</span>
+                        </div>
+
+                        <div class="time-row" id="timeRow">
+                            <span class="time-icon">🕐</span>
+                            <div class="time-content">
+                                <div class="time-label">选择时间</div>
+                                <div class="time-value" id="timeValue">请选择时间</div>
+                            </div>
+                            <span class="location-arrow">›</span>
+                        </div>
+
+                        <div class="time-divider"></div>
+
+                        <div class="time-row" id="flexRow">
+                            <span class="time-icon">⏱</span>
+                            <div class="time-content">
+                                <div class="time-label" id="flexLabel">最多等</div>
+                                <div class="time-value" id="flexValue">30分钟</div>
+                            </div>
+                            <span class="location-arrow">›</span>
+                        </div>
+                    </div>
+
+                    <div class="order-card-footer two-btns">
+                        <button class="btn-prev" id="btnPrevStep2">← 上一步</button>
+                        <button class="btn-next" id="btnNextStep2" disabled>下一步 →</button>
+                    </div>
                 </div>
             </div>
         </main>
@@ -59,6 +95,41 @@
                     <span>🗺️</span>
                     <span>从地图选择</span>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="time-picker-overlay" id="timePickerOverlay">
+        <div class="time-picker" id="timePicker">
+            <div class="time-picker-header">
+                <button class="time-picker-cancel" id="timePickerCancel">取消</button>
+                <span class="time-picker-title" id="timePickerTitle">选择出发时间</span>
+                <button class="time-picker-confirm" id="timePickerConfirm">确定</button>
+            </div>
+            <div class="time-picker-body">
+                <div class="time-picker-indicator"></div>
+                <div class="time-picker-wheel-container">
+                    <div class="time-picker-wheel" id="dateWheel"></div>
+                    <div class="time-picker-wheel" id="hourWheel"></div>
+                    <div class="time-picker-wheel" id="minuteWheel"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-picker-overlay" id="flexPickerOverlay">
+        <div class="flex-picker" id="flexPicker">
+            <div class="flex-picker-header">
+                <span class="flex-picker-label" id="flexPickerLabel">选择弹性时间</span>
+            </div>
+            <div class="flex-picker-body" id="flexPickerBody">
+                <button class="flex-btn" data-value="10">10分</button>
+                <button class="flex-btn" data-value="20">20分</button>
+                <button class="flex-btn flex-btn-active" data-value="30">30分</button>
+                <button class="flex-btn" data-value="60">1小时</button>
+            </div>
+            <div class="flex-picker-footer">
+                <button class="flex-picker-cancel" id="flexPickerCancel">取消</button>
             </div>
         </div>
     </div>
