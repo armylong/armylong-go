@@ -44,3 +44,8 @@ func (c *PpzController) ActionCheckDriver(ctx context.Context, req *struct{}) (*
 	uid := middlewares.GetLoginUIDFromContext(ctx)
 	return ppzBiz.PpzBusiness.CheckDriver(ctx, uid)
 }
+
+func (c *PpzController) ActionGetAddressPickerData(ctx context.Context, req *ppzCs.AddressPickerDataRequest) (*ppzCs.AddressPickerDataResponse, error) {
+	uid := middlewares.GetLoginUIDFromContext(ctx)
+	return ppzBiz.PpzBusiness.GetAddressPickerData(ctx, uid)
+}

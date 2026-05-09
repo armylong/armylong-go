@@ -4,6 +4,7 @@ package ppz
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -135,4 +136,60 @@ func (b *ppzBusiness) GetMyCarDetail(ctx context.Context, uid int64, req *ppzCs.
 	return &ppzCs.GetCarDetailResponse{
 		Car: carDetail,
 	}, nil
+}
+
+func (b *ppzBusiness) GetAddressPickerData(ctx context.Context, uid int64) (*ppzCs.AddressPickerDataResponse, error) {
+	resp := &ppzCs.AddressPickerDataResponse{
+		RecentStart: make([]*ppzCs.RecentAddressItem, 0),
+		RecentDest:  make([]*ppzCs.RecentAddressItem, 0),
+		SavedList:   make([]*ppzCs.AddressListItem, 0),
+	}
+
+	orders, err := ppzModel.TbPpzOrderModel.ListRecentByUid(uid, 3)
+	if err != nil {
+		return nil, fmt.Errorf("获取最近订单失败: %w", err)
+	}
+
+	seenStart := make(map[string]bool)
+	seenDest := make(map[string]bool)
+	for _, order := range orders {
+		if order.StartGaodeData != nil && order.StartRemark != "" {
+			key := order.StartRemark
+			if !seenStart[key] {
+				seenStart[key] = true
+				gaodeBytes, _ := json.Marshal(order.StartGaodeData)
+				resp.RecentStart = append(resp.RecentStart, &ppzCs.RecentAddressItem{
+					Remark:    order.StartRemark,
+					GaodeData: gaodeBytes,
+				})
+			}
+		}
+		if order.DestGaodeData != nil && order.DestRemark != "" {
+			key := order.DestRemark
+			if !seenDest[key] {
+				seenDest[key] = true
+				gaodeBytes, _ := json.Marshal(order.DestGaodeData)
+				resp.RecentDest = append(resp.RecentDest, &ppzCs.RecentAddressItem{
+					Remark:    order.DestRemark,
+					GaodeData: gaodeBytes,
+				})
+			}
+		}
+	}
+
+	addresses, err := ppzModel.TbPpzMapAddressModel.ListByUid(uid)
+	if err != nil {
+		return nil, fmt.Errorf("获取常用地址失败: %w", err)
+	}
+
+	for _, addr := range addresses {
+		resp.SavedList = append(resp.SavedList, &ppzCs.AddressListItem{
+			AddressId: addr.AddressId,
+			Remark:    addr.Remark,
+			GaodeData: addr.GaodeData,
+			Sort:      addr.Sort,
+		})
+	}
+
+	return resp, nil
 }

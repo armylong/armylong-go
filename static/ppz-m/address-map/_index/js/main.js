@@ -55,10 +55,12 @@ let initialAddress = null;
 let currentSelectedAddress = null;
 let gaodeMap = null;
 let isEditMode = false;
+let isSaveMode = false;
 
 function initPage() {
     initialAddress = parseAddressParams();
     isEditMode = initialAddress && initialAddress.lng && initialAddress.lat;
+    isSaveMode = getUrlParam('mode') === 'save';
     loadGaodeMapKey();
 }
 
@@ -611,13 +613,23 @@ function confirmSelect() {
         return;
     }
 
-    if (isEditMode) {
+    if (isSaveMode) {
+        showRemarkModal();
+    } else {
         const lng = currentSelectedAddress.location ? currentSelectedAddress.location.lng : 0;
         const lat = currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0;
         const gaodeData = compactGaodeData(currentSelectedAddress.gaodeRawData, lng, lat);
-        window.parent.postMessage({ type: 'addressSelected', data: { gaode_data: gaodeData } }, '*');
-    } else {
-        showRemarkModal();
+
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'addressSelected', data: { gaode_data: gaodeData } }, '*');
+        } else {
+            const pickerMode = getUrlParam('picker_mode') || 'start';
+            localStorage.setItem('ppz_pending_address', JSON.stringify({
+                gaode_data: gaodeData,
+                picker_mode: pickerMode
+            }));
+            window.history.back();
+        }
     }
 }
 

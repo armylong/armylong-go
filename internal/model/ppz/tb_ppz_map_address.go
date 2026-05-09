@@ -50,8 +50,6 @@ func (m *tbPpzMapAddressModel) TableName() string {
 }
 
 func (m *tbPpzMapAddressModel) CreateTable() error {
-	m.migrateDropMapType()
-
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_ppz_map_address (
 		address_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,39 +67,6 @@ func (m *tbPpzMapAddressModel) CreateTable() error {
 		return err
 	}
 	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzMapAddress{})
-}
-
-func (m *tbPpzMapAddressModel) migrateDropMapType() {
-	db := sqlite.DB.DB()
-
-	var colName string
-	err := db.QueryRow("SELECT name FROM pragma_table_info('tb_ppz_map_address') WHERE name = 'map_type'").Scan(&colName)
-	if err != nil {
-		return
-	}
-
-	tx, err := db.Begin()
-	if err != nil {
-		return
-	}
-	defer tx.Rollback()
-
-	_, _ = tx.Exec(`CREATE TABLE tb_ppz_map_address_new (
-		address_id INTEGER PRIMARY KEY AUTOINCREMENT,
-		uid INTEGER NOT NULL,
-		remark TEXT DEFAULT '',
-		gaode_data TEXT,
-		sort INTEGER DEFAULT 0,
-		status INTEGER DEFAULT 1,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-	)`)
-	_, _ = tx.Exec(`INSERT INTO tb_ppz_map_address_new (address_id, uid, remark, gaode_data, sort, status, created_at, updated_at)
-		SELECT address_id, uid, remark, gaode_data, sort, status, created_at, updated_at FROM tb_ppz_map_address`)
-	_, _ = tx.Exec(`DROP TABLE tb_ppz_map_address`)
-	_, _ = tx.Exec(`ALTER TABLE tb_ppz_map_address_new RENAME TO tb_ppz_map_address`)
-
-	_ = tx.Commit()
 }
 
 func (m *tbPpzMapAddressModel) Create(address *TbPpzMapAddress) (int64, error) {

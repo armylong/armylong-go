@@ -2,6 +2,7 @@
 package ppz
 
 import (
+	"encoding/json"
 	"time"
 
 	ppzModel "github.com/armylong/armylong-go/internal/model/ppz"
@@ -210,3 +211,17 @@ type RejectCarAuditRequest struct {
 }
 
 type RejectCarAuditResponse struct{}
+
+type AddressPickerDataRequest struct{}
+
+type RecentAddressItem struct {
+	Remark       string          `json:"remark"`
+	GaodeData    json.RawMessage `json:"gaode_data"`
+	FromOrder    string          `json:"from_order"`
+}
+
+type AddressPickerDataResponse struct {
+	RecentStart []*RecentAddressItem `json:"recent_start"`
+	RecentDest  []*RecentAddressItem `json:"recent_dest"`
+	SavedList   []*AddressListItem  `json:"saved_list"`
+}

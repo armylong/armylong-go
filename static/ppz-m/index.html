@@ -13,14 +13,54 @@
 <body>
     <div class="app-container">
         <main class="main-content" id="mainContent">
-            <div class="under-construction">
-                <div class="construction-icon">🚧</div>
-                <h2>拼车功能正在建设中</h2>
-                <p>敬请期待...</p>
+            <div class="order-card" id="orderCard">
+                <div class="order-card-body">
+                    <div class="location-row" id="startRow">
+                        <span class="location-icon">📍</span>
+                        <span class="location-text" id="startText">从哪出发？</span>
+                        <span class="location-clear hidden" id="startClear" onclick="event.stopPropagation(); clearStart()">✕</span>
+                        <span class="location-arrow">›</span>
+                    </div>
+
+                    <div class="location-divider"></div>
+
+                    <div class="location-row" id="destRow">
+                        <span class="location-icon">🏁</span>
+                        <span class="location-text" id="destText">要去哪？</span>
+                        <span class="location-clear hidden" id="destClear" onclick="event.stopPropagation(); clearDest()">✕</span>
+                        <span class="location-arrow">›</span>
+                    </div>
+                </div>
+
+                <div class="order-card-footer">
+                    <button class="btn-next" id="btnNext" disabled>下一步 →</button>
+                </div>
             </div>
         </main>
 
         <nav class="tab-nav" id="tabNav"></nav>
+    </div>
+
+    <div class="address-picker-overlay" id="addressPickerOverlay">
+        <div class="address-picker" id="addressPicker">
+            <div class="address-picker-handle"></div>
+            <div class="address-picker-header">
+                <span id="addressPickerTitle">选择出发地</span>
+            </div>
+            <div class="address-picker-search">
+                <input type="text" id="addressSearchInput" placeholder="搜索地址" autocomplete="off">
+                <button class="search-clear hidden" id="searchClearBtn">✕</button>
+            </div>
+            <div class="address-picker-scroll" id="addressPickerScroll">
+                <div class="address-picker-list" id="addressPickerList"></div>
+            </div>
+            <div class="address-picker-bottom">
+                <div class="address-picker-map-btn" id="mapSelectBtn">
+                    <span>🗺️</span>
+                    <span>从地图选择</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="loading" id="loading">

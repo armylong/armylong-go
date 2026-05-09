@@ -220,7 +220,7 @@ function openMapPicker() {
     const overlay = document.getElementById('mapPickerOverlay');
     const iframe = document.getElementById('mapPickerFrame');
 
-    iframe.src = '/static/ppz-m/address-map/index.html';
+    iframe.src = '/static/ppz-m/address-map/index.html?mode=save';
     overlay.classList.add('show');
 
     requestAnimationFrame(function() {
@@ -243,9 +243,9 @@ function openMapPickerEdit(addressId) {
     const overlay = document.getElementById('mapPickerOverlay');
     const iframe = document.getElementById('mapPickerFrame');
 
-    let src = '/static/ppz-m/address-map/index.html';
+    let src = '/static/ppz-m/address-map/index.html?mode=save';
     if (lng && lat) {
-        src += '?lng=' + lng + '&lat=' + lat;
+        src += '&lng=' + lng + '&lat=' + lat;
     }
 
     iframe.src = src;
