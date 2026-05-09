@@ -10,6 +10,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// 豆包Pro评测命令
 type doubaoProTestingCmd struct {
 	feishuDocAppToken string
 	feishuDocTableId  string
@@ -92,6 +93,7 @@ func init() {
 	}
 }
 
+// 豆包Pro评测入口，按action分发
 func (d *doubaoProTestingCmd) DoubaoProTestingHandler(c *cli.Context) error {
 	ctx := c.Context
 	action := ""
@@ -111,6 +113,7 @@ func (d *doubaoProTestingCmd) DoubaoProTestingHandler(c *cli.Context) error {
 	return nil
 }
 
+// 从飞书下载未完成的评测任务
 func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 	workBusiness.DownloadBusiness.WorkHome = d.workHome
 	workBusiness.DownloadBusiness.DownloadFields = d.downloadFields
@@ -126,6 +129,7 @@ func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
+// 上传评测结果到飞书
 func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.UploadBusiness.WorkHome = d.workHome
 	workBusiness.UploadBusiness.UploadFields = d.uploadFields
@@ -142,6 +146,7 @@ func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
+// 构建未完成任务的筛选条件
 func (d *doubaoProTestingCmd) getUncompletedWorksFilter() []*larkbitable.Condition {
 	return []*larkbitable.Condition{
 		{

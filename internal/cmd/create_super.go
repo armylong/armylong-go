@@ -10,6 +10,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 创建超级管理员
 func CreateSuperHandler(c *cli.Context) error {
 	account := c.Args().Get(0)
 	password := c.Args().Get(1)

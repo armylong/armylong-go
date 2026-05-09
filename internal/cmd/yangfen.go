@@ -7,10 +7,12 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// 阳粉管理命令
 type yangfenCmd struct{}
 
 var YangfenCmd = &yangfenCmd{}
 
+// 阳粉操作入口，按action分发
 func (d *yangfenCmd) YangfenHandler(c *cli.Context) error {
 	ctx := c.Context
 

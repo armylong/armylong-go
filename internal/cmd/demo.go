@@ -1,4 +1,4 @@
-package cmd // 包名=目录名
+package cmd
 
 import (
 	"fmt"
@@ -6,12 +6,11 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-// DemoHandler demo命令执行逻辑
-// go run main.go demo 张三 --sex=女
+// demo示例命令
 func DemoHandler(c *cli.Context) error {
 	username := "匿名用户"
 	if c.NArg() > 0 {
-		username = c.Args().Get(0) // 获取位置参数
+		username = c.Args().Get(0)
 	}
 	sex := c.String("sex")
 
@@ -21,6 +20,7 @@ func DemoHandler(c *cli.Context) error {
 	return nil
 }
 
+// hello示例命令
 func HelloHandler(c *cli.Context) error {
 	id := c.String("id")
 	fmt.Printf("ID：%s\n", id)

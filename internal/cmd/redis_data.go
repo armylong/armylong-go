@@ -7,6 +7,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// 查询Redis缓存数据
 func GetRedisData(c *cli.Context) error {
 	ctx := c.Context
 

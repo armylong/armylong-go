@@ -6,6 +6,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// solo coder会话命令（开发中）
 func SoloCoderSessionHandler(c *cli.Context) error {
 	id := c.String("id")
 	if id == "" {

@@ -12,10 +12,12 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// 系统监控命令
 type monitorCmd struct{}
 
 var MonitorCmd = &monitorCmd{}
 
+// 监控入口，按类别分发
 func (m *monitorCmd) MonitorHandler(c *cli.Context) error {
 	if c.NArg() == 0 {
 		printMonitorHelp()
@@ -44,6 +46,7 @@ func (m *monitorCmd) MonitorHandler(c *cli.Context) error {
 	return nil
 }
 
+// 进程管理
 func (m *monitorCmd) handleProcess(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor process [list|top|kill|find]")
@@ -122,6 +125,7 @@ func (m *monitorCmd) handleProcess(c *cli.Context, args []string) {
 	}
 }
 
+// 展示进程列表
 func (m *monitorCmd) showProcessList(sortBy string, limit int) {
 	clearScreen()
 	fmt.Println("===== 进程列表 =====")
@@ -138,6 +142,7 @@ func (m *monitorCmd) showProcessList(sortBy string, limit int) {
 	fmt.Print(monitor.ProcessBusiness.FormatProcessOutput(processes))
 }
 
+// 磁盘监控
 func (m *monitorCmd) handleDisk(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor disk [usage|list]")
@@ -173,6 +178,7 @@ func (m *monitorCmd) handleDisk(c *cli.Context, args []string) {
 	}
 }
 
+// 展示磁盘使用情况
 func (m *monitorCmd) showDiskUsage() {
 	clearScreen()
 	fmt.Println("===== 磁盘使用情况 =====\n")
@@ -185,6 +191,7 @@ func (m *monitorCmd) showDiskUsage() {
 	fmt.Print(monitor.DiskBusiness.FormatDiskUsageOutput(disks))
 }
 
+// 内存监控
 func (m *monitorCmd) handleMemory(c *cli.Context, args []string) {
 	refresh := c.Bool("refresh")
 	interval := c.Int("interval")
@@ -198,6 +205,7 @@ func (m *monitorCmd) handleMemory(c *cli.Context, args []string) {
 	}
 }
 
+// 展示内存使用情况
 func (m *monitorCmd) showMemoryUsage() {
 	clearScreen()
 	fmt.Println("===== 内存使用情况 =====\n")
@@ -210,6 +218,7 @@ func (m *monitorCmd) showMemoryUsage() {
 	fmt.Print(monitor.MemoryBusiness.FormatMemoryOutput(memInfo))
 }
 
+// CPU监控
 func (m *monitorCmd) handleCPU(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		args = []string{"usage"}
@@ -244,6 +253,7 @@ func (m *monitorCmd) handleCPU(c *cli.Context, args []string) {
 	}
 }
 
+// 展示CPU使用率
 func (m *monitorCmd) showCPUUsage() {
 	clearScreen()
 	fmt.Println("===== CPU使用率 =====\n")
@@ -256,6 +266,7 @@ func (m *monitorCmd) showCPUUsage() {
 	fmt.Print(monitor.CPUBusiness.FormatCPUUsageOutput(cpuUsage))
 }
 
+// 网络监控
 func (m *monitorCmd) handleNetwork(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		fmt.Println("用法: monitor network [connections|ports|kill-port|interfaces]")
@@ -318,6 +329,7 @@ func (m *monitorCmd) handleNetwork(c *cli.Context, args []string) {
 	}
 }
 
+// 展示网络连接
 func (m *monitorCmd) showNetworkConnections() {
 	clearScreen()
 	fmt.Println("===== 网络连接 =====\n")
@@ -330,6 +342,7 @@ func (m *monitorCmd) showNetworkConnections() {
 	fmt.Print(monitor.NetworkBusiness.FormatConnectionsOutput(connections))
 }
 
+// 展示端口占用
 func (m *monitorCmd) showNetworkPorts() {
 	clearScreen()
 	fmt.Println("===== 端口占用 =====\n")
@@ -342,6 +355,7 @@ func (m *monitorCmd) showNetworkPorts() {
 	fmt.Print(monitor.NetworkBusiness.FormatPortsOutput(ports))
 }
 
+// 系统信息
 func (m *monitorCmd) handleSystem(c *cli.Context, args []string) {
 	if len(args) == 0 {
 		args = []string{"info"}
@@ -374,6 +388,7 @@ func (m *monitorCmd) handleSystem(c *cli.Context, args []string) {
 	}
 }
 
+// 定时刷新执行
 func (m *monitorCmd) runWithRefresh(interval int, fn func()) {
 	if interval <= 0 {
 		interval = 2
@@ -392,6 +407,7 @@ func (m *monitorCmd) runWithRefresh(interval int, fn func()) {
 	}
 }
 
+// 清屏
 func clearScreen() {
 	if runtime.GOOS == "windows" {
 		cmd := exec.Command("cmd", "/c", "cls")
@@ -402,6 +418,7 @@ func clearScreen() {
 	}
 }
 
+// 打印监控帮助信息
 func printMonitorHelp() {
 	fmt.Println(`系统监控命令
 

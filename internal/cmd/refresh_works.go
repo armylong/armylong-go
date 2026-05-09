@@ -11,6 +11,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// 轮询刷新工作目录，等待符合条件的任务出现
 func RefreshWorksHandler(c *cli.Context) error {
 	worksPath := ""
 	if c.NArg() > 0 {

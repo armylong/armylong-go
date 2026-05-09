@@ -11,6 +11,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// Todo任务管理
 func TodoHandler(c *cli.Context) error {
 	ctx := c.Context
 
@@ -94,6 +95,7 @@ func TodoHandler(c *cli.Context) error {
 	return nil
 }
 
+// Todo任务请求
 type TodoTaskRequest struct {
 	TaskType     string    `json:"task_type"`
 	TaskId       int64     `json:"task_id"`
@@ -101,6 +103,7 @@ type TodoTaskRequest struct {
 	TaskDataJson string    `json:"task_data_json"`
 }
 
+// 任务数据
 type TaskData struct {
 	Title       string `json:"title"`
 	Desc        string `json:"desc"`
@@ -113,6 +116,7 @@ type TaskData struct {
 	CompletedAt string `json:"completed_at"`
 }
 
+// 任务状态
 const (
 	statusDeleted   = 0
 	statusNormal    = 1
@@ -120,14 +124,17 @@ const (
 	statusExpired   = 3
 )
 
+// 获取任务存储key
 func getTodoTaskKey(ctx context.Context) string {
 	return "todo:task:map"
 }
 
+// 用时间戳生成任务ID
 func generateTaskId(ctx context.Context) int64 {
 	return cast.ToInt64(time.Now().Format("20060102150405"))
 }
 
+// 创建任务
 func createTodoTask(ctx context.Context, title, desc string, sort int64, expireAt string) (bool, error) {
 	if title == "" {
 		return false, fmt.Errorf("title is empty")
@@ -164,6 +171,7 @@ func createTodoTask(ctx context.Context, title, desc string, sort int64, expireA
 	return res == 1, err
 }
 
+// 获取全部任务map
 func getTodoTaskMap(ctx context.Context) (map[int64]TaskData, error) {
 	taskKey := getTodoTaskKey(ctx)
 	taskDataJson, err := webcache.RedisClient.HGetAll(ctx, taskKey).Result()
@@ -182,6 +190,7 @@ func getTodoTaskMap(ctx context.Context) (map[int64]TaskData, error) {
 	return taskMap, nil
 }
 
+// 获取单个任务
 func getTodoTask(ctx context.Context, taskId int64) (*TaskData, error) {
 	if taskId == 0 {
 		return nil, fmt.Errorf("task_id is empty")
@@ -197,6 +206,7 @@ func getTodoTask(ctx context.Context, taskId int64) (*TaskData, error) {
 	return &taskData, nil
 }
 
+// 更新任务排序值
 func updateTaskSort(ctx context.Context, taskId int64, sort int64) error {
 	if taskId == 0 {
 		return fmt.Errorf("task_id is empty")
@@ -219,6 +229,7 @@ func updateTaskSort(ctx context.Context, taskId int64, sort int64) error {
 	return err
 }
 
+// 标记任务完成
 func completeTodoTask(ctx context.Context, taskId int64) error {
 	if taskId == 0 {
 		return fmt.Errorf("task_id is empty")
@@ -249,6 +260,7 @@ func completeTodoTask(ctx context.Context, taskId int64) error {
 	return err
 }
 
+// 批量检测并标记过期任务
 func expireTodoTasks(ctx context.Context) (int, error) {
 	taskMap, err := getTodoTaskMap(ctx)
 	if err != nil {
@@ -291,6 +303,7 @@ func expireTodoTasks(ctx context.Context) (int, error) {
 	return expireCount, nil
 }
 
+// 状态文案映射
 func getStatusText(status int) string {
 	switch status {
 	case statusDeleted:
@@ -306,6 +319,7 @@ func getStatusText(status int) string {
 	}
 }
 
+// 打印任务详情
 func printTask(taskId int64, taskData *TaskData) {
 	fmt.Println("========================================")
 	fmt.Printf("任务ID:     %d\n", taskId)

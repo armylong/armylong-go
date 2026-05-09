@@ -16,6 +16,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// Bad Pattern评测命令
 type badPatternTestingCmd struct {
 	feishuDocAppToken string
 	feishuDocTableId  string
@@ -94,6 +95,7 @@ func init() {
 	}
 }
 
+// Bad Pattern评测入口，按action分发
 func (d *badPatternTestingCmd) BadPatternTestingHandler(c *cli.Context) error {
 	ctx := c.Context
 	action := ""
@@ -123,6 +125,7 @@ func (d *badPatternTestingCmd) BadPatternTestingHandler(c *cli.Context) error {
 	return nil
 }
 
+// 循环格式化工作产出
 func (d *badPatternTestingCmd) whileFormatWorks(ctx context.Context, questionId, workPath string) {
 	for {
 		d.formatWorks(ctx, workPath)
@@ -130,6 +133,7 @@ func (d *badPatternTestingCmd) whileFormatWorks(ctx context.Context, questionId,
 	}
 }
 
+// 格式化工作产出，解析初始文件并生成标准work.json
 func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string) {
 	entries, err := os.ReadDir(workSpace)
 	if err != nil {
@@ -252,6 +256,7 @@ func (d *badPatternTestingCmd) formatWorks(ctx context.Context, workSpace string
 	}
 }
 
+// 从飞书下载指定题目的评测数据
 func (d *badPatternTestingCmd) downloadWorks(ctx context.Context, questionId string) {
 	workSpace := d.workHome + `/works`
 
@@ -315,6 +320,7 @@ func (d *badPatternTestingCmd) downloadWorks(ctx context.Context, questionId str
 	fmt.Printf("%s 已创建qa.json文件\n", qaFilePath)
 }
 
+// 上传评测结果到飞书
 func (d *badPatternTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.CreateBusiness.WorkHome = d.workHome
 	workBusiness.CreateBusiness.UploadFields = d.uploadFields
@@ -330,6 +336,7 @@ func (d *badPatternTestingCmd) uploadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
+// 构建题目筛选条件
 func (d *badPatternTestingCmd) getQuestionWorksFilter(questionId string) []*larkbitable.Condition {
 	return []*larkbitable.Condition{
 		{

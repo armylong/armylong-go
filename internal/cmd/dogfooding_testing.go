@@ -15,6 +15,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+// Dogfooding评测命令
 type dogfoodingTestingCmd struct {
 	feishuDocAppToken string
 	feishuDocTableId  string
@@ -93,6 +94,7 @@ func init() {
 	}
 }
 
+// Dogfooding评测入口，按action分发
 func (d *dogfoodingTestingCmd) DogfoodingTestingHandler(c *cli.Context) error {
 	ctx := c.Context
 	action := ""
@@ -118,6 +120,7 @@ func (d *dogfoodingTestingCmd) DogfoodingTestingHandler(c *cli.Context) error {
 	return nil
 }
 
+// 循环格式化工作产出
 func (d *dogfoodingTestingCmd) whileFormatWorks(ctx context.Context, questionId string) {
 	for {
 		d.formatWorks(ctx)
@@ -125,6 +128,7 @@ func (d *dogfoodingTestingCmd) whileFormatWorks(ctx context.Context, questionId 
 	}
 }
 
+// 格式化工作产出，解析初始文件并生成标准work.json
 func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 	workSpace := d.workHome + `/works`
 	entries, err := os.ReadDir(workSpace)
@@ -240,6 +244,7 @@ func (d *dogfoodingTestingCmd) formatWorks(ctx context.Context) {
 	fmt.Printf("全部工作目录已处理: %s\n", workSpace)
 }
 
+// 从飞书下载指定题目的评测数据
 func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId string) {
 	workSpace := d.workHome + `/works`
 
@@ -303,6 +308,7 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 	fmt.Printf("%s 已创建qa.json文件\n", qaFilePath)
 }
 
+// 上传评测结果到飞书
 func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.CreateBusiness.WorkHome = d.workHome
 	workBusiness.CreateBusiness.UploadFields = d.uploadFields
@@ -318,6 +324,7 @@ func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
 	fmt.Println()
 }
 
+// 构建题目筛选条件
 func (d *dogfoodingTestingCmd) getQuestionWorksFilter(questionId string) []*larkbitable.Condition {
 	return []*larkbitable.Condition{}
 }
