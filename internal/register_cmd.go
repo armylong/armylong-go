@@ -159,4 +159,22 @@ func RegisterCmd(command command.BaseCommand) {
 			},
 		},
 	})
+
+	command.AddCliCommand(&cli.Command{
+		Name:  "solo",
+		Usage: "solo coder",
+		Subcommands: []*cli.Command{
+			{
+				Name:   "session",
+				Usage:  "solo coder session",
+				Action: cmd.SoloCoderSessionHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "id",
+						Usage: "题目ID",
+					},
+				},
+			},
+		},
+	})
 }
