@@ -14,20 +14,22 @@ import (
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 )
 
+// 工作创建业务
 type createBusiness struct {
-	WorkHome  string
-	workSpace string
+	WorkHome  string // 工作根目录
+	workSpace string // 工作空间目录
 
-	UploadFields         []string
-	UploadRequiredFields []string
+	UploadFields         []string // 上传字段列表
+	UploadRequiredFields []string // 必填上传字段
 
-	FeishuDocAppToken string
-	FeishuDocTableId  string
-	FeishuDocViewId   string
+	FeishuDocAppToken string // 飞书多维表格AppToken
+	FeishuDocTableId  string // 飞书多维表格TableId
+	FeishuDocViewId   string // 飞书多维表格ViewId
 }
 
 var CreateBusiness = &createBusiness{}
 
+// 初始化工作目录
 func (b *createBusiness) initWork() error {
 	if b.WorkHome == "" {
 		return errors.New("初始化失败: workHome is empty")
@@ -38,6 +40,7 @@ func (b *createBusiness) initWork() error {
 	return nil
 }
 
+// 扫描工作目录，将质检通过的数据创建到飞书多维表格
 func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
 	initErr := b.initWork()
 	if initErr != nil {

@@ -12,8 +12,7 @@ type memoryBusiness struct{}
 
 var MemoryBusiness = &memoryBusiness{}
 
-// GetMemoryUsage 获取内存使用情况
-// 返回物理内存和交换空间的使用信息
+// 获取内存使用情况
 func (b *memoryBusiness) GetMemoryUsage() (*monitorCs.MemoryInfo, error) {
 	vmStat, err := mem.VirtualMemory()
 	if err != nil {
@@ -42,7 +41,7 @@ func (b *memoryBusiness) GetMemoryUsage() (*monitorCs.MemoryInfo, error) {
 	return info, nil
 }
 
-// FormatMemoryOutput 格式化内存输出 (用于命令行)
+// 格式化内存信息(命令行用)
 func (b *memoryBusiness) FormatMemoryOutput(info *monitorCs.MemoryInfo) string {
 	if info == nil {
 		return "无法获取内存信息"
@@ -79,7 +78,7 @@ func (b *memoryBusiness) FormatMemoryOutput(info *monitorCs.MemoryInfo) string {
 	return sb.String()
 }
 
-// formatMemoryBytes 格式化内存字节
+// 字节数转可读格式
 func (b *memoryBusiness) formatMemoryBytes(bytes uint64) string {
 	const (
 		KB = 1024

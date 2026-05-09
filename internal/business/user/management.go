@@ -13,6 +13,7 @@ type userBusiness struct{}
 
 var UserBusiness = &userBusiness{}
 
+// 检查操作权限（只能操作比自己权限低的用户）
 func checkPermission(ctx context.Context, targetUid int64) error {
 	loginUser := middlewares.GetLoginUserFromContext(ctx)
 	if loginUser == nil {
@@ -31,6 +32,7 @@ func checkPermission(ctx context.Context, targetUid int64) error {
 	return nil
 }
 
+// 用户统计
 func (b *userBusiness) Stats(ctx context.Context, req *StatsRequest) (*StatsResponse, error) {
 	totalUsers, err := user.TbUserModel.Count()
 	if err != nil {
@@ -48,6 +50,7 @@ func (b *userBusiness) Stats(ctx context.Context, req *StatsRequest) (*StatsResp
 	}, nil
 }
 
+// 用户列表（管理后台用）
 func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*UserListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -100,6 +103,7 @@ func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*Use
 	}, nil
 }
 
+// 更新用户状态（禁用/启用）
 func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
@@ -120,6 +124,7 @@ func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusReques
 		return errors.New("更新状态失败: " + err.Error())
 	}
 
+	// 禁用时踢下线
 	if req.Status == 0 {
 		_ = Kickoff(req.Uid, "")
 	}
@@ -127,6 +132,7 @@ func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusReques
 	return nil
 }
 
+// 踢下线（管理后台用）
 func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
@@ -144,6 +150,7 @@ func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) err
 	return nil
 }
 
+// 修改密码（管理后台用）
 func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
@@ -176,6 +183,7 @@ func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRe
 	return nil
 }
 
+// 设置/取消管理员
 func (b *userBusiness) UpdateAdmin(ctx context.Context, req *UpdateAdminRequest) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")

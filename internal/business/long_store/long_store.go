@@ -1,4 +1,3 @@
-// Package long_store 提供应用商店相关的业务逻辑
 package long_store
 
 import (
@@ -15,6 +14,7 @@ type longStoreBusiness struct{}
 
 var LongStoreBusiness = &longStoreBusiness{}
 
+// 检查用户权限是否满足应用权限要求
 func hasPermission(userPermission, appPermission int) bool {
 	switch {
 	case userPermission >= userModel.UserPermissionSuperAdmin:
@@ -26,11 +26,12 @@ func hasPermission(userPermission, appPermission int) bool {
 	}
 }
 
+// 是否超管
 func isSuperAdmin(uid int64) bool {
 	return userModel.TbAdminUserModel.GetUserPermission(uid) >= userModel.UserPermissionSuperAdmin
 }
 
-// GetAppList 获取应用商店的应用列表
+// 获取应用商店列表
 func (b *longStoreBusiness) GetAppList(uid int64) (*longStoreCs.AppListResponse, error) {
 	if uid <= 0 {
 		return nil, errors.New("用户ID不能为空")
@@ -82,7 +83,7 @@ func (b *longStoreBusiness) GetAppList(uid int64) (*longStoreCs.AppListResponse,
 	}, nil
 }
 
-// InstallApp 安装应用到桌面
+// 安装应用到桌面
 func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -131,7 +132,7 @@ func (b *longStoreBusiness) InstallApp(req *longStoreCs.InstallAppRequest) error
 	return nil
 }
 
-// UninstallApp 从桌面卸载应用
+// 从桌面卸载应用
 func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -154,6 +155,7 @@ func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) e
 		return nil
 	}
 
+	// 从Dock移除时，后面的应用前移补位
 	if userApp.Ext != nil && userApp.Ext.Position == desktopModel.UserAppPositionDock {
 		removedIndex := userApp.Ext.DockIndex
 		dockApps, _ := desktopModel.TbUserAppModel.ListDockAppsByUid(req.Uid)
@@ -176,7 +178,7 @@ func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) e
 	return nil
 }
 
-// AddApp 超级管理员添加新应用
+// 添加新应用（超管）
 func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -228,7 +230,7 @@ func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 	return nil
 }
 
-// UpdateApp 超级管理员更新应用
+// 更新应用（超管）
 func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -282,7 +284,7 @@ func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) error {
 	return nil
 }
 
-// DeleteApp 超级管理员删除应用
+// 删除应用（超管）
 func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -312,8 +314,7 @@ func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 	return nil
 }
 
-// InitUserDesktopApps 初始化用户桌面应用（新用户注册后调用）
-// 只安装 long-store 应用
+// 初始化新用户桌面（只装应用商店）
 func (b *longStoreBusiness) InitUserDesktopApps(uid int64) error {
 	if uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -343,7 +344,7 @@ func (b *longStoreBusiness) InitUserDesktopApps(uid int64) error {
 	return nil
 }
 
-// GetUserInstalledApps 获取用户已安装的应用列表
+// 获取用户已安装的桌面和Dock应用
 func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.DesktopAppsResponse, error) {
 	if uid <= 0 {
 		return nil, errors.New("用户ID不能为空")
@@ -388,6 +389,7 @@ func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.Deskto
 		}
 	}
 
+	// Dock按index排序
 	for i := 0; i < len(dockApps); i++ {
 		for j := i + 1; j < len(dockApps); j++ {
 			if dockApps[i].Ext.DockIndex > dockApps[j].Ext.DockIndex {
@@ -402,6 +404,7 @@ func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.Deskto
 	}, nil
 }
 
+// 从projects.yaml读取静态项目路径
 func (b *longStoreBusiness) GetStaticPaths() (*longStoreCs.StaticPathsResponse, error) {
 	yamlPath := "./static/projects.yaml"
 	data, err := os.ReadFile(yamlPath)
@@ -410,10 +413,10 @@ func (b *longStoreBusiness) GetStaticPaths() (*longStoreCs.StaticPathsResponse, 
 	}
 
 	var projects map[string]struct {
-		NameCn    string `yaml:"name_cn"`
-		Type      string `yaml:"type"`
+		NameCn     string `yaml:"name_cn"`
+		Type       string `yaml:"type"`
 		Permission string `yaml:"permission"`
-		Desc      string `yaml:"desc"`
+		Desc       string `yaml:"desc"`
 	}
 	if err := yaml.Unmarshal(data, &projects); err != nil {
 		return nil, errors.New("解析 projects.yaml 失败")

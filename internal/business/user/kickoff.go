@@ -7,6 +7,7 @@ import (
 	"github.com/armylong/armylong-go/internal/model/user"
 )
 
+// 踢下线（deviceType为空则踢所有设备）
 func Kickoff(uid int64, deviceType string) error {
 	if uid == 0 {
 		return errors.New("缺少用户ID")
@@ -38,6 +39,7 @@ func Kickoff(uid int64, deviceType string) error {
 		user.TbUserTokenModel.DeleteByUid(uid)
 	}
 
+	// 清除缓存
 	tokenStrings := make([]string, len(tokens))
 	for i, t := range tokens {
 		tokenStrings[i] = t.Token

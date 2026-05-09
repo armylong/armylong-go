@@ -9,6 +9,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 登录
 func Login(req *LoginRequest) (*LoginResponse, error) {
 	if req.Account == "" || req.Password == "" {
 		return nil, errors.New("账号和密码不能为空")
@@ -39,6 +40,7 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 		return nil, errors.New("生成Token失败")
 	}
 
+	// 同设备踢掉旧Token
 	user.TbUserTokenModel.DeleteByUidAndDeviceType(u.Uid, deviceType)
 
 	tokenRecord := &user.TbUserToken{
@@ -60,6 +62,7 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 	}, nil
 }
 
+// 登出
 func Logout(token string) error {
 	if token != "" {
 		middlewares.DeleteCache(token)

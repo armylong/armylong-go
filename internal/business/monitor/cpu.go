@@ -14,8 +14,7 @@ type cpuBusiness struct{}
 
 var CPUBusiness = &cpuBusiness{}
 
-// GetCPUInfo 获取CPU信息
-// 返回CPU基本信息，包括型号、核心数、频率等
+// 获取CPU基本信息
 func (b *cpuBusiness) GetCPUInfo() (*monitorCs.CPUInfo, error) {
 	infos, err := cpu.Info()
 	if err != nil {
@@ -42,8 +41,7 @@ func (b *cpuBusiness) GetCPUInfo() (*monitorCs.CPUInfo, error) {
 	}, nil
 }
 
-// GetCPUUsage 获取CPU使用率
-// 返回总体和各核心的CPU使用率，需要等待1秒采样
+// 获取CPU使用率，采样1秒
 func (b *cpuBusiness) GetCPUUsage() (*monitorCs.CPUUsage, error) {
 	percentages, err := cpu.Percent(time.Second, false)
 	if err != nil {
@@ -96,10 +94,7 @@ func (b *cpuBusiness) GetCPUUsage() (*monitorCs.CPUUsage, error) {
 	return usage, nil
 }
 
-// GetCPUProcesses 获取按CPU使用率排序的进程列表
-// sortBy: 排序字段 (cpu, memory, pid, time)
-// sortDirection: 排序方向 (asc=升序, desc=降序, 默认desc)
-// limit: 返回数量限制 (<=0表示不限制)
+// 获取按CPU使用率排序的进程列表
 func (b *cpuBusiness) GetCPUProcesses(sortBy string, sortDirection string, limit int) ([]monitorCs.CPUProcessInfo, error) {
 	if sortDirection == "" {
 		sortDirection = monitorCs.SortDirectionDesc
@@ -141,19 +136,17 @@ func (b *cpuBusiness) GetCPUProcesses(sortBy string, sortDirection string, limit
 	return result, nil
 }
 
-// KillProcessByPID 按进程ID杀死进程
-// pid: 进程ID，必须大于0
+// 按PID杀进程
 func (b *cpuBusiness) KillProcessByPID(pid int32) error {
 	return ProcessBusiness.KillProcess(pid)
 }
 
-// GetTopCPUProcesses 获取CPU占用最高的进程
-// limit: 返回前N个进程
+// 获取CPU占用最高的N个进程
 func (b *cpuBusiness) GetTopCPUProcesses(limit int) ([]monitorCs.CPUProcessInfo, error) {
 	return b.GetCPUProcesses("cpu", monitorCs.SortDirectionDesc, limit)
 }
 
-// FormatCPUInfoOutput 格式化CPU信息输出 (用于命令行)
+// 格式化CPU信息(命令行用)
 func (b *cpuBusiness) FormatCPUInfoOutput(info *monitorCs.CPUInfo) string {
 	if info == nil {
 		return "无法获取CPU信息"
@@ -176,7 +169,7 @@ func (b *cpuBusiness) FormatCPUInfoOutput(info *monitorCs.CPUInfo) string {
 	return sb.String()
 }
 
-// FormatCPUUsageOutput 格式化CPU使用率输出 (用于命令行)
+// 格式化CPU使用率(命令行用)
 func (b *cpuBusiness) FormatCPUUsageOutput(usage *monitorCs.CPUUsage) string {
 	if usage == nil {
 		return "无法获取CPU使用率"

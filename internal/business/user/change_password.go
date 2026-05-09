@@ -8,6 +8,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 修改密码（用户自己改）
 func ChangePassword(uid int64, req *ChangePasswordRequest) error {
 	if req.OldPassword == "" {
 		return errors.New("旧密码不能为空")
@@ -46,6 +47,7 @@ func ChangePassword(uid int64, req *ChangePasswordRequest) error {
 		return errors.New("更新密码失败")
 	}
 
+	// 改完密码踢所有设备下线
 	user.TbUserTokenModel.DeleteByUid(u.Uid)
 	middlewares.ClearCacheByUID(u.Uid)
 

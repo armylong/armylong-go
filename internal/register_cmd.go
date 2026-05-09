@@ -10,7 +10,7 @@ import (
 func RegisterCmd(command command.BaseCommand) {
 
 	command.AddCliCommand(&cli.Command{
-		Name:      "create-super",
+		Name:      "super",
 		Usage:     "创建超级管理员",
 		Action:    cmd.CreateSuperHandler,
 		ArgsUsage: "<账号> <密码>",
@@ -20,6 +20,19 @@ func RegisterCmd(command command.BaseCommand) {
 		Name:   `demo`,
 		Usage:  `演示参数接收`,
 		Action: cmd.DemoHandler,
+		Subcommands: []*cli.Command{
+			{
+				Name:   "hello",
+				Usage:  "hello",
+				Action: cmd.HelloHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "id",
+						Usage: "ID",
+					},
+				},
+			},
+		},
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  "sex",

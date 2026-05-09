@@ -12,6 +12,7 @@ type settingsBusiness struct{}
 
 var SettingsBusiness = &settingsBusiness{}
 
+// 判断用户是否有权限访问指定权限等级的应用
 func hasPermission(userPermission, appPermission int) bool {
 	switch {
 	case userPermission >= userModel.UserPermissionSuperAdmin:
@@ -23,6 +24,7 @@ func hasPermission(userPermission, appPermission int) bool {
 	}
 }
 
+// 设置桌面应用位置
 func (b *settingsBusiness) SetDesktopApp(req *settingsCs.SetDesktopAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -63,6 +65,7 @@ func (b *settingsBusiness) SetDesktopApp(req *settingsCs.SetDesktopAppRequest) e
 	return nil
 }
 
+// 设置Dock栏应用位置，自动处理索引偏移
 func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -98,6 +101,7 @@ func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) error {
 	}
 
 	if existingApp != nil {
+		// 已在Dock栏，调整其他应用索引
 		oldIndex := existingApp.Ext.DockIndex
 		newIndex := req.DockIndex
 
@@ -121,6 +125,7 @@ func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) error {
 			}
 		}
 	} else {
+		// 新加入Dock栏，后移已有应用
 		for _, ua := range currentDockApps {
 			if ua.Ext.DockIndex >= req.DockIndex {
 				ua.Ext.DockIndex++
@@ -147,6 +152,7 @@ func (b *settingsBusiness) SetDockApp(req *settingsCs.SetDockAppRequest) error {
 	return nil
 }
 
+// 移除应用，Dock栏应用移除后自动补位
 func (b *settingsBusiness) RemoveApp(req *settingsCs.RemoveAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -160,6 +166,7 @@ func (b *settingsBusiness) RemoveApp(req *settingsCs.RemoveAppRequest) error {
 		return nil
 	}
 
+	// Dock栏应用移除后，后面的应用前移补位
 	if userApp.Ext != nil && userApp.Ext.Position == desktopModel.UserAppPositionDock {
 		removedIndex := userApp.Ext.DockIndex
 		dockApps, _ := desktopModel.TbUserAppModel.ListDockAppsByUid(req.Uid)

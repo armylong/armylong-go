@@ -8,9 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// ApiCatcherController API抓包
 type ApiCatcherController struct {
 }
 
+// 上传抓包数据
 func (c *ApiCatcherController) ActionUpload(ctx *gin.Context, req *apiCatcherCs.UploadRequest) (*apiCatcherCs.UploadResponse, error) {
 	id, err := apiCatcherBusiness.ApiCatcherBusiness.Upload(ctx, req)
 	if err != nil {
@@ -22,6 +24,7 @@ func (c *ApiCatcherController) ActionUpload(ctx *gin.Context, req *apiCatcherCs.
 	}, nil
 }
 
+// 列表
 func (c *ApiCatcherController) ActionList(ctx *gin.Context, req *apiCatcherCs.BaseRequest) (*apiCatcherCs.ListResponse, error) {
 	list, total, err := apiCatcherBusiness.ApiCatcherBusiness.List(ctx, req.Limit, req.Offset)
 	if err != nil {
@@ -34,6 +37,7 @@ func (c *ApiCatcherController) ActionList(ctx *gin.Context, req *apiCatcherCs.Ba
 	}, nil
 }
 
+// 查详情
 func (c *ApiCatcherController) ActionGet(ctx *gin.Context, req *apiCatcherCs.GetRequest) (*apiCatcherCs.ApiCatcherRecord, error) {
 	record, err := apiCatcherBusiness.ApiCatcherBusiness.GetById(ctx, req.ID)
 	if err != nil {
@@ -42,10 +46,12 @@ func (c *ApiCatcherController) ActionGet(ctx *gin.Context, req *apiCatcherCs.Get
 	return record, nil
 }
 
+// 删除
 func (c *ApiCatcherController) ActionDelete(ctx *gin.Context, req *apiCatcherCs.DeleteRequest) error {
 	return apiCatcherBusiness.ApiCatcherBusiness.Delete(ctx, req.ID)
 }
 
+// 按日期下载
 func (c *ApiCatcherController) ActionDownload(ctx *gin.Context, req *apiCatcherCs.DownloadRequest) (*apiCatcherCs.ListResponse, error) {
 	if req.Date == "" {
 		return nil, errors.New("date参数不能为空")

@@ -2,6 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 
 const API_BASE = 'http://localhost/yangfen';
 
+// 初始化页面
 async function init() {
     if (!Auth.getToken()) {
         alert('请先登录');
@@ -20,6 +21,7 @@ async function init() {
     }
 }
 
+// 显示操作结果
 function showResult(data, isError = false) {
     const panel = document.getElementById('resultPanel');
     panel.style.display = 'block';
@@ -27,6 +29,7 @@ function showResult(data, isError = false) {
     panel.textContent = JSON.stringify(data, null, 2);
 }
 
+// 通用接口调用
 async function apiCall(action, params = {}) {
     try {
         const data = await Auth.fetchApi(API_BASE, action, params);
@@ -38,6 +41,7 @@ async function apiCall(action, params = {}) {
     }
 }
 
+// 刷新余额
 async function refreshBalance() {
     try {
         const data = await Auth.fetchApi(API_BASE, 'getBalance', {});
@@ -49,6 +53,7 @@ async function refreshBalance() {
     }
 }
 
+// 刷新交易列表
 async function refreshTransactions() {
     try {
         const data = await Auth.fetchApi(API_BASE, 'getTransactions', {});
@@ -91,6 +96,7 @@ async function refreshTransactions() {
     }
 }
 
+// 充值
 async function recharge() {
     const amount = parseInt(document.getElementById('rechargeAmount').value);
     if (!amount || amount <= 0) {
@@ -104,11 +110,13 @@ async function recharge() {
     refreshTransactions();
 }
 
+// 快捷充值
 function quickRecharge(amount) {
     document.getElementById('rechargeAmount').value = amount;
     recharge();
 }
 
+// 消费
 async function consume() {
     const amount = parseInt(document.getElementById('consumeAmount').value);
     if (!amount || amount <= 0) {
@@ -121,11 +129,13 @@ async function consume() {
     refreshTransactions();
 }
 
+// 快捷消费
 function quickConsume(amount) {
     document.getElementById('consumeAmount').value = amount;
     consume();
 }
 
+// 转账
 async function transfer() {
     const toUid = document.getElementById('toUid').value.trim();
     const amount = parseInt(document.getElementById('transferAmount').value);
@@ -146,6 +156,7 @@ async function transfer() {
     refreshTransactions();
 }
 
+// 退款
 async function refund() {
     const transactionId = document.getElementById('transactionId').value.trim();
     if (!transactionId) {
@@ -158,11 +169,13 @@ async function refund() {
     refreshTransactions();
 }
 
+// 快捷退款
 function quickRefund(transactionId) {
     document.getElementById('transactionId').value = transactionId;
     refund();
 }
 
+// 清除当前用户数据
 async function clearData() {
     if (!confirm('确定要清除当前用户的所有数据吗？')) {
         return;

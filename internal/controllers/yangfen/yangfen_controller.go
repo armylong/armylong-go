@@ -10,8 +10,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// YangfenController 氧分系统
 type YangfenController struct{}
 
+// 从上下文获取登录用户ID
 func (c *YangfenController) getUid(ctx *gin.Context) (string, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid == 0 {
@@ -20,6 +22,7 @@ func (c *YangfenController) getUid(ctx *gin.Context) (string, error) {
 	return fmt.Sprintf("%d", uid), nil
 }
 
+// 查余额
 func (c *YangfenController) ActionGetBalance(ctx *gin.Context, req *yangfenCs.BaseRequest) (*yangfenCs.BalanceResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -37,6 +40,7 @@ func (c *YangfenController) ActionGetBalance(ctx *gin.Context, req *yangfenCs.Ba
 	}, nil
 }
 
+// 充值
 func (c *YangfenController) ActionRecharge(ctx *gin.Context, req *yangfenCs.RechargeRequest) (*yangfenCs.BalanceResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -60,6 +64,7 @@ func (c *YangfenController) ActionRecharge(ctx *gin.Context, req *yangfenCs.Rech
 	}, nil
 }
 
+// 消费
 func (c *YangfenController) ActionConsume(ctx *gin.Context, req *yangfenCs.ConsumeRequest) (*yangfenCs.BalanceResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -83,6 +88,7 @@ func (c *YangfenController) ActionConsume(ctx *gin.Context, req *yangfenCs.Consu
 	}, nil
 }
 
+// 转账
 func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.TransferRequest) (*yangfenCs.TransferResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -113,6 +119,7 @@ func (c *YangfenController) ActionTransfer(ctx *gin.Context, req *yangfenCs.Tran
 	}, nil
 }
 
+// 退款
 func (c *YangfenController) ActionRefund(ctx *gin.Context, req *yangfenCs.RefundRequest) (*yangfenCs.BalanceResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -136,6 +143,7 @@ func (c *YangfenController) ActionRefund(ctx *gin.Context, req *yangfenCs.Refund
 	}, nil
 }
 
+// 查交易列表
 func (c *YangfenController) ActionGetTransactions(ctx *gin.Context, req *yangfenCs.BaseRequest) (*yangfenCs.TransactionListResponse, error) {
 	uid, err := c.getUid(ctx)
 	if err != nil {
@@ -153,6 +161,7 @@ func (c *YangfenController) ActionGetTransactions(ctx *gin.Context, req *yangfen
 	}, nil
 }
 
+// 交易记录转响应结构
 func convertTransactions(transactions []map[string]any) []yangfenCs.TransactionRecord {
 	result := make([]yangfenCs.TransactionRecord, 0, len(transactions))
 	for _, t := range transactions {

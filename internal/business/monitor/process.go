@@ -14,10 +14,7 @@ type processBusiness struct{}
 
 var ProcessBusiness = &processBusiness{}
 
-// GetProcessList 获取所有进程列表
-// sortBy: 排序字段 (cpu, memory, pid, time)
-// sortDirection: 排序方向 (asc=升序, desc=降序, 默认desc)
-// limit: 返回数量限制 (<=0表示不限制)
+// 获取进程列表，支持排序和限制数量
 func (b *processBusiness) GetProcessList(sortBy string, sortDirection string, limit int) ([]monitorCs.ProcessInfo, error) {
 	processes, err := process.Processes()
 	if err != nil {
@@ -42,7 +39,7 @@ func (b *processBusiness) GetProcessList(sortBy string, sortDirection string, li
 	return result, nil
 }
 
-// convertProcess 转换 gopsutil process 到 ProcessInfo
+// 转换gopsutil进程对象为ProcessInfo
 func (b *processBusiness) convertProcess(p *process.Process) monitorCs.ProcessInfo {
 	info := monitorCs.ProcessInfo{
 		PID: p.Pid,
@@ -102,7 +99,7 @@ func (b *processBusiness) convertProcess(p *process.Process) monitorCs.ProcessIn
 	return info
 }
 
-// sortProcesses 排序进程
+// 进程排序
 func (b *processBusiness) sortProcesses(processes []monitorCs.ProcessInfo, sortBy string, sortDirection string) []monitorCs.ProcessInfo {
 	isDesc := sortDirection == monitorCs.SortDirectionDesc
 
@@ -139,15 +136,12 @@ func (b *processBusiness) sortProcesses(processes []monitorCs.ProcessInfo, sortB
 	return processes
 }
 
-// GetTopProcesses 获取CPU/内存占用最高的进程
-// by: 排序字段 (cpu, memory)
-// limit: 返回前N个进程
+// 获取CPU/内存占用最高的N个进程
 func (b *processBusiness) GetTopProcesses(by string, limit int) ([]monitorCs.ProcessInfo, error) {
 	return b.GetProcessList(by, monitorCs.SortDirectionDesc, limit)
 }
 
-// KillProcess 杀死指定进程
-// pid: 进程ID，必须大于0
+// 杀掉指定进程
 func (b *processBusiness) KillProcess(pid int32) error {
 	if pid <= 0 {
 		return fmt.Errorf("无效的进程ID: %d", pid)
@@ -161,8 +155,7 @@ func (b *processBusiness) KillProcess(pid int32) error {
 	return p.Kill()
 }
 
-// FindProcessByName 按名称查找进程
-// name: 进程名称关键词
+// 按名称关键词查找进程
 func (b *processBusiness) FindProcessByName(name string) ([]monitorCs.ProcessInfo, error) {
 	processes, err := process.Processes()
 	if err != nil {
@@ -189,8 +182,7 @@ func (b *processBusiness) FindProcessByName(name string) ([]monitorCs.ProcessInf
 	return matched, nil
 }
 
-// GetProcessInfo 获取单个进程信息
-// pid: 进程ID
+// 获取单个进程信息
 func (b *processBusiness) GetProcessInfo(pid int32) (*monitorCs.ProcessInfo, error) {
 	p, err := process.NewProcess(pid)
 	if err != nil {

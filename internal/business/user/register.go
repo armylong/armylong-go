@@ -10,6 +10,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 注册
 func Register(req *RegisterRequest) (*LoginResponse, error) {
 	if req.Account == "" || req.Password == "" {
 		return nil, errors.New("账号和密码不能为空")
@@ -41,6 +42,7 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 
 	createdUser, _ := user.TbUserModel.GetByAccount(req.Account)
 
+	// 初始化桌面应用
 	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)
 
 	permission := user.TbAdminUserModel.GetUserPermission(createdUser.Uid)

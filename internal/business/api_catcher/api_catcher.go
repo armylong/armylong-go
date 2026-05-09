@@ -12,6 +12,7 @@ type apiCatcherBusiness struct{}
 
 var ApiCatcherBusiness = &apiCatcherBusiness{}
 
+// 上传抓包数据
 func (b *apiCatcherBusiness) Upload(ctx context.Context, req *apiCatcherCs.UploadRequest) (int64, error) {
 	dataMap := map[string]interface{}{
 		"filter_list": req.FilterList,
@@ -34,6 +35,7 @@ func (b *apiCatcherBusiness) Upload(ctx context.Context, req *apiCatcherCs.Uploa
 	return id, nil
 }
 
+// 分页列表
 func (b *apiCatcherBusiness) List(ctx context.Context, limit, offset int) ([]*apiCatcherCs.ApiCatcherRecord, int, error) {
 	if limit <= 0 {
 		limit = 50
@@ -62,6 +64,7 @@ func (b *apiCatcherBusiness) List(ctx context.Context, limit, offset int) ([]*ap
 	return result, int(total), nil
 }
 
+// 按ID查详情
 func (b *apiCatcherBusiness) GetById(ctx context.Context, id int64) (*apiCatcherCs.ApiCatcherRecord, error) {
 	item, err := apiCatcherModel.TbApiCatcherModel.GetById(id)
 	if err != nil {
@@ -75,10 +78,12 @@ func (b *apiCatcherBusiness) GetById(ctx context.Context, id int64) (*apiCatcher
 	}, nil
 }
 
+// 删除
 func (b *apiCatcherBusiness) Delete(ctx context.Context, id int64) error {
 	return apiCatcherModel.TbApiCatcherModel.Delete(id)
 }
 
+// 按日期下载，支持从指定ID续传
 func (b *apiCatcherBusiness) Download(ctx context.Context, id int64, limit int, date string) ([]*apiCatcherCs.ApiCatcherRecord, error) {
 	list, err := apiCatcherModel.TbApiCatcherModel.Download(id, limit, date)
 	if err != nil {

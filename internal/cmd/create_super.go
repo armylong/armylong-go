@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
+	userBusiness "github.com/armylong/armylong-go/internal/business/user"
 	"github.com/armylong/armylong-go/internal/model/user"
+
 	"github.com/urfave/cli/v2"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -19,11 +21,29 @@ func CreateSuperHandler(c *cli.Context) error {
 	if err != nil {
 		return fmt.Errorf("检查超管数量失败: %v", err)
 	}
-	if count > 0 {
-		return fmt.Errorf("已存在超级管理员，不允许重复创建。如需修改，请先取消现有超管权限")
-	}
 
 	existing, _ := user.TbUserModel.GetByAccount(account)
+	if count > 0 {
+		permission := user.TbAdminUserModel.GetUserPermission(existing.Uid)
+		if permission == user.UserPermissionSuperAdmin {
+			// 修改密码
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			if err != nil {
+				return fmt.Errorf("密码加密失败: %v", err)
+			}
+			existing.Password = string(hashedPassword)
+			err = user.TbUserModel.Update(existing)
+			if err != nil {
+				return fmt.Errorf("更新密码失败: %v", err)
+			}
+			userBusiness.Kickoff(existing.Uid, "")
+			fmt.Printf("用户 %s(%d) 密码已更新\n", existing.Name, existing.Uid)
+			return nil
+		} else {
+			return fmt.Errorf("已存在超级管理员，不允许重复创建。如需修改，请先取消现有超管权限")
+		}
+	}
+
 	if existing != nil {
 		err := user.TbAdminUserModel.SetPermission(existing.Uid, user.UserPermissionSuperAdmin)
 		if err != nil {

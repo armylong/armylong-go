@@ -13,13 +13,16 @@ type sessionDataBusiness struct{}
 
 var SessionDataBusiness = &sessionDataBusiness{}
 
+// 数据拉取函数类型
 type DataFetcher func(ctx context.Context, uid int64) (interface{}, error)
 
+// 数据拉取器注册表
 var dataFetchers = map[string]DataFetcher{
 	"user":     fetchUserData,
 	"ppz_user": fetchPpzUserData,
 }
 
+// 按key列表并发拉取会话数据
 func (b *sessionDataBusiness) GetSessionData(ctx context.Context, uid int64, keys []string) (map[string]interface{}, error) {
 	if uid == 0 {
 		return nil, fmt.Errorf("请先登录")
@@ -52,6 +55,7 @@ func (b *sessionDataBusiness) GetSessionData(ctx context.Context, uid int64, key
 	return result, nil
 }
 
+// 拉取用户基本信息
 func fetchUserData(ctx context.Context, uid int64) (interface{}, error) {
 	u, err := userModel.TbUserModel.GetByUid(uid)
 	if err != nil || u == nil {
@@ -61,6 +65,7 @@ func fetchUserData(ctx context.Context, uid int64) (interface{}, error) {
 	return u, nil
 }
 
+// 拉取拼拼坐用户信息
 func fetchPpzUserData(ctx context.Context, uid int64) (interface{}, error) {
 	ppzUser, err := ppzModel.TbPpzUserModel.GetOrCreateByUid(uid)
 	if err != nil {

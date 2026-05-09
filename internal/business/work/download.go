@@ -12,18 +12,20 @@ import (
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 )
 
+// 工作下载业务
 type downloadBusiness struct {
-	WorkHome          string
-	workSpace         string
-	DownloadFields    []string
-	FeishuDocAppToken string
-	FeishuDocTableId  string
-	FeishuDocViewId   string
-	FilterConditions  []*larkbitable.Condition
+	WorkHome          string                   // 工作根目录
+	workSpace         string                   // 工作空间目录
+	DownloadFields    []string                 // 下载字段列表
+	FeishuDocAppToken string                   // 飞书多维表格AppToken
+	FeishuDocTableId  string                   // 飞书多维表格TableId
+	FeishuDocViewId   string                   // 飞书多维表格ViewId
+	FilterConditions  []*larkbitable.Condition // 筛选条件
 }
 
 var DownloadBusiness = &downloadBusiness{}
 
+// 初始化工作目录
 func (b *downloadBusiness) initWork() error {
 	if b.WorkHome == "" {
 		return errors.New("初始化失败: workHome is empty")
@@ -46,6 +48,7 @@ func (b *downloadBusiness) initWork() error {
 	return nil
 }
 
+// 从飞书拉取未完成工作，创建本地工作目录和参考文件
 func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
 
 	initErr := b.initWork()

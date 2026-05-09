@@ -14,6 +14,7 @@ type sqliteLongBusiness struct{}
 
 var SqliteLongBusiness = &sqliteLongBusiness{}
 
+// 获取数据库概览信息
 func (b *sqliteLongBusiness) Overview(ctx context.Context, req *sqliteLong.OverviewRequest) (*sqliteLong.OverviewResponse, error) {
 	db := sqlite.DB.DB()
 
@@ -60,6 +61,7 @@ func (b *sqliteLongBusiness) Overview(ctx context.Context, req *sqliteLong.Overv
 	}, nil
 }
 
+// 获取表列表(分页)
 func (b *sqliteLongBusiness) TableList(ctx context.Context, req *sqliteLong.TableListRequest) (*sqliteLong.TableListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -115,6 +117,7 @@ func (b *sqliteLongBusiness) TableList(ctx context.Context, req *sqliteLong.Tabl
 	}, nil
 }
 
+// 校验SQL标识符是否合法，防注入
 func isValidIdentifier(s string) bool {
 	if s == "" {
 		return false
@@ -132,6 +135,7 @@ func isValidIdentifier(s string) bool {
 	return true
 }
 
+// 获取表数据，支持筛选、排序和分页
 func (b *sqliteLongBusiness) TableData(ctx context.Context, req *sqliteLong.TableDataRequest) (*sqliteLong.TableDataResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -234,6 +238,7 @@ func (b *sqliteLongBusiness) TableData(ctx context.Context, req *sqliteLong.Tabl
 	}, nil
 }
 
+// 获取表结构信息
 func (b *sqliteLongBusiness) TableSchema(ctx context.Context, req *sqliteLong.TableSchemaRequest) (*sqliteLong.TableSchemaResponse, error) {
 	db := sqlite.DB.DB()
 
@@ -262,6 +267,7 @@ func (b *sqliteLongBusiness) TableSchema(ctx context.Context, req *sqliteLong.Ta
 	}, nil
 }
 
+// 获取数据库文件路径
 func getDatabasePath() string {
 	homeDir, _ := os.UserHomeDir()
 	if homeDir != "" {
@@ -270,6 +276,7 @@ func getDatabasePath() string {
 	return "/tmp/sqlite/database.db"
 }
 
+// 获取表的列数
 func getTableColumnCount(db *sql.DB, tableName string) int {
 	rows, err := db.Query("PRAGMA table_info(" + tableName + ")")
 	if err != nil {
@@ -284,6 +291,7 @@ func getTableColumnCount(db *sql.DB, tableName string) int {
 	return count
 }
 
+// 清空表数据
 func (b *sqliteLongBusiness) ClearTable(ctx context.Context, req *sqliteLong.ClearTableRequest) error {
 	db := sqlite.DB.DB()
 
@@ -295,6 +303,7 @@ func (b *sqliteLongBusiness) ClearTable(ctx context.Context, req *sqliteLong.Cle
 	return nil
 }
 
+// 删除单行
 func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.DeleteRowRequest) error {
 	db := sqlite.DB.DB()
 
@@ -316,6 +325,7 @@ func (b *sqliteLongBusiness) DeleteRow(ctx context.Context, req *sqliteLong.Dele
 	return nil
 }
 
+// 执行SQL语句，自动判断查询还是修改
 func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.ExecuteSqlRequest) (*sqliteLong.ExecuteSqlResponse, error) {
 	db := sqlite.DB.DB()
 	sqlStr := req.Sql
@@ -379,6 +389,7 @@ func (b *sqliteLongBusiness) ExecuteSql(ctx context.Context, req *sqliteLong.Exe
 	}
 }
 
+// 去除左空白并转大写，用于判断SQL类型
 func trimLeftSpace(s string) string {
 	for i := 0; i < len(s); i++ {
 		if s[i] != ' ' && s[i] != '\t' && s[i] != '\n' && s[i] != '\r' {
@@ -401,6 +412,7 @@ func toUpper(s string) string {
 	return string(result)
 }
 
+// 更新行数据
 func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.UpdateRowRequest) error {
 	db := sqlite.DB.DB()
 
@@ -448,6 +460,7 @@ func (b *sqliteLongBusiness) UpdateRow(ctx context.Context, req *sqliteLong.Upda
 	return nil
 }
 
+// 批量删除行
 func (b *sqliteLongBusiness) DeleteRows(ctx context.Context, req *sqliteLong.DeleteRowsRequest) (*sqliteLong.DeleteRowsResponse, error) {
 	db := sqlite.DB.DB()
 

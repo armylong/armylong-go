@@ -8,12 +8,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// 设置控制器
 type SettingsController struct{}
 
+// 已弃用，请使用set-desktop-app和set-dock-app
 func (c *SettingsController) ActionUpdate(ctx *gin.Context, req *settings.UpdateSettingsRequest) error {
 	return errors.New("该接口已弃用，请使用新接口: /settings/set-desktop-app, /settings/set-dock-app")
 }
 
+// 设置桌面应用位置
 func (c *SettingsController) ActionSetDesktopApp(ctx *gin.Context, req *settings.SetDesktopAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -27,6 +30,7 @@ func (c *SettingsController) ActionSetDesktopApp(ctx *gin.Context, req *settings
 	return settingsBusiness.SettingsBusiness.SetDesktopApp(req)
 }
 
+// 设置Dock栏应用位置
 func (c *SettingsController) ActionSetDockApp(ctx *gin.Context, req *settings.SetDockAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -40,6 +44,7 @@ func (c *SettingsController) ActionSetDockApp(ctx *gin.Context, req *settings.Se
 	return settingsBusiness.SettingsBusiness.SetDockApp(req)
 }
 
+// 移除应用
 func (c *SettingsController) ActionRemoveApp(ctx *gin.Context, req *settings.RemoveAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")

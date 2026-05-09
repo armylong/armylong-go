@@ -15,8 +15,7 @@ type gpuBusiness struct{}
 
 var GPUBusiness = &gpuBusiness{}
 
-// GetGPUInfo 获取GPU信息
-// 返回所有GPU的详细信息，支持NVIDIA和AMD显卡
+// 获取GPU信息，支持NVIDIA和AMD
 func (b *gpuBusiness) GetGPUInfo() ([]monitorCs.GPUInfo, error) {
 	var gpus []monitorCs.GPUInfo
 
@@ -37,8 +36,7 @@ func (b *gpuBusiness) GetGPUInfo() ([]monitorCs.GPUInfo, error) {
 	return gpus, nil
 }
 
-// getNvidiaGPUInfo 获取NVIDIA GPU信息
-// 使用 nvidia-smi 命令获取GPU信息
+// 通过nvidia-smi获取NVIDIA GPU信息
 func (b *gpuBusiness) getNvidiaGPUInfo() ([]monitorCs.GPUInfo, error) {
 	cmd := exec.Command("nvidia-smi", "--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu,utilization.memory,temperature.gpu", "--format=csv,noheader,nounits")
 
@@ -99,8 +97,7 @@ func (b *gpuBusiness) getNvidiaGPUInfo() ([]monitorCs.GPUInfo, error) {
 	return gpus, nil
 }
 
-// getAMDGPUInfo 获取AMD GPU信息
-// 支持Linux (rocm-smi) 和 Windows (WMIC)
+// 获取AMD GPU信息，Linux用rocm-smi，Windows用WMIC
 func (b *gpuBusiness) getAMDGPUInfo() ([]monitorCs.GPUInfo, error) {
 	var gpus []monitorCs.GPUInfo
 
@@ -121,7 +118,7 @@ func (b *gpuBusiness) getAMDGPUInfo() ([]monitorCs.GPUInfo, error) {
 	return gpus, nil
 }
 
-// getAMDGPUInfoViaRocm 使用rocm-smi获取AMD GPU信息
+// 通过rocm-smi获取AMD GPU信息
 func (b *gpuBusiness) getAMDGPUInfoViaRocm() ([]monitorCs.GPUInfo, error) {
 	cmd := exec.Command("rocm-smi", "--showhw", "--csv")
 
@@ -158,7 +155,7 @@ func (b *gpuBusiness) getAMDGPUInfoViaRocm() ([]monitorCs.GPUInfo, error) {
 	return gpus, nil
 }
 
-// getAMDGPUInfoViaWMIC 使用WMIC获取Windows下AMD GPU信息
+// 通过WMIC获取Windows下AMD GPU信息
 func (b *gpuBusiness) getAMDGPUInfoViaWMIC() ([]monitorCs.GPUInfo, error) {
 	cmd := exec.Command("wmic", "path", "win32_VideoController", "get", "name,adapterram", "/format:csv")
 

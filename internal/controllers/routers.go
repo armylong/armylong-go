@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// 注册所有路由
 func RegisterRouters(engine *gin.Engine) {
 
 	engine.LoadHTMLGlob(`./templates/*.gohtml`)

@@ -8,8 +8,10 @@ import (
 	"github.com/armylong/armylong-go/internal/middlewares"
 )
 
+// 会话数据控制器
 type SessionDataController struct{}
 
+// 按key列表拉取会话数据
 func (c *SessionDataController) ActionSessionData(ctx context.Context, req *sessionDataCs.SessionDataRequest) (sessionDataCs.SessionDataResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
 	data, err := sessionDataBiz.SessionDataBusiness.GetSessionData(ctx, uid, req.Keys)

@@ -12,6 +12,7 @@ type yangfenBusiness struct{}
 
 var YangfenBusiness = &yangfenBusiness{}
 
+// 查余额
 func (b *yangfenBusiness) GetBalance(ctx context.Context, uid string) (int, error) {
 	row, err := yangfenModel.TbYangfenBalanceModel.GetByUid(uid)
 	if err != nil {
@@ -20,6 +21,7 @@ func (b *yangfenBusiness) GetBalance(ctx context.Context, uid string) (int, erro
 	return row.Balance, nil
 }
 
+// 检查并清除过期余额
 func (b *yangfenBusiness) checkAndClearExpired(ctx context.Context, uid string) error {
 	row, err := yangfenModel.TbYangfenBalanceModel.GetByUid(uid)
 	if err != nil {
@@ -31,6 +33,7 @@ func (b *yangfenBusiness) checkAndClearExpired(ctx context.Context, uid string) 
 	return nil
 }
 
+// 充值
 func (b *yangfenBusiness) Recharge(ctx context.Context, uid string, amount int, expireSec int64) error {
 	if amount <= 0 {
 		return fmt.Errorf("充值金额必须大于0")
@@ -48,6 +51,7 @@ func (b *yangfenBusiness) Recharge(ctx context.Context, uid string, amount int, 
 	return nil
 }
 
+// 消费
 func (b *yangfenBusiness) Consume(ctx context.Context, uid string, amount int) error {
 	if amount <= 0 {
 		return fmt.Errorf("消费金额必须大于0")
@@ -71,6 +75,7 @@ func (b *yangfenBusiness) Consume(ctx context.Context, uid string, amount int) e
 	return nil
 }
 
+// 转账
 func (b *yangfenBusiness) Transfer(ctx context.Context, fromUid, toUid string, amount int) error {
 	if amount <= 0 {
 		return fmt.Errorf("转账金额必须大于0")
@@ -108,6 +113,7 @@ func (b *yangfenBusiness) Transfer(ctx context.Context, fromUid, toUid string, a
 	return nil
 }
 
+// 退款（仅支持消费记录）
 func (b *yangfenBusiness) Refund(ctx context.Context, uid string, transactionId string) error {
 	tx, err := yangfenModel.TbYangfenTransactionModel.GetByTransactionId(transactionId)
 	if err != nil {
@@ -126,6 +132,7 @@ func (b *yangfenBusiness) Refund(ctx context.Context, uid string, transactionId 
 	return nil
 }
 
+// 查交易列表
 func (b *yangfenBusiness) GetTransactions(ctx context.Context, uid string) ([]map[string]any, error) {
 	transactions, err := yangfenModel.TbYangfenTransactionModel.ListByUid(uid, 100)
 	if err != nil {
@@ -147,6 +154,7 @@ func (b *yangfenBusiness) GetTransactions(ctx context.Context, uid string) ([]ma
 	return result, nil
 }
 
+// 记一笔交易
 func (b *yangfenBusiness) addTransaction(ctx context.Context, uid string, txType string, amount int, balance int, desc string) {
 	tx := &yangfenModel.TbYangfenTransaction{
 		TransactionId: fmt.Sprintf("TX%d", time.Now().UnixNano()),
@@ -159,6 +167,7 @@ func (b *yangfenBusiness) addTransaction(ctx context.Context, uid string, txType
 	yangfenModel.TbYangfenTransactionModel.Create(tx)
 }
 
+// 清除用户所有数据
 func (b *yangfenBusiness) ClearData(ctx context.Context, uid string) error {
 	yangfenModel.TbYangfenBalanceModel.Delete(uid)
 	yangfenModel.TbYangfenTransactionModel.DeleteByUid(uid)

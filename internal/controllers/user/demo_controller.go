@@ -6,8 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// DemoController 示例接口
 type DemoController struct{}
 
+// 获取示例消息
 func (c *DemoController) ActionHello(ctx *gin.Context) (res *userCs.DemoMessage, err error) {
 	message, err := demoBiz.DemoBusiness.GetMessage(ctx)
 	if err != nil || message == "" {
@@ -19,6 +21,7 @@ func (c *DemoController) ActionHello(ctx *gin.Context) (res *userCs.DemoMessage,
 	}, nil
 }
 
+// 设置示例消息
 func (c *DemoController) ActionSetHello(ctx *gin.Context, request *userCs.DemoMessage) (res *userCs.DemoMessage, err error) {
 	message, err := demoBiz.DemoBusiness.SetMessage(ctx, request.Message)
 	if err != nil || message == "" {

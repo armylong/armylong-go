@@ -14,8 +14,7 @@ type systemBusiness struct{}
 
 var SystemBusiness = &systemBusiness{}
 
-// GetSystemInfo 获取系统信息
-// 返回主机名、操作系统、平台、架构等信息
+// 获取系统信息
 func (b *systemBusiness) GetSystemInfo() (*monitorCs.SystemInfo, error) {
 	info, err := host.Info()
 	if err != nil {
@@ -36,8 +35,7 @@ func (b *systemBusiness) GetSystemInfo() (*monitorCs.SystemInfo, error) {
 	return sysInfo, nil
 }
 
-// GetUptime 获取系统运行时间
-// 返回系统运行时间和启动时间
+// 获取系统运行时间
 func (b *systemBusiness) GetUptime() (*monitorCs.UptimeInfo, error) {
 	uptime, err := host.Uptime()
 	if err != nil {
@@ -56,7 +54,7 @@ func (b *systemBusiness) GetUptime() (*monitorCs.UptimeInfo, error) {
 	}, nil
 }
 
-// formatUptime 格式化运行时间
+// 格式化运行时间
 func (b *systemBusiness) formatUptime(seconds uint64) string {
 	days := seconds / 86400
 	hours := (seconds % 86400) / 3600
@@ -80,7 +78,7 @@ func (b *systemBusiness) formatUptime(seconds uint64) string {
 	return strings.Join(parts, " ")
 }
 
-// FormatSystemInfoOutput 格式化系统信息输出 (用于命令行)
+// 格式化系统信息(命令行用)
 func (b *systemBusiness) FormatSystemInfoOutput(info *monitorCs.SystemInfo) string {
 	if info == nil {
 		return "无法获取系统信息"
@@ -99,7 +97,7 @@ func (b *systemBusiness) FormatSystemInfoOutput(info *monitorCs.SystemInfo) stri
 	return sb.String()
 }
 
-// FormatUptimeOutput 格式化运行时间输出 (用于命令行)
+// 格式化运行时间(命令行用)
 func (b *systemBusiness) FormatUptimeOutput(info *monitorCs.UptimeInfo) string {
 	if info == nil {
 		return "无法获取运行时间"

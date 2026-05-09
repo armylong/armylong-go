@@ -20,3 +20,9 @@ func DemoHandler(c *cli.Context) error {
 
 	return nil
 }
+
+func HelloHandler(c *cli.Context) error {
+	id := c.String("id")
+	fmt.Printf("ID：%s\n", id)
+	return nil
+}

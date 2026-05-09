@@ -1,5 +1,3 @@
-// Package long_doc 提供长文档相关的业务逻辑
-// 实现文档的增删改查、树形结构管理、拖拽排序等功能
 package long_doc
 
 import (
@@ -13,7 +11,7 @@ type longDocBusiness struct{}
 
 var LongDocBusiness = &longDocBusiness{}
 
-// buildDocTree 将扁平的文档列表转换为树形结构
+// 将扁平文档列表转成树形结构
 func buildDocTree(docs []*longDocModel.TbLongDoc, parentDocId int64) []*longDocCs.DocTreeNode {
 	var nodes []*longDocCs.DocTreeNode
 	
@@ -33,7 +31,7 @@ func buildDocTree(docs []*longDocModel.TbLongDoc, parentDocId int64) []*longDocC
 	return nodes
 }
 
-// isDescendant 检查 descendantId 是否是 ancestorId 的后代
+// 检查descendantId是否是ancestorId的后代（防止循环移动）
 func isDescendant(uid, ancestorId, descendantId int64) bool {
 	if ancestorId == 0 {
 		return false
@@ -50,7 +48,7 @@ func isDescendant(uid, ancestorId, descendantId int64) bool {
 	return false
 }
 
-// GetDocList 获取用户的文档树形列表
+// 获取文档树
 func (b *longDocBusiness) GetDocList(uid int64) (*longDocCs.DocListResponse, error) {
 	if uid <= 0 {
 		return nil, errors.New("用户ID不能为空")
@@ -66,7 +64,7 @@ func (b *longDocBusiness) GetDocList(uid int64) (*longDocCs.DocListResponse, err
 	return &longDocCs.DocListResponse{Documents: tree}, nil
 }
 
-// CreateDoc 创建新文档
+// 创建文档
 func (b *longDocBusiness) CreateDoc(uid int64, req *longDocCs.CreateDocRequest) (*longDocCs.CreateDocResponse, error) {
 	if uid <= 0 {
 		return nil, errors.New("用户ID不能为空")
@@ -101,7 +99,7 @@ func (b *longDocBusiness) CreateDoc(uid int64, req *longDocCs.CreateDocRequest) 
 	}, nil
 }
 
-// DeleteDoc 删除文档（包括所有子文档）
+// 删除文档（含子文档）
 func (b *longDocBusiness) DeleteDoc(uid int64, req *longDocCs.DeleteDocRequest) error {
 	if uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -123,7 +121,7 @@ func (b *longDocBusiness) DeleteDoc(uid int64, req *longDocCs.DeleteDocRequest) 
 	return nil
 }
 
-// GetDoc 获取文档详情
+// 获取文档详情
 func (b *longDocBusiness) GetDoc(uid int64, req *longDocCs.GetDocRequest) (*longDocCs.GetDocResponse, error) {
 	if uid <= 0 {
 		return nil, errors.New("用户ID不能为空")
@@ -145,7 +143,7 @@ func (b *longDocBusiness) GetDoc(uid int64, req *longDocCs.GetDocRequest) (*long
 	}, nil
 }
 
-// SaveDoc 保存文档内容
+// 保存文档内容
 func (b *longDocBusiness) SaveDoc(uid int64, req *longDocCs.SaveDocRequest) error {
 	if uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -167,7 +165,7 @@ func (b *longDocBusiness) SaveDoc(uid int64, req *longDocCs.SaveDocRequest) erro
 	return nil
 }
 
-// RenameDoc 重命名文档
+// 重命名文档
 func (b *longDocBusiness) RenameDoc(uid int64, req *longDocCs.RenameDocRequest) error {
 	if uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -193,7 +191,7 @@ func (b *longDocBusiness) RenameDoc(uid int64, req *longDocCs.RenameDocRequest) 
 	return nil
 }
 
-// MoveDoc 移动文档（拖拽排序）
+// 移动文档（拖拽排序）
 func (b *longDocBusiness) MoveDoc(uid int64, req *longDocCs.MoveDocRequest) error {
 	if uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -207,6 +205,7 @@ func (b *longDocBusiness) MoveDoc(uid int64, req *longDocCs.MoveDocRequest) erro
 		return errors.New("文档不存在")
 	}
 
+	// 不能移动到自己的子文档下
 	if isDescendant(uid, req.DocId, req.ParentDocId) {
 		return errors.New("不能将文档移动到其子文档下")
 	}

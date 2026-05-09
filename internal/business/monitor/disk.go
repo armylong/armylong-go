@@ -8,7 +8,7 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 )
 
-// DiskPartition 磁盘分区信息 (仅用于命令行格式化)
+// 磁盘分区信息(仅命令行用)
 type DiskPartition struct {
 	Device     string `json:"device"`
 	MountPoint string `json:"mount_point"`
@@ -20,8 +20,7 @@ type diskBusiness struct{}
 
 var DiskBusiness = &diskBusiness{}
 
-// GetDiskUsage 获取磁盘使用情况
-// 返回各分区的容量、已使用、空闲等信息
+// 获取磁盘使用情况
 func (b *diskBusiness) GetDiskUsage() ([]monitorCs.DiskInfo, error) {
 	partitions, err := disk.Partitions(false)
 	if err != nil {
@@ -49,8 +48,7 @@ func (b *diskBusiness) GetDiskUsage() ([]monitorCs.DiskInfo, error) {
 	return disks, nil
 }
 
-// GetDiskPartitions 获取磁盘分区列表
-// 返回所有分区的详细信息 (用于命令行)
+// 获取磁盘分区列表
 func (b *diskBusiness) GetDiskPartitions() ([]DiskPartition, error) {
 	partitions, err := disk.Partitions(true)
 	if err != nil {
@@ -70,7 +68,7 @@ func (b *diskBusiness) GetDiskPartitions() ([]DiskPartition, error) {
 	return result, nil
 }
 
-// FormatDiskUsageOutput 格式化磁盘使用输出 (用于命令行)
+// 格式化磁盘使用信息(命令行用)
 func (b *diskBusiness) FormatDiskUsageOutput(disks []monitorCs.DiskInfo) string {
 	if len(disks) == 0 {
 		return "暂无磁盘信息"
@@ -97,7 +95,7 @@ func (b *diskBusiness) FormatDiskUsageOutput(disks []monitorCs.DiskInfo) string 
 	return sb.String()
 }
 
-// FormatDiskPartitionsOutput 格式化磁盘分区输出 (用于命令行)
+// 格式化磁盘分区信息(命令行用)
 func (b *diskBusiness) FormatDiskPartitionsOutput(partitions []DiskPartition) string {
 	if len(partitions) == 0 {
 		return "暂无分区信息"
@@ -119,7 +117,7 @@ func (b *diskBusiness) FormatDiskPartitionsOutput(partitions []DiskPartition) st
 	return sb.String()
 }
 
-// formatBytes 格式化字节数为可读格式
+// 字节数转可读格式
 func (b *diskBusiness) formatBytes(bytes uint64) string {
 	const (
 		KB = 1024
@@ -142,7 +140,7 @@ func (b *diskBusiness) formatBytes(bytes uint64) string {
 	}
 }
 
-// truncateString 截断字符串
+// 截断字符串
 func (b *diskBusiness) truncateString(s string, maxLen int) string {
 	if len(s) <= maxLen {
 		return s

@@ -23,8 +23,7 @@ type networkBusiness struct{}
 
 var NetworkBusiness = &networkBusiness{}
 
-// GetConnections 获取网络连接
-// 返回所有网络连接信息
+// 获取所有网络连接
 func (b *networkBusiness) GetConnections() ([]monitorCs.ConnectionInfo, error) {
 	conns, err := net.Connections("all")
 	if err != nil {
@@ -50,7 +49,7 @@ func (b *networkBusiness) GetConnections() ([]monitorCs.ConnectionInfo, error) {
 	return connections, nil
 }
 
-// getProtocolName 获取协议名称
+// 连接类型转协议名
 func (b *networkBusiness) getProtocolName(connType uint32) string {
 	switch connType {
 	case 1:
@@ -62,7 +61,7 @@ func (b *networkBusiness) getProtocolName(connType uint32) string {
 	}
 }
 
-// getConnectionState 获取连接状态
+// 格式化连接状态
 func (b *networkBusiness) getConnectionState(status string) string {
 	if status == "" {
 		return "-"
@@ -70,8 +69,7 @@ func (b *networkBusiness) getConnectionState(status string) string {
 	return status
 }
 
-// GetPortUsage 获取端口占用情况
-// 返回所有占用的端口信息
+// 获取端口占用情况
 func (b *networkBusiness) GetPortUsage() ([]monitorCs.PortInfo, error) {
 	conns, err := net.Connections("all")
 	if err != nil {
@@ -115,11 +113,7 @@ func (b *networkBusiness) GetPortUsage() ([]monitorCs.PortInfo, error) {
 	return ports, nil
 }
 
-// GetPortsWithFilter 获取端口列表，支持筛选和排序
-// portFilter: 端口筛选 (0表示不筛选)
-// sortBy: 排序字段 (port)
-// sortDirection: 排序方向 (asc/desc, 默认desc)
-// limit: 返回数量限制 (<=0表示不限制)
+// 获取端口列表，支持筛选和排序
 func (b *networkBusiness) GetPortsWithFilter(portFilter int, sortBy string, sortDirection string, limit int) ([]monitorCs.PortInfo, error) {
 	ports, err := b.GetPortUsage()
 	if err != nil {
@@ -156,8 +150,7 @@ func (b *networkBusiness) GetPortsWithFilter(portFilter int, sortBy string, sort
 	return filtered, nil
 }
 
-// FindProcessByPort 根据端口查找进程
-// port: 端口号
+// 根据端口查找占用进程
 func (b *networkBusiness) FindProcessByPort(port int) (*monitorCs.PortInfo, error) {
 	ports, err := b.GetPortUsage()
 	if err != nil {
@@ -173,8 +166,7 @@ func (b *networkBusiness) FindProcessByPort(port int) (*monitorCs.PortInfo, erro
 	return nil, fmt.Errorf("端口 %d 未被占用", port)
 }
 
-// KillProcessByPort 杀死占用指定端口的进程
-// port: 端口号 (1-65535)
+// 杀掉占用指定端口的进程
 func (b *networkBusiness) KillProcessByPort(port int) error {
 	if port <= 0 || port > 65535 {
 		return fmt.Errorf("无效的端口号: %d", port)
@@ -192,8 +184,7 @@ func (b *networkBusiness) KillProcessByPort(port int) error {
 	return ProcessBusiness.KillProcess(portInfo.PID)
 }
 
-// KillProcessByPID 按进程ID杀死网络占用进程
-// pid: 进程ID
+// 按PID杀掉网络占用进程
 func (b *networkBusiness) KillProcessByPID(pid int32) error {
 	return ProcessBusiness.KillProcess(pid)
 }
