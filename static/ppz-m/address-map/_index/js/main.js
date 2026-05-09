@@ -55,10 +55,12 @@ let initialAddress = null;
 let currentSelectedAddress = null;
 let gaodeMap = null;
 let isEditMode = false;
+let isQuickMode = false;
 
 function initPage() {
     initialAddress = parseAddressParams();
     isEditMode = initialAddress && initialAddress.lng && initialAddress.lat;
+    isQuickMode = getUrlParam('mode') === 'quick';
     loadGaodeMapKey();
 }
 
@@ -611,7 +613,7 @@ function confirmSelect() {
         return;
     }
 
-    if (isEditMode) {
+    if (isEditMode || isQuickMode) {
         const lng = currentSelectedAddress.location ? currentSelectedAddress.location.lng : 0;
         const lat = currentSelectedAddress.location ? currentSelectedAddress.location.lat : 0;
         const gaodeData = compactGaodeData(currentSelectedAddress.gaodeRawData, lng, lat);

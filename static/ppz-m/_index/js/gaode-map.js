@@ -13,6 +13,8 @@ export function parseGaodeData(gaodeData) {
     if (gaodeData.formatted_address !== undefined) {
         return {
             name: gaodeData.aoi_name || '',
+            aoi_name: gaodeData.aoi_name || '',
+            township: gaodeData.township || '',
             address: gaodeData.formatted_address || '',
             province: gaodeData.province || '',
             city: gaodeData.city || '',
@@ -34,7 +36,9 @@ export function parseGaodeData(gaodeData) {
         const regeocode = gaodeData.regeocode;
         const addrComp = regeocode.addressComponent || {};
         const pois = regeocode.pois || [];
+        const aois = regeocode.aois || [];
         const firstPoi = pois.length > 0 ? pois[0] : null;
+        const firstAoi = aois.length > 0 ? aois[0] : null;
         if (!location && firstPoi && firstPoi.location) {
             var loc = firstPoi.location.split(',');
             if (loc.length === 2) {
@@ -43,6 +47,8 @@ export function parseGaodeData(gaodeData) {
         }
         return {
             name: firstPoi ? firstPoi.name : '',
+            aoi_name: firstAoi ? firstAoi.name : '',
+            township: addrComp.township || '',
             address: regeocode.formatted_address || '',
             province: addrComp.province || '',
             city: (typeof addrComp.city === 'string' ? addrComp.city : '') || addrComp.province || '',
@@ -55,6 +61,8 @@ export function parseGaodeData(gaodeData) {
     if (gaodeData.name !== undefined) {
         return {
             name: gaodeData.name || '',
+            aoi_name: '',
+            township: '',
             address: gaodeData.address || '',
             province: gaodeData.pname || '',
             city: gaodeData.cityname || '',

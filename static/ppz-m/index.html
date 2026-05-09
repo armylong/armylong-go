@@ -13,14 +13,112 @@
 <body>
     <div class="app-container">
         <main class="main-content" id="mainContent">
-            <div class="under-construction">
-                <div class="construction-icon">🚧</div>
-                <h2>拼车功能正在建设中</h2>
-                <p>敬请期待...</p>
+            <div class="ride-page">
+                <div class="order-card" id="orderCard" style="display:none">
+                    <div class="order-card-body">
+                        <div class="address-input-group">
+                            <div class="address-input-wrapper" id="startAddressWrapper">
+                                <div class="address-label">
+                                    <span class="address-icon start-icon">📍</span>
+                                    <span class="address-label-text">从哪出发？</span>
+                                </div>
+                                <div class="address-input-container">
+                                    <input type="text" class="address-input" id="startAddressInput" placeholder="选择出发地" readonly>
+                                    <div class="address-dropdown" id="startAddressDropdown">
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-item special-item my-location-item" data-type="my-location">
+                                                <span class="item-icon">📍</span>
+                                                <span class="item-text">我的位置</span>
+                                            </div>
+                                        </div>
+                                        <div class="dropdown-divider"></div>
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-item map-pick-item" data-type="map-pick">
+                                                <span class="map-pick-content">
+                                                    <span class="map-pick-icon">🗺️</span>
+                                                    <span class="map-pick-text">
+                                                        <span class="map-pick-title">地图选点</span>
+                                                        <span class="map-pick-subtitle">手动选择精确位置</span>
+                                                    </span>
+                                                    <span class="map-pick-arrow">›</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="dropdown-divider"></div>
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-header">常用地址</div>
+                                            <div class="address-list-container" id="startAddressList"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="address-connector">
+                                <div class="connector-line"></div>
+                            </div>
+
+                            <div class="address-input-wrapper" id="destAddressWrapper">
+                                <div class="address-label">
+                                    <span class="address-icon dest-icon">🏁</span>
+                                    <span class="address-label-text">要去哪？</span>
+                                </div>
+                                <div class="address-input-container">
+                                    <input type="text" class="address-input" id="destAddressInput" placeholder="选择目的地" readonly>
+                                    <div class="address-dropdown" id="destAddressDropdown">
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-item special-item my-location-item" data-type="my-location">
+                                                <span class="item-icon">📍</span>
+                                                <span class="item-text">我的位置</span>
+                                            </div>
+                                        </div>
+                                        <div class="dropdown-divider"></div>
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-item map-pick-item" data-type="map-pick">
+                                                <span class="map-pick-content">
+                                                    <span class="map-pick-icon">🗺️</span>
+                                                    <span class="map-pick-text">
+                                                        <span class="map-pick-title">地图选点</span>
+                                                        <span class="map-pick-subtitle">手动选择精确位置</span>
+                                                    </span>
+                                                    <span class="map-pick-arrow">›</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="dropdown-divider"></div>
+                                        <div class="dropdown-section">
+                                            <div class="dropdown-header">常用地址</div>
+                                            <div class="address-list-container" id="destAddressList"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="order-card-footer">
+                        <button class="btn btn-primary btn-next" id="btnNext">下一步 →</button>
+                    </div>
+                </div>
+
+                <div class="future-rides-section">
+                    <div class="section-header">
+                        <span class="section-icon">📋</span>
+                        <span class="section-title">未来行程</span>
+                    </div>
+                    <div class="ride-list" id="rideList">
+                        <div class="empty-rides">
+                            <div class="empty-icon">🚗</div>
+                            <p class="empty-text">暂无未来行程</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
 
         <nav class="tab-nav" id="tabNav"></nav>
+    </div>
+
+    <div class="subpage-overlay" id="mapPickerOverlay">
+        <iframe id="mapPickerFrame" class="subpage-iframe"></iframe>
     </div>
 
     <div class="loading" id="loading">
