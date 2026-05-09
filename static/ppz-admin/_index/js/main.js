@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDriverList(1);
 });
 
+// 切换管理页面
 function switchPage(pageName) {
     document.querySelectorAll('.nav-item').forEach(item => {
         item.classList.remove('active');
@@ -31,6 +32,7 @@ function switchPage(pageName) {
     document.getElementById(`page-${pageName}`).classList.add('active');
 }
 
+// 加载概览统计
 async function loadOverview() {
     try {
         const result = await Auth.fetchApi(API_BASE, 'overviewStats');
@@ -49,11 +51,13 @@ function refreshOverview() {
     loadOverview();
 }
 
+// 按状态筛选司机
 function filterByStatus() {
     currentStatusFilter = parseInt(document.getElementById('statusFilter').value);
     loadDriverList(1);
 }
 
+// 加载司机列表
 async function loadDriverList(page) {
     showLoading();
     try {
@@ -81,6 +85,7 @@ async function loadDriverList(page) {
     }
 }
 
+// 审核状态文案
 function getReviewStatusText(status) {
     switch(status) {
         case 1: return '审核中';
@@ -90,6 +95,7 @@ function getReviewStatusText(status) {
     }
 }
 
+// 审核状态样式类名
 function getReviewStatusClass(status) {
     switch(status) {
         case 1: return 'pending';
@@ -99,6 +105,7 @@ function getReviewStatusClass(status) {
     }
 }
 
+// 渲染司机表格
 function renderDriverTable(drivers) {
     const tbody = document.getElementById('driverTableBody');
     
@@ -155,6 +162,7 @@ function renderDriverTable(drivers) {
     }).join('');
 }
 
+// 渲染司机分页
 function renderDriverPagination(currentPage, totalCount) {
     const totalPages = Math.ceil(totalCount / driverPageSize) || 1;
     
@@ -219,6 +227,7 @@ function refreshDriverList() {
     loadDriverList(currentDriverPage);
 }
 
+// 打开封禁弹窗
 function openBanModal(uid, account, name) {
     document.getElementById('banUid').value = uid;
     document.getElementById('banReason').value = '';
@@ -243,6 +252,7 @@ function closeBanModal() {
     document.getElementById('banModal').classList.remove('show');
 }
 
+// 提交封禁
 async function submitBan(event) {
     event.preventDefault();
     
@@ -273,6 +283,7 @@ async function submitBan(event) {
     return false;
 }
 
+// 解封司机
 async function unbanDriver(uid) {
     if (!confirm('确定要解封该司机吗？')) {
         return;
@@ -294,6 +305,7 @@ async function unbanDriver(uid) {
     }
 }
 
+// 查看车辆详情
 async function showCarDetail(carId) {
     showLoading();
     try {

@@ -4,6 +4,7 @@ import { getUrlParam, getReviewStatusConfig } from '/static/ppz-m/_index/js/util
 
 let currentCar = null;
 
+// 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
         window.location.href = '/static/ppz-m/profile/';
@@ -22,6 +23,7 @@ function initPage() {
     loadCarDetail(parseInt(auditId));
 }
 
+// 加载车辆详情
 async function loadCarDetail(auditId) {
     if (!Auth.isAuthenticated()) {
         return;
@@ -53,6 +55,7 @@ async function loadCarDetail(auditId) {
     }
 }
 
+// 渲染车辆详情
 function renderCarDetail() {
     if (!currentCar) {
         return;
@@ -133,6 +136,7 @@ function renderCarDetail() {
     }
 }
 
+// 打开图片预览
 function openImageModal(imageUrl, title) {
     const modal = document.getElementById('imageModal');
     const modalImage = document.getElementById('modalImage');

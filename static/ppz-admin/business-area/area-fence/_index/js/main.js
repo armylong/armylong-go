@@ -5,14 +5,17 @@ import ClipperLib from 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/+esm';
 
 const SCALE = 1e6;
 
+// 经纬度转Clipper坐标
 function toClipperPath(path) {
     return path.map(p => ({ X: Math.round(p[0] * SCALE), Y: Math.round(p[1] * SCALE) }));
 }
 
+// Clipper坐标转经纬度
 function fromClipperPath(path) {
     return path.map(p => [p.X / SCALE, p.Y / SCALE]);
 }
 
+// 围栏布尔运算（并集/差集）
 function fenceBooleanOp(subjectFence, clipFence, clipType) {
     const cpr = new ClipperLib.Clipper();
     const pft = ClipperLib.PolyFillType.pftEvenOdd;
@@ -49,6 +52,7 @@ function fenceBooleanOp(subjectFence, clipFence, clipType) {
     return result;
 }
 
+// 蓝色围栏转绿色格式
 function blueToGreenFormat(bluePaths) {
     return bluePaths.map(path => [path.map(p => p.slice())]);
 }
@@ -153,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPage();
 });
 
+// 初始化页面
 function initPage() {
     provinceSelect = document.getElementById('provinceSelect');
     citySelect = document.getElementById('citySelect');
@@ -164,6 +169,7 @@ function initPage() {
     loadGaodeMapKey();
 }
 
+// 只读模式：禁用所有编辑控件
 function applyOnlyViewMode() {
     document.getElementById('provinceSelect').disabled = true;
     document.getElementById('citySelect').disabled = true;
@@ -243,6 +249,7 @@ function bindEvents() {
     });
 }
 
+// 加载高德地图Key
 async function loadGaodeMapKey() {
     safeShowLoading();
     try {
@@ -277,6 +284,7 @@ async function loadGaodeMapScript(key) {
     }
 }
 
+// 初始化地图
 function initMap() {
     map = new AMap.Map('mapContainer', {
         zoom: 12,
@@ -317,6 +325,7 @@ function initMap() {
     map.on('click', onMapClick);
 }
 
+// 加载已有围栏数据（编辑模式）
 async function loadExistingFenceData() {
     safeShowLoading();
     try {
@@ -410,6 +419,7 @@ function resetSelect(select, placeholder) {
     select.disabled = true;
 }
 
+// 加载子行政区
 async function loadSubDistricts(keyword, adcode, selectElement) {
     safeShowLoading();
     try {
@@ -452,6 +462,7 @@ async function loadSubDistricts(keyword, adcode, selectElement) {
     }
 }
 
+// 导航到行政区并绘制围栏
 async function navigateAndDrawFence(keyword, adcode) {
     safeShowLoading();
     try {
@@ -517,6 +528,7 @@ function findDistrictByAdcode(districts, adcode) {
     return null;
 }
 
+// 搜索行政区
 async function searchDistrict(keyword) {
     if (!keyword) {
         showToast('请输入搜索关键词', { type: 'error', closable: true });
@@ -598,6 +610,7 @@ function parseCenter(center) {
     return null;
 }
 
+// 将行政区边界绘制为可编辑的蓝色点
 function drawFenceAsEditablePoints(district) {
     blueFence = [];
     clearBlueGraphics();
@@ -666,6 +679,7 @@ function drawFenceAsEditablePoints(district) {
     showToast(msg, { type: 'success', closable: true });
 }
 
+// 解析高德polyline字符串
 function parsePolyline(polylineStr) {
     if (!polylineStr) return [];
 
@@ -757,6 +771,7 @@ function findNearestEdge(newPoint) {
     return { polyIndex: bestPolyIndex, edgeIndex: bestEdgeIndex, distSq: bestDistSq };
 }
 
+// 地图点击：查找最近边并插入蓝色点
 function onMapClick(e) {
     if (isOnlyView) return;
     hideDeleteButton();
@@ -764,6 +779,7 @@ function onMapClick(e) {
     addBluePoint(newPoint);
 }
 
+// 添加蓝色编辑点
 function addBluePoint(newPoint) {
     if (blueFence.length === 0) {
         blueFence.push([newPoint.slice()]);
@@ -812,6 +828,7 @@ function removeBluePolygon(polyIndex) {
     renderBlueGraphics();
 }
 
+// 渲染蓝色编辑图形
 function renderBlueGraphics() {
     clearBlueMarkers();
     clearBlueLines();
@@ -1005,6 +1022,7 @@ function getValidBluePaths() {
     return validPaths;
 }
 
+// 渲染绿色已确认围栏
 function renderGreenFence() {
     clearGreenRender();
     
@@ -1036,6 +1054,7 @@ function clearGreenRender() {
     }
 }
 
+// 添加围栏：蓝色并集到绿色
 function onAddFence() {
     if (!hasValidBlueFence()) {
         showToast('请先划定蓝色围栏', { type: 'error', closable: true });
@@ -1059,6 +1078,7 @@ function onAddFence() {
     showToast('已将蓝色围栏加入绿色围栏', { type: 'success', closable: true });
 }
 
+// 移除围栏：绿色差集蓝色
 function onRemoveFence() {
     if (!hasValidBlueFence()) {
         showToast('请先划定蓝色围栏', { type: 'error', closable: true });
@@ -1083,6 +1103,7 @@ function onRemoveFence() {
     showToast('已删除与蓝色围栏交集部分', { type: 'success', closable: true });
 }
 
+// 清除所有绿色围栏
 function onClearAllGreenFence() {
     if (greenFence.length === 0) {
         showToast('暂无绿色围栏可清除', { type: 'warning', closable: true });
@@ -1095,6 +1116,7 @@ function onClearAllGreenFence() {
     showToast('已清除所有绿色围栏', { type: 'success', closable: true });
 }
 
+// 提交围栏数据
 function onSubmit() {
     if (greenFence.length === 0) {
         showToast('请先创建绿色围栏', { type: 'error', closable: true });
@@ -1149,6 +1171,7 @@ async function submitToBackend(payload) {
     }
 }
 
+// 确认创建区域
 async function onConfirmCreate() {
     const nameVal = document.getElementById('areaNameInput').value.trim();
 
@@ -1163,6 +1186,7 @@ async function onConfirmCreate() {
     await submitToBackend(payload);
 }
 
+// 确认编辑区域
 async function onConfirmEdit() {
     closeConfirmModal();
     const payload = buildFencePayload(areaName);

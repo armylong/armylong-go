@@ -21,6 +21,7 @@ function filterByStatus() {
     loadDriverList(1);
 }
 
+// 加载司机列表
 async function loadDriverList(page) {
     showLoading();
     try {
@@ -66,6 +67,7 @@ function getReviewStatusClass(status) {
     }
 }
 
+// 渲染司机表格
 function renderDriverTable(drivers) {
     const tbody = document.getElementById('driverTableBody');
     
@@ -122,6 +124,7 @@ function renderDriverTable(drivers) {
     }).join('');
 }
 
+// 渲染司机分页
 function renderDriverPagination(currentPage, totalCount) {
     const totalPages = Math.ceil(totalCount / driverPageSize) || 1;
     
@@ -260,6 +263,7 @@ async function unbanDriver(uid) {
     }
 }
 
+// 查看车辆详情
 async function showCarDetail(carId) {
     showLoading();
     try {

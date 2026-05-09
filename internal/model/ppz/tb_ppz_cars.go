@@ -1,4 +1,3 @@
-// Package ppz 提供拼拼车相关的数据模型
 package ppz
 
 import (
@@ -7,25 +6,27 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+// 车辆状态
 const (
 	CarStatusDeleted = 0 // 已删除
 	CarStatusNormal  = 1 // 正常
 )
 
+// 车辆
 type TbPpzCars struct {
-	CarId              int64     `json:"car_id" db:"pk"` // 车辆ID（主键）
-	Uid                int64     `json:"uid"`            // 用户ID
-	CarModel           string    `json:"car_model"`      // 车辆型号
-	CarLicensePhoto    string    `json:"car_license_photo"`  // 行驶证照片
-	DriverLicensePhoto string    `json:"driver_license_photo"` // 驾驶证照片
-	LicensePlate       string    `json:"license_plate"`  // 车牌号
-	CarColor           string    `json:"car_color"`      // 车辆颜色
-	Seats              int       `json:"seats"`          // 乘客座位数
-	CarPhoto           string    `json:"car_photo"`      // 车辆照片
-	Description        string    `json:"description"`    // 车辆简介
-	Status             int       `json:"status"`         // 状态: 1-正常 0-删除
-	CreatedAt          time.Time `json:"created_at"`     // 创建时间
-	UpdatedAt          time.Time `json:"updated_at"`     // 更新时间
+	CarId              int64     `json:"car_id" db:"pk"`          // 车辆ID
+	Uid                int64     `json:"uid"`                     // 所属用户ID
+	CarModel           string    `json:"car_model"`               // 车型
+	CarLicensePhoto    string    `json:"car_license_photo"`       // 行驶证照片
+	DriverLicensePhoto string    `json:"driver_license_photo"`    // 驾驶证照片
+	LicensePlate       string    `json:"license_plate"`           // 车牌号
+	CarColor           string    `json:"car_color"`               // 车辆颜色
+	Seats              int       `json:"seats"`                   // 乘客座位数
+	CarPhoto           string    `json:"car_photo"`               // 车辆照片
+	Description        string    `json:"description"`             // 车辆简介
+	Status             int       `json:"status"`                  // 状态: 1-正常 0-删除
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 type tbPpzCarsModel struct{}
@@ -40,6 +41,7 @@ func (m *tbPpzCarsModel) TableName() string {
 	return "tb_ppz_cars"
 }
 
+// 建表
 func (m *tbPpzCarsModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_ppz_cars (
@@ -65,6 +67,7 @@ func (m *tbPpzCarsModel) CreateTable() error {
 	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzCars{})
 }
 
+// 新增车辆
 func (m *tbPpzCarsModel) Create(car *TbPpzCars) (int64, error) {
 	if car.Status == 0 {
 		car.Status = CarStatusNormal
@@ -72,6 +75,7 @@ func (m *tbPpzCarsModel) Create(car *TbPpzCars) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), car)
 }
 
+// 按id查询
 func (m *tbPpzCarsModel) GetById(carId int64) (*TbPpzCars, error) {
 	var car TbPpzCars
 	car.CarId = carId
@@ -82,6 +86,7 @@ func (m *tbPpzCarsModel) GetById(carId int64) (*TbPpzCars, error) {
 	return &car, nil
 }
 
+// 按uid+carId查询
 func (m *tbPpzCarsModel) GetByUidAndId(uid, carId int64) (*TbPpzCars, error) {
 	var car TbPpzCars
 	err := sqlite.DB.FindOne(m.TableName(), &car, "uid = ? AND car_id = ?", uid, carId)
@@ -91,6 +96,7 @@ func (m *tbPpzCarsModel) GetByUidAndId(uid, carId int64) (*TbPpzCars, error) {
 	return &car, nil
 }
 
+// 按用户查车辆列表
 func (m *tbPpzCarsModel) ListByUid(uid int64, status int) ([]*TbPpzCars, error) {
 	var cars []*TbPpzCars
 	var err error
@@ -104,19 +110,23 @@ func (m *tbPpzCarsModel) ListByUid(uid int64, status int) ([]*TbPpzCars, error) 
 	return cars, err
 }
 
+// 删除
 func (m *tbPpzCarsModel) Delete(carId int64) error {
 	car := &TbPpzCars{CarId: carId}
 	return sqlite.DB.DeleteByPkId(m.TableName(), car)
 }
 
+// 更新
 func (m *tbPpzCarsModel) Update(car *TbPpzCars) error {
 	return sqlite.DB.UpdateByPkId(m.TableName(), car)
 }
 
+// 车辆总数
 func (m *tbPpzCarsModel) CountCars() (int64, error) {
 	return sqlite.DB.CountAll(m.TableName())
 }
 
+// 按用户统计车辆数
 func (m *tbPpzCarsModel) CountByUid(uid int64) (int64, error) {
 	var cars []*TbPpzCars
 	err := sqlite.DB.Find(m.TableName(), &cars, "uid = ? AND status = 1", uid)
@@ -126,12 +136,14 @@ func (m *tbPpzCarsModel) CountByUid(uid int64) (int64, error) {
 	return int64(len(cars)), nil
 }
 
+// 按用户查所有车辆
 func (m *tbPpzCarsModel) ListAllByUid(uid int64) ([]*TbPpzCars, error) {
 	var cars []*TbPpzCars
 	err := sqlite.DB.Find(m.TableName(), &cars, "uid = ? AND status = 1 ORDER BY created_at DESC", uid)
 	return cars, err
 }
 
+// 所有去重uid
 func (m *tbPpzCarsModel) GetAllDistinctUids() ([]int64, error) {
 	var cars []*TbPpzCars
 	err := sqlite.DB.Find(m.TableName(), &cars, "1=1")
@@ -152,6 +164,7 @@ func (m *tbPpzCarsModel) GetAllDistinctUids() ([]int64, error) {
 	return uids, nil
 }
 
+// 按司机状态筛选uid
 func (m *tbPpzCarsModel) GetDistinctUidsByStatus(status int) ([]int64, error) {
 	allUids, err := m.GetAllDistinctUids()
 	if err != nil {
@@ -175,6 +188,7 @@ func (m *tbPpzCarsModel) GetDistinctUidsByStatus(status int) ([]int64, error) {
 	return filteredUids, nil
 }
 
+// 去重uid数
 func (m *tbPpzCarsModel) CountDistinctUids() (int64, error) {
 	uids, err := m.GetAllDistinctUids()
 	if err != nil {

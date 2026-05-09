@@ -1,5 +1,3 @@
-// Package ppz 提供拼拼坐后台管理相关的业务逻辑
-// 包括司机概览统计、司机列表、封禁/解封司机、车辆详情等功能
 package ppz
 
 import (
@@ -19,6 +17,7 @@ type ppzAdminBusiness struct{}
 
 var PpzAdminBusiness = &ppzAdminBusiness{}
 
+// 概览统计
 func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.OverviewStatsRequest) (*ppzCs.OverviewStatsResponse, error) {
 	totalDrivers, err := ppzModel.TbPpzCarsModel.CountDistinctUids()
 	if err != nil {
@@ -49,6 +48,7 @@ func (b *ppzAdminBusiness) OverviewStats(ctx context.Context, req *ppzCs.Overvie
 	}, nil
 }
 
+// 司机列表
 func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverListRequest) (*ppzCs.DriverListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -142,6 +142,7 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 	}, nil
 }
 
+// 封禁司机
 func (b *ppzAdminBusiness) BanDriver(ctx context.Context, req *ppzCs.BanDriverRequest) (*ppzCs.BanDriverResponse, error) {
 	if req.Uid == 0 {
 		return nil, fmt.Errorf("用户ID不能为空")
@@ -162,6 +163,7 @@ func (b *ppzAdminBusiness) BanDriver(ctx context.Context, req *ppzCs.BanDriverRe
 	return nil, nil
 }
 
+// 驳回该司机所有待审核/已通过的审核
 func (b *ppzAdminBusiness) rejectAllAuditsByUid(uid int64) error {
 	var audits []*ppzModel.TbPpzCarAudit
 	err := sqlite.DB.Find(ppzModel.TbPpzCarAuditModel.TableName(), &audits, "uid = ? AND audit_status > 0 ORDER BY created_at DESC", uid)
@@ -183,6 +185,7 @@ func (b *ppzAdminBusiness) rejectAllAuditsByUid(uid int64) error {
 	return nil
 }
 
+// 解封司机
 func (b *ppzAdminBusiness) UnbanDriver(ctx context.Context, req *ppzCs.UnbanDriverRequest) (*ppzCs.UnbanDriverResponse, error) {
 	if req.Uid == 0 {
 		return nil, fmt.Errorf("用户ID不能为空")
@@ -205,6 +208,7 @@ func (b *ppzAdminBusiness) UnbanDriver(ctx context.Context, req *ppzCs.UnbanDriv
 	return nil, nil
 }
 
+// 车辆详情
 func (b *ppzAdminBusiness) GetCarDetail(ctx context.Context, req *ppzCs.GetCarDetailRequest) (*ppzCs.GetCarDetailResponse, error) {
 	var audit *ppzModel.TbPpzCarAudit
 	var err error
@@ -301,14 +305,17 @@ func (b *ppzAdminBusiness) GetCarDetail(ctx context.Context, req *ppzCs.GetCarDe
 	}, nil
 }
 
+// 审核通过（不带原因）
 func (b *ppzAdminBusiness) ApproveCarAudit(ctx context.Context, auditId int64) error {
 	return PpzAuditBusiness.ApproveCarAudit(ctx, auditId, "")
 }
 
+// 审核驳回（不带原因）
 func (b *ppzAdminBusiness) RejectCarAudit(ctx context.Context, auditId int64) error {
 	return PpzAuditBusiness.RejectCarAudit(ctx, auditId, "")
 }
 
+// 车辆审核统计
 func (b *ppzAdminBusiness) CarAuditOverviewStats(ctx context.Context, req *ppzCs.CarAuditOverviewStatsRequest) (*ppzCs.CarAuditOverviewStatsResponse, error) {
 	pendingCount, _ := ppzModel.TbPpzCarAuditModel.CountByStatus(ppzModel.AuditStatusPending)
 	approvedCount, _ := ppzModel.TbPpzCarAuditModel.CountByStatus(ppzModel.AuditStatusApproved)
@@ -321,6 +328,7 @@ func (b *ppzAdminBusiness) CarAuditOverviewStats(ctx context.Context, req *ppzCs
 	}, nil
 }
 
+// 车辆审核列表（按司机聚合）
 func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAuditListRequest) (*ppzCs.CarAuditListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -429,6 +437,7 @@ func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAudit
 	}, nil
 }
 
+// 审核通过（带原因）
 func (b *ppzAdminBusiness) ApproveCarAuditWithReason(ctx context.Context, req *ppzCs.ApproveCarAuditRequest) (*ppzCs.ApproveCarAuditResponse, error) {
 	if req.AuditId == 0 {
 		return nil, errors.New("审核记录ID不能为空")
@@ -442,6 +451,7 @@ func (b *ppzAdminBusiness) ApproveCarAuditWithReason(ctx context.Context, req *p
 	return &ppzCs.ApproveCarAuditResponse{}, nil
 }
 
+// 审核驳回（带原因）
 func (b *ppzAdminBusiness) RejectCarAuditWithReason(ctx context.Context, req *ppzCs.RejectCarAuditRequest) (*ppzCs.RejectCarAuditResponse, error) {
 	if req.AuditId == 0 {
 		return nil, errors.New("审核记录ID不能为空")
@@ -455,6 +465,7 @@ func (b *ppzAdminBusiness) RejectCarAuditWithReason(ctx context.Context, req *pp
 	return &ppzCs.RejectCarAuditResponse{}, nil
 }
 
+// 字符串包含
 func contains(s, substr string) bool {
 	if substr == "" {
 		return true
@@ -462,6 +473,7 @@ func contains(s, substr string) bool {
 	return len(s) >= len(substr) && (s == substr || len(s) > 0 && len(substr) > 0 && indexOf(s, substr) >= 0)
 }
 
+// 子串查找
 func indexOf(s, substr string) int {
 	for i := 0; i <= len(s)-len(substr); i++ {
 		if s[i:i+len(substr)] == substr {

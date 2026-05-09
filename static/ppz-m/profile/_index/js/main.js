@@ -6,6 +6,7 @@ import { renderTabNav, checkIsDriver } from '/static/ppz-m/_common/tab-nav.js';
 let currentUser = null;
 let isCertifiedDriver = false;
 
+// 初始化页面
 async function initPage() {
     setupEventListeners();
 
@@ -27,6 +28,7 @@ function setupEventListeners() {
     });
 }
 
+// 加载用户信息
 async function loadUserInfo() {
     if (!Auth.isAuthenticated()) {
         window.location.href = '/static/ppz-m/';
@@ -50,6 +52,7 @@ async function loadUserInfo() {
     }
 }
 
+// 更新用户信息显示
 function updateUserInfoDisplay() {
     if (!currentUser) {
         return;
@@ -112,6 +115,7 @@ function goToAddressManagement() {
     window.location.href = '/static/ppz-m/address/index.html';
 }
 
+// 退出登录
 async function logout() {
     if (!confirm('确定要退出登录吗？')) {
         return;
@@ -136,6 +140,7 @@ async function logout() {
     window.location.href = '/static/ppz-m/';
 }
 
+// 编辑用户字段
 function editField(fieldName) {
     const editFieldName = document.getElementById('editFieldName');
     const editFieldTitle = document.getElementById('editFieldTitle');
@@ -169,6 +174,7 @@ function closeEditFieldModal() {
     if (modal) modal.classList.remove('show');
 }
 
+// 提交编辑字段
 async function submitEditField(e) {
     e.preventDefault();
 
@@ -214,6 +220,7 @@ function closeChangePasswordModal() {
     if (modal) modal.classList.remove('show');
 }
 
+// 提交修改密码
 async function submitChangePassword(e) {
     e.preventDefault();
 

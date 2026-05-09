@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadAuditList(1);
 });
 
+// 获取tab对应的审核状态值
 function getTabAuditStatus(tab) {
     switch(tab) {
         case 'pending': return 1;
@@ -32,6 +33,7 @@ function getTabAuditStatus(tab) {
     }
 }
 
+// 审核状态文案
 function getAuditStatusText(status) {
     switch(status) {
         case 1: return '待审核';
@@ -41,6 +43,7 @@ function getAuditStatusText(status) {
     }
 }
 
+// 审核状态样式类名
 function getAuditStatusClass(status) {
     switch(status) {
         case 1: return 'car-status-pending';
@@ -50,6 +53,7 @@ function getAuditStatusClass(status) {
     }
 }
 
+// 加载审核概览统计
 async function loadOverview() {
     try {
         const result = await Auth.fetchApi(API_BASE, 'carAuditOverviewStats');
@@ -72,6 +76,7 @@ async function loadOverview() {
     }
 }
 
+// 切换审核tab
 function switchTab(tab) {
     currentTab = tab;
     
@@ -85,6 +90,7 @@ function switchTab(tab) {
     loadAuditList(1);
 }
 
+// 应用筛选条件
 function applyFilters() {
     currentFilters = {
         uid: parseInt(document.getElementById('filterUid').value) || 0,
@@ -95,6 +101,7 @@ function applyFilters() {
     loadAuditList(1);
 }
 
+// 重置筛选条件
 function resetFilters() {
     document.getElementById('filterUid').value = '';
     document.getElementById('filterAccount').value = '';
@@ -110,6 +117,7 @@ function resetFilters() {
     loadAuditList(1);
 }
 
+// 加载审核列表
 async function loadAuditList(page) {
     showLoading();
     try {
@@ -140,6 +148,7 @@ async function loadAuditList(page) {
     }
 }
 
+// 渲染审核列表（按司机聚合）
 function renderAuditList(drivers) {
     const container = document.getElementById('auditListContainer');
     
@@ -277,6 +286,7 @@ function refreshAll() {
 
 let currentAuditId = 0;
 
+// 打开审核详情
 async function openAuditDetail(auditId) {
     currentAuditId = auditId;
     showLoading();
@@ -423,6 +433,7 @@ function closeAuditDetailModal() {
     currentAuditId = 0;
 }
 
+// 审核通过
 async function submitApprove() {
     const auditReason = document.getElementById('auditReason').value.trim();
     
@@ -448,6 +459,7 @@ async function submitApprove() {
     }
 }
 
+// 审核驳回
 async function submitReject() {
     const auditReason = document.getElementById('auditReason').value.trim();
     

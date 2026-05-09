@@ -4,6 +4,7 @@ import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 import GaodeMap, { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 
+// 压缩高德地址数据
 function compactGaodeData(gaodeRawData, lng, lat) {
     if (!gaodeRawData) {
         return { formatted_address: '', lng: lng || 0, lat: lat || 0, province: '', city: '', district: '', township: '', adcode: '', aoi_name: '' };
@@ -57,6 +58,7 @@ let gaodeMap = null;
 let isEditMode = false;
 let isSaveMode = false;
 
+// 初始化页面
 function initPage() {
     initialAddress = parseAddressParams();
     isEditMode = initialAddress && initialAddress.lng && initialAddress.lat;
@@ -64,6 +66,7 @@ function initPage() {
     loadGaodeMapKey();
 }
 
+// 解析URL中的地址参数
 function parseAddressParams() {
     const params = {};
 
@@ -91,6 +94,7 @@ function parseAddressParams() {
     return Object.keys(params).length > 0 ? params : null;
 }
 
+// 加载高德地图Key
 async function loadGaodeMapKey() {
     showLoading();
     try {
@@ -128,6 +132,7 @@ async function loadGaodeMapScript(key) {
     }
 }
 
+// 初始化地图
 async function initMap() {
     const mapOptions = {
         zoom: 15,
@@ -206,6 +211,7 @@ let currentSearchMarkers = [];
 let currentSearchResults = [];
 let currentLocation = null;
 
+// 初始化搜索功能
 function initSearch() {
     const searchInput = document.getElementById('searchInput');
     const btnClearSearch = document.getElementById('btnClearSearch');
@@ -264,6 +270,7 @@ function getSafeMapCenter() {
     return null;
 }
 
+// 搜索地址
 async function searchAddress(keyword) {
     if (!keyword || keyword.length === 0) {
         return;
@@ -321,6 +328,7 @@ async function searchAddress(keyword) {
     }
 }
 
+// 渲染搜索结果列表
 function renderAddressList(list) {
     const addressList = document.getElementById('addressList');
     const resultCount = document.getElementById('searchResultCount');
@@ -360,6 +368,7 @@ function renderAddressList(list) {
     showAddressList();
 }
 
+// 在地图上标注搜索结果
 function showAddressMarkers(list) {
     clearSearchMarkers();
 
@@ -508,6 +517,7 @@ function clearSearch() {
     currentSearchResults = [];
 }
 
+// 点击地址项
 function onAddressItemClick(index) {
     console.log('点击地址项:', index);
 
@@ -555,6 +565,7 @@ function onAddressItemClick(index) {
     }
 }
 
+// 选中地址
 function selectAddressByIndex(index) {
     console.log('选择地址:', index);
 
@@ -607,6 +618,7 @@ function hideAddressInfoPanel() {
     panel.classList.add('hidden');
 }
 
+// 确认选择地址
 function confirmSelect() {
     if (!currentSelectedAddress) {
         showToast('请先选择一个地址', { type: 'error' });
@@ -633,6 +645,7 @@ function confirmSelect() {
     }
 }
 
+// 显示备注弹窗
 function showRemarkModal() {
     const modal = document.getElementById('addressRemarkModal');
     const nameInput = document.getElementById('addressName');
@@ -656,6 +669,7 @@ function closeRemarkModal() {
     modal.classList.remove('show');
 }
 
+// 提交备注
 function submitRemark() {
     const nameInput = document.getElementById('addressName');
     const remark = nameInput.value.trim();
@@ -675,6 +689,7 @@ function submitRemark() {
     window.parent.postMessage({ type: 'addressSelected', data: { gaode_data: gaodeData, remark: remark } }, '*');
 }
 
+// 取消选择
 function cancelSelect() {
     window.parent.postMessage({ type: 'addressCancel' }, '*');
 }

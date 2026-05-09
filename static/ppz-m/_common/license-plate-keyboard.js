@@ -1,3 +1,4 @@
+// 车牌号键盘组件
 export class LicensePlateKeyboard {
     constructor(options) {
         this.onConfirm = options.onConfirm || (() => {});
@@ -155,6 +156,7 @@ export class LicensePlateKeyboard {
         });
     }
 
+    // 处理按键
     handleKey(key, action) {
         if (action === 'delete') {
             if (this.value.length > 0) {

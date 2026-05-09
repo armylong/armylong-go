@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadAreaList(1);
 });
 
+// 加载区域列表
 async function loadAreaList(page) {
     showLoading();
     try {
@@ -42,6 +43,7 @@ async function loadAreaList(page) {
     }
 }
 
+// 渲染区域表格
 function renderAreaTable(list) {
     const tbody = document.getElementById('areaTableBody');
 
@@ -164,6 +166,7 @@ function refreshList() {
     loadAreaList(currentPage);
 }
 
+// 查看围栏JSON数据
 async function showFenceData(areaId) {
     showLoading();
     try {
@@ -186,6 +189,7 @@ function closeFenceModal() {
     document.getElementById('fenceModal').classList.remove('show');
 }
 
+// 打开围栏编辑页
 function openFencePage(areaId) {
     const overlay = document.getElementById('fenceOverlay');
     const iframe = document.getElementById('fenceIframe');
@@ -218,6 +222,7 @@ function closeFenceOverlay() {
     }, { once: true });
 }
 
+// 停用区域
 async function disableArea(areaId) {
     if (!confirm('确定要停用该运营区域吗？')) return;
 
@@ -233,6 +238,7 @@ async function disableArea(areaId) {
     }
 }
 
+// 启用区域
 async function enableArea(areaId) {
     if (!confirm('确定要启用该运营区域吗？')) return;
 
@@ -248,6 +254,7 @@ async function enableArea(areaId) {
     }
 }
 
+// 删除区域
 async function deleteArea(areaId, areaName) {
     if (!confirm(`确定要删除运营区域"${areaName}"吗？删除后不可恢复！`)) return;
 

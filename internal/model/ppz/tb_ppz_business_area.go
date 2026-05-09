@@ -9,12 +9,14 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+// 区域状态
 const (
-	BusinessAreaStatusDeleted = 0
-	BusinessAreaStatusNormal  = 1
-	BusinessAreaStatusDisabled = 2
+	BusinessAreaStatusDeleted  = 0 // 已删除
+	BusinessAreaStatusNormal   = 1 // 正常
+	BusinessAreaStatusDisabled = 2 // 已停用
 )
 
+// 区域围栏数据
 type AreaFence [][][][]float64
 
 func (f AreaFence) Value() (driver.Value, error) {
@@ -38,13 +40,14 @@ func (f *AreaFence) Scan(value interface{}) error {
 	return json.Unmarshal(bytes, f)
 }
 
+// 运营区域
 type TbPpzBusinessArea struct {
-	AreaId      int64      `json:"area_id" db:"pk"`
-	AreaName    string     `json:"area_name"`
-	AreaFence   *AreaFence `json:"area_fence"`
-	Status      int        `json:"status"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+	AreaId    int64      `json:"area_id" db:"pk"` // 区域ID
+	AreaName  string     `json:"area_name"`       // 区域名称
+	AreaFence *AreaFence `json:"area_fence"`      // 围栏数据
+	Status    int        `json:"status"`          // 状态
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
 
 type tbPpzBusinessAreaModel struct{}
@@ -59,6 +62,7 @@ func (m *tbPpzBusinessAreaModel) TableName() string {
 	return "tb_ppz_business_area"
 }
 
+// 建表
 func (m *tbPpzBusinessAreaModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_ppz_business_area (
@@ -77,6 +81,7 @@ func (m *tbPpzBusinessAreaModel) CreateTable() error {
 	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzBusinessArea{})
 }
 
+// 新增区域
 func (m *tbPpzBusinessAreaModel) Create(area *TbPpzBusinessArea) (int64, error) {
 	if area.Status == 0 {
 		area.Status = BusinessAreaStatusNormal
@@ -84,6 +89,7 @@ func (m *tbPpzBusinessAreaModel) Create(area *TbPpzBusinessArea) (int64, error) 
 	return sqlite.DB.Insert(m.TableName(), area)
 }
 
+// 按id查询
 func (m *tbPpzBusinessAreaModel) GetById(areaId int64) (*TbPpzBusinessArea, error) {
 	var area TbPpzBusinessArea
 	area.AreaId = areaId
@@ -94,11 +100,13 @@ func (m *tbPpzBusinessAreaModel) GetById(areaId int64) (*TbPpzBusinessArea, erro
 	return &area, nil
 }
 
+// 更新
 func (m *tbPpzBusinessAreaModel) Update(area *TbPpzBusinessArea) error {
 	area.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), area)
 }
 
+// 删除（软删除）
 func (m *tbPpzBusinessAreaModel) Delete(areaId int64) error {
 	area, err := m.GetById(areaId)
 	if err != nil {
@@ -108,6 +116,7 @@ func (m *tbPpzBusinessAreaModel) Delete(areaId int64) error {
 	return m.Update(area)
 }
 
+// 停用
 func (m *tbPpzBusinessAreaModel) Disable(areaId int64) error {
 	area, err := m.GetById(areaId)
 	if err != nil {
@@ -117,6 +126,7 @@ func (m *tbPpzBusinessAreaModel) Disable(areaId int64) error {
 	return m.Update(area)
 }
 
+// 启用
 func (m *tbPpzBusinessAreaModel) Enable(areaId int64) error {
 	area, err := m.GetById(areaId)
 	if err != nil {
@@ -126,6 +136,7 @@ func (m *tbPpzBusinessAreaModel) Enable(areaId int64) error {
 	return m.Update(area)
 }
 
+// 分页列表
 func (m *tbPpzBusinessAreaModel) List(status int, keyword string, limit, offset int) ([]*TbPpzBusinessArea, error) {
 	var areas []*TbPpzBusinessArea
 	var err error
@@ -142,6 +153,7 @@ func (m *tbPpzBusinessAreaModel) List(status int, keyword string, limit, offset 
 	return areas, err
 }
 
+// 按条件统计
 func (m *tbPpzBusinessAreaModel) Count(status int, keyword string) (int64, error) {
 	if status > 0 && keyword != "" {
 		return sqlite.DB.Count(m.TableName(), "status = ? AND area_name LIKE ?", status, "%"+keyword+"%")
@@ -153,6 +165,7 @@ func (m *tbPpzBusinessAreaModel) Count(status int, keyword string) (int64, error
 	return sqlite.DB.Count(m.TableName(), "status > 0")
 }
 
+// 获取启用的区域列表
 func (m *tbPpzBusinessAreaModel) ListActive() ([]*TbPpzBusinessArea, error) {
 	var areas []*TbPpzBusinessArea
 	err := sqlite.DB.Find(m.TableName(), &areas, "status = ? ORDER BY area_name ASC", BusinessAreaStatusNormal)

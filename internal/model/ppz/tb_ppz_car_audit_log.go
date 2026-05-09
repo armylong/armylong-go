@@ -1,4 +1,3 @@
-// Package ppz 提供拼拼车相关的数据模型
 package ppz
 
 import (
@@ -9,16 +8,17 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+// 审核日志
 type TbPpzCarAuditLog struct {
-	AuditLogId  int64         `json:"audit_log_id" db:"pk"` // 审核日志ID（主键）
-	AuditId     int64         `json:"audit_id"`             // 审核ID
+	AuditLogId  int64         `json:"audit_log_id" db:"pk"` // 日志ID
+	AuditId     int64         `json:"audit_id"`             // 审核记录ID
 	Uid         int64         `json:"uid"`                  // 用户ID
 	CarId       int64         `json:"car_id"`               // 车辆ID
-	AuditData   *CarAuditData `json:"audit_data"`           // 审核表的audit_data字段
-	AuditStatus int           `json:"audit_status"`         // 审核表的audit_status字段
-	AuditReason string        `json:"audit_reason"`         // 审核理由（新增字段）
-	CreatedAt   time.Time     `json:"created_at"`           // 创建时间
-	UpdatedAt   time.Time     `json:"updated_at"`           // 更新时间
+	AuditData   *CarAuditData `json:"audit_data"`           // 审核的车辆数据
+	AuditStatus int           `json:"audit_status"`         // 审核状态
+	AuditReason string        `json:"audit_reason"`         // 审核原因
+	CreatedAt   time.Time     `json:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at"`
 }
 
 type tbPpzCarAuditLogModel struct{}
@@ -33,6 +33,7 @@ func (m *tbPpzCarAuditLogModel) TableName() string {
 	return "tb_ppz_car_audit_log"
 }
 
+// 建表
 func (m *tbPpzCarAuditLogModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_ppz_car_audit_log (
@@ -54,10 +55,12 @@ func (m *tbPpzCarAuditLogModel) CreateTable() error {
 	return sqlite.DB.AutoMigrate(m.TableName(), &TbPpzCarAuditLog{})
 }
 
+// 新增日志
 func (m *tbPpzCarAuditLogModel) Create(log *TbPpzCarAuditLog) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), log)
 }
 
+// 按id查询
 func (m *tbPpzCarAuditLogModel) GetById(auditLogId int64) (*TbPpzCarAuditLog, error) {
 	var log TbPpzCarAuditLog
 	log.AuditLogId = auditLogId
@@ -68,18 +71,21 @@ func (m *tbPpzCarAuditLogModel) GetById(auditLogId int64) (*TbPpzCarAuditLog, er
 	return &log, nil
 }
 
+// 按审核id查日志列表
 func (m *tbPpzCarAuditLogModel) ListByAuditId(auditId int64) ([]*TbPpzCarAuditLog, error) {
 	var logs []*TbPpzCarAuditLog
 	err := sqlite.DB.Find(m.TableName(), &logs, "audit_id = ? ORDER BY created_at DESC", auditId)
 	return logs, err
 }
 
+// 按用户分页查
 func (m *tbPpzCarAuditLogModel) ListByUid(uid int64, limit, offset int) ([]*TbPpzCarAuditLog, error) {
 	var logs []*TbPpzCarAuditLog
 	err := sqlite.DB.Find(m.TableName(), &logs, "uid = ? ORDER BY created_at DESC LIMIT ? OFFSET ?", uid, limit, offset)
 	return logs, err
 }
 
+// 从审核记录创建日志
 func (m *tbPpzCarAuditLogModel) CreateFromAudit(audit *TbPpzCarAudit) (int64, error) {
 	log := &TbPpzCarAuditLog{
 		AuditId:     audit.AuditId,
@@ -92,6 +98,7 @@ func (m *tbPpzCarAuditLogModel) CreateFromAudit(audit *TbPpzCarAudit) (int64, er
 	return m.Create(log)
 }
 
+// 审核数据转字符串
 func auditDataToString(data *CarAuditData) string {
 	if data == nil {
 		return "{}"
@@ -103,6 +110,7 @@ func auditDataToString(data *CarAuditData) string {
 	return string(bytes)
 }
 
+// 字符串转审核数据
 func stringToAuditData(dataStr string) (*CarAuditData, error) {
 	if dataStr == "" {
 		return &CarAuditData{}, nil

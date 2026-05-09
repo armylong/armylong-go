@@ -8,6 +8,7 @@ const ALL_TABS = [
     { id: 'profile', icon: '👤', label: '我的', href: '/static/ppz-m/profile/', needAuth: true }
 ];
 
+// 渲染底部Tab导航
 export function renderTabNav(activeTab, isDriver) {
     const nav = document.getElementById('tabNav');
     if (!nav) return;
@@ -36,6 +37,7 @@ export function renderTabNav(activeTab, isDriver) {
     });
 }
 
+// 判断是否为认证司机
 export function checkIsDriver(ppzUser) {
     if (!Auth.isAuthenticated()) {
         return false;

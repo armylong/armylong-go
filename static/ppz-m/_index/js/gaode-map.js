@@ -1,5 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 
+// 解析高德地址数据
 export function parseGaodeData(gaodeData) {
     if (typeof gaodeData === 'string') {
         try {

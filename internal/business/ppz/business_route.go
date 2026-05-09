@@ -13,6 +13,7 @@ type businessRouteBusiness struct{}
 
 var BusinessRouteBusiness = &businessRouteBusiness{}
 
+// 路线列表
 func (b *businessRouteBusiness) List(ctx context.Context, req *ppzCs.BusinessRouteListRequest) (*ppzCs.BusinessRouteListResponse, error) {
 	if req.Page <= 0 {
 		req.Page = 1
@@ -68,6 +69,7 @@ func (b *businessRouteBusiness) List(ctx context.Context, req *ppzCs.BusinessRou
 	}, nil
 }
 
+// 批量获取区域名称
 func (b *businessRouteBusiness) buildAreaNameMap(routes []*ppzModel.TbPpzBusinessRoute) (map[int64]string, error) {
 	areaIdSet := make(map[int64]bool)
 	for _, route := range routes {
@@ -90,6 +92,7 @@ func (b *businessRouteBusiness) buildAreaNameMap(routes []*ppzModel.TbPpzBusines
 	return areaNameMap, nil
 }
 
+// 创建路线
 func (b *businessRouteBusiness) Create(ctx context.Context, req *ppzCs.BusinessRouteCreateRequest) (*ppzCs.BusinessRouteCreateResponse, error) {
 	if req.RouteName == "" {
 		return nil, errors.New("路线名称不能为空")
@@ -133,6 +136,7 @@ func (b *businessRouteBusiness) Create(ctx context.Context, req *ppzCs.BusinessR
 	}, nil
 }
 
+// 更新路线
 func (b *businessRouteBusiness) Update(ctx context.Context, req *ppzCs.BusinessRouteUpdateRequest) (*ppzCs.BusinessRouteUpdateResponse, error) {
 	if req.RouteId == 0 {
 		return nil, errors.New("路线ID不能为空")
@@ -179,6 +183,7 @@ func (b *businessRouteBusiness) Update(ctx context.Context, req *ppzCs.BusinessR
 	return &ppzCs.BusinessRouteUpdateResponse{}, nil
 }
 
+// 路线详情
 func (b *businessRouteBusiness) Get(ctx context.Context, req *ppzCs.BusinessRouteGetRequest) (*ppzCs.BusinessRouteGetResponse, error) {
 	if req.RouteId == 0 {
 		return nil, errors.New("路线ID不能为空")
@@ -221,6 +226,7 @@ func (b *businessRouteBusiness) Get(ctx context.Context, req *ppzCs.BusinessRout
 	}, nil
 }
 
+// 停用路线
 func (b *businessRouteBusiness) Disable(ctx context.Context, req *ppzCs.BusinessRouteDisableRequest) (*ppzCs.BusinessRouteDisableResponse, error) {
 	if req.RouteId == 0 {
 		return nil, errors.New("路线ID不能为空")
@@ -247,6 +253,7 @@ func (b *businessRouteBusiness) Disable(ctx context.Context, req *ppzCs.Business
 	return &ppzCs.BusinessRouteDisableResponse{}, nil
 }
 
+// 启用路线
 func (b *businessRouteBusiness) Enable(ctx context.Context, req *ppzCs.BusinessRouteEnableRequest) (*ppzCs.BusinessRouteEnableResponse, error) {
 	if req.RouteId == 0 {
 		return nil, errors.New("路线ID不能为空")
@@ -273,6 +280,7 @@ func (b *businessRouteBusiness) Enable(ctx context.Context, req *ppzCs.BusinessR
 	return &ppzCs.BusinessRouteEnableResponse{}, nil
 }
 
+// 删除路线
 func (b *businessRouteBusiness) Delete(ctx context.Context, req *ppzCs.BusinessRouteDeleteRequest) (*ppzCs.BusinessRouteDeleteResponse, error) {
 	if req.RouteId == 0 {
 		return nil, errors.New("路线ID不能为空")

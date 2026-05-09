@@ -6,6 +6,7 @@ let myCars = [];
 let currentCarouselIndex = 0;
 let carouselInterval = null;
 
+// 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
         window.location.href = '/static/ppz-m/profile/';
@@ -14,6 +15,7 @@ function initPage() {
     loadMyCars();
 }
 
+// 加载我的车辆列表
 async function loadMyCars() {
     if (!Auth.isAuthenticated()) {
         return;
@@ -37,6 +39,7 @@ async function loadMyCars() {
     }
 }
 
+// 渲染车辆列表
 function renderCarList() {
     const carListElement = document.getElementById('carList');
     
@@ -74,6 +77,7 @@ function renderCarList() {
     carListElement.innerHTML = html;
 }
 
+// 渲染已通过车辆的轮播图
 function renderCarousel() {
     const carouselContainer = document.getElementById('carouselContainer');
     const carouselIndicators = document.getElementById('carouselIndicators');
@@ -179,6 +183,7 @@ function goToCarDetail(carId) {
     window.location.href = 'detail/?id=' + carId;
 }
 
+// 删除车辆
 async function deleteCar(carId) {
     if (!confirm('确定要删除这辆车吗？')) {
         return;

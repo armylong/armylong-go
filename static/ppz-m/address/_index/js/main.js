@@ -12,6 +12,7 @@ let touchDragging = false;
 
 let pendingEditAddressId = null;
 
+// 触摸拖拽开始
 function onTouchStart(event) {
     const handleEl = event.target.closest('.drag-handle');
     if (!handleEl) return;
@@ -23,6 +24,7 @@ function onTouchStart(event) {
     touchDragging = false;
 }
 
+// 启动触摸拖拽
 function startTouchDrag(touch) {
     touchDragging = true;
     touchDragItem.classList.add('dragging');
@@ -41,6 +43,7 @@ function startTouchDrag(touch) {
     document.body.appendChild(touchClone);
 }
 
+// 触摸移动
 function onTouchMove(event) {
     if (!touchDragItem) return;
 
@@ -72,6 +75,7 @@ function onTouchMove(event) {
     }
 }
 
+// 触摸结束
 function onTouchEnd(event) {
     if (!touchDragItem) return;
 
@@ -101,6 +105,7 @@ function onTouchEnd(event) {
     touchDragging = false;
 }
 
+// 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
         window.location.href = '/static/ppz-m/profile/';
@@ -112,6 +117,7 @@ function initPage() {
     window.addEventListener('message', handleMapPickerMessage);
 }
 
+// 加载地址列表
 async function loadAddressList() {
     if (!Auth.isAuthenticated()) {
         return;
@@ -134,6 +140,7 @@ async function loadAddressList() {
     }
 }
 
+// 渲染地址列表
 function renderAddressList() {
     const listElement = document.getElementById('addressList');
 
@@ -214,6 +221,7 @@ function goBackToProfile() {
     window.history.back();
 }
 
+// 打开地图选点（新增）
 function openMapPicker() {
     pendingEditAddressId = null;
 
@@ -230,6 +238,7 @@ function openMapPicker() {
     });
 }
 
+// 打开地图选点（编辑已有地址）
 function openMapPickerEdit(addressId) {
     const addr = addresses.find(function(a) { return a.address_id === addressId; });
     if (!addr) return;
@@ -269,6 +278,7 @@ function closeMapPicker() {
     });
 }
 
+// 处理地图选点消息
 function handleMapPickerMessage(event) {
     if (event.data.type === 'addressSelected') {
         closeMapPicker();
@@ -285,6 +295,7 @@ function handleMapPickerMessage(event) {
     }
 }
 
+// 保存新地址
 async function saveNewAddress(remark, gaodeData) {
     showLoading();
 
@@ -304,6 +315,7 @@ async function saveNewAddress(remark, gaodeData) {
     }
 }
 
+// 保存编辑后的地址
 async function saveEditAddress(addressId, gaodeData) {
     const addr = addresses.find(function(a) { return a.address_id === addressId; });
     if (!addr) return;
@@ -357,6 +369,7 @@ function onEditKeydown(event, addressId) {
     }
 }
 
+// 确认编辑备注
 async function confirmEditAddress(addressId) {
     const input = document.getElementById('editInput_' + addressId);
     if (!input) {
@@ -395,6 +408,7 @@ async function confirmEditAddress(addressId) {
     }
 }
 
+// 删除地址
 async function deleteAddress(addressId) {
     if (!confirm('确定要删除这个地址吗？')) {
         return;
@@ -417,6 +431,7 @@ async function deleteAddress(addressId) {
     }
 }
 
+// 交换地址排序
 async function moveAddress(fromIndex, toIndex) {
     localStorage.setItem('ppz_address_drag_tip_hidden', '1');
     var tip = document.getElementById('dragTip');

@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadRouteList(1);
 });
 
+// 加载路线列表
 async function loadRouteList(page) {
     showLoading();
     try {
@@ -45,6 +46,7 @@ async function loadRouteList(page) {
     }
 }
 
+// 渲染路线表格
 function renderRouteTable(list) {
     const tbody = document.getElementById('routeTableBody');
 
@@ -103,6 +105,7 @@ function renderRouteTable(list) {
     }).join('');
 }
 
+// 渲染分页
 function renderPagination(current, total) {
     const totalPages = Math.ceil(total / pageSize) || 1;
 
@@ -176,6 +179,7 @@ function refreshList() {
     loadRouteList(currentPage);
 }
 
+// 加载启用的区域列表
 async function loadActiveAreas() {
     try {
         const result = await Auth.fetchApi(AREA_API_BASE, 'listActive', {});
@@ -186,6 +190,7 @@ async function loadActiveAreas() {
     }
 }
 
+// 填充区域下拉选项
 function populateAreaSelects() {
     const aSelect = document.getElementById('aAreaSelect');
     const bSelect = document.getElementById('bAreaSelect');
@@ -198,6 +203,7 @@ function populateAreaSelects() {
     bSelect.innerHTML = '<option value="">请选择B点区域</option>' + options;
 }
 
+// 打开添加路线弹窗
 async function openAddModal() {
     editingRouteId = 0;
     document.getElementById('modalTitle').textContent = '添加路线';
@@ -213,6 +219,7 @@ async function openAddModal() {
     document.getElementById('routeNameInput').focus();
 }
 
+// 打开编辑路线弹窗
 async function openEditModal(routeId) {
     editingRouteId = routeId;
 
@@ -247,6 +254,7 @@ function closeRouteModal() {
     editingRouteId = 0;
 }
 
+// 保存路线（新增或编辑）
 async function saveRoute() {
     const routeName = document.getElementById('routeNameInput').value.trim();
     const aAreaId = parseInt(document.getElementById('aAreaSelect').value) || 0;
@@ -300,6 +308,7 @@ async function saveRoute() {
     }
 }
 
+// 查看区域围栏
 function viewArea(areaId) {
     if (!areaId) return;
     const overlay = document.getElementById('fenceOverlay');
@@ -333,6 +342,7 @@ function closeFenceOverlay() {
     setTimeout(cleanup, 300);
 }
 
+// 停用路线
 async function disableRoute(routeId) {
     if (!confirm('确定要停用该运营路线吗？')) return;
 
@@ -348,6 +358,7 @@ async function disableRoute(routeId) {
     }
 }
 
+// 启用路线
 async function enableRoute(routeId) {
     if (!confirm('确定要启用该运营路线吗？')) return;
 
@@ -363,6 +374,7 @@ async function enableRoute(routeId) {
     }
 }
 
+// 删除路线
 async function deleteRoute(routeId, routeName) {
     if (!confirm(`确定要删除运营路线"${routeName}"吗？删除后不可恢复！`)) return;
 

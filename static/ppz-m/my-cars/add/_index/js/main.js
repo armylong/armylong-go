@@ -8,6 +8,7 @@ let currentAuditId = null;
 let currentCarId = null;
 let licensePlateKeyboard = null;
 
+// 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
         window.location.href = '/static/ppz-m/profile/';
@@ -26,6 +27,7 @@ function initPage() {
     setupEventListeners();
 }
 
+// 加载车辆详情（编辑模式）
 async function loadCarDetail() {
     showLoading();
 
@@ -51,6 +53,7 @@ async function loadCarDetail() {
     }
 }
 
+// 用车辆数据填充表单
 function fillFormWithCarData(car) {
     const auditData = car.audit_data || car;
 
@@ -73,6 +76,7 @@ function setupEventListeners() {
     }
 }
 
+// 提交车辆信息
 async function handleSubmit(e) {
     e.preventDefault();
 
@@ -171,6 +175,7 @@ function goBackToCarManagement() {
     window.history.back();
 }
 
+// 打开车牌号键盘
 function openLicensePlateKeyboard() {
     const currentValue = document.getElementById('licensePlate').value;
     licensePlateKeyboard = new LicensePlateKeyboard({

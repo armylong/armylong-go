@@ -1,4 +1,3 @@
-// Package ppz 提供拼拼坐相关的通用业务逻辑
 package ppz
 
 import (
@@ -14,6 +13,7 @@ type ppzAuditBusiness struct{}
 
 var PpzAuditBusiness = &ppzAuditBusiness{}
 
+// 检查司机是否被封禁
 func (b *ppzAuditBusiness) checkDriverStatus(ctx context.Context, uid int64) error {
 	isDriverBanned, err := ppzModel.TbPpzUserModel.IsDriverBanned(uid)
 	if err != nil {
@@ -25,11 +25,13 @@ func (b *ppzAuditBusiness) checkDriverStatus(ctx context.Context, uid int64) err
 	return nil
 }
 
+// 写一条审核日志
 func (b *ppzAuditBusiness) createAuditLog(audit *ppzModel.TbPpzCarAudit) error {
 	_, err := ppzModel.TbPpzCarAuditLogModel.CreateFromAudit(audit)
 	return err
 }
 
+// 添加车辆
 func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.AddMyCarRequest) (*ppzCs.AddMyCarResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
@@ -96,6 +98,7 @@ func (b *ppzAuditBusiness) AddMyCar(ctx context.Context, uid int64, req *ppzCs.A
 	}, nil
 }
 
+// 获取我的车辆列表
 func (b *ppzAuditBusiness) GetMyCars(ctx context.Context, uid int64, req *ppzCs.GetMyCarsRequest) (*ppzCs.GetMyCarsResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
@@ -124,6 +127,7 @@ func (b *ppzAuditBusiness) GetMyCars(ctx context.Context, uid int64, req *ppzCs.
 	}, nil
 }
 
+// 编辑车辆
 func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.EditMyCarRequest) (*ppzCs.EditMyCarResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
@@ -201,6 +205,7 @@ func (b *ppzAuditBusiness) EditMyCar(ctx context.Context, uid int64, req *ppzCs.
 	}, nil
 }
 
+// 删除车辆
 func (b *ppzAuditBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzCs.DeleteMyCarRequest) (*ppzCs.DeleteMyCarResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
@@ -239,6 +244,7 @@ func (b *ppzAuditBusiness) DeleteMyCar(ctx context.Context, uid int64, req *ppzC
 	return nil, nil
 }
 
+// 审核通过
 func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, auditReason string) error {
 	audit, err := ppzModel.TbPpzCarAuditModel.GetById(auditId)
 	if err != nil || audit == nil {
@@ -299,6 +305,7 @@ func (b *ppzAuditBusiness) ApproveCarAudit(ctx context.Context, auditId int64, a
 	return nil
 }
 
+// 审核驳回
 func (b *ppzAuditBusiness) RejectCarAudit(ctx context.Context, auditId int64, auditReason string) error {
 	audit, err := ppzModel.TbPpzCarAuditModel.GetById(auditId)
 	if err != nil || audit == nil {
@@ -317,6 +324,7 @@ func (b *ppzAuditBusiness) RejectCarAudit(ctx context.Context, auditId int64, au
 	return nil
 }
 
+// 检查是否认证司机
 func (b *ppzAuditBusiness) CheckDriver(ctx context.Context, uid int64) (*ppzCs.CheckDriverResponse, error) {
 	if uid == 0 {
 		return nil, errors.New("请先登录")
