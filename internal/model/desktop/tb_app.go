@@ -17,6 +17,7 @@ type TbApp struct {
 	Type       int       `json:"type"`
 	Permission int       `json:"permission"`
 	Status     int       `json:"status"`
+	InStore    int       `json:"in_store"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }
@@ -28,6 +29,7 @@ var TbAppModel = &tbAppModel{}
 func init() {
 	_ = TbAppModel.CreateTable()
 	_ = TbAppModel.InitDefaultApps()
+	_ = TbAppModel.MigrateAddInStoreField()
 }
 
 func (m *tbAppModel) TableName() string {
@@ -45,6 +47,7 @@ func (m *tbAppModel) CreateTable() error {
 		type INTEGER DEFAULT 1,
 		permission INTEGER DEFAULT 0,
 		status INTEGER DEFAULT 1,
+		in_store INTEGER DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	)
@@ -56,6 +59,12 @@ func (m *tbAppModel) CreateTable() error {
 	return sqlite.DB.AutoMigrate(m.TableName(), &TbApp{})
 }
 
+func (m *tbAppModel) MigrateAddInStoreField() error {
+	sql := `ALTER TABLE tb_app ADD COLUMN in_store INTEGER DEFAULT 1`
+	_, _ = sqlite.DB.DB().Exec(sql)
+	return nil
+}
+
 const (
 	LongStoreAppName = "Long Store"
 	LongStoreAppUrl  = "long-store"
@@ -63,7 +72,7 @@ const (
 
 func defaultApps() []*TbApp {
 	return []*TbApp{
-		{AppName: LongStoreAppName, Desc: "应用商店，浏览和安装各类应用", Icon: "🏪", Url: LongStoreAppUrl, Type: AppTypeApplication, Permission: userModel.UserPermissionNormal, Status: 1},
+		{AppName: LongStoreAppName, Desc: "应用商店，浏览和安装各类应用", Icon: "🏪", Url: LongStoreAppUrl, Type: AppTypeApplication, Permission: userModel.UserPermissionNormal, Status: 1, InStore: 1},
 	}
 }
 
@@ -85,6 +94,9 @@ func (m *tbAppModel) InitDefaultApps() error {
 func (m *tbAppModel) Create(app *TbApp) (int64, error) {
 	app.CreatedAt = time.Now()
 	app.UpdatedAt = time.Now()
+	if app.InStore == 0 {
+		app.InStore = 1
+	}
 	return sqlite.DB.Insert(m.TableName(), app)
 }
 
@@ -133,17 +145,26 @@ func (m *tbAppModel) Delete(appId int64) error {
 	return sqlite.DB.DeleteByPkId(m.TableName(), app)
 }
 
+func (m *tbAppModel) SetInStore(appId int64, inStore int) error {
+	app, err := m.GetByAppId(appId)
+	if err != nil || app == nil {
+		return err
+	}
+	app.InStore = inStore
+	return m.Update(app)
+}
+
 func (m *tbAppModel) ListForLongStore(userPermission int) ([]*TbApp, error) {
 	var allApps []*TbApp
 	var err error
 
 	switch {
 	case userPermission >= userModel.UserPermissionSuperAdmin:
-		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ?", LongStoreAppUrl)
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND in_store = 1 AND url != ?", LongStoreAppUrl)
 	case userPermission >= userModel.UserPermissionAdmin:
-		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND (permission = 0 OR permission = 1)", LongStoreAppUrl)
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND in_store = 1 AND url != ? AND (permission = 0 OR permission = 1)", LongStoreAppUrl)
 	default:
-		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND url != ? AND permission = 0", LongStoreAppUrl)
+		err = sqlite.DB.Find(m.TableName(), &allApps, "status = 1 AND in_store = 1 AND url != ? AND permission = 0", LongStoreAppUrl)
 	}
 
 	if err != nil {

@@ -37,13 +37,13 @@ func (e *UserAppExt) Scan(value interface{}) error {
 }
 
 type TbUserApp struct {
-	Id        int64        `json:"id" db:"pk"`
-	Uid       int64        `json:"uid"`
-	AppId     int64        `json:"app_id"`
-	Ext       *UserAppExt  `json:"ext"`
-	Status    int          `json:"status"`
-	CreatedAt time.Time    `json:"created_at"`
-	UpdatedAt time.Time    `json:"updated_at"`
+	Id        int64       `json:"id" db:"pk"`
+	Uid       int64       `json:"uid"`
+	AppId     int64       `json:"app_id"`
+	Ext       *UserAppExt `json:"ext"`
+	Status    int         `json:"status"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
 }
 
 type tbUserAppModel struct{}

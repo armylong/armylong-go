@@ -178,7 +178,7 @@ func (b *longStoreBusiness) UninstallApp(req *longStoreCs.UninstallAppRequest) e
 	return nil
 }
 
-// 添加新应用（超管）
+// 添加新应用（超管）- 如果已下架（in_store=0）则恢复上架
 func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -198,14 +198,31 @@ func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 		return errors.New("不能添加应用商店本身")
 	}
 
-	existing, _ := desktopModel.TbAppModel.GetByAppName(req.AppName)
-	if existing != nil {
-		return errors.New("应用名称已存在")
-	}
-
 	icon := req.Icon
 	if icon == "" {
 		icon = "📱"
+	}
+
+	appType := req.Type
+	if appType == 0 {
+		appType = desktopModel.AppTypeApplication
+	}
+
+	existing, _ := desktopModel.TbAppModel.GetByAppName(req.AppName)
+	if existing != nil {
+		if existing.Status == 0 {
+			return errors.New("应用已被删除")
+		}
+		if existing.InStore == 1 {
+			return errors.New("应用名称已存在")
+		}
+		existing.InStore = 1
+		existing.Desc = req.Desc
+		existing.Icon = icon
+		existing.Url = req.Url
+		existing.Type = appType
+		existing.Permission = req.Permission
+		return desktopModel.TbAppModel.Update(existing)
 	}
 
 	app := &desktopModel.TbApp{
@@ -213,13 +230,10 @@ func (b *longStoreBusiness) AddApp(req *longStoreCs.AddAppRequest) error {
 		Desc:       req.Desc,
 		Icon:       icon,
 		Url:        req.Url,
-		Type:       req.Type,
+		Type:       appType,
 		Permission: req.Permission,
 		Status:     1,
-	}
-
-	if app.Type == 0 {
-		app.Type = desktopModel.AppTypeApplication
+		InStore:    1,
 	}
 
 	_, err := desktopModel.TbAppModel.Create(app)
@@ -284,7 +298,7 @@ func (b *longStoreBusiness) UpdateApp(req *longStoreCs.UpdateAppRequest) error {
 	return nil
 }
 
-// 删除应用（超管）
+// 删除应用（超管）- 从商店下架（in_store=0），用户桌面上已安装的应用继续保留
 func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 	if req.Uid <= 0 {
 		return errors.New("用户ID不能为空")
@@ -306,9 +320,9 @@ func (b *longStoreBusiness) DeleteApp(req *longStoreCs.DeleteAppRequest) error {
 		return errors.New("不能删除应用商店")
 	}
 
-	err = desktopModel.TbAppModel.Delete(req.AppId)
+	err = desktopModel.TbAppModel.SetInStore(req.AppId, 0)
 	if err != nil {
-		return errors.New("删除应用失败")
+		return errors.New("下架应用失败")
 	}
 
 	return nil

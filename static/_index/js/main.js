@@ -953,6 +953,15 @@ document.addEventListener('fullscreenchange', () => {
     }
 });
 
+window.addEventListener('message', async (event) => {
+    if (event.data && event.data.type === 'desktop-refresh') {
+        await loadDesktopOs();
+        render();
+        renderDesktop();
+        renderDock();
+    }
+});
+
 document.addEventListener('mousemove', (e) => {
     if (state.isDraggingWindow) {
         const win = state.windows.find(w => w.id === state.dragWindowId);

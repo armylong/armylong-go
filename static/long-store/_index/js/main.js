@@ -194,6 +194,10 @@ async function toggleInstall(appId, isInstalled) {
         
         renderApplications();
         renderGames();
+        
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'desktop-refresh' }, '*');
+        }
     } catch (error) {
         console.error('操作失败:', error);
         showToast('操作失败: ' + error.message, 'error');
