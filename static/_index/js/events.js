@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { handleDockDragStart, handleDockDrag, handleDockDragEnd } from './dock-manager.js';
-import { updateDraggingWindow, updateResizingWindow, clearDragResizeState } from './window-manager.js';
+import { updateDraggingWindow, updateResizingWindow, clearDragResizeState, endWindowDrag } from './window-manager.js';
 
 export function bindEvents() {
     bindAppleLogoEvent();
@@ -34,5 +34,16 @@ document.addEventListener('mousemove', (e) => {
 });
 
 document.addEventListener('mouseup', () => {
+    endWindowDrag();
+    clearDragResizeState();
+});
+
+document.addEventListener('mouseleave', () => {
+    endWindowDrag();
+    clearDragResizeState();
+});
+
+document.addEventListener('blur', () => {
+    endWindowDrag();
     clearDragResizeState();
 });
