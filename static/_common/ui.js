@@ -1,8 +1,10 @@
+// 显示全局loading
 export function showLoading() {
     const el = document.getElementById('loading');
     if (el) el.classList.add('show');
 }
 
+// 隐藏全局loading
 export function hideLoading() {
     const el = document.getElementById('loading');
     if (el) el.classList.remove('show');
@@ -116,6 +118,7 @@ export function showToast(message, options = {}) {
     }
 }
 
+// HTML特殊字符转义
 export function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;

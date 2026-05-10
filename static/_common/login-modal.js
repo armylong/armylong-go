@@ -2,9 +2,12 @@ import { Auth } from '/static/_common/auth.js';
 import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 
+// 登录成功后的回调
 let pendingCallback = null;
+// 当前视图：login / register
 let currentView = 'login';
 
+// 创建登录弹窗DOM
 function createLoginModal() {
     if (document.getElementById('loginModalOverlay')) return;
 
@@ -24,6 +27,7 @@ function createLoginModal() {
     document.body.appendChild(overlay);
 }
 
+// 渲染登录表单
 function renderLoginView() {
     currentView = 'login';
     const content = document.getElementById('loginModalContent');
@@ -50,6 +54,7 @@ function renderLoginView() {
         '</div>';
 }
 
+// 渲染注册表单
 function renderRegisterView() {
     currentView = 'register';
     const content = document.getElementById('loginModalContent');
@@ -79,6 +84,7 @@ function renderRegisterView() {
         '</div>';
 }
 
+// 弹出登录弹窗
 function showLoginModal(callback) {
     createLoginModal();
     pendingCallback = callback || null;
@@ -90,6 +96,7 @@ function showLoginModal(callback) {
     });
 }
 
+// 关闭登录弹窗
 function closeLoginModal() {
     const overlay = document.getElementById('loginModalOverlay');
     if (!overlay) return;
@@ -100,14 +107,17 @@ function closeLoginModal() {
     }, 300);
 }
 
+// 切换到注册视图
 function switchToRegister() {
     renderRegisterView();
 }
 
+// 切换到登录视图
 function switchToLogin() {
     renderLoginView();
 }
 
+// 处理登录提交
 async function handleModalLogin(e) {
     e.preventDefault();
 
@@ -150,6 +160,7 @@ async function handleModalLogin(e) {
     return false;
 }
 
+// 处理注册提交
 async function handleModalRegister(e) {
     e.preventDefault();
 
@@ -190,6 +201,7 @@ async function handleModalRegister(e) {
     return false;
 }
 
+// 需要登录才能执行的操作，未登录则弹出登录框
 export function requireLogin(callback) {
     if (Auth.isAuthenticated()) {
         if (callback) callback();

@@ -1,3 +1,4 @@
+// 后台管理侧边栏菜单项
 const MENU_ITEMS = [
     { icon: '📊', text: '拼拼坐概览', path: '' },
     { icon: '🚗', text: '司机管理', path: 'drivers/' },
@@ -6,6 +7,7 @@ const MENU_ITEMS = [
     { icon: '🛤️', text: '运营路线', path: 'business-route/' }
 ];
 
+// 计算相对基础路径
 function getBasePath() {
     const path = window.location.pathname;
     const parts = path.split('/').filter(Boolean);
@@ -18,6 +20,7 @@ function getBasePath() {
     return './';
 }
 
+// 获取当前激活的菜单key
 function getCurrentMenuKey() {
     const path = window.location.pathname;
     const parts = path.split('/').filter(Boolean);
@@ -28,6 +31,7 @@ function getCurrentMenuKey() {
     return '';
 }
 
+// 渲染侧边栏
 export function renderSidebar() {
     const container = document.getElementById('sidebar');
     if (!container) return;

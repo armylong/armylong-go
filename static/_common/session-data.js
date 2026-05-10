@@ -1,8 +1,11 @@
 import { Auth } from '/static/_common/auth.js';
 
+// localStorage缓存key
 const STORAGE_KEY = 'session_data';
 
+// 会话数据管理，支持本地缓存和远程拉取
 export const SessionData = {
+    // 拉取指定key的数据，缺失的从服务端获取
     async fetch(keys) {
         if (!Auth.isAuthenticated()) {
             return {};
@@ -34,6 +37,7 @@ export const SessionData = {
         }
     },
 
+    // 从本地缓存读取
     get(keys) {
         const cached = this._getCached();
         const result = {};
@@ -41,10 +45,12 @@ export const SessionData = {
         return result;
     },
 
+    // 清除本地缓存
     clear() {
         localStorage.removeItem(STORAGE_KEY);
     },
 
+    // 清除指定key的缓存并重新拉取
     refresh(keys) {
         const cached = this._getCached();
         keys.forEach(key => { delete cached[key]; });
@@ -52,6 +58,7 @@ export const SessionData = {
         return this.fetch(keys);
     },
 
+    // 读取本地缓存
     _getCached() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);

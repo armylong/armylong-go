@@ -2,6 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 import { SessionData } from '/static/_common/session-data.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 
+// 底部Tab导航配置
 const ALL_TABS = [
     { id: 'ride', icon: '🚗', label: '拼车', href: '/static/ppz-m/' },
     { id: 'drive', icon: '📋', label: '抢单', href: '/static/ppz-m/drive/', needAuth: true, needDriver: true },
