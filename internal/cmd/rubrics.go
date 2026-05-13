@@ -175,7 +175,6 @@ func RubricsDownloadWhileHandler(c *cli.Context) error {
 	for {
 		RubricsDownloadHandler(c)
 		time.Sleep(time.Second * 3)
-		fmt.Print("\n\n")
 	}
 }
 
@@ -232,7 +231,6 @@ func RubricsDownloadHandler(c *cli.Context) error {
 		uid := getTextFieldValue(item.Fields["uid"])
 		// fmt.Println(uid)
 		workDir := filepath.Join(workSpace, uid)
-		fmt.Println(workDir)
 
 		prompt := getTextFieldValue(item.Fields["prompt"])
 		// fmt.Println(prompt)
@@ -255,9 +253,12 @@ func RubricsDownloadHandler(c *cli.Context) error {
 			}
 		} else {
 			// 已存在则跳过
-			fmt.Printf("工作目录已存在, 跳过: %v\n", workDir)
+			// fmt.Printf("工作目录已存在, 跳过: %v\n", workDir)
 			continue
 		}
+
+		fmt.Println(workDir)
+
 		if item.Fields == nil {
 			fmt.Printf("字段为空: %v\n", item)
 			return fmt.Errorf("fields is empty")
@@ -308,7 +309,7 @@ func RubricsDownloadHandler(c *cli.Context) error {
 			fmt.Printf("写入work.done 失败: %v\n", err)
 			return err
 		}
-		fmt.Printf("写入work.done 成功: %s\n", filepath.Join(workDir, `work.done`))
+		fmt.Printf("写入work.done 成功: %s\n\n", filepath.Join(workDir, `work.done`))
 	}
 
 	// data := resp.Data
@@ -439,6 +440,7 @@ func RubricsUploadHandler(c *cli.Context) error {
 
 		var scoreList [][]int
 		var commentList []string
+		var noPassCount int
 		for index, value := range qaDataInit.Qa {
 			_pageId := index + 1
 			var _scoreList []int
@@ -446,6 +448,7 @@ func RubricsUploadHandler(c *cli.Context) error {
 				rubricIndex := _index + 1
 				_scoreList = append(_scoreList, cast.ToInt(_v.Pass))
 				if !_v.Pass {
+					noPassCount++
 					if _v.Comment == `` {
 						fmt.Printf("第%d个页面->第%d条rubrics->备注为空\n", _pageId, rubricIndex)
 						return fmt.Errorf("第%d个页面->第%d条rubrics->备注为空", _pageId, rubricIndex)
@@ -454,6 +457,13 @@ func RubricsUploadHandler(c *cli.Context) error {
 				}
 			}
 			scoreList = append(scoreList, _scoreList)
+		}
+
+		// 全部满分不用写备注
+		if noPassCount == 0 {
+			UploadRequiredFields = []string{
+				"评分",
+			}
 		}
 
 		scoreListJson, _err := json.Marshal(scoreList)
