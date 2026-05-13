@@ -119,6 +119,10 @@ func RegisterCmd(command command.BaseCommand) {
 		Action: cmd.RefreshWorksHandler,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
+				Name:  "work_space",
+				Usage: "工作空间",
+			},
+			&cli.StringFlag{
 				Name:  "has_file_names",
 				Usage: "包含的文件",
 			},

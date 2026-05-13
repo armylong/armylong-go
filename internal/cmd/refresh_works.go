@@ -13,14 +13,12 @@ import (
 
 // 轮询刷新工作目录，等待符合条件的任务出现
 func RefreshWorksHandler(c *cli.Context) error {
-	worksPath := ""
-	if c.NArg() > 0 {
-		worksPath = c.Args().Get(0)
-	} else {
-		fmt.Println("错误: 请指定工作目录路径")
+
+	workSpace := c.String("work_space")
+	if workSpace == "" {
+		fmt.Println("错误: 请指定工作空间")
 		return nil
 	}
-
 	hasFileNamesStr := c.String("has_file_names")
 	noHasFileNamesStr := c.String("no_has_file_names")
 
@@ -36,15 +34,15 @@ func RefreshWorksHandler(c *cli.Context) error {
 	sleepTime := 5 * time.Second
 
 	for {
-		entries, err := os.ReadDir(worksPath)
+		entries, err := os.ReadDir(workSpace)
 		if err != nil {
-			fmt.Printf("工作目录不存在 %s: %v\n", worksPath, err)
+			fmt.Printf("工作目录不存在 %s: %v\n", workSpace, err)
 			return nil
 		}
 
 		hasEmptyWork := false
 		for _, entry := range entries {
-			subdirPath := filepath.Join(worksPath, entry.Name())
+			subdirPath := filepath.Join(workSpace, entry.Name())
 			subEntries, err := os.ReadDir(subdirPath)
 			if err != nil {
 				fmt.Printf("读取子目录 %s 失败: %v\n", subdirPath, err)
