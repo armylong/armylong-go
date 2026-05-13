@@ -220,7 +220,7 @@ func RegisterCmd(command command.BaseCommand) {
 			{
 				Name:   "upload",
 				Usage:  "上传rubrics评分",
-				Action: cmd.RubricsUploadHandler,
+				Action: cmd.RubricsUploadWhileHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "work_home",

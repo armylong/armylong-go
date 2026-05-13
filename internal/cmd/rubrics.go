@@ -316,6 +316,16 @@ func RubricsDownloadHandler(c *cli.Context) error {
 	return nil
 }
 
+func RubricsUploadWhileHandler(c *cli.Context) error {
+	for {
+		if err := RubricsUploadHandler(c); err != nil {
+			fmt.Printf("上传rubrics评分失败: %v\n", err)
+			return err
+		}
+		time.Sleep(time.Second * 3)
+	}
+}
+
 func RubricsUploadHandler(c *cli.Context) error {
 	ctx := c.Context
 	workHome := c.String("work_home")
@@ -372,13 +382,11 @@ func RubricsUploadHandler(c *cli.Context) error {
 		uid := getTextFieldValue(item.Fields["uid"])
 		// fmt.Println(uid)
 		workDir := filepath.Join(workSpace, uid)
-		fmt.Println(workDir)
 		if item.RecordId == nil {
 			fmt.Printf("记录ID为空: %v\n", item)
 			return fmt.Errorf("记录ID为空: %v", item)
 		}
 		recordId := uid
-		fmt.Printf("处理记录ID: %s\n", recordId)
 		// 查看工作目录下是否存在该记录的工作目录
 		if _, err := os.Stat(workDir); os.IsNotExist(err) {
 			// 不存在则跳过
@@ -388,25 +396,27 @@ func RubricsUploadHandler(c *cli.Context) error {
 
 		// 查看工作目录下是否存在上传完成标记文件
 		uploadDoneFile := workDir + "/" + configWork.UploadDoneFileName
-		if _, err := os.Stat(uploadDoneFile); os.IsExist(err) {
+		if _, err := os.Stat(uploadDoneFile); err == nil {
 			// 存在则跳过
-			fmt.Printf("上传完成标记文件已存在, 跳过: %v\n", uploadDoneFile)
-			return fmt.Errorf("上传完成标记文件已存在: %v", uploadDoneFile)
+			// fmt.Printf("上传完成标记文件已存在, 跳过: %v\n", uploadDoneFile)
+			continue
 		}
 
 		// 查看工作目录下是否存在该记录的质检文件
 		qaFile := workDir + "/" + configWork.QaFileName
 		if _, err := os.Stat(qaFile); os.IsNotExist(err) {
 			// 不存在则跳过
-			fmt.Printf("质检文件不存在, 跳过: %v\n", qaFile)
-			return fmt.Errorf("质检文件不存在: %v", qaFile)
+			// fmt.Printf("质检文件不存在, 跳过: %v\n", qaFile)
+			continue
 		}
 		qaDoneFile := workDir + "/" + configWork.WorkDoneFileName
 		if _, err := os.Stat(qaDoneFile); os.IsNotExist(err) {
 			// 不存在则跳过
-			fmt.Printf("质检完成标记文件不存在, 跳过: %v\n", qaDoneFile)
-			return fmt.Errorf("质检完成标记文件不存在: %v", qaDoneFile)
+			// fmt.Printf("质检完成标记文件不存在, 跳过: %v\n", qaDoneFile)
+			continue
 		}
+
+		fmt.Println(workDir)
 
 		// 读取质检文件
 		qaData, err := os.ReadFile(qaFile)
@@ -433,13 +443,14 @@ func RubricsUploadHandler(c *cli.Context) error {
 			_pageId := index + 1
 			var _scoreList []int
 			for _index, _v := range value.Result {
+				rubricIndex := _index + 1
 				_scoreList = append(_scoreList, cast.ToInt(_v.Pass))
 				if !_v.Pass {
 					if _v.Comment == `` {
-						fmt.Printf("第%d个页面->第%d条rubrics->备注为空\n", _pageId, _index)
-						return fmt.Errorf("第%d个页面->第%d条rubrics->备注为空", _pageId, _index)
+						fmt.Printf("第%d个页面->第%d条rubrics->备注为空\n", _pageId, rubricIndex)
+						return fmt.Errorf("第%d个页面->第%d条rubrics->备注为空", _pageId, rubricIndex)
 					}
-					commentList = append(commentList, fmt.Sprintf("第%d个页面->第%d条rubrics->%s", _pageId, _index, _v.Comment))
+					commentList = append(commentList, fmt.Sprintf("第%d个页面->第%d条rubrics->%s", _pageId, rubricIndex, _v.Comment))
 				}
 			}
 			scoreList = append(scoreList, _scoreList)
@@ -495,10 +506,10 @@ func RubricsUploadHandler(c *cli.Context) error {
 			fmt.Printf("创建上传完成标记文件失败: %v, err:%v\n", uploadDoneFile, err)
 			continue
 		}
-		fmt.Printf("✓ 质检 %v 已更新飞书多维表格记录字段: %v\n", recordId, uploadMap)
+		fmt.Printf("✓ 质检 %v 已更新飞书多维表格记录字段: %v\n\n", recordId, uploadMap)
 	}
 	// fmt.Println(feishuResp)
-	fmt.Printf("全部工作目录已处理: %s\n", workSpace)
+	// fmt.Printf("全部工作目录已处理: %s\n", workSpace)
 
 	return nil
 
