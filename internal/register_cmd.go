@@ -32,6 +32,16 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 				},
 			},
+			{
+				Name:   "redis",
+				Usage:  "redis",
+				Action: cmd.RedisHandler,
+			},
+			{
+				Name:   "feishu",
+				Usage:  "飞书",
+				Action: cmd.FeishuHandler,
+			},
 		},
 		Flags: []cli.Flag{
 			&cli.StringFlag{
@@ -190,4 +200,35 @@ func RegisterCmd(command command.BaseCommand) {
 			},
 		},
 	})
+
+	command.AddCliCommand(&cli.Command{
+		Name:   `rubrics`,
+		Usage:  `前端rubrics评分`,
+		Action: cmd.RubricsHandler,
+		Subcommands: []*cli.Command{
+			{
+				Name:   "download",
+				Usage:  "下载rubrics评分",
+				Action: cmd.RubricsDownloadWhileHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "work_home",
+						Usage: "工作目录",
+					},
+				},
+			},
+			{
+				Name:   "upload",
+				Usage:  "上传rubrics评分",
+				Action: cmd.RubricsUploadHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "work_home",
+						Usage: "工作目录",
+					},
+				},
+			},
+		},
+	})
+
 }

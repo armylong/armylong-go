@@ -169,7 +169,7 @@ func (m *monitorCmd) handleDisk(c *cli.Context, args []string) {
 			fmt.Printf("获取磁盘分区失败: %v\n", err)
 			return
 		}
-		fmt.Println("===== 磁盘分区 =====\n")
+		fmt.Println("===== 磁盘分区 =====")
 		fmt.Print(monitor.DiskBusiness.FormatDiskPartitionsOutput(partitions))
 
 	default:
@@ -181,7 +181,7 @@ func (m *monitorCmd) handleDisk(c *cli.Context, args []string) {
 // 展示磁盘使用情况
 func (m *monitorCmd) showDiskUsage() {
 	clearScreen()
-	fmt.Println("===== 磁盘使用情况 =====\n")
+	fmt.Println("===== 磁盘使用情况 =====")
 
 	disks, err := monitor.DiskBusiness.GetDiskUsage()
 	if err != nil {
@@ -208,7 +208,7 @@ func (m *monitorCmd) handleMemory(c *cli.Context, args []string) {
 // 展示内存使用情况
 func (m *monitorCmd) showMemoryUsage() {
 	clearScreen()
-	fmt.Println("===== 内存使用情况 =====\n")
+	fmt.Println("===== 内存使用情况 =====")
 
 	memInfo, err := monitor.MemoryBusiness.GetMemoryUsage()
 	if err != nil {
@@ -244,7 +244,7 @@ func (m *monitorCmd) handleCPU(c *cli.Context, args []string) {
 			fmt.Printf("获取CPU信息失败: %v\n", err)
 			return
 		}
-		fmt.Println("===== CPU信息 =====\n")
+		fmt.Println("===== CPU信息 =====")
 		fmt.Print(monitor.CPUBusiness.FormatCPUInfoOutput(cpuInfo))
 
 	default:
@@ -256,7 +256,7 @@ func (m *monitorCmd) handleCPU(c *cli.Context, args []string) {
 // 展示CPU使用率
 func (m *monitorCmd) showCPUUsage() {
 	clearScreen()
-	fmt.Println("===== CPU使用率 =====\n")
+	fmt.Println("===== CPU使用率 =====")
 
 	cpuUsage, err := monitor.CPUBusiness.GetCPUUsage()
 	if err != nil {
@@ -320,7 +320,7 @@ func (m *monitorCmd) handleNetwork(c *cli.Context, args []string) {
 			fmt.Printf("获取网络接口失败: %v\n", err)
 			return
 		}
-		fmt.Println("===== 网络接口 =====\n")
+		fmt.Println("===== 网络接口 =====")
 		fmt.Print(monitor.NetworkBusiness.FormatInterfacesOutput(interfaces))
 
 	default:
@@ -332,7 +332,7 @@ func (m *monitorCmd) handleNetwork(c *cli.Context, args []string) {
 // 展示网络连接
 func (m *monitorCmd) showNetworkConnections() {
 	clearScreen()
-	fmt.Println("===== 网络连接 =====\n")
+	fmt.Println("===== 网络连接 =====")
 
 	connections, err := monitor.NetworkBusiness.GetConnections()
 	if err != nil {
@@ -345,7 +345,7 @@ func (m *monitorCmd) showNetworkConnections() {
 // 展示端口占用
 func (m *monitorCmd) showNetworkPorts() {
 	clearScreen()
-	fmt.Println("===== 端口占用 =====\n")
+	fmt.Println("===== 端口占用 =====")
 
 	ports, err := monitor.NetworkBusiness.GetPortUsage()
 	if err != nil {
@@ -370,7 +370,7 @@ func (m *monitorCmd) handleSystem(c *cli.Context, args []string) {
 			fmt.Printf("获取系统信息失败: %v\n", err)
 			return
 		}
-		fmt.Println("===== 系统信息 =====\n")
+		fmt.Println("===== 系统信息 =====")
 		fmt.Print(monitor.SystemBusiness.FormatSystemInfoOutput(sysInfo))
 
 	case "uptime":
@@ -379,7 +379,7 @@ func (m *monitorCmd) handleSystem(c *cli.Context, args []string) {
 			fmt.Printf("获取运行时间失败: %v\n", err)
 			return
 		}
-		fmt.Println("===== 系统运行时间 =====\n")
+		fmt.Println("===== 系统运行时间 =====")
 		fmt.Print(monitor.SystemBusiness.FormatUptimeOutput(uptime))
 
 	default:
