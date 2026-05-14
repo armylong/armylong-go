@@ -320,7 +320,7 @@ func RubricsDownloadHandler(c *cli.Context) error {
 func RubricsUploadWhileHandler(c *cli.Context) error {
 	for {
 		if err := RubricsUploadHandler(c); err != nil {
-			fmt.Printf("上传rubrics评分失败: %v\n", err)
+			// fmt.Printf("上传rubrics评分失败: %v\n", err)
 			return err
 		}
 		time.Sleep(time.Second * 3)
@@ -383,17 +383,19 @@ func RubricsUploadHandler(c *cli.Context) error {
 		uid := getTextFieldValue(item.Fields["uid"])
 		// fmt.Println(uid)
 		workDir := filepath.Join(workSpace, uid)
+
+		// 查看工作目录下是否存在该记录的工作目录
+		if _, err := os.Stat(workDir); os.IsNotExist(err) {
+			// 不存在则跳过
+			// fmt.Printf("工作目录不存在, 跳过: %v\n", workDir)
+			continue
+		}
+
 		if item.RecordId == nil {
 			fmt.Printf("记录ID为空: %v\n", item)
 			return fmt.Errorf("记录ID为空: %v", item)
 		}
 		recordId := uid
-		// 查看工作目录下是否存在该记录的工作目录
-		if _, err := os.Stat(workDir); os.IsNotExist(err) {
-			// 不存在则跳过
-			fmt.Printf("工作目录不存在, 跳过: %v\n", workDir)
-			return fmt.Errorf("工作目录不存在: %v", workDir)
-		}
 
 		// 查看工作目录下是否存在上传完成标记文件
 		uploadDoneFile := workDir + "/" + configWork.UploadDoneFileName
