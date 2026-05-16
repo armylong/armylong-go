@@ -254,8 +254,23 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "项目名称",
 					},
 					&cli.StringFlag{
-						Name:  "repo",
-						Usage: "仓库名称",
+						Name:  "image",
+						Usage: "镜像名称",
+					},
+				},
+			},
+			{
+				Name:   "reset",
+				Usage:  "重置",
+				Action: cmd.Coding700ResetHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "project",
+						Usage: "项目名称",
+					},
+					&cli.StringFlag{
+						Name:  "container",
+						Usage: "容器名称",
 					},
 				},
 			},

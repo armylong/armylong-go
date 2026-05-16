@@ -24,27 +24,27 @@ func Coding700Handler(c *cli.Context) error {
 }
 
 func Coding700InitHandler(c *cli.Context) error {
-	baseName := c.String(`base`)
+	baseProjectName := c.String(`base`)
 	projectName := c.String(`project`)
 
-	if baseName == "" && projectName == "" {
+	if baseProjectName == "" && projectName == "" {
 		return fmt.Errorf("基础项目名称和项目名称不能为空")
 	}
 
-	if baseName != `` {
-		return cpHandler(baseName)
+	if baseProjectName != `` {
+		return cpHandler(baseProjectName)
 	} else {
-		repoName := c.String(`repo`)
-		return initHandler(projectName, repoName)
+		imageName := c.String(`image`)
+		return initHandler(projectName, imageName)
 	}
 
 	return nil
 }
 
 // 拷贝项目
-func cpHandler(baseName string) error {
-	// 拷贝 /Users/zhangzelong/works/coding700/[baseName] 到 coding700目录下, 命名格式: 20260516-01(年月日-序号, 从01开始, 检测目录里已存在则序号+1)
-	srcDir := filepath.Join(workHome, baseName)
+func cpHandler(baseProjectName string) error {
+	// 拷贝 /Users/zhangzelong/works/coding700/[baseProjectName] 到 coding700目录下, 命名格式: 20260516-01(年月日-序号, 从01开始, 检测目录里已存在则序号+1)
+	srcDir := filepath.Join(workHome, baseProjectName)
 	if _, err := os.Stat(srcDir); os.IsNotExist(err) {
 		return fmt.Errorf("源目录不存在: %s", srcDir)
 	}
@@ -82,7 +82,8 @@ func cpHandler(baseName string) error {
 	}
 
 	// 删除git标识
-	gitDir := filepath.Join(dstDir, ".git")
+	gitDir := filepath.Join(dstDir, "repo", ".git")
+	fmt.Printf("gitDir: %s\n", gitDir)
 	if _, err := os.Stat(gitDir); err == nil {
 		os.RemoveAll(gitDir)
 	}
@@ -92,7 +93,7 @@ func cpHandler(baseName string) error {
 }
 
 // 初始化项目
-func initHandler(projectName string, repoName string) error {
+func initHandler(projectName string, imageName string) error {
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
 	projectDir := filepath.Join(workHome, projectName)
 	repoDir := filepath.Join(projectDir, "repo")
@@ -163,25 +164,25 @@ func initHandler(projectName string, repoName string) error {
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
 
-	// 如果repoName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
-	if repoName != "" {
-		exec.Command("docker", "rmi", "-f", repoName).Run()
+	// 如果imageName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
+	if imageName != "" {
+		exec.Command("docker", "rmi", "-f", imageName).Run()
 	} else {
-		repoName = defaultImageName
+		imageName = defaultImageName
 	}
 
 	// 如果镜像不存在, 则构建
-	if err := exec.Command("docker", "image", "inspect", repoName).Run(); err != nil {
-		cmd = exec.Command("docker", "build", "-t", repoName, "-f", "Dockerfile.dev", ".")
+	if err := exec.Command("docker", "image", "inspect", imageName).Run(); err != nil {
+		cmd = exec.Command("docker", "build", "-t", imageName, "-f", "Dockerfile.dev", ".")
 		cmd.Dir = projectDir
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
 			return fmt.Errorf("docker build 失败: %v", err)
 		}
-		fmt.Printf("镜像构建成功: %s\n", repoName)
+		fmt.Printf("镜像构建成功: %s\n", imageName)
 	} else {
-		fmt.Printf("镜像已存在, 跳过构建: %s\n", repoName)
+		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
 	// 启动五个docker容器
@@ -199,7 +200,7 @@ func initHandler(projectName string, repoName string) error {
 			"-p", fmt.Sprintf("%d:80", httpPort),
 			"-p", fmt.Sprintf("%d:22", sshPort),
 			"--name", containerName,
-			repoName,
+			imageName,
 		).CombinedOutput(); err != nil {
 			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 		}
@@ -218,7 +219,7 @@ func initHandler(projectName string, repoName string) error {
 	initJson := map[string]string{
 		"project_name":      projectName,
 		"remote_repo_url":   remoteRepoUrl,
-		"docker_image":      repoName,
+		"docker_image":      imageName,
 		"docker_containers": strings.Join(containerNames, ","),
 	}
 	jsonFile := filepath.Join(projectDir, "init.json")
@@ -228,6 +229,90 @@ func initHandler(projectName string, repoName string) error {
 	}
 	if err = os.WriteFile(jsonFile, jsonData, 0644); err != nil {
 		return fmt.Errorf("写入init.json失败: %v", err)
+	}
+
+	return nil
+}
+
+func Coding700ResetHandler(c *cli.Context) error {
+	projectName := c.String(`project`)
+	if projectName == "" {
+		return fmt.Errorf("project is required")
+	}
+	containersStr := c.String(`container`)
+
+	if containersStr == "" {
+		return fmt.Errorf("container is required")
+	}
+	containers := strings.Split(containersStr, ",")
+
+	// 启动容器
+	for _, containerName := range containers {
+		// 获取容器的镜像名称
+		output, err := exec.Command("docker", "inspect", "--format={{.Config.Image}}", containerName).Output()
+		if err != nil {
+			return fmt.Errorf("获取容器 %s 镜像名称失败: %v", containerName, err)
+		}
+		imageName := strings.TrimSpace(string(output))
+
+		// 获取容器的端口映射
+		portOutput, err := exec.Command("docker", "port", containerName).Output()
+		if err != nil {
+			return fmt.Errorf("获取容器 %s 端口映射失败: %v", containerName, err)
+		}
+		ports := strings.TrimSpace(string(portOutput))
+
+		var httpPort, sshPort int
+		for _, line := range strings.Split(ports, "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			// 格式: 22/tcp -> 0.0.0.0:2221
+			parts := strings.Split(line, " -> ")
+			if len(parts) != 2 {
+				continue
+			}
+			// 提取容器端口: "22/tcp" -> "22"
+			containerPortProto := parts[0] // "22/tcp" 或 "80/tcp"
+			containerPort := strings.Split(containerPortProto, "/")[0]
+
+			// 提取宿主机端口: "0.0.0.0:2221" -> "2221"
+			hostAddr := parts[1] // "0.0.0.0:2221" 或 "[::]:2221"
+			portParts := strings.Split(hostAddr, ":")
+			if len(portParts) < 2 {
+				continue
+			}
+			port, err := strconv.Atoi(portParts[len(portParts)-1])
+			if err != nil {
+				continue
+			}
+
+			switch containerPort {
+			case "80":
+				httpPort = port
+			case "22":
+				sshPort = port
+			}
+		}
+		if httpPort == 0 || sshPort == 0 {
+			return fmt.Errorf("容器 %s 端口映射错误", containerName)
+		}
+
+		// 删除旧容器
+		if err := exec.Command("docker", "rm", "-f", containerName).Run(); err != nil {
+			return fmt.Errorf("删除容器 %s 失败: %v", containerName, err)
+		}
+
+		if output, err := exec.Command("docker", "run", "-d",
+			"-p", fmt.Sprintf("%d:80", httpPort),
+			"-p", fmt.Sprintf("%d:22", sshPort),
+			"--name", containerName,
+			imageName,
+		).CombinedOutput(); err != nil {
+			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+		}
+		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
 	}
 
 	return nil
