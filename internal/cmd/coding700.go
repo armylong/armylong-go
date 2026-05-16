@@ -14,7 +14,8 @@ import (
 )
 
 const (
-	workHome = "/Users/zhangzelong/works/coding700"
+	workHome         = "/Users/zhangzelong/works/coding700"
+	defaultImageName = "repo"
 )
 
 func Coding700Handler(c *cli.Context) error {
@@ -92,7 +93,8 @@ func cpHandler(baseName string) error {
 // 初始化项目
 func initHandler(projectName string, repoName string) error {
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
-	repoDir := filepath.Join(workHome, projectName, "repo")
+	projectDir := filepath.Join(workHome, projectName)
+	repoDir := filepath.Join(projectDir, "repo")
 	if _, err := os.Stat(repoDir); os.IsNotExist(err) {
 		return fmt.Errorf("仓库目录不存在: %s", repoDir)
 	}
@@ -163,15 +165,18 @@ func initHandler(projectName string, repoName string) error {
 	// 如果repoName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
 	if repoName != "" {
 		exec.Command("docker", "rmi", "-f", repoName).Run()
-
+	} else {
+		repoName = defaultImageName
 	}
 
 	// 如果镜像不存在, 则构建
 	if err := exec.Command("docker", "image", "inspect", repoName).Run(); err != nil {
 		cmd = exec.Command("docker", "build", "-t", repoName, ".")
-		cmd.Dir = repoDir
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("docker build 失败: %v, output: %s", err, string(output))
+		cmd.Dir = projectDir
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("docker build 失败: %v", err)
 		}
 		fmt.Printf("镜像构建成功: %s\n", repoName)
 	} else {
