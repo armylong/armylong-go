@@ -171,7 +171,7 @@ func initHandler(projectName string, repoName string) error {
 
 	// 如果镜像不存在, 则构建
 	if err := exec.Command("docker", "image", "inspect", repoName).Run(); err != nil {
-		cmd = exec.Command("docker", "build", "-t", repoName, ".")
+		cmd = exec.Command("docker", "build", "-t", repoName, "-f", "Dockerfile.dev", ".")
 		cmd.Dir = projectDir
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
