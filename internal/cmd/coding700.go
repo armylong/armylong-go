@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -160,7 +161,7 @@ func initHandler(projectName string, repoName string) error {
 
 	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
 	exec.Command("sh", "-c", "docker image prune -f").Run()
-	fmt.Printf("所有镜像删除成功\n")
+	fmt.Printf("所有无用镜像清理成功\n")
 
 	// 如果repoName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
 	if repoName != "" {
@@ -189,6 +190,7 @@ func initHandler(projectName string, repoName string) error {
 	// docker run -d -p 8003:80 -p 2223:22 --name 2223 [repoName]
 	// docker run -d -p 8004:80 -p 2224:22 --name 2224 [repoName]
 	// docker run -d -p 8005:80 -p 2225:22 --name 2225 [repoName]
+	containerNames := []string{}
 	for i := 1; i <= 5; i++ {
 		sshPort := 2220 + i
 		httpPort := 8000 + i
@@ -201,7 +203,31 @@ func initHandler(projectName string, repoName string) error {
 		).CombinedOutput(); err != nil {
 			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 		}
+		containerNames = append(containerNames, containerName)
 		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
+	}
+
+	// 获取远程仓库url gh repo view armylong/20260516-01 --json url --jq .url
+	remoteRepoUrl := ""
+	cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
+	if output, err := cmd.CombinedOutput(); err == nil {
+		remoteRepoUrl = strings.TrimSpace(string(output))
+	}
+
+	// 将重要数据写入到 projectDir 的 init.json中
+	initJson := map[string]string{
+		"project_name":      projectName,
+		"remote_repo_url":   remoteRepoUrl,
+		"docker_image":      repoName,
+		"docker_containers": strings.Join(containerNames, ","),
+	}
+	jsonFile := filepath.Join(projectDir, "init.json")
+	jsonData, err := json.MarshalIndent(initJson, "", "  ")
+	if err != nil {
+		return fmt.Errorf("写入init.json失败: %v", err)
+	}
+	if err = os.WriteFile(jsonFile, jsonData, 0644); err != nil {
+		return fmt.Errorf("写入init.json失败: %v", err)
 	}
 
 	return nil
