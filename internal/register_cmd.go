@@ -52,6 +52,26 @@ func RegisterCmd(command command.BaseCommand) {
 	})
 
 	command.AddCliCommand(&cli.Command{
+		Name:   "redis",
+		Usage:  "redis",
+		Action: cmd.RedisHandler,
+		Subcommands: []*cli.Command{
+			{
+				Name:      "set",
+				Usage:     "设置",
+				Action:    cmd.RedisSetHandler,
+				ArgsUsage: "<key> <value> <expire>",
+			},
+			{
+				Name:      "get",
+				Usage:     "获取",
+				Action:    cmd.RedisGetHandler,
+				ArgsUsage: "<key>",
+			},
+		},
+	})
+
+	command.AddCliCommand(&cli.Command{
 		Name:   "todo",
 		Action: cmd.TodoHandler,
 		Usage:  "任务管理",

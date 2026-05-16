@@ -3,9 +3,11 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/armylong/armylong-go/internal/business/demo"
 	"github.com/armylong/armylong-go/internal/common/webcache"
+	"github.com/spf13/cast"
 	"github.com/urfave/cli/v2"
 )
 
@@ -28,5 +30,46 @@ func RedisHandler(c *cli.Context) error {
 	res, err = demo.DemoBusiness.GetMessage(context.Background())
 	fmt.Println(res, err)
 
+	return nil
+}
+
+func RedisSetHandler(c *cli.Context) error {
+	ctx := c.Context
+
+	cacheKey := c.Args().Get(0)
+	cacheValue := c.Args().Get(1)
+	expire := cast.ToInt(c.Args().Get(2))
+
+	if cacheKey == "" {
+		return fmt.Errorf("cache_key is empty")
+	}
+	if cacheValue == "" {
+		return fmt.Errorf("cache_value is empty")
+	}
+
+	result, err := webcache.RedisClient.Set(ctx, cacheKey, cacheValue, time.Second*time.Duration(expire)).Result()
+	if err != nil {
+		return fmt.Errorf("set cache_key: %s failed, err: %w", cacheKey, err)
+	}
+	fmt.Printf("cache_key: %s, cache_value: %s, expire: %d, result: %s\n", cacheKey, cacheValue, expire, result)
+
+	return nil
+}
+
+func RedisGetHandler(c *cli.Context) error {
+	ctx := c.Context
+
+	cacheKey := c.Args().Get(0)
+
+	if cacheKey == "" {
+		return fmt.Errorf("cache_key is empty")
+	}
+
+	cacheValue, err := webcache.RedisClient.Get(ctx, cacheKey).Result()
+	if err != nil {
+		return fmt.Errorf("get cache_key: %s failed, err: %w", cacheKey, err)
+	}
+
+	fmt.Println(cacheValue)
 	return nil
 }
