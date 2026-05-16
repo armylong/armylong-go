@@ -22,10 +22,7 @@ func Coding700Handler(c *cli.Context) error {
 }
 
 func Coding700InitHandler(c *cli.Context) error {
-	baseName := `base`
-	if c.String(`base`) != "" {
-		baseName = c.String(`base`)
-	}
+	baseName := c.String(`base`)
 	projectName := c.String(`project`)
 
 	if baseName == "" && projectName == "" {
@@ -35,11 +32,8 @@ func Coding700InitHandler(c *cli.Context) error {
 	if baseName != `` {
 		return cpHandler(baseName)
 	} else {
-		repoNme := `repo`
-		if c.String(`repo`) != "" {
-			repoNme = c.String(`repo`)
-		}
-		return initHandler(projectName, repoNme)
+		repoName := c.String(`repo`)
+		return initHandler(projectName, repoName)
 	}
 
 	return nil
@@ -98,18 +92,91 @@ func cpHandler(baseName string) error {
 // 初始化项目
 func initHandler(projectName string, repoName string) error {
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
+	repoDir := filepath.Join(workHome, projectName, "repo")
+	if _, err := os.Stat(repoDir); os.IsNotExist(err) {
+		return fmt.Errorf("仓库目录不存在: %s", repoDir)
+	}
+
+	// 删除远程仓库 gh repo delete armylong/longt --yes
+	cmd := exec.Command("gh", "api", "repos/armylong/"+projectName)
+	output, err := cmd.CombinedOutput()
+	if err == nil {
+		cmd = exec.Command("gh", "repo", "delete", "armylong/"+projectName, "--yes")
+		cmd.Dir = repoDir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("gh repo delete 失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("gh repo delete 成功: armylong/%s\n", projectName)
+	} else {
+		if strings.Contains(string(output), "404") {
+			fmt.Printf("远程仓库不存在: armylong/%s\n", projectName)
+		} else {
+			return fmt.Errorf("gh api 查询仓库失败: %v, output: %s", err, string(output))
+		}
+	}
+
+	// 删除.git目录
+	gitDir := filepath.Join(repoDir, ".git")
+	os.RemoveAll(gitDir)
+	fmt.Printf("git目录删除成功: %s\n", gitDir)
 
 	// 初始化git仓库: git init
+	cmd = exec.Command("git", "init")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git init 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("git init 成功: %s\n", repoDir)
 
 	// 添加所有文件到git仓库: git add .
+	cmd = exec.Command("git", "add", ".")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git add 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("git add 成功: %s\n", repoDir)
 
 	// 提交所有文件到git仓库: git commit -m "first commit"
+	cmd = exec.Command("git", "commit", "-m", "first commit")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git commit 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("git commit 成功: %s\n", repoDir)
 
 	// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
+	cmd = exec.Command("gh", "repo", "create", projectName, "--public", "--source=.", "--push")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("gh repo create 成功: %s\n", repoDir)
 
 	// 删除所有容器 docker rm -f $(docker ps -aq)
+	exec.Command("sh", "-c", "docker rm -f $(docker ps -aq)").Run()
+	fmt.Printf("所有容器删除成功\n")
+
+	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
+	exec.Command("sh", "-c", "docker image prune -f").Run()
+	fmt.Printf("所有镜像删除成功\n")
 
 	// 如果repoName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
+	if repoName != "" {
+		exec.Command("docker", "rmi", "-f", repoName).Run()
+
+	}
+
+	// 如果镜像不存在, 则构建
+	if err := exec.Command("docker", "image", "inspect", repoName).Run(); err != nil {
+		cmd = exec.Command("docker", "build", "-t", repoName, ".")
+		cmd.Dir = repoDir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("docker build 失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("镜像构建成功: %s\n", repoName)
+	} else {
+		fmt.Printf("镜像已存在, 跳过构建: %s\n", repoName)
+	}
 
 	// 启动五个docker容器
 	// docker run -d -p 8001:80 -p 2221:22 --name 2221 [repoName]
@@ -117,6 +184,20 @@ func initHandler(projectName string, repoName string) error {
 	// docker run -d -p 8003:80 -p 2223:22 --name 2223 [repoName]
 	// docker run -d -p 8004:80 -p 2224:22 --name 2224 [repoName]
 	// docker run -d -p 8005:80 -p 2225:22 --name 2225 [repoName]
+	for i := 1; i <= 5; i++ {
+		sshPort := 2220 + i
+		httpPort := 8000 + i
+		containerName := fmt.Sprintf("%d", sshPort)
+		if output, err := exec.Command("docker", "run", "-d",
+			"-p", fmt.Sprintf("%d:80", httpPort),
+			"-p", fmt.Sprintf("%d:22", sshPort),
+			"--name", containerName,
+			repoName,
+		).CombinedOutput(); err != nil {
+			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+		}
+		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
+	}
 
 	return nil
 }
