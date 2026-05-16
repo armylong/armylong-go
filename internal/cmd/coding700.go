@@ -35,7 +35,11 @@ func Coding700InitHandler(c *cli.Context) error {
 	if baseName != `` {
 		return cpHandler(baseName)
 	} else {
-		return initHandler(projectName)
+		repoNme := `repo`
+		if c.String(`repo`) != "" {
+			repoNme = c.String(`repo`)
+		}
+		return initHandler(projectName, repoNme)
 	}
 
 	return nil
@@ -74,11 +78,14 @@ func cpHandler(baseName string) error {
 		seq = seqs[len(seqs)-1] + 1
 	}
 
+	// 拷贝目录
 	dstDir := filepath.Join(workHome, fmt.Sprintf("%s%02d", prefix, seq))
 	cmd := exec.Command("cp", "-r", srcDir, dstDir)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
 	}
+
+	// 删除git标识
 	gitDir := filepath.Join(dstDir, ".git")
 	if _, err := os.Stat(gitDir); err == nil {
 		os.RemoveAll(gitDir)
@@ -89,8 +96,8 @@ func cpHandler(baseName string) error {
 }
 
 // 初始化项目
-func initHandler(projectName string) error {
-	// 默认都在这个目录进行操作 workHome/[projectName]
+func initHandler(projectName string, repoName string) error {
+	// 默认都在这个目录进行操作 workHome/[projectName]/repo
 
 	// 初始化git仓库: git init
 
@@ -100,7 +107,16 @@ func initHandler(projectName string) error {
 
 	// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
 
-	// 启动docker容器
+	// 删除所有容器 docker rm -f $(docker ps -aq)
+
+	// 如果repoName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
+
+	// 启动五个docker容器
+	// docker run -d -p 8001:80 -p 2221:22 --name 2221 [repoName]
+	// docker run -d -p 8002:80 -p 2222:22 --name 2222 [repoName]
+	// docker run -d -p 8003:80 -p 2223:22 --name 2223 [repoName]
+	// docker run -d -p 8004:80 -p 2224:22 --name 2224 [repoName]
+	// docker run -d -p 8005:80 -p 2225:22 --name 2225 [repoName]
 
 	return nil
 }

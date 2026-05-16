@@ -253,6 +253,10 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "project",
 						Usage: "项目名称",
 					},
+					&cli.StringFlag{
+						Name:  "repo",
+						Usage: "仓库名称",
+					},
 				},
 			},
 		},
