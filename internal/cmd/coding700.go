@@ -24,7 +24,7 @@ func Coding700InitHandler(c *cli.Context) error {
 	}
 	projectName := c.String(`project`)
 
-	if baseName == "" || projectName == "" {
+	if baseName == "" && projectName == "" {
 		return fmt.Errorf("基础项目名称和项目名称不能为空")
 	}
 
