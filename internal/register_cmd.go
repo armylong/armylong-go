@@ -235,4 +235,27 @@ func RegisterCmd(command command.BaseCommand) {
 		},
 	})
 
+	command.AddCliCommand(&cli.Command{
+		Name:   `coding700`,
+		Usage:  `coding700 评分`,
+		Action: cmd.Coding700Handler,
+		Subcommands: []*cli.Command{
+			{
+				Name:   "init",
+				Usage:  "初始化",
+				Action: cmd.Coding700InitHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "base",
+						Usage: "基础项目名称",
+					},
+					&cli.StringFlag{
+						Name:  "project",
+						Usage: "项目名称",
+					},
+				},
+			},
+		},
+	})
+
 }

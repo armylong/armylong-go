@@ -10,12 +10,10 @@ import (
 func SoloCoderSessionHandler(c *cli.Context) error {
 	id := c.String("id")
 	if id == "" {
-		fmt.Println("题目ID不能为空")
-		return nil
+		return fmt.Errorf("题目ID不能为空")
 	}
 
 	// /Users/zhangzelong/Library/Application Support/Trae CN/User/workspaceStorage/
-	
 
 	// _, err := sqlite.DB.DB().Exec(sql)
 	// if err != nil {
