@@ -28,7 +28,7 @@ func Coding700InitHandler(c *cli.Context) error {
 		return fmt.Errorf("基础项目名称和项目名称不能为空")
 	}
 
-	if baseName != `base` {
+	if baseName != `` {
 		return cpHandler(baseName)
 	} else {
 		return initHandler(projectName)
