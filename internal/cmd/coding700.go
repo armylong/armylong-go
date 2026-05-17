@@ -50,7 +50,7 @@ var Containers []container = []container{
 		Name:      "2224",
 		SshPort:   2224,
 		HttpPort:  8004,
-		ModelName: "DeepSeek-v4",
+		ModelName: "DeepSeek-v4-Pro",
 	},
 	{
 		Name:      "2225",
