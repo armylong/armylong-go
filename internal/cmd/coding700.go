@@ -425,7 +425,7 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 			continue
 		}
 		// 不存在就创建子任务目录
-		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", _i))
+		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", _i+1))
 		if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
 			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
 				return fmt.Errorf("创建子任务目录 %s 失败: %v", rolloutDir, err)
