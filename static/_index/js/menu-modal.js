@@ -1,5 +1,5 @@
 import { state, APP_ID_MAP } from './state.js';
-import { Auth } from '/static/_common/auth.js';
+import { showLoginModal as showCommonLoginModal, logout as commonLogout } from '/static/_common/login-modal.js';
 
 let _reloadCallback = null;
 
@@ -96,84 +96,19 @@ export function toggleAppleMenu() {
 
 // 显示登录弹窗
 export function showLoginModal() {
-    state.loginError = '';
-    state.loginTab = 'login';
-    reload();
     document.getElementById('appleMenu').classList.remove('show');
-    setTimeout(() => {
-        document.getElementById('loginModal').classList.add('show');
-    }, 10);
-}
-
-// 关闭登录弹窗
-export function closeLoginModal() {
-    document.getElementById('loginModal').classList.remove('show');
-    state.loginError = '';
-}
-
-// 切换登录Tab
-export function switchLoginTab(tab) {
-    state.loginTab = tab;
-    state.loginError = '';
-    reload();
-    setTimeout(() => {
-        document.getElementById('loginModal').classList.add('show');
-    }, 10);
-}
-
-// 处理登录提交
-export async function handleLoginSubmit(e) {
-    e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-    const data = {};
-    for (const [key, value] of formData.entries()) {
-        data[key] = value;
-    }
-    data.device_type = 'pc';
-
-    const baseUrl = state.loginTab === 'login' ? '/auth' : '/auth';
-    const action = state.loginTab === 'login' ? 'login' : 'register';
-    try {
-        const result = await Auth.fetchApi(baseUrl, action, data);
-
-        if (result.data) {
-            state.user = result.data.user;
-            state.uid = result.data.user.uid;
-            Auth.setToken(result.data.token);
-            state.loginError = '';
-            state.desktopApps = [];
-            state.dockApps = [];
-
-            closeLoginModal();
-            reload();
-        } else {
-            state.loginError = result.message || '操作失败，请重试';
-            reload();
-            setTimeout(() => {
-                document.getElementById('loginModal').classList.add('show');
-            }, 10);
-        }
-    } catch (e) {
-        state.loginError = '网络错误，请重试';
+    showCommonLoginModal(function() {
         reload();
-        setTimeout(() => {
-            document.getElementById('loginModal').classList.add('show');
-        }, 10);
-    }
+    });
 }
 
 // 退出登录
 export async function handleLogout() {
-    try {
-        await Auth.fetchApi('/auth', 'logout');
+    await commonLogout(function() {
         state.user = null;
         state.uid = null;
-        Auth.clearToken();
         state.desktopApps = [];
         state.dockApps = [];
         reload();
-    } catch (e) {
-        console.error('Logout failed:', e);
-    }
+    });
 }

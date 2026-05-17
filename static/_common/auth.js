@@ -1,5 +1,8 @@
 import { SessionData } from '/static/_common/session-data.js';
 
+var _onUnauthorized = null;
+var _loginPromise = null;
+
 // 权限等级
 export const PERMISSION = {
     NORMAL: 0,
@@ -35,6 +38,11 @@ export const RESPONSE_CODE = {
 
 // 认证与鉴权工具
 export const Auth = {
+    // 注册401未授权回调，由登录组件调用
+    setOnUnauthorized(handler) {
+        _onUnauthorized = handler;
+    },
+
     // 获取token
     getToken() {
         return localStorage.getItem('auth_token');
@@ -122,8 +130,8 @@ export const Auth = {
         return fetch(url, { ...options, headers, credentials: 'include' });
     },
 
-    // 调用后端API，自动处理鉴权和错误码
-    async fetchApi(baseUrl, action, params = {}, options = {}) {
+    // 发起原始请求并解析JSON
+    async _doRequest(baseUrl, action, params, options) {
         const url = `${baseUrl}/${action}`;
         const fetchOptions = {
             method: 'POST',
@@ -134,15 +142,35 @@ export const Auth = {
             body: JSON.stringify(params),
             ...options
         };
-
         const response = await this.fetchWithAuth(url, fetchOptions);
-        const result = await response.json();
+        return await response.json();
+    },
 
-        if (result.code === RESPONSE_CODE.UNAUTHORIZED) {
+    // 调用后端API，自动处理401重试和错误码
+    async fetchApi(baseUrl, action, params = {}, options = {}) {
+        let result = await this._doRequest(baseUrl, action, params, options);
+
+        if (result.code === RESPONSE_CODE.UNAUTHORIZED && !options._noAuthRetry) {
             this.clearToken();
             SessionData.clear();
-            window.location.href = '/';
-            throw new Error(result.message || '请先登录');
+            if (_onUnauthorized) {
+                if (!_loginPromise) {
+                    _loginPromise = new Promise(function(resolve, reject) {
+                        _onUnauthorized(resolve, reject);
+                    }).finally(function() {
+                        _loginPromise = null;
+                    });
+                }
+                await _loginPromise;
+                result = await this._doRequest(baseUrl, action, params, options);
+                if (result.code === RESPONSE_CODE.UNAUTHORIZED) {
+                    this.clearToken();
+                    SessionData.clear();
+                    throw new Error(result.message || '登录已过期');
+                }
+            } else {
+                throw new Error(result.message || '请先登录');
+            }
         }
 
         if (result.code === RESPONSE_CODE.FORBIDDEN) {

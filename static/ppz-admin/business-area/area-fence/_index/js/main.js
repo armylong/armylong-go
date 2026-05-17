@@ -1,5 +1,6 @@
 import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
+import { requireLogin } from '/static/_common/login-modal.js';
 import AMapLoader from 'https://cdn.jsdelivr.net/npm/@amap/amap-jsapi-loader@1.0.1/+esm';
 import ClipperLib from 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/+esm';
 
@@ -139,6 +140,10 @@ function safeHideLoading() {
 
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.isAuthenticated()) {
+        requireLogin(function() { location.reload(); }, { closable: true });
+        return;
+    }
     if (!Auth.requirePermission(PERMISSION.ADMIN)) return;
 
     const urlParams = new URLSearchParams(window.location.search);

@@ -2,6 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { renderTabNav, checkIsDriver } from '/static/ppz-m/_common/tab-nav.js';
+import { logout as commonLogout, requireLogin } from '/static/_common/login-modal.js';
 
 let currentUser = null;
 let isCertifiedDriver = false;
@@ -12,7 +13,7 @@ async function initPage() {
 
     if (!Auth.isAuthenticated()) {
         renderTabNav('profile', false);
-        window.location.href = '/static/ppz-m/';
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 
@@ -31,7 +32,7 @@ function setupEventListeners() {
 // 加载用户信息
 async function loadUserInfo() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/';
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 
@@ -120,24 +121,11 @@ async function logout() {
     if (!confirm('确定要退出登录吗？')) {
         return;
     }
-
     showLoading();
-
-    try {
-        await Auth.fetchApi('/auth', 'logout', {});
-    } catch (error) {
-        console.error('登出接口调用失败:', error);
-    }
-
-    Auth.clearToken();
-    SessionData.clear();
-    currentUser = null;
-    isCertifiedDriver = false;
-
-    hideLoading();
-    showToast('已退出登录', { type: 'success' });
-
-    window.location.href = '/static/ppz-m/';
+    await commonLogout(function() {
+        hideLoading();
+        location.reload();
+    });
 }
 
 // 编辑用户字段

@@ -2,216 +2,237 @@ import { Auth } from '/static/_common/auth.js';
 import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 
-// 登录成功后的回调
 let pendingCallback = null;
-// 当前视图：login / register
 let currentView = 'login';
+let modalOptions = {};
+let overlayEl = null;
+let _authResolve = null;
+let _authReject = null;
 
-// 创建登录弹窗DOM
-function createLoginModal() {
-    if (document.getElementById('loginModalOverlay')) return;
+// 注册401自动登录回调
+Auth.setOnUnauthorized(function(resolve, reject) {
+    _authResolve = resolve;
+    _authReject = reject;
+    showLoginModal(function() {
+        _authResolve = null;
+        _authReject = null;
+        resolve();
+    }, { closable: true });
+});
 
-    const overlay = document.createElement('div');
-    overlay.id = 'loginModalOverlay';
-    overlay.className = 'login-modal-overlay';
-    overlay.innerHTML =
-        '<div class="login-modal-card">' +
-            '<button class="login-modal-close" onclick="window.closeLoginModal()">&times;</button>' +
-            '<div id="loginModalContent"></div>' +
-        '</div>';
-
-    overlay.addEventListener('click', function(e) {
-        if (e.target === overlay) closeLoginModal();
-    });
-
-    document.body.appendChild(overlay);
-}
-
-// 渲染登录表单
-function renderLoginView() {
-    currentView = 'login';
-    const content = document.getElementById('loginModalContent');
-    if (!content) return;
-
-    content.innerHTML =
-        '<div class="login-modal-header">' +
-            '<div class="login-modal-logo">🚗</div>' +
-            '<h2>欢迎回来</h2>' +
-            '<p>登录拼拼坐，开启拼车之旅</p>' +
-        '</div>' +
-        '<form class="login-modal-form" id="loginModalForm" onsubmit="return window.handleModalLogin(event)">' +
-            '<div class="form-group">' +
-                '<input type="text" id="modalLoginAccount" placeholder="请输入账号" required>' +
-            '</div>' +
-            '<div class="form-group">' +
-                '<input type="password" id="modalLoginPassword" placeholder="请输入密码" required>' +
-            '</div>' +
-            '<button type="submit" class="login-modal-btn login-modal-btn-primary">登录</button>' +
-        '</form>' +
-        '<div class="login-modal-footer">' +
-            '<span>还没有账号？</span>' +
-            '<a class="login-modal-link" onclick="window.switchToRegister()">立即注册</a>' +
-        '</div>';
-}
-
-// 渲染注册表单
-function renderRegisterView() {
-    currentView = 'register';
-    const content = document.getElementById('loginModalContent');
-    if (!content) return;
-
-    content.innerHTML =
-        '<div class="login-modal-header">' +
-            '<div class="login-modal-logo">🚗</div>' +
-            '<h2>创建账号</h2>' +
-            '<p>注册拼拼坐，享受便捷出行</p>' +
-        '</div>' +
-        '<form class="login-modal-form" id="loginModalForm" onsubmit="return window.handleModalRegister(event)">' +
-            '<div class="form-group">' +
-                '<input type="text" id="modalRegisterAccount" placeholder="请输入用户名" required>' +
-            '</div>' +
-            '<div class="form-group">' +
-                '<input type="password" id="modalRegisterPassword" placeholder="请输入密码" required>' +
-            '</div>' +
-            '<div class="form-group">' +
-                '<input type="password" id="modalRegisterConfirmPassword" placeholder="请再次输入密码" required>' +
-            '</div>' +
-            '<button type="submit" class="login-modal-btn login-modal-btn-primary">注册</button>' +
-        '</form>' +
-        '<div class="login-modal-footer">' +
-            '<span>已有账号？</span>' +
-            '<a class="login-modal-link" onclick="window.switchToLogin()">去登录</a>' +
-        '</div>';
-}
-
-// 弹出登录弹窗
-function showLoginModal(callback) {
-    createLoginModal();
+// 弹出登录注册弹窗
+export function showLoginModal(callback, options) {
     pendingCallback = callback || null;
-    renderLoginView();
-
+    modalOptions = Object.assign({ closable: true }, options || {});
+    currentView = 'login';
+    render();
     requestAnimationFrame(function() {
-        const overlay = document.getElementById('loginModalOverlay');
-        if (overlay) overlay.classList.add('show');
+        if (overlayEl) overlayEl.classList.add('show');
     });
 }
 
-// 关闭登录弹窗
-function closeLoginModal() {
-    const overlay = document.getElementById('loginModalOverlay');
-    if (!overlay) return;
-
-    overlay.classList.remove('show');
+// 关闭弹窗
+export function closeLoginModal() {
+    if (!overlayEl) return;
+    overlayEl.classList.remove('show');
     setTimeout(function() {
-        overlay.remove();
-    }, 300);
-}
-
-// 切换到注册视图
-function switchToRegister() {
-    renderRegisterView();
-}
-
-// 切换到登录视图
-function switchToLogin() {
-    renderLoginView();
-}
-
-// 处理登录提交
-async function handleModalLogin(e) {
-    e.preventDefault();
-
-    const account = document.getElementById('modalLoginAccount').value.trim();
-    const password = document.getElementById('modalLoginPassword').value;
-
-    if (!account || !password) {
-        showToast('请输入账号和密码', { type: 'error' });
-        return false;
-    }
-
-    showLoading();
-
-    try {
-        const result = await Auth.fetchApi('/auth', 'login', {
-            account: account,
-            password: password
-        });
-
-        const data = result.data;
-        if (data && data.token) {
-            Auth.setToken(data.token);
-            await SessionData.fetch(['user']);
-            hideLoading();
-            showToast('登录成功', { type: 'success' });
-            closeLoginModal();
-            if (pendingCallback) {
-                pendingCallback();
-                pendingCallback = null;
-            }
-        } else {
-            hideLoading();
-            showToast('登录失败', { type: 'error' });
+        if (overlayEl) {
+            overlayEl.remove();
+            overlayEl = null;
         }
-    } catch (error) {
-        hideLoading();
-        showToast(error.message || '登录失败', 'error');
+    }, 300);
+    if (_authReject) {
+        _authReject(new Error('用户取消登录'));
+        _authResolve = null;
+        _authReject = null;
     }
-
-    return false;
-}
-
-// 处理注册提交
-async function handleModalRegister(e) {
-    e.preventDefault();
-
-    const account = document.getElementById('modalRegisterAccount').value.trim();
-    const password = document.getElementById('modalRegisterPassword').value;
-    const confirmPassword = document.getElementById('modalRegisterConfirmPassword').value;
-
-    if (!account || !password) {
-        showToast('请输入账号和密码', { type: 'error' });
-        return false;
-    }
-
-    if (password !== confirmPassword) {
-        showToast('两次输入的密码不一致', { type: 'error' });
-        return false;
-    }
-
-    showLoading();
-
-    try {
-        await Auth.fetchApi('/auth', 'register', {
-            account: account,
-            password: password,
-            confirmPassword: confirmPassword
-        });
-
-        hideLoading();
-        showToast('注册成功，请登录', { type: 'success' });
-        switchToLogin();
-
-        const loginAccount = document.getElementById('modalLoginAccount');
-        if (loginAccount) loginAccount.value = account;
-    } catch (error) {
-        hideLoading();
-        showToast(error.message || '注册失败', 'error');
-    }
-
-    return false;
 }
 
 // 需要登录才能执行的操作，未登录则弹出登录框
-export function requireLogin(callback) {
+export function requireLogin(callback, options) {
     if (Auth.isAuthenticated()) {
         if (callback) callback();
         return;
     }
-    showLoginModal(callback);
+    showLoginModal(callback, options);
 }
 
-window.closeLoginModal = closeLoginModal;
-window.switchToRegister = switchToRegister;
-window.switchToLogin = switchToLogin;
-window.handleModalLogin = handleModalLogin;
-window.handleModalRegister = handleModalRegister;
+function render() {
+    if (overlayEl) overlayEl.remove();
+
+    overlayEl = document.createElement('div');
+    overlayEl.className = 'lm-overlay';
+
+    if (!modalOptions.closable) {
+        overlayEl.classList.add('lm-overlay-unclosable');
+    } else {
+        overlayEl.addEventListener('click', function(e) {
+            if (e.target === overlayEl) closeLoginModal();
+        });
+    }
+
+    var card = document.createElement('div');
+    card.className = 'lm-card';
+    card.innerHTML = buildCardHTML();
+    overlayEl.appendChild(card);
+    document.body.appendChild(overlayEl);
+    bindCardEvents(card);
+}
+
+function buildCardHTML() {
+    var closeBtn = modalOptions.closable
+        ? '<button class="lm-close">&times;</button>'
+        : '';
+    var headerTitle = currentView === 'login' ? '欢迎回来' : '创建账号';
+    var headerDesc = currentView === 'login' ? '登录你的账号' : '注册一个新账号';
+
+    var formFields = '';
+    if (currentView === 'login') {
+        formFields =
+            '<div class="lm-field">' +
+                '<input type="text" id="lmAccount" placeholder="请输入账号" autocomplete="username">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<input type="password" id="lmPassword" placeholder="请输入密码" autocomplete="current-password">' +
+            '</div>';
+    } else {
+        formFields =
+            '<div class="lm-field">' +
+                '<input type="text" id="lmAccount" placeholder="请输入账号" autocomplete="username">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<input type="text" id="lmName" placeholder="请输入用户名">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<input type="password" id="lmPassword" placeholder="请输入密码" autocomplete="new-password">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<input type="email" id="lmEmail" placeholder="请输入邮箱（选填）" autocomplete="email">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<input type="tel" id="lmPhone" placeholder="请输入手机号（选填）" autocomplete="tel">' +
+            '</div>';
+    }
+
+    var submitText = currentView === 'login' ? '登 录' : '注 册';
+    var switchText = currentView === 'login' ? '还没有账号？' : '已有账号？';
+    var switchLink = currentView === 'login' ? '立即注册' : '去登录';
+    var switchTo = currentView === 'login' ? 'register' : 'login';
+
+    return closeBtn +
+        '<div class="lm-header">' +
+            '<div class="lm-title">' + headerTitle + '</div>' +
+            '<div class="lm-desc">' + headerDesc + '</div>' +
+        '</div>' +
+        '<form class="lm-form" id="lmForm">' +
+            formFields +
+            '<button type="submit" class="lm-submit">' + submitText + '</button>' +
+        '</form>' +
+        '<div class="lm-footer">' +
+            '<span>' + switchText + '</span>' +
+            '<a class="lm-switch" data-view="' + switchTo + '">' + switchLink + '</a>' +
+        '</div>';
+}
+
+function bindCardEvents(card) {
+    var closeBtn = card.querySelector('.lm-close');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeLoginModal);
+    }
+
+    var switchLink = card.querySelector('.lm-switch');
+    if (switchLink) {
+        switchLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            currentView = this.getAttribute('data-view');
+            card.innerHTML = buildCardHTML();
+            bindCardEvents(card);
+        });
+    }
+
+    var form = card.querySelector('#lmForm');
+    if (form) {
+        form.addEventListener('submit', handleSubmit);
+    }
+}
+
+async function handleSubmit(e) {
+    e.preventDefault();
+
+    var account = (document.getElementById('lmAccount') || {}).value;
+    account = (account || '').trim();
+    var password = (document.getElementById('lmPassword') || {}).value;
+    password = password || '';
+
+    if (!account || !password) {
+        showToast('请输入账号和密码', { type: 'error' });
+        return;
+    }
+
+    showLoading();
+
+    try {
+        var result;
+        if (currentView === 'login') {
+            result = await Auth.fetchApi('/auth', 'login', {
+                account: account,
+                password: password,
+                device_type: 'web'
+            }, { _noAuthRetry: true });
+        } else {
+            var name = (document.getElementById('lmName') || {}).value;
+            name = (name || '').trim();
+            var email = (document.getElementById('lmEmail') || {}).value;
+            email = (email || '').trim();
+            var phone = (document.getElementById('lmPhone') || {}).value;
+            phone = (phone || '').trim();
+
+            if (!name) {
+                hideLoading();
+                showToast('请输入用户名', { type: 'error' });
+                return;
+            }
+
+            result = await Auth.fetchApi('/auth', 'register', {
+                account: account,
+                password: password,
+                name: name,
+                email: email,
+                phone: phone
+            }, { _noAuthRetry: true });
+        }
+
+        var data = result.data;
+        if (data && data.token) {
+            Auth.setToken(data.token);
+            await SessionData.refresh(['user']);
+            hideLoading();
+            if (pendingCallback) {
+                var cb = pendingCallback;
+                pendingCallback = null;
+                _authResolve = null;
+                _authReject = null;
+                cb();
+            }
+            closeLoginModal();
+        } else {
+            hideLoading();
+            showToast(result.message || '操作失败', { type: 'error' });
+        }
+    } catch (error) {
+        hideLoading();
+        showToast(error.message || '操作失败', { type: 'error' });
+    }
+}
+
+// 退出登录
+export async function logout(callback) {
+    try {
+        await Auth.fetchApi('/auth', 'logout');
+    } catch (error) {
+        console.error('登出接口调用失败:', error);
+    }
+    Auth.clearToken();
+    SessionData.clear();
+    if (callback) callback();
+}

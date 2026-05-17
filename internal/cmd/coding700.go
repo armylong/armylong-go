@@ -38,13 +38,13 @@ var Containers []container = []container{
 		Name:      "2222",
 		SshPort:   2222,
 		HttpPort:  8002,
-		ModelName: "GPT5.4",
+		ModelName: "gpt-5.4",
 	},
 	{
 		Name:      "2223",
 		SshPort:   2223,
 		HttpPort:  8003,
-		ModelName: "Gemini 3.1 pro",
+		ModelName: "gemini-3.1-p",
 	},
 	{
 		Name:      "2224",

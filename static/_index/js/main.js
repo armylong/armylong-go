@@ -3,8 +3,7 @@ import { state, APP_MAP, APP_ID_MAP, initAppMap } from './state.js';
 import { setRenderDockCallback, openAppWindow, bringWindowToFront } from './window-manager.js';
 import { initWindowListeners } from './window-manager.js';
 import { renderDock, bindDockEvents, loadDockPosition, saveDockPosition } from './dock.js';
-import { handleMenuAction, showAboutModal, closeAboutModal, toggleAppleMenu } from './menu-modal.js';
-import { showLoginModal, closeLoginModal, switchLoginTab, handleLoginSubmit, handleLogout, setReloadCallback } from './menu-modal.js';
+import { handleMenuAction, showAboutModal, closeAboutModal, toggleAppleMenu, setReloadCallback, showLoginModal } from './menu-modal.js';
 
 // 加载桌面系统数据
 async function loadDesktopOs() {
@@ -141,46 +140,6 @@ function render() {
                 <button class="about-modal-btn" onclick="closeAboutModal()">确定</button>
             </div>
         </div>
-
-        <div class="login-modal" id="loginModal">
-            <div class="login-modal-content">
-                <button class="login-modal-close" onclick="closeLoginModal()">×</button>
-                <div class="login-modal-header">
-                    <div class="login-modal-title">阿米龙</div>
-                </div>
-                <div class="login-tabs">
-                    <div class="login-tab ${state.loginTab === 'login' ? 'active' : ''}" data-tab="login">登录</div>
-                    <div class="login-tab ${state.loginTab === 'register' ? 'active' : ''}" data-tab="register">注册</div>
-                </div>
-                <form class="login-form" id="loginForm" onsubmit="handleLoginSubmit(event)">
-                    ${state.loginTab === 'login' ? `
-                        <div class="login-form-group">
-                            <label>账号</label>
-                            <input type="text" name="account" placeholder="请输入账号" required>
-                        </div>
-                        <div class="login-form-group">
-                            <label>密码</label>
-                            <input type="password" name="password" placeholder="请输入密码" required>
-                        </div>
-                    ` : `
-                        <div class="login-form-group">
-                            <label>账号</label>
-                            <input type="text" name="account" placeholder="请输入账号" required>
-                        </div>
-                        <div class="login-form-group">
-                            <label>用户名</label>
-                            <input type="text" name="name" placeholder="请输入用户名" required>
-                        </div>
-                        <div class="login-form-group">
-                            <label>密码</label>
-                            <input type="password" name="password" placeholder="请输入密码" required>
-                        </div>
-                    `}
-                    <button type="submit" class="login-submit-btn">${state.loginTab === 'login' ? '登录' : '注册'}</button>
-                    ${state.loginError ? `<div class="login-error">${state.loginError}</div>` : ''}
-                </form>
-            </div>
-        </div>
     `;
     renderDesktop();
     renderDock();
@@ -287,7 +246,6 @@ function handleGlobalClick(e) {
         showLoginModal();
     }
     if (e.target.closest('.login-tab')) {
-        switchLoginTab(e.target.closest('.login-tab').dataset.tab);
     }
 }
 
@@ -614,8 +572,5 @@ async function init() {
 }
 
 window.closeAboutModal = closeAboutModal;
-window.closeLoginModal = closeLoginModal;
-window.handleLoginSubmit = handleLoginSubmit;
-window.switchLoginTab = switchLoginTab;
 
 init();

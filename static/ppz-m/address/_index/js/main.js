@@ -1,6 +1,7 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { parseGaodeData } from '/static/ppz-m/_index/js/gaode-map.js';
+import { requireLogin } from '/static/_common/login-modal.js';
 
 let addresses = [];
 let draggedItem = null;
@@ -108,7 +109,7 @@ function onTouchEnd(event) {
 // 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/profile/';
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 
@@ -120,6 +121,7 @@ function initPage() {
 // 加载地址列表
 async function loadAddressList() {
     if (!Auth.isAuthenticated()) {
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 

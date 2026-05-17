@@ -1,13 +1,14 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { getUrlParam, getReviewStatusConfig } from '/static/ppz-m/_index/js/utils.js';
+import { requireLogin } from '/static/_common/login-modal.js';
 
 let currentCar = null;
 
 // 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        window.location.href = '/static/ppz-m/profile/';
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
     
@@ -26,6 +27,7 @@ function initPage() {
 // 加载车辆详情
 async function loadCarDetail(auditId) {
     if (!Auth.isAuthenticated()) {
+        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
     
