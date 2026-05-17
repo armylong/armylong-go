@@ -215,6 +215,15 @@ func initHandler(projectName string, imageName string) error {
 		remoteRepoUrl = strings.TrimSpace(string(output))
 	}
 
+	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
+	zipFile := filepath.Join(projectDir, "repo.zip")
+	cmd = exec.Command("zip", "-r", zipFile, ".")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
+
 	// 将重要数据写入到 projectDir 的 init.json中
 	initJson := map[string]string{
 		"project_name":      projectName,
