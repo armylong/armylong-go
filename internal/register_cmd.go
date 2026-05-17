@@ -294,6 +294,21 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 				},
 			},
+			{
+				Name:   "diff",
+				Usage:  "对比",
+				Action: cmd.Coding700DiffHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "project",
+						Usage: "项目名称",
+					},
+					&cli.StringFlag{
+						Name:  "prompt_index",
+						Usage: "提示词序号",
+					},
+				},
+			},
 		},
 	})
 

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/spf13/cast"
 	"github.com/urfave/cli/v2"
 )
 
@@ -18,6 +19,46 @@ const (
 	workHome         = "/Users/zhangzelong/works/coding700"
 	defaultImageName = "repo"
 )
+
+type container struct {
+	Name      string
+	SshPort   int
+	HttpPort  int
+	ModelName string
+}
+
+var Containers []container = []container{
+	{
+		Name:      "2221",
+		SshPort:   2221,
+		HttpPort:  8001,
+		ModelName: "Doubao-Seed-2.0-Code",
+	},
+	{
+		Name:      "2222",
+		SshPort:   2222,
+		HttpPort:  8002,
+		ModelName: "GPT5.4",
+	},
+	{
+		Name:      "2223",
+		SshPort:   2223,
+		HttpPort:  8003,
+		ModelName: "Gemini 3.1 pro",
+	},
+	{
+		Name:      "2224",
+		SshPort:   2224,
+		HttpPort:  8004,
+		ModelName: "DeepSeek-v4",
+	},
+	{
+		Name:      "2225",
+		SshPort:   2225,
+		HttpPort:  8005,
+		ModelName: "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
+	},
+}
 
 func Coding700Handler(c *cli.Context) error {
 	return nil
@@ -192,20 +233,19 @@ func initHandler(projectName string, imageName string) error {
 	// docker run -d -p 8004:80 -p 2224:22 --name 2224 [repoName]
 	// docker run -d -p 8005:80 -p 2225:22 --name 2225 [repoName]
 	containerNames := []string{}
-	for i := 1; i <= 5; i++ {
-		sshPort := 2220 + i
-		httpPort := 8000 + i
-		containerName := fmt.Sprintf("%d", sshPort)
+	for _, container := range Containers {
+		sshPort := container.SshPort
+		httpPort := container.HttpPort
 		if output, err := exec.Command("docker", "run", "-d",
 			"-p", fmt.Sprintf("%d:80", httpPort),
 			"-p", fmt.Sprintf("%d:22", sshPort),
-			"--name", containerName,
+			"--name", container.Name,
 			imageName,
 		).CombinedOutput(); err != nil {
-			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+			return fmt.Errorf("docker run %s 失败: %v, output: %s", container.Name, err, string(output))
 		}
-		containerNames = append(containerNames, containerName)
-		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
+		containerNames = append(containerNames, container.Name)
+		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", container.Name, httpPort, sshPort)
 	}
 
 	// 获取远程仓库url gh repo view armylong/20260516-01 --json url --jq .url
@@ -264,44 +304,39 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 		imageName := strings.TrimSpace(string(output))
 
-		// 获取容器的端口映射
-		portOutput, err := exec.Command("docker", "port", containerName).Output()
+		// 获取容器的端口映射（通过inspect获取，停止的容器也能查到）
+		portOutput, err := exec.Command("docker", "inspect", "--format={{range $p, $conf := .HostConfig.PortBindings}}{{if $conf}}-p {{(index $conf 0).HostPort}}:{{$p}} {{end}}{{end}}", containerName).Output()
 		if err != nil {
 			return fmt.Errorf("获取容器 %s 端口映射失败: %v", containerName, err)
 		}
 		ports := strings.TrimSpace(string(portOutput))
+		fmt.Printf("容器 %s 镜像: %s, 端口: %s\n", containerName, imageName, ports)
 
 		var httpPort, sshPort int
-		for _, line := range strings.Split(ports, "\n") {
-			line = strings.TrimSpace(line)
-			if line == "" {
+		for _, item := range strings.Split(ports, " ") {
+			item = strings.TrimSpace(item)
+			if item == "" || item == "-p" {
 				continue
 			}
-			// 格式: 22/tcp -> 0.0.0.0:2221
-			parts := strings.Split(line, " -> ")
-			if len(parts) != 2 {
+			// 格式: 2221:22/tcp
+			if !strings.Contains(item, ":") || !strings.Contains(item, "/tcp") {
 				continue
 			}
-			// 提取容器端口: "22/tcp" -> "22"
-			containerPortProto := parts[0] // "22/tcp" 或 "80/tcp"
-			containerPort := strings.Split(containerPortProto, "/")[0]
-
-			// 提取宿主机端口: "0.0.0.0:2221" -> "2221"
-			hostAddr := parts[1] // "0.0.0.0:2221" 或 "[::]:2221"
-			portParts := strings.Split(hostAddr, ":")
-			if len(portParts) < 2 {
+			mappingParts := strings.SplitN(item, ":", 2)
+			if len(mappingParts) != 2 {
 				continue
 			}
-			port, err := strconv.Atoi(portParts[len(portParts)-1])
+			hostPort, err := strconv.Atoi(mappingParts[0])
 			if err != nil {
 				continue
 			}
+			containerPort := strings.Split(mappingParts[1], "/")[0]
 
 			switch containerPort {
 			case "80":
-				httpPort = port
+				httpPort = hostPort
 			case "22":
-				sshPort = port
+				sshPort = hostPort
 			}
 		}
 		if httpPort == 0 || sshPort == 0 {
@@ -322,6 +357,34 @@ func Coding700ResetHandler(c *cli.Context) error {
 			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 		}
 		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
+	}
+
+	return nil
+}
+
+func Coding700DiffHandler(c *cli.Context) error {
+	// docker exec 你的容器名 sh -c "cd /app && git add -A && git diff --cached" > diff.patch
+	projectName := c.String(`project`)
+	if projectName == "" {
+		return fmt.Errorf("projectName is required")
+	}
+	promptIndex := cast.ToInt(c.String(`prompt_index`))
+	if promptIndex == 0 {
+		return fmt.Errorf("请输入提示词序号")
+	}
+
+	projectDir := filepath.Join(workHome, projectName)
+
+	for _, container := range Containers {
+		patchFilePath := filepath.Join(projectDir, fmt.Sprintf("%d_%s.patch", promptIndex, container.Name))
+		output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
+		if err != nil {
+			return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
+		}
+		if err := os.WriteFile(patchFilePath, output, 0644); err != nil {
+			return fmt.Errorf("写入patch文件失败: %v", err)
+		}
+		fmt.Printf("diff文件生成 成功: %s\n", patchFilePath)
 	}
 
 	return nil
