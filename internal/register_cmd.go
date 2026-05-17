@@ -295,9 +295,9 @@ func RegisterCmd(command command.BaseCommand) {
 				},
 			},
 			{
-				Name:   "diff",
-				Usage:  "对比",
-				Action: cmd.Coding700DiffHandler,
+				Name:   "collect",
+				Usage:  "收集任务成果",
+				Action: cmd.Coding700CollectTaskResultsHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "project",
@@ -306,6 +306,10 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.StringFlag{
 						Name:  "prompt_index",
 						Usage: "提示词序号",
+					},
+					&cli.StringFlag{
+						Name:  "container",
+						Usage: "容器名称",
 					},
 				},
 			},

@@ -236,13 +236,8 @@ func initHandler(projectName string, imageName string) error {
 	for _, container := range Containers {
 		sshPort := container.SshPort
 		httpPort := container.HttpPort
-		if output, err := exec.Command("docker", "run", "-d",
-			"-p", fmt.Sprintf("%d:80", httpPort),
-			"-p", fmt.Sprintf("%d:22", sshPort),
-			"--name", container.Name,
-			imageName,
-		).CombinedOutput(); err != nil {
-			return fmt.Errorf("docker run %s 失败: %v, output: %s", container.Name, err, string(output))
+		if err := createContainer(container.Name, imageName, httpPort, sshPort); err != nil {
+			return err
 		}
 		containerNames = append(containerNames, container.Name)
 		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", container.Name, httpPort, sshPort)
@@ -264,25 +259,45 @@ func initHandler(projectName string, imageName string) error {
 	}
 	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
 
-	// 将重要数据写入到 projectDir 的 init.json中
-	initJson := map[string]string{
+	// 将重要数据写入到 projectDir 的 project.json中
+	projectJson := map[string]string{
 		"project_name":      projectName,
-		"remote_repo_url":   remoteRepoUrl,
+		"repo_url":          remoteRepoUrl,
 		"docker_image":      imageName,
 		"docker_containers": strings.Join(containerNames, ","),
 	}
-	jsonFile := filepath.Join(projectDir, "init.json")
-	jsonData, err := json.MarshalIndent(initJson, "", "  ")
+	projectJsonFile := filepath.Join(projectDir, "project.json")
+	projectJsonData, err := json.MarshalIndent(projectJson, "", "  ")
 	if err != nil {
-		return fmt.Errorf("写入init.json失败: %v", err)
+		return fmt.Errorf("写入project.json失败: %v", err)
 	}
-	if err = os.WriteFile(jsonFile, jsonData, 0644); err != nil {
-		return fmt.Errorf("写入init.json失败: %v", err)
+	if err = os.WriteFile(projectJsonFile, projectJsonData, 0644); err != nil {
+		return fmt.Errorf("写入project.json失败: %v", err)
+	}
+
+	// 写入repo.json
+	repoJson := map[string]string{
+		"repo_url":          remoteRepoUrl,
+		"repo_type":         "公有仓库",
+		"language":          "golang",
+		"task_count":        "7",
+		"dockerfile":        "",
+		"repo":              "",
+		"environment_notes": "",
+	}
+	repoJsonFile := filepath.Join(projectDir, "repo.json")
+	repoJsonData, err := json.MarshalIndent(repoJson, "", "  ")
+	if err != nil {
+		return fmt.Errorf("写入repo.json失败: %v", err)
+	}
+	if err = os.WriteFile(repoJsonFile, repoJsonData, 0644); err != nil {
+		return fmt.Errorf("写入repo.json失败: %v", err)
 	}
 
 	return nil
 }
 
+// 重置某个容器
 func Coding700ResetHandler(c *cli.Context) error {
 	projectName := c.String(`project`)
 	if projectName == "" {
@@ -348,22 +363,39 @@ func Coding700ResetHandler(c *cli.Context) error {
 			return fmt.Errorf("删除容器 %s 失败: %v", containerName, err)
 		}
 
-		if output, err := exec.Command("docker", "run", "-d",
-			"-p", fmt.Sprintf("%d:80", httpPort),
-			"-p", fmt.Sprintf("%d:22", sshPort),
-			"--name", containerName,
-			imageName,
-		).CombinedOutput(); err != nil {
-			return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+		// 创建容器
+		if err := createContainer(containerName, imageName, httpPort, sshPort); err != nil {
+			return err
 		}
+
 		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
 	}
 
 	return nil
 }
 
-func Coding700DiffHandler(c *cli.Context) error {
-	// docker exec 你的容器名 sh -c "cd /app && git add -A && git diff --cached" > diff.patch
+// 创建容器
+func createContainer(containerName, imageName string, httpPort, sshPort int) error {
+	if output, err := exec.Command("docker", "run", "-d",
+		"-p", fmt.Sprintf("%d:80", httpPort),
+		"-p", fmt.Sprintf("%d:22", sshPort),
+		"--name", containerName,
+		imageName,
+	).CombinedOutput(); err != nil {
+		return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+	}
+	// 将容器内的环境变量写入/etc/profile.d/docker-env.sh, 使SSH登录后也能读取
+	if output, err := exec.Command("docker", "exec", containerName, "sh", "-c",
+		"export -p > /etc/profile.d/docker-env.sh",
+	).CombinedOutput(); err != nil {
+		return fmt.Errorf("导出环境变量到 %s 失败: %v, output: %s", containerName, err, string(output))
+	}
+	return nil
+}
+
+// 收集任务成果 collectTaskResults
+func Coding700CollectTaskResultsHandler(c *cli.Context) error {
+
 	projectName := c.String(`project`)
 	if projectName == "" {
 		return fmt.Errorf("projectName is required")
@@ -372,11 +404,36 @@ func Coding700DiffHandler(c *cli.Context) error {
 	if promptIndex == 0 {
 		return fmt.Errorf("请输入提示词序号")
 	}
+	containerName := c.String(`container`)
+	if containerName == "" {
+		return fmt.Errorf("container is required")
+	}
 
 	projectDir := filepath.Join(workHome, projectName)
+	if _, err := os.Stat(projectDir); os.IsNotExist(err) {
+		return fmt.Errorf("项目目录不存在: %s", projectDir)
+	}
+	// 不存在就创建提示词目录
+	promptDir := filepath.Join(projectDir, fmt.Sprintf("prompt_%d", promptIndex))
+	if _, err := os.Stat(promptDir); os.IsNotExist(err) {
+		if err := os.MkdirAll(promptDir, 0755); err != nil {
+			return fmt.Errorf("创建提示词目录 %s 失败: %v", promptDir, err)
+		}
+	}
+	for _i, container := range Containers {
+		if containerName != "" && container.Name != containerName {
+			continue
+		}
+		// 不存在就创建子任务目录
+		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", _i))
+		if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
+			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
+				return fmt.Errorf("创建子任务目录 %s 失败: %v", rolloutDir, err)
+			}
+		}
 
-	for _, container := range Containers {
-		patchFilePath := filepath.Join(projectDir, fmt.Sprintf("%d_%s.patch", promptIndex, container.Name))
+		// 拷贝diff文件
+		patchFilePath := filepath.Join(rolloutDir, `diff.patch`)
 		output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
 		if err != nil {
 			return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
@@ -385,6 +442,17 @@ func Coding700DiffHandler(c *cli.Context) error {
 			return fmt.Errorf("写入patch文件失败: %v", err)
 		}
 		fmt.Printf("diff文件生成 成功: %s\n", patchFilePath)
+
+		// 拷贝/app目录
+		if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", containerName), rolloutDir).Run(); err != nil {
+			return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", containerName, rolloutDir, err)
+		}
+		fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
+
+	}
+
+	if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", containerName), projectDir).Run(); err != nil {
+		return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", containerName, projectDir, err)
 	}
 
 	return nil
