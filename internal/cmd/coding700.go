@@ -305,13 +305,17 @@ func Coding700ResetHandler(c *cli.Context) error {
 	}
 	containersStr := c.String(`container`)
 
+	var containerNames []string
 	if containersStr == "" {
-		return fmt.Errorf("container is required")
+		for _, container := range Containers {
+			containerNames = append(containerNames, container.Name)
+		}
+	} else {
+		containerNames = strings.Split(containersStr, ",")
 	}
-	containers := strings.Split(containersStr, ",")
 
-	// 启动容器
-	for _, containerName := range containers {
+	// 重启容器
+	for _, containerName := range containerNames {
 		// 获取容器的镜像名称
 		output, err := exec.Command("docker", "inspect", "--format={{.Config.Image}}", containerName).Output()
 		if err != nil {
