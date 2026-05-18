@@ -299,10 +299,10 @@ func initHandler(projectName string, imageName string) error {
 
 // 重置某个容器
 func Coding700ResetHandler(c *cli.Context) error {
-	projectName := c.String(`project`)
-	if projectName == "" {
-		return fmt.Errorf("project is required")
-	}
+	// projectName := c.String(`project`)
+	// if projectName == "" {
+	// 	return fmt.Errorf("project is required")
+	// }
 	containersStr := c.String(`container`)
 
 	var containerNames []string
