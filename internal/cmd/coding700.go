@@ -436,7 +436,7 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	if promptId == 0 {
 		return fmt.Errorf("请输入题目ID")
 	}
-	rolloutIdsStr := c.String(`rollout_ids`)
+	rolloutIdsStr := c.String(`rollout_id`)
 
 	var rolloutIds []int
 	if rolloutIdsStr == "" {
