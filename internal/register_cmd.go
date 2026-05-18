@@ -308,8 +308,8 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "题目ID",
 					},
 					&cli.StringFlag{
-						Name:  "rollout_ids",
-						Usage: "子任务id列表",
+						Name:  "rollout_id",
+						Usage: "子任务id列表, 逗号分割",
 					},
 				},
 			},

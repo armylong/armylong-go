@@ -470,6 +470,7 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 		if containerName == "" {
 			return fmt.Errorf("rolloutId %d 对应的容器不存在", rolloutId)
 		}
+
 		// 不存在就创建子任务目录
 		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
 		if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
