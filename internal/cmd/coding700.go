@@ -21,42 +21,48 @@ const (
 )
 
 type container struct {
-	Name      string
-	SshPort   int
-	HttpPort  int
-	ModelName string
+	Name        string
+	SshPort     int
+	HttpPort    int
+	DevHttpPort int
+	ModelName   string
 }
 
 var Containers []container = []container{
 	{
-		Name:      "2221",
-		SshPort:   2221,
-		HttpPort:  8001,
-		ModelName: "Doubao-Seed-2.0-Code",
+		Name:        "2221",
+		SshPort:     2221,
+		HttpPort:    8001,
+		DevHttpPort: 9001,
+		ModelName:   "Doubao-Seed-2.0-Code",
 	},
 	{
-		Name:      "2222",
-		SshPort:   2222,
-		HttpPort:  8002,
-		ModelName: "gpt-5.4",
+		Name:        "2222",
+		SshPort:     2222,
+		HttpPort:    8002,
+		DevHttpPort: 9002,
+		ModelName:   "gpt-5.4",
 	},
 	{
-		Name:      "2223",
-		SshPort:   2223,
-		HttpPort:  8003,
-		ModelName: "gemini-3.1-p",
+		Name:        "2223",
+		SshPort:     2223,
+		HttpPort:    8003,
+		DevHttpPort: 9003,
+		ModelName:   "gemini-3.1-p",
 	},
 	{
-		Name:      "2224",
-		SshPort:   2224,
-		HttpPort:  8004,
-		ModelName: "DeepSeek-v4-Pro",
+		Name:        "2224",
+		SshPort:     2224,
+		HttpPort:    8004,
+		DevHttpPort: 9004,
+		ModelName:   "DeepSeek-v4-Pro",
 	},
 	{
-		Name:      "2225",
-		SshPort:   2225,
-		HttpPort:  8005,
-		ModelName: "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
+		Name:        "2225",
+		SshPort:     2225,
+		HttpPort:    8005,
+		DevHttpPort: 9005,
+		ModelName:   "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
 	},
 }
 
@@ -236,11 +242,12 @@ func initHandler(projectName string, imageName string) error {
 	for _, container := range Containers {
 		sshPort := container.SshPort
 		httpPort := container.HttpPort
-		if err := createContainer(container.Name, imageName, httpPort, sshPort); err != nil {
+		devHttpPort := container.DevHttpPort
+		if err := createContainer(container.Name, imageName, httpPort, sshPort, devHttpPort); err != nil {
 			return err
 		}
 		containerNames = append(containerNames, container.Name)
-		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", container.Name, httpPort, sshPort)
+		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d, devHttp=%d)\n", container.Name, httpPort, sshPort, devHttpPort)
 	}
 
 	// 获取远程仓库url gh repo view armylong/20260516-01 --json url --jq .url
@@ -331,7 +338,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 		ports := strings.TrimSpace(string(portOutput))
 		fmt.Printf("容器 %s 镜像: %s, 端口: %s\n", containerName, imageName, ports)
 
-		var httpPort, sshPort int
+		var httpPort, sshPort, devHttpPort int
 		for _, item := range strings.Split(ports, " ") {
 			item = strings.TrimSpace(item)
 			if item == "" || item == "-p" {
@@ -368,21 +375,36 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 
 		// 创建容器
-		if err := createContainer(containerName, imageName, httpPort, sshPort); err != nil {
+		switch httpPort {
+		case 8001:
+			devHttpPort = 9001
+		case 8002:
+			devHttpPort = 9002
+		case 8003:
+			devHttpPort = 9003
+		case 8004:
+			devHttpPort = 9004
+		case 8005:
+			devHttpPort = 9005
+		default:
+			return fmt.Errorf("容器 %s 端口映射错误", containerName)
+		}
+		if err := createContainer(containerName, imageName, httpPort, sshPort, devHttpPort); err != nil {
 			return err
 		}
 
-		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", containerName, httpPort, sshPort)
+		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d, devHttp=%d)\n", containerName, httpPort, sshPort, devHttpPort)
 	}
 
 	return nil
 }
 
 // 创建容器
-func createContainer(containerName, imageName string, httpPort, sshPort int) error {
+func createContainer(containerName, imageName string, httpPort, sshPort, devHttpPort int) error {
 	if output, err := exec.Command("docker", "run", "-d",
 		"-p", fmt.Sprintf("%d:80", httpPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
+		"-p", fmt.Sprintf("%d:81", devHttpPort),
 		"--name", containerName,
 		imageName,
 	).CombinedOutput(); err != nil {
