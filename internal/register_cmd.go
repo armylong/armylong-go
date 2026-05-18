@@ -304,12 +304,12 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "项目名称",
 					},
 					&cli.StringFlag{
-						Name:  "prompt_index",
-						Usage: "提示词序号",
+						Name:  "prompt_id",
+						Usage: "题目ID",
 					},
 					&cli.StringFlag{
-						Name:  "container",
-						Usage: "容器名称",
+						Name:  "rollout_ids",
+						Usage: "子任务id列表",
 					},
 				},
 			},

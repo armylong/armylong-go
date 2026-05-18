@@ -26,6 +26,7 @@ type container struct {
 	HttpPort    int
 	DevHttpPort int
 	ModelName   string
+	RolloutId   int
 }
 
 var Containers []container = []container{
@@ -35,6 +36,7 @@ var Containers []container = []container{
 		HttpPort:    8001,
 		DevHttpPort: 9001,
 		ModelName:   "Doubao-Seed-2.0-Code",
+		RolloutId:   1,
 	},
 	{
 		Name:        "2222",
@@ -42,6 +44,7 @@ var Containers []container = []container{
 		HttpPort:    8002,
 		DevHttpPort: 9002,
 		ModelName:   "gpt-5.4",
+		RolloutId:   2,
 	},
 	{
 		Name:        "2223",
@@ -49,6 +52,7 @@ var Containers []container = []container{
 		HttpPort:    8003,
 		DevHttpPort: 9003,
 		ModelName:   "gemini-3.1-p",
+		RolloutId:   3,
 	},
 	{
 		Name:        "2224",
@@ -56,6 +60,7 @@ var Containers []container = []container{
 		HttpPort:    8004,
 		DevHttpPort: 9004,
 		ModelName:   "DeepSeek-v4-Pro",
+		RolloutId:   4,
 	},
 	{
 		Name:        "2225",
@@ -63,6 +68,7 @@ var Containers []container = []container{
 		HttpPort:    8005,
 		DevHttpPort: 9005,
 		ModelName:   "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
+		RolloutId:   5,
 	},
 }
 
@@ -426,13 +432,26 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	if projectName == "" {
 		return fmt.Errorf("projectName is required")
 	}
-	promptIndex := cast.ToInt(c.String(`prompt_index`))
-	if promptIndex == 0 {
-		return fmt.Errorf("请输入提示词序号")
+	promptId := cast.ToInt(c.String(`prompt_id`))
+	if promptId == 0 {
+		return fmt.Errorf("请输入题目ID")
 	}
-	containerName := c.String(`container`)
-	if containerName == "" {
-		return fmt.Errorf("container is required")
+	rolloutIdsStr := c.String(`rollout_ids`)
+
+	var rolloutIds []int
+	if rolloutIdsStr == "" {
+		for _, container := range Containers {
+			rolloutIds = append(rolloutIds, container.RolloutId)
+		}
+	} else {
+		rolloutIdsTmp := strings.Split(rolloutIdsStr, ",")
+		for _, rolloutIdStr := range rolloutIdsTmp {
+			rolloutId := cast.ToInt(rolloutIdStr)
+			if rolloutId == 0 {
+				return fmt.Errorf("rolloutId %s 格式错误", rolloutIdStr)
+			}
+			rolloutIds = append(rolloutIds, rolloutId)
+		}
 	}
 
 	projectDir := filepath.Join(workHome, projectName)
@@ -440,18 +459,19 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 		return fmt.Errorf("项目目录不存在: %s", projectDir)
 	}
 	// 不存在就创建提示词目录
-	promptDir := filepath.Join(projectDir, fmt.Sprintf("prompt_%d", promptIndex))
+	promptDir := filepath.Join(projectDir, fmt.Sprintf("prompt_%d", promptId))
 	if _, err := os.Stat(promptDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(promptDir, 0755); err != nil {
 			return fmt.Errorf("创建提示词目录 %s 失败: %v", promptDir, err)
 		}
 	}
-	for _i, container := range Containers {
-		if containerName != "" && container.Name != containerName {
-			continue
+	for _, rolloutId := range rolloutIds {
+		containerName := getContainerNameByRolloutId(rolloutId)
+		if containerName == "" {
+			return fmt.Errorf("rolloutId %d 对应的容器不存在", rolloutId)
 		}
 		// 不存在就创建子任务目录
-		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", _i+1))
+		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
 		if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
 			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
 				return fmt.Errorf("创建子任务目录 %s 失败: %v", rolloutDir, err)
@@ -460,7 +480,7 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 
 		// 拷贝diff文件
 		patchFilePath := filepath.Join(rolloutDir, `diff.patch`)
-		output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
+		output, err := exec.Command("docker", "exec", containerName, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
 		if err != nil {
 			return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
 		}
@@ -477,9 +497,14 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 
 	}
 
-	if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", containerName), projectDir).Run(); err != nil {
-		return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", containerName, projectDir, err)
-	}
-
 	return nil
+}
+
+func getContainerNameByRolloutId(rolloutId int) string {
+	for _, container := range Containers {
+		if container.RolloutId == rolloutId {
+			return container.Name
+		}
+	}
+	return ""
 }
