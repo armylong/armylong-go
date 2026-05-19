@@ -102,8 +102,7 @@ func cpHandler(baseProjectName string) error {
 		return fmt.Errorf("源目录不存在: %s", srcDir)
 	}
 
-	dateStr := time.Now().Format("0102")
-	prefix := dateStr + "-"
+	prefix := time.Now().Format("0102")
 
 	seq := 1
 	entries, err := os.ReadDir(workHome)
