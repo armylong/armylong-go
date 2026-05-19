@@ -124,9 +124,14 @@ func SoloCoderUploadFeishuHandler(c *cli.Context) error {
 		if !dir.IsDir() {
 			continue
 		}
-		// 判断目录中是否有完成标记文件, 有则跳过
+		// 判断目录中是否有上传完成标记文件, 有则跳过
+		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
+		if _, err := os.Stat(uploadDoneFile); err == nil {
+			continue
+		}
+		// 判断目录中是否有完成标记文件, 没有则跳过
 		doneFile := filepath.Join(workHome, dir.Name(), configWork.WorkDoneFileName)
-		if _, err := os.Stat(doneFile); err == nil {
+		if _, err := os.Stat(doneFile); os.IsNotExist(err) {
 			continue
 		}
 		// 没有完成标记的目录, 如果没有工作文件的话, 忽略
@@ -160,9 +165,12 @@ func SoloCoderUploadFeishuHandler(c *cli.Context) error {
 			if err := uploadTaskToFeishu(task); err != nil {
 				return fmt.Errorf("上传任务到飞书失败: %v", err)
 			} else {
-				fmt.Printf(`上传任务到飞书成功: %v\n`, task.TraeSessionID)
+				fmt.Printf("上传任务到飞书成功: %v\n", task.TraeSessionID)
 			}
-			break
+		}
+		// 上传完成后, 写入上传完成标记文件
+		if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
+			return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
 		}
 	}
 
@@ -291,7 +299,7 @@ func uploadTaskToFeishu(task SoloCoderTask) error {
 		return err
 	}
 
-	if feishuResp1 != nil && feishuResp1.Data != nil {
+	if feishuResp1 != nil && feishuResp1.Data != nil && len(feishuResp1.Data.Items) > 0 {
 		recordId = *feishuResp1.Data.Items[0].RecordId
 	}
 
