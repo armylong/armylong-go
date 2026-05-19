@@ -96,13 +96,13 @@ func Coding700InitHandler(c *cli.Context) error {
 
 // 拷贝项目
 func cpHandler(baseProjectName string) error {
-	// 拷贝 /Users/zhangzelong/works/coding700/[baseProjectName] 到 coding700目录下, 命名格式: 20260516-01(年月日-序号, 从01开始, 检测目录里已存在则序号+1)
+	// 拷贝 /Users/zhangzelong/works/coding700/[baseProjectName] 到 coding700目录下, 命名格式: 05161(月日序号, 从01开始, 检测目录里已存在则序号+1)
 	srcDir := filepath.Join(workHome, baseProjectName)
 	if _, err := os.Stat(srcDir); os.IsNotExist(err) {
 		return fmt.Errorf("源目录不存在: %s", srcDir)
 	}
 
-	dateStr := time.Now().Format("20060102")
+	dateStr := time.Now().Format("0102")
 	prefix := dateStr + "-"
 
 	seq := 1
@@ -128,7 +128,7 @@ func cpHandler(baseProjectName string) error {
 	}
 
 	// 拷贝目录
-	dstDir := filepath.Join(workHome, fmt.Sprintf("%s%02d", prefix, seq))
+	dstDir := filepath.Join(workHome, fmt.Sprintf("%s%d", prefix, seq))
 	cmd := exec.Command("cp", "-r", srcDir, dstDir)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
@@ -256,7 +256,7 @@ func initHandler(projectName string, imageName string) error {
 		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d, devHttp=%d)\n", container.Name, httpPort, sshPort, devHttpPort)
 	}
 
-	// 获取远程仓库url gh repo view armylong/20260516-01 --json url --jq .url
+	// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
 	remoteRepoUrl := ""
 	cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
 	if output, err := cmd.CombinedOutput(); err == nil {
