@@ -222,6 +222,11 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 				},
 			},
+			{
+				Name:   "upload",
+				Usage:  "上传solo coder 上传至飞书表格",
+				Action: cmd.SoloCoderUploadFeishuHandler,
+			},
 		},
 	})
 
