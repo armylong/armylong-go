@@ -188,7 +188,7 @@ func isTaskListValid(tasksList SoloCoderTaskList) (taskReadyList SoloCoderTaskLi
 	for _i, task := range tasksList {
 		taskDataSuccess, err := isTaskDataValid(&task)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("任务第 %d 个数据校验失败: %v", _i+1, err)
 		}
 		// 第一条如果没填完, 代表数据出错了, 报警提示
 		if _i == 0 && !taskDataSuccess {
@@ -213,7 +213,7 @@ func isTaskListValid(tasksList SoloCoderTaskList) (taskReadyList SoloCoderTaskLi
 
 	// 只完成了一条, 则跳过
 	if len(taskReadyList) == 1 {
-		return nil, nil
+		return nil, fmt.Errorf("任务列表中只完成了一条任务, 不能上传")
 	}
 
 	return taskReadyList, nil
@@ -221,6 +221,18 @@ func isTaskListValid(tasksList SoloCoderTaskList) (taskReadyList SoloCoderTaskLi
 
 // 判断任务数据是否可用
 func isTaskDataValid(task *SoloCoderTask) (ret bool, err error) {
+	if task.TraeSessionID != "" && (task.UserPrompt == "" ||
+		task.Round == "" ||
+		task.TaskType == "" ||
+		task.BusinessDomain == "" ||
+		task.ModifyScope == "" ||
+		task.IsCompleted == "" ||
+		task.IsSatisfied == "" ||
+		task.GithubURL == "" ||
+		task.BranchOrFolder == "" ||
+		task.LogTrace == "") {
+		return false, fmt.Errorf("任务数据里个别字段缺失, 请检查任务数据")
+	}
 	// 所有字段如果有为空, 则跳过
 	if task.TraeSessionID == "" ||
 		task.UserPrompt == "" ||
