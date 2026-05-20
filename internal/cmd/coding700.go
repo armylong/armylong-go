@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,6 +12,11 @@ import (
 	"strings"
 	"time"
 
+	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
+	configWork "github.com/armylong/armylong-go/internal/common/config"
+	libraryUtils "github.com/armylong/go-library/utils"
+	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
+	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/spf13/cast"
 	"github.com/urfave/cli/v2"
 )
@@ -18,6 +24,12 @@ import (
 const (
 	workHome         = "/Users/zhangzelong/works/coding700"
 	defaultImageName = "repo"
+)
+
+const (
+	feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
+	feishuDocTableId  = `tblhLmLID4ZMBpDO`
+	feishuDocViewId   = `vewxWP7trZ`
 )
 
 type container struct {
@@ -90,8 +102,6 @@ func Coding700InitHandler(c *cli.Context) error {
 		imageName := c.String(`image`)
 		return initHandler(projectName, imageName)
 	}
-
-	return nil
 }
 
 // 拷贝项目
@@ -288,11 +298,11 @@ func initHandler(projectName string, imageName string) error {
 	}
 
 	// 写入repo.json
-	repoJson := map[string]string{
+	repoJson := map[string]any{
 		"repo_url":          remoteRepoUrl,
 		"repo_type":         "公有仓库",
 		"language":          "golang",
-		"task_count":        "7",
+		"task_count":        7,
 		"dockerfile":        "",
 		"repo":              "",
 		"environment_notes": "",
@@ -507,4 +517,403 @@ func getContainerNameByRolloutId(rolloutId int) string {
 		}
 	}
 	return ""
+}
+
+type Coding700FeishuData struct {
+	RecordID             string `json:"record_id,omitempty"`
+	Coding700RepoData    *Coding700RepoData
+	Coding700PromptData  *Coding700PromptData
+	Coding700RolloutData *Coding700RolloutData
+}
+
+type Coding700RepoData struct {
+	RepoType         string `json:"repo_type,omitempty"`
+	Language         string `json:"language,omitempty"`
+	RepoURL          string `json:"repo_url,omitempty"`
+	TaskCount        int    `json:"task_count,omitempty"`
+	EnvironmentNotes string `json:"environment_notes,omitempty"`
+	// Dockerfile       string `json:"dockerfile,omitempty"`
+	// Repo             string `json:"repo,omitempty"`
+}
+
+type Coding700PromptData struct {
+	PromptIndex   int    `json:"prompt_index,omitempty"`
+	Prompt        string `json:"prompt,omitempty"`
+	Difficulty    string `json:"difficulty,omitempty"`  // 难度
+	Category      string `json:"category,omitempty"`    // 分类
+	TechStack     string `json:"tech_stack,omitempty"`  // 技术栈
+	ModuleTags    string `json:"module_tags,omitempty"` // 涉及模块
+	ParentRecord3 string `json:"父记录 3"`
+}
+
+type Coding700RolloutData struct {
+	RolloutID     int    `json:"rollout_id,omitempty"`
+	SessionID     string `json:"session_id,omitempty"`
+	ModelName     string `json:"model_name,omitempty"` // 模型名称
+	Score         int    `json:"score,omitempty"`
+	ScoreReason   string `json:"score_reason,omitempty"`
+	GitDiff       string `json:"git_diff,omitempty"`
+	Notes         string `json:"notes,omitempty"`
+	ParentRecord3 string `json:"父记录 3"`
+}
+
+// 上传任务数据
+func Coding700UploadTaskDataHandler(c *cli.Context) error {
+
+	ctx := c.Context
+
+	// 循环WorkHome下所有目录, 判断是否为未上传题目目录, 判断目录中是否有: configWork.WorkDoneFileName
+	dirs, err := os.ReadDir(workHome)
+	if err != nil {
+		return fmt.Errorf("读取目录 %s 失败: %v", workHome, err)
+	}
+
+	for _, dir := range dirs {
+		if !dir.IsDir() {
+			continue
+		}
+		// 判断目录中是否有上传完成标记文件, 有则跳过
+		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
+		if _, err := os.Stat(uploadDoneFile); err == nil {
+			continue
+		}
+		// 判断目录中是否有完成标记文件, 没有则跳过
+		doneFile := filepath.Join(workHome, dir.Name(), configWork.WorkDoneFileName)
+		if _, err := os.Stat(doneFile); os.IsNotExist(err) {
+			continue
+		}
+
+		// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
+		workDir := filepath.Join(workHome, dir.Name())
+		feishuDataList, err := Coding700FormatJsonFile(ctx, workDir)
+		if err != nil {
+			return fmt.Errorf("格式化json文件失败: %v", err)
+		}
+
+		// 循环feishuDataList, 上传到飞ishu
+		for _, feishuData := range feishuDataList {
+			// 上传任务到飞书
+			if err := uploadFeishuData(ctx, feishuData); err != nil {
+				return fmt.Errorf("上传任务到飞书失败: %v", err)
+			} else {
+				fmt.Printf("上传任务到飞书成功: %v\n", feishuData.RecordID)
+			}
+		}
+		// 上传完成后, 写入上传完成标记文件
+		if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
+			return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
+		}
+
+	}
+
+	return nil
+}
+
+// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
+func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding700FeishuData, err error) {
+	// 检查repo.json是否存在, 以及格式是否正确
+	repoJsonDir := filepath.Join(workDir, "repo.json")
+	if _, err = os.Stat(repoJsonDir); os.IsNotExist(err) {
+		return nil, fmt.Errorf("repo.json 不存在")
+	}
+	// 解析repo.json文件
+	// 解析repo.json
+	repoJsonData, err := os.ReadFile(repoJsonDir)
+	if err != nil {
+		return nil, fmt.Errorf("读取工作文件 %s 失败: %v", repoJsonDir, err)
+	}
+	var repoData Coding700RepoData
+	if err = json.Unmarshal(repoJsonData, &repoData); err != nil {
+		return nil, fmt.Errorf("解析工作文件 %s 失败: %v", repoJsonDir, err)
+	}
+
+	// repo.json字段检查
+	if !libraryUtils.InArray(repoData.RepoType, []string{"公有仓库", "私有仓库"}) {
+		return nil, fmt.Errorf("repo_type 只能是 公有仓库 或 私有仓库")
+	}
+	if repoData.Language == "" {
+		return nil, fmt.Errorf("language 不能为空")
+	}
+	if repoData.RepoURL == "" {
+		return nil, fmt.Errorf("repo_url 不能为空")
+	}
+	if repoData.TaskCount <= 0 {
+		return nil, fmt.Errorf("task_count 必须大于0")
+	}
+
+	repoRecordID, err := Coding700GetRepoRecord(ctx, repoData.RepoURL)
+	if err != nil {
+		return nil, fmt.Errorf("获取仓库记录, 飞书报错: %v", err)
+	}
+	ret = append(ret, Coding700FeishuData{
+		RecordID:          repoRecordID,
+		Coding700RepoData: &repoData,
+	})
+
+	// 循环检查prompt_[1-7].json是否存在, 以及格式是否正确
+	for promptId := 1; promptId <= 7; promptId++ {
+		promptDir := filepath.Join(workDir, fmt.Sprintf("prompt_%d", promptId))
+		promptJsonPath := filepath.Join(promptDir, "prompt.json")
+		if _, err = os.Stat(promptJsonPath); os.IsNotExist(err) {
+			return nil, fmt.Errorf("prompt_%d.json 不存在", promptId)
+		}
+		// 解析prompt.json文件
+		promptJsonData, err := os.ReadFile(promptJsonPath)
+		if err != nil {
+			return nil, fmt.Errorf("读取工作文件 %s 失败: %v", promptJsonPath, err)
+		}
+		var promptData Coding700PromptData
+		if err = json.Unmarshal(promptJsonData, &promptData); err != nil {
+			return nil, fmt.Errorf("解析工作文件 %s 失败: %v", promptJsonPath, err)
+		}
+
+		// prompt.json字段检查
+		if !libraryUtils.InArray(promptData.PromptIndex, []int{1, 2, 3, 4, 5, 6, 7}) {
+			return nil, fmt.Errorf("prompt_index 只能是 1-7")
+		}
+		if promptData.Prompt == "" {
+			return nil, fmt.Errorf("prompt 不能为空")
+		}
+		if !libraryUtils.InArray(promptData.Difficulty, []string{"简单", "中等", "困难"}) {
+			return nil, fmt.Errorf("difficulty 只能是 简单, 中等, 难难")
+		}
+		if !libraryUtils.InArray(promptData.Category, []string{"代码生成", "Bug修复/调试", "代码重构", "功能迭代", "测试", "代码理解与分析", "DevOps/工程化"}) {
+			return nil, fmt.Errorf("category 只能是 代码生成, Bug修复/调试, 代码重构, 功能迭代, 测试, 代码理解与分析, DevOps/工程化")
+		}
+		if promptData.TechStack == "" {
+			return nil, fmt.Errorf("tech_stack 不能为空")
+		}
+		if promptData.ModuleTags == "" {
+			return nil, fmt.Errorf("module_tags 不能为空")
+		}
+
+		promptRecordID, err := Coding700GetPromptRecord(ctx, repoRecordID, promptData.PromptIndex)
+		if err != nil {
+			return nil, fmt.Errorf("获取prompt记录, 飞书报错: %v", err)
+		}
+		promptData.ParentRecord3 = repoRecordID
+		ret = append(ret, Coding700FeishuData{
+			RecordID:            promptRecordID,
+			Coding700PromptData: &promptData,
+		})
+
+		// 循环检查rollout[1-5].json是否存在, 以及格式是否正确
+		for rolloutId := 1; rolloutId <= 5; rolloutId++ {
+			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
+			rolloutJsonPath := filepath.Join(rolloutDir, "rollout.json")
+			if _, err = os.Stat(rolloutJsonPath); os.IsNotExist(err) {
+				return nil, fmt.Errorf("rollout.json 不存在")
+			}
+			// 解析rollout.json文件
+			rolloutJsonData, err := os.ReadFile(rolloutJsonPath)
+			if err != nil {
+				return nil, fmt.Errorf("读取工作文件 %s 失败: %v", rolloutJsonPath, err)
+			}
+			var rolloutData Coding700RolloutData
+			if err = json.Unmarshal(rolloutJsonData, &rolloutData); err != nil {
+				return nil, fmt.Errorf("解析工作文件 %s 失败: %v", rolloutJsonPath, err)
+			}
+			// rollout.json字段检查
+			if !libraryUtils.InArray(rolloutData.RolloutID, []int{1, 2, 3, 4, 5}) {
+				return nil, fmt.Errorf("rollout_id 只能是 1-5")
+			}
+			if rolloutData.SessionID == "" {
+				return nil, fmt.Errorf("session_id 不能为空")
+			}
+			if !libraryUtils.InArray(rolloutData.ModelName, []string{"Doubao-Seed-2.0-Code", "GPT5.4", "Gemini 3.1 pro", "DeepSeek-v4", "MinMax-M2.7", "GLM-5.1", "Qwen3.6-Plus"}) {
+				return nil, fmt.Errorf("model_name 只能是 Doubao-Seed-2.0-Code, GPT5.4, Gemini 3.1 pro, DeepSeek-v4, MinMax-M2.7, GLM-5.1, Qwen3.6-Plus")
+			}
+			if !libraryUtils.InArray(rolloutData.Score, []int{0, 1, 2}) {
+				return nil, fmt.Errorf("score 只能是 0, 1, 2")
+			}
+			if rolloutData.ScoreReason == "" {
+				return nil, fmt.Errorf("score_reason 不能为空")
+			}
+
+			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutData.RolloutID)
+			if err != nil {
+				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
+			}
+			rolloutData.ParentRecord3 = promptRecordID
+			ret = append(ret, Coding700FeishuData{
+				RecordID:             rolloutRecordID,
+				Coding700RolloutData: &rolloutData,
+			})
+		}
+	}
+	return ret, nil
+}
+
+func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {
+	req := larkbitable.NewSearchAppTableRecordReqBuilder().
+		AppToken(feishuDocAppToken).
+		TableId(feishuDocTableId).
+		PageSize(1).
+		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+			ViewId(feishuDocViewId).
+			Filter(&larkbitable.FilterInfo{
+				Conjunction: larkcore.StringPtr(`and`),
+				Conditions: []*larkbitable.Condition{
+					{
+						FieldName: larkcore.StringPtr(`repo_url`),
+						Operator:  larkcore.StringPtr(`is`),
+						Value:     []string{repoUrl},
+					},
+				},
+			}).
+			// AutomaticFields().
+			Build()).
+		Build()
+
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
+		return "", nil
+	}
+	return *feishuResp.Data.Items[0].RecordId, nil
+}
+
+func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId int) (ret string, err error) {
+	req := larkbitable.NewSearchAppTableRecordReqBuilder().
+		AppToken(feishuDocAppToken).
+		TableId(feishuDocTableId).
+		PageSize(1).
+		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+			ViewId(feishuDocViewId).
+			Filter(&larkbitable.FilterInfo{
+				Conjunction: larkcore.StringPtr(`and`),
+				Conditions: []*larkbitable.Condition{
+					{
+						FieldName: larkcore.StringPtr(`prompt_index`),
+						Operator:  larkcore.StringPtr(`is`),
+						Value:     []string{fmt.Sprintf("%d", promptId)},
+					},
+					{
+						FieldName: larkcore.StringPtr(`父记录 3`),
+						Operator:  larkcore.StringPtr(`is`),
+						Value:     []string{repoRecordId},
+					},
+				},
+			}).
+			// AutomaticFields().
+			Build()).
+		Build()
+
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
+		return "", nil
+	}
+	return *feishuResp.Data.Items[0].RecordId, nil
+}
+
+func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rolloutId int) (ret string, err error) {
+	req := larkbitable.NewSearchAppTableRecordReqBuilder().
+		AppToken(feishuDocAppToken).
+		TableId(feishuDocTableId).
+		PageSize(1).
+		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+			ViewId(feishuDocViewId).
+			Filter(&larkbitable.FilterInfo{
+				Conjunction: larkcore.StringPtr(`and`),
+				Conditions: []*larkbitable.Condition{
+					{
+						FieldName: larkcore.StringPtr(`rollout_id`),
+						Operator:  larkcore.StringPtr(`is`),
+						Value:     []string{fmt.Sprintf("%d", rolloutId)},
+					},
+					{
+						FieldName: larkcore.StringPtr(`父记录 3`),
+						Operator:  larkcore.StringPtr(`is`),
+						Value:     []string{promptRecordId},
+					},
+				},
+			}).
+			// AutomaticFields().
+			Build()).
+		Build()
+
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
+		return "", nil
+	}
+	return *feishuResp.Data.Items[0].RecordId, nil
+}
+
+func uploadFeishuData(ctx context.Context, feishuData Coding700FeishuData) (err error) {
+	Fields := make(map[string]any)
+	switch {
+	case feishuData.Coding700RepoData != nil:
+		Fields, err = larkcore.StructToMap(feishuData.Coding700RepoData)
+		if err != nil {
+			return fmt.Errorf("repo_data转换飞书多维表格记录字段失败: %w", err)
+		}
+	case feishuData.Coding700PromptData != nil:
+		Fields, err = larkcore.StructToMap(feishuData.Coding700PromptData)
+		if err != nil {
+			return fmt.Errorf("prompt_data转换飞书多维表格记录字段失败: %w", err)
+		}
+	case feishuData.Coding700RolloutData != nil:
+		Fields, err = larkcore.StructToMap(feishuData.Coding700RolloutData)
+		if err != nil {
+			return fmt.Errorf("rollout_data转换飞书多维表格记录字段失败: %w", err)
+		}
+	default:
+		return fmt.Errorf("不支持的记录类型")
+	}
+
+	if feishuData.RecordID == "" {
+		_, err = addFeishuRecord(ctx, Fields)
+		if err != nil {
+			return fmt.Errorf("添加飞书多维表格记录失败: %w", err)
+		}
+		return nil
+	} else {
+		_, err = updateFeishuRecord(ctx, feishuData.RecordID, Fields)
+		if err != nil {
+			return fmt.Errorf("更新飞书多维表格记录失败: %w", err)
+		}
+		return nil
+	}
+}
+
+func addFeishuRecord(ctx context.Context, Fields map[string]any) (resp *larkbitable.CreateAppTableRecordResp, err error) {
+
+	// 创建请求对象
+	req := larkbitable.NewCreateAppTableRecordReqBuilder().
+		AppToken(SoloCoderFeishuDocAppToken).
+		TableId(SoloCoderFeishuDocTableId).
+		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
+			Fields(Fields).
+			Build()).
+		Build()
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, req)
+
+	fmt.Println(larkcore.Prettify(resp))
+	return
+}
+
+func updateFeishuRecord(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
+	// 创建请求对象
+	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
+		AppToken(SoloCoderFeishuDocAppToken).
+		TableId(SoloCoderFeishuDocTableId).
+		RecordId(recordId).
+		// UserIdType(`open_id`).
+		// IgnoreConsistencyCheck(true).
+		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
+			Fields(Fields).
+			Build()).
+		Build()
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
+
+	fmt.Println(larkcore.Prettify(resp))
+	return
 }
