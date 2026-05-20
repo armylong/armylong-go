@@ -40,6 +40,9 @@ func TestGetRolloutRecord(t *testing.T) {
 }
 
 func TestFormatJsonFile(t *testing.T) {
-	ret, err := Coding700FormatJsonFile(`/Users/zhangzelong/works/coding700/05191`)
+	cliCtx := &cli.Context{
+		Context: context.Background(),
+	}
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `/Users/zhangzelong/works/coding700/05191`)
 	fmt.Println(ret, err)
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
+	feishuDriveBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
@@ -303,9 +304,9 @@ func initHandler(projectName string, imageName string) error {
 		"repo_type":         "公有仓库",
 		"language":          "golang",
 		"task_count":        7,
-		"dockerfile":        "",
-		"repo":              "",
 		"environment_notes": "",
+		"dockerfile":        []any{},
+		"repo":              []any{},
 	}
 	repoJsonFile := filepath.Join(projectDir, "repo.json")
 	repoJsonData, err := json.MarshalIndent(repoJson, "", "  ")
@@ -532,8 +533,8 @@ type Coding700RepoData struct {
 	RepoURL          string `json:"repo_url,omitempty"`
 	TaskCount        int    `json:"task_count,omitempty"`
 	EnvironmentNotes string `json:"environment_notes,omitempty"`
-	// Dockerfile       string `json:"dockerfile,omitempty"`
-	// Repo             string `json:"repo,omitempty"`
+	Repo             []any  `json:"repo,omitempty"`
+	Dockerfile       []any  `json:"dockerfile,omitempty"`
 }
 
 type Coding700PromptData struct {
@@ -552,7 +553,7 @@ type Coding700RolloutData struct {
 	ModelName     string `json:"model_name,omitempty"` // 模型名称
 	Score         int    `json:"score,omitempty"`
 	ScoreReason   string `json:"score_reason,omitempty"`
-	GitDiff       string `json:"git_diff,omitempty"`
+	GitDiff       []any  `json:"git_diff,omitempty"`
 	Notes         string `json:"notes,omitempty"`
 	ParentRecord3 string `json:"父记录 3"`
 }
@@ -590,6 +591,10 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			return fmt.Errorf("格式化json文件失败: %v", err)
 		}
 
+		if len(feishuDataList) != 43 {
+			return fmt.Errorf("json文件格式错误, 期望43个记录, 实际 %d", len(feishuDataList))
+		}
+
 		// 循环feishuDataList, 上传到飞ishu
 		for _, feishuData := range feishuDataList {
 			// 上传任务到飞书
@@ -603,7 +608,6 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
 			return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
 		}
-
 	}
 
 	return nil
@@ -645,6 +649,25 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 	if err != nil {
 		return nil, fmt.Errorf("获取仓库记录, 飞书报错: %v", err)
 	}
+
+	repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
+	if err != nil {
+		return nil, fmt.Errorf("上传仓库文件失败: %v", err)
+	}
+	if repoZipFileToken == "" {
+		return nil, fmt.Errorf("repo.zip 不能为空")
+	}
+	repoData.Repo = []any{repoZipFileToken}
+
+	dockerfileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
+	if err != nil {
+		return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
+	}
+	if dockerfileToken == "" {
+		return nil, fmt.Errorf("dockerfile 不能为空")
+	}
+	repoData.Dockerfile = []any{dockerfileToken}
+
 	ret = append(ret, Coding700FeishuData{
 		RecordID:          repoRecordID,
 		Coding700RepoData: &repoData,
@@ -734,6 +757,14 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 			if err != nil {
 				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
 			}
+			gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(rolloutDir, "diff.patch"), feishuDocAppToken)
+			if err != nil {
+				return nil, fmt.Errorf("上传diff.patch文件失败: %v", err)
+			}
+			if gitDiffFileToken == "" {
+				return nil, fmt.Errorf("git_diff 不能为空")
+			}
+			rolloutData.GitDiff = []any{gitDiffFileToken}
 			rolloutData.ParentRecord3 = promptRecordID
 			ret = append(ret, Coding700FeishuData{
 				RecordID:             rolloutRecordID,

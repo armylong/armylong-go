@@ -318,6 +318,11 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 				},
 			},
+			{
+				Name:   "upload",
+				Usage:  "上传任务成果",
+				Action: cmd.Coding700UploadTaskDataHandler,
+			},
 		},
 	})
 
