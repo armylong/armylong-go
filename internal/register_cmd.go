@@ -326,4 +326,16 @@ func RegisterCmd(command command.BaseCommand) {
 		},
 	})
 
+	command.AddCliCommand(&cli.Command{
+		Name:   "obfuscate",
+		Usage:  "混淆Go代码",
+		Action: cmd.GoObfuscateHandler,
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:  "path",
+				Usage: "项目路径",
+			},
+		},
+	})
+
 }
