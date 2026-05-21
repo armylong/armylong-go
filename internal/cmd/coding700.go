@@ -390,20 +390,16 @@ func Coding700ResetHandler(c *cli.Context) error {
 			return fmt.Errorf("删除容器 %s 失败: %v", containerName, err)
 		}
 
-		// 创建容器
-		switch httpPort {
-		case 8001:
-			devHttpPort = 9001
-		case 8002:
-			devHttpPort = 9002
-		case 8003:
-			devHttpPort = 9003
-		case 8004:
-			devHttpPort = 9004
-		case 8005:
-			devHttpPort = 9005
-		default:
-			return fmt.Errorf("容器 %s 端口映射错误", containerName)
+		// 从配置获取devHttpPort
+		devHttpPort = 0
+		for _, c := range Containers {
+			if c.Name == containerName {
+				devHttpPort = c.DevHttpPort
+				break
+			}
+		}
+		if devHttpPort == 0 {
+			return fmt.Errorf("容器 %s 未找到devHttpPort配置", containerName)
 		}
 		if err := createContainer(containerName, imageName, httpPort, sshPort, devHttpPort); err != nil {
 			return err
