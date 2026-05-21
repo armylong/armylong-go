@@ -418,9 +418,9 @@ func Coding700ResetHandler(c *cli.Context) error {
 // 创建容器
 func createContainer(containerName, imageName string, httpPort, sshPort, devHttpPort int) error {
 	if output, err := exec.Command("docker", "run", "-d",
-		"-p", fmt.Sprintf("%d:80", httpPort),
+		// "-p", fmt.Sprintf("%d:80", httpPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
-		"-p", fmt.Sprintf("%d:81", devHttpPort),
+		// "-p", fmt.Sprintf("%d:81", devHttpPort),
 		"--name", containerName,
 		imageName,
 	).CombinedOutput(); err != nil {
@@ -544,7 +544,7 @@ type Coding700PromptData struct {
 	Category      string   `json:"category,omitempty"`    // 分类
 	TechStack     string   `json:"tech_stack,omitempty"`  // 技术栈
 	ModuleTags    string   `json:"module_tags,omitempty"` // 涉及模块
-	ParentRecord3 []string `json:"父记录 3,omitempty"`
+	ParentRecord3 []string `json:"父记录,omitempty"`
 }
 
 type Coding700RolloutData struct {
@@ -555,7 +555,7 @@ type Coding700RolloutData struct {
 	ScoreReason   string                   `json:"score_reason,omitempty"`
 	GitDiff       []Coding700FeishuFileObj `json:"git_diff,omitempty"`
 	Notes         string                   `json:"notes,omitempty"`
-	ParentRecord3 []string                 `json:"父记录 3,omitempty"`
+	ParentRecord3 []string                 `json:"父记录,omitempty"`
 }
 
 type Coding700FeishuFileObj struct {
@@ -859,7 +859,7 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 						Value:     []string{fmt.Sprintf("%d", promptId)},
 					},
 					{
-						FieldName: larkcore.StringPtr(`父记录 3`),
+						FieldName: larkcore.StringPtr(`父记录`),
 						Operator:  larkcore.StringPtr(`is`),
 						Value:     []string{repoRecordId},
 					},
@@ -897,7 +897,7 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 						Value:     []string{fmt.Sprintf("%d", rolloutId)},
 					},
 					{
-						FieldName: larkcore.StringPtr(`父记录 3`),
+						FieldName: larkcore.StringPtr(`父记录`),
 						Operator:  larkcore.StringPtr(`is`),
 						Value:     []string{promptRecordId},
 					},
