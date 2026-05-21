@@ -66,3 +66,25 @@ func Test_baseTablesBusiness_SearchBaseTables(t *testing.T) {
 // 	}
 // 	fmt.Println(larkcore.Prettify(resp))
 // }
+
+func Test_baseTablesBusiness_BaseTableFieldsList(t *testing.T) {
+	// 创建请求对象
+	const (
+		feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
+		feishuDocTableId  = `tblhLmLID4ZMBpDO`
+		feishuDocViewId   = `vewxWP7trZ`
+	)
+	req := larkbitable.NewListAppTableFieldReqBuilder().
+		AppToken(feishuDocAppToken).
+		TableId(feishuDocTableId).
+		ViewId(feishuDocViewId).
+		TextFieldAsArray(true).
+		PageSize(100).
+		// PageToken(`fldwJ4YrtB`).  // 分页标记 不是必填
+		Build()
+	resp, err := BaseTablesBusiness.BaseTableFieldsList(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Println(larkcore.Prettify(resp))
+}

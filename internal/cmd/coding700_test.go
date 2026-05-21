@@ -4,14 +4,16 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
+	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/urfave/cli/v2"
 )
 
 func TestCoding700UploadTaskDataHandler(t *testing.T) {
-	cliCtx := &cli.Context{
-		Context: context.Background(),
-	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Second)
+	defer cancel()
+	cliCtx := &cli.Context{Context: ctx}
 	Coding700UploadTaskDataHandler(cliCtx)
 }
 
@@ -20,7 +22,9 @@ func TestGetRepoRecord(t *testing.T) {
 		Context: context.Background(),
 	}
 	ret, err := Coding700GetRepoRecord(cliCtx.Context, `https://github.com/armylong/20260516-01`)
-	fmt.Println(ret, err)
+
+	fmt.Println(larkcore.Prettify(ret))
+	fmt.Println(err)
 }
 
 func TestGetPromptRecord(t *testing.T) {
@@ -28,7 +32,8 @@ func TestGetPromptRecord(t *testing.T) {
 		Context: context.Background(),
 	}
 	ret, err := Coding700GetPromptRecord(cliCtx.Context, `recvjQynRX9hqm`, 2)
-	fmt.Println(ret, err)
+	fmt.Println(err)
+	fmt.Println(larkcore.Prettify(ret))
 }
 
 func TestGetRolloutRecord(t *testing.T) {
@@ -36,7 +41,8 @@ func TestGetRolloutRecord(t *testing.T) {
 		Context: context.Background(),
 	}
 	ret, err := Coding700GetRolloutRecord(cliCtx.Context, `recvjSJmvzjwn1`, 1)
-	fmt.Println(ret, err)
+	fmt.Println(err)
+	fmt.Println(larkcore.Prettify(ret))
 }
 
 func TestFormatJsonFile(t *testing.T) {
@@ -44,5 +50,6 @@ func TestFormatJsonFile(t *testing.T) {
 		Context: context.Background(),
 	}
 	ret, err := Coding700FormatJsonFile(cliCtx.Context, `/Users/zhangzelong/works/coding700/05191`)
-	fmt.Println(ret, err)
+	fmt.Println(err)
+	fmt.Println(larkcore.Prettify(ret))
 }
