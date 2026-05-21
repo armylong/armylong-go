@@ -46,7 +46,7 @@ var Containers []container = []container{
 	{
 		Name:        "2221",
 		SshPort:     2221,
-		HttpPort:    8001,
+		HttpPort:    81,
 		DevHttpPort: 9001,
 		ModelName:   "Doubao-Seed-2.0-Code",
 		RolloutId:   1,
@@ -54,7 +54,7 @@ var Containers []container = []container{
 	{
 		Name:        "2222",
 		SshPort:     2222,
-		HttpPort:    8002,
+		HttpPort:    82,
 		DevHttpPort: 9002,
 		ModelName:   "gpt-5.4",
 		RolloutId:   2,
@@ -62,7 +62,7 @@ var Containers []container = []container{
 	{
 		Name:        "2223",
 		SshPort:     2223,
-		HttpPort:    8003,
+		HttpPort:    83,
 		DevHttpPort: 9003,
 		ModelName:   "gemini-3.1-p",
 		RolloutId:   3,
@@ -70,7 +70,7 @@ var Containers []container = []container{
 	{
 		Name:        "2224",
 		SshPort:     2224,
-		HttpPort:    8004,
+		HttpPort:    84,
 		DevHttpPort: 9004,
 		ModelName:   "DeepSeek-v4-Pro",
 		RolloutId:   4,
@@ -78,7 +78,7 @@ var Containers []container = []container{
 	{
 		Name:        "2225",
 		SshPort:     2225,
-		HttpPort:    8005,
+		HttpPort:    85,
 		DevHttpPort: 9005,
 		ModelName:   "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
 		RolloutId:   5,
@@ -418,7 +418,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 // 创建容器
 func createContainer(containerName, imageName string, httpPort, sshPort, devHttpPort int) error {
 	if output, err := exec.Command("docker", "run", "-d",
-		// "-p", fmt.Sprintf("%d:80", httpPort),
+		"-p", fmt.Sprintf("%d:80", httpPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
 		// "-p", fmt.Sprintf("%d:81", devHttpPort),
 		"--name", containerName,
