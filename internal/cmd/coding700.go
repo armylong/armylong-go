@@ -534,24 +534,24 @@ type Coding700RepoData struct {
 }
 
 type Coding700PromptData struct {
-	PromptIndex   string   `json:"prompt_index,omitempty"`
-	Prompt        string   `json:"prompt,omitempty"`
-	Difficulty    string   `json:"difficulty,omitempty"`  // 难度
-	Category      string   `json:"category,omitempty"`    // 分类
-	TechStack     string   `json:"tech_stack,omitempty"`  // 技术栈
-	ModuleTags    string   `json:"module_tags,omitempty"` // 涉及模块
-	ParentRecord3 []string `json:"父记录,omitempty"`
+	PromptIndex  string   `json:"prompt_index,omitempty"`
+	Prompt       string   `json:"prompt,omitempty"`
+	Difficulty   string   `json:"difficulty,omitempty"`  // 难度
+	Category     string   `json:"category,omitempty"`    // 分类
+	TechStack    string   `json:"tech_stack,omitempty"`  // 技术栈
+	ModuleTags   string   `json:"module_tags,omitempty"` // 涉及模块
+	ParentRecord []string `json:"父记录,omitempty"`
 }
 
 type Coding700RolloutData struct {
-	RolloutID     string                   `json:"rollout_id,omitempty"`
-	SessionID     string                   `json:"session_id,omitempty"`
-	ModelName     string                   `json:"model_name,omitempty"` // 模型名称
-	Score         string                   `json:"score,omitempty"`
-	ScoreReason   string                   `json:"score_reason,omitempty"`
-	GitDiff       []Coding700FeishuFileObj `json:"git_diff,omitempty"`
-	Notes         string                   `json:"notes,omitempty"`
-	ParentRecord3 []string                 `json:"父记录,omitempty"`
+	RolloutID    string                   `json:"rollout_id,omitempty"`
+	SessionID    string                   `json:"session_id,omitempty"`
+	ModelName    string                   `json:"model_name,omitempty"` // 模型名称
+	Score        string                   `json:"score,omitempty"`
+	ScoreReason  string                   `json:"score_reason,omitempty"`
+	GitDiff      []Coding700FeishuFileObj `json:"git_diff,omitempty"`
+	Notes        string                   `json:"notes,omitempty"`
+	ParentRecord []string                 `json:"父记录,omitempty"`
 }
 
 type Coding700FeishuFileObj struct {
@@ -573,6 +573,7 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		if !dir.IsDir() {
 			continue
 		}
+
 		// 判断目录中是否有上传完成标记文件, 有则跳过
 		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
 		if _, err := os.Stat(uploadDoneFile); err == nil {
@@ -596,22 +597,37 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		}
 
 		// 循环feishuDataList, 上传到飞ishu
+		repoRecordId := ""
+		beforePromptRecordId := ""
 		for _, feishuData := range feishuDataList {
-			// 上传任务到飞书
-			logStr := fmt.Sprintf("recordID: %s", feishuData.RecordID)
+			logStr := ""
 			if feishuData.Coding700RepoData != nil {
-				repoURL := feishuData.Coding700RepoData.RepoURL
-				logStr += fmt.Sprintf(", repoURL: %s", repoURL)
+				// 上传任务到飞书(这个放到最前面, 是为了拿第一个记录id)
+				_, err = uploadFeishuData(ctx, &feishuData)
+				repoRecordId = feishuData.RecordID
+
+				logStr = fmt.Sprintf("recordID: %s, repoURL: %s", feishuData.RecordID, feishuData.Coding700RepoData.RepoURL)
+			} else if feishuData.Coding700PromptData != nil {
+				// 上传任务到飞书
+				feishuData.Coding700PromptData.ParentRecord = []string{repoRecordId}
+				_, err = uploadFeishuData(ctx, &feishuData)
+				beforePromptRecordId = feishuData.RecordID
+
+				logStr = fmt.Sprintf("recordID: %s, - promptIndex: %s", feishuData.RecordID, feishuData.Coding700PromptData.PromptIndex)
+			} else if feishuData.Coding700RolloutData != nil {
+				// 上传任务到飞书
+				feishuData.Coding700RolloutData.ParentRecord = []string{beforePromptRecordId}
+				_, err = uploadFeishuData(ctx, &feishuData)
+
+				logStr = fmt.Sprintf("recordID: %s, -- rolloutID: %s", feishuData.RecordID, feishuData.Coding700RolloutData.RolloutID)
+			} else {
+				return fmt.Errorf("飞书记录结构体异常, 实际 %s", feishuData.RecordID)
 			}
-			if feishuData.Coding700PromptData != nil {
-				promptIndex := feishuData.Coding700PromptData.PromptIndex
-				logStr += fmt.Sprintf(", - promptIndex: %s", promptIndex)
+
+			if feishuData.RecordID == "" {
+				return fmt.Errorf("上传任务到飞书失败, %s, err: %v", logStr, err)
 			}
-			if feishuData.Coding700RolloutData != nil {
-				rolloutID := feishuData.Coding700RolloutData.RolloutID
-				logStr += fmt.Sprintf(", -- rolloutID: %s", rolloutID)
-			}
-			if err := uploadFeishuData(ctx, feishuData); err != nil {
+			if err != nil {
 				return fmt.Errorf("上传任务到飞书失败, %s, err: %v", logStr, err)
 			} else {
 				fmt.Printf("上传任务到飞书成功, %s\n", logStr)
@@ -740,7 +756,7 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 		if err != nil {
 			return nil, fmt.Errorf("获取prompt记录, 飞书报错: %v", err)
 		}
-		promptData.ParentRecord3 = []string{repoRecordID}
+		promptData.ParentRecord = []string{repoRecordID}
 		ret = append(ret, Coding700FeishuData{
 			RecordID:            promptRecordID,
 			Coding700PromptData: &promptData,
@@ -796,7 +812,7 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 					FileToken: gitDiffFileToken,
 				},
 			}
-			rolloutData.ParentRecord3 = []string{promptRecordID}
+			rolloutData.ParentRecord = []string{promptRecordID}
 			ret = append(ret, Coding700FeishuData{
 				RecordID:             rolloutRecordID,
 				Coding700RolloutData: &rolloutData,
@@ -913,7 +929,7 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
-func uploadFeishuData(ctx context.Context, feishuData Coding700FeishuData) (err error) {
+func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData) (ret string, err error) {
 	time.Sleep(1 * time.Second)
 	Fields := make(map[string]any)
 	switch {
@@ -927,23 +943,24 @@ func uploadFeishuData(ctx context.Context, feishuData Coding700FeishuData) (err 
 		b, _ := json.Marshal(feishuData.Coding700RolloutData)
 		json.Unmarshal(b, &Fields)
 	default:
-		return fmt.Errorf("不支持的记录类型")
+		return "", fmt.Errorf("不支持的记录类型")
 	}
 
 	if feishuData.RecordID == "" {
 		feishuResp, err := addFeishuRecord(ctx, Fields)
 		if err != nil {
 			fmt.Println(larkcore.Prettify(feishuResp))
-			return fmt.Errorf("添加飞书多维表格记录失败: %w", err)
+			return "", fmt.Errorf("添加飞书多维表格记录失败: %w", err)
 		}
-		return nil
+		feishuData.RecordID = *feishuResp.Data.Record.RecordId
+		return feishuData.RecordID, nil
 	} else {
 		feishuResp, err := updateFeishuRecord(ctx, feishuData.RecordID, Fields)
 		if err != nil {
 			fmt.Println(larkcore.Prettify(feishuResp))
-			return fmt.Errorf("更新飞书多维表格记录失败: %w", err)
+			return "", fmt.Errorf("更新飞书多维表格记录失败: %w", err)
 		}
-		return nil
+		return feishuData.RecordID, nil
 	}
 }
 
