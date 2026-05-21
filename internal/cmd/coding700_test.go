@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"testing"
 	"time"
@@ -9,6 +10,15 @@ import (
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/urfave/cli/v2"
 )
+
+func TestCoding700InitHandler(t *testing.T) {
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("base", "base", "基础项目名称")
+	// flagSet.String("project", "project", "项目名称")
+	// flagSet.String("image", "repo", "镜像名称")
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	Coding700InitHandler(cliCtx)
+}
 
 func TestCoding700UploadTaskDataHandler(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Second)

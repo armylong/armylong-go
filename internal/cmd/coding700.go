@@ -124,7 +124,7 @@ func cpHandler(baseProjectName string) error {
 	for _, entry := range entries {
 		name := entry.Name()
 		if strings.HasPrefix(name, prefix) {
-			parts := strings.SplitN(name, "-", 2)
+			parts := strings.SplitN(name, prefix, 2)
 			if len(parts) == 2 {
 				if n, err := strconv.Atoi(parts[1]); err == nil {
 					seqs = append(seqs, n)
