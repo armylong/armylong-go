@@ -34,54 +34,54 @@ const (
 )
 
 type container struct {
-	Name        string
-	SshPort     int
-	HttpPort    int
-	DevHttpPort int
-	ModelName   string
-	RolloutId   int
+	Name     string
+	SshPort  int
+	HttpPort int
+	PromptId int
 }
 
 var Containers []container = []container{
 	{
-		Name:        "2221",
-		SshPort:     2221,
-		HttpPort:    81,
-		DevHttpPort: 9001,
-		ModelName:   "Doubao-Seed-2.0-Code",
-		RolloutId:   1,
+		Name:     "2221",
+		SshPort:  2221,
+		HttpPort: 81,
+		PromptId: 1,
 	},
 	{
-		Name:        "2222",
-		SshPort:     2222,
-		HttpPort:    82,
-		DevHttpPort: 9002,
-		ModelName:   "gpt-5.4",
-		RolloutId:   2,
+		Name:     "2222",
+		SshPort:  2222,
+		HttpPort: 82,
+		PromptId: 2,
 	},
 	{
-		Name:        "2223",
-		SshPort:     2223,
-		HttpPort:    83,
-		DevHttpPort: 9003,
-		ModelName:   "gemini-3.1-p",
-		RolloutId:   3,
+		Name:     "2223",
+		SshPort:  2223,
+		HttpPort: 83,
+		PromptId: 3,
 	},
 	{
-		Name:        "2224",
-		SshPort:     2224,
-		HttpPort:    84,
-		DevHttpPort: 9004,
-		ModelName:   "DeepSeek-v4-Pro",
-		RolloutId:   4,
+		Name:     "2224",
+		SshPort:  2224,
+		HttpPort: 84,
+		PromptId: 4,
 	},
 	{
-		Name:        "2225",
-		SshPort:     2225,
-		HttpPort:    85,
-		DevHttpPort: 9005,
-		ModelName:   "MinMax-M2.7,GLM-5.1,Qwen3.6-Plus",
-		RolloutId:   5,
+		Name:     "2225",
+		SshPort:  2225,
+		HttpPort: 85,
+		PromptId: 5,
+	},
+	{
+		Name:     "2226",
+		SshPort:  2226,
+		HttpPort: 86,
+		PromptId: 6,
+	},
+	{
+		Name:     "2227",
+		SshPort:  2227,
+		HttpPort: 87,
+		PromptId: 7,
 	},
 }
 
@@ -124,7 +124,7 @@ func cpHandler(baseProjectName string) error {
 	for _, entry := range entries {
 		name := entry.Name()
 		if strings.HasPrefix(name, prefix) {
-			parts := strings.SplitN(name, prefix, 2)
+			parts := strings.SplitN(name, "_", 2)
 			if len(parts) == 2 {
 				if n, err := strconv.Atoi(parts[1]); err == nil {
 					seqs = append(seqs, n)
@@ -138,7 +138,7 @@ func cpHandler(baseProjectName string) error {
 	}
 
 	// 拷贝目录
-	dstDir := filepath.Join(workHome, fmt.Sprintf("%s%d", prefix, seq))
+	dstDir := filepath.Join(workHome, fmt.Sprintf("%s_%d", prefix, seq))
 	cmd := exec.Command("cp", "-r", srcDir, dstDir)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
@@ -258,12 +258,11 @@ func initHandler(projectName string, imageName string) error {
 	for _, container := range Containers {
 		sshPort := container.SshPort
 		httpPort := container.HttpPort
-		devHttpPort := container.DevHttpPort
-		if err := createContainer(container.Name, imageName, httpPort, sshPort, devHttpPort); err != nil {
+		if err := createContainer(container.Name, imageName, httpPort, sshPort); err != nil {
 			return err
 		}
 		containerNames = append(containerNames, container.Name)
-		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d, devHttp=%d)\n", container.Name, httpPort, sshPort, devHttpPort)
+		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", container.Name, httpPort, sshPort)
 	}
 
 	// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
@@ -320,103 +319,42 @@ func initHandler(projectName string, imageName string) error {
 	return nil
 }
 
-// 重置某个容器
+// 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
 	// projectName := c.String(`project`)
 	// if projectName == "" {
 	// 	return fmt.Errorf("project is required")
 	// }
-	containersStr := c.String(`container`)
+	promptId := cast.ToInt(c.String(`prompt_id`))
 
-	var containerNames []string
-	if containersStr == "" {
-		for _, container := range Containers {
-			containerNames = append(containerNames, container.Name)
-		}
-	} else {
-		containerNames = strings.Split(containersStr, ",")
+	if promptId == 0 {
+		return fmt.Errorf("prompt_id is required")
 	}
 
-	// 重启容器
-	for _, containerName := range containerNames {
-		// 获取容器的镜像名称
-		output, err := exec.Command("docker", "inspect", "--format={{.Config.Image}}", containerName).Output()
-		if err != nil {
-			return fmt.Errorf("获取容器 %s 镜像名称失败: %v", containerName, err)
-		}
-		imageName := strings.TrimSpace(string(output))
-
-		// 获取容器的端口映射（通过inspect获取，停止的容器也能查到）
-		portOutput, err := exec.Command("docker", "inspect", "--format={{range $p, $conf := .HostConfig.PortBindings}}{{if $conf}}-p {{(index $conf 0).HostPort}}:{{$p}} {{end}}{{end}}", containerName).Output()
-		if err != nil {
-			return fmt.Errorf("获取容器 %s 端口映射失败: %v", containerName, err)
-		}
-		ports := strings.TrimSpace(string(portOutput))
-		fmt.Printf("容器 %s 镜像: %s, 端口: %s\n", containerName, imageName, ports)
-
-		var httpPort, sshPort, devHttpPort int
-		for _, item := range strings.Split(ports, " ") {
-			item = strings.TrimSpace(item)
-			if item == "" || item == "-p" {
-				continue
-			}
-			// 格式: 2221:22/tcp
-			if !strings.Contains(item, ":") || !strings.Contains(item, "/tcp") {
-				continue
-			}
-			mappingParts := strings.SplitN(item, ":", 2)
-			if len(mappingParts) != 2 {
-				continue
-			}
-			hostPort, err := strconv.Atoi(mappingParts[0])
-			if err != nil {
-				continue
-			}
-			containerPort := strings.Split(mappingParts[1], "/")[0]
-
-			switch containerPort {
-			case "80":
-				httpPort = hostPort
-			case "22":
-				sshPort = hostPort
-			}
-		}
-		if httpPort == 0 || sshPort == 0 {
-			return fmt.Errorf("容器 %s 端口映射错误", containerName)
-		}
-
-		// 删除旧容器
-		if err := exec.Command("docker", "rm", "-f", containerName).Run(); err != nil {
-			return fmt.Errorf("删除容器 %s 失败: %v", containerName, err)
-		}
-
-		// 从配置获取devHttpPort
-		devHttpPort = 0
-		for _, c := range Containers {
-			if c.Name == containerName {
-				devHttpPort = c.DevHttpPort
-				break
-			}
-		}
-		if devHttpPort == 0 {
-			return fmt.Errorf("容器 %s 未找到devHttpPort配置", containerName)
-		}
-		if err := createContainer(containerName, imageName, httpPort, sshPort, devHttpPort); err != nil {
-			return err
-		}
-
-		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d, devHttp=%d)\n", containerName, httpPort, sshPort, devHttpPort)
+	container := getContainerByPromptId(promptId)
+	if container == nil {
+		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 	}
 
+	// 删除旧容器
+	if err := exec.Command("docker", "rm", "-f", container.Name).Run(); err != nil {
+		return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
+	}
+
+	// 启动新容器
+	if err := createContainer(container.Name, defaultImageName, container.HttpPort, container.SshPort); err != nil {
+		return err
+	}
+
+	fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", container.Name, container.HttpPort, container.SshPort)
 	return nil
 }
 
 // 创建容器
-func createContainer(containerName, imageName string, httpPort, sshPort, devHttpPort int) error {
+func createContainer(containerName, imageName string, httpPort, sshPort int) error {
 	if output, err := exec.Command("docker", "run", "-d",
 		"-p", fmt.Sprintf("%d:80", httpPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
-		// "-p", fmt.Sprintf("%d:81", devHttpPort),
 		"--name", containerName,
 		imageName,
 	).CombinedOutput(); err != nil {
@@ -438,26 +376,21 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	if projectName == "" {
 		return fmt.Errorf("projectName is required")
 	}
+
 	promptId := cast.ToInt(c.String(`prompt_id`))
 	if promptId == 0 {
 		return fmt.Errorf("请输入题目ID")
 	}
-	rolloutIdsStr := c.String(`rollout_id`)
 
-	var rolloutIds []int
-	if rolloutIdsStr == "" {
-		for _, container := range Containers {
-			rolloutIds = append(rolloutIds, cast.ToInt(container.RolloutId))
-		}
-	} else {
-		rolloutIdsTmp := strings.Split(rolloutIdsStr, ",")
-		for _, rolloutIdStr := range rolloutIdsTmp {
-			rolloutId := cast.ToInt(rolloutIdStr)
-			if rolloutId == 0 {
-				return fmt.Errorf("rolloutId %s 格式错误", rolloutIdStr)
-			}
-			rolloutIds = append(rolloutIds, rolloutId)
-		}
+	rolloutId := cast.ToInt(c.String(`rollout_id`))
+	if rolloutId == 0 {
+		return fmt.Errorf("请输入子任务ID")
+	}
+
+	// 题目对应的容器
+	container := getContainerByPromptId(promptId)
+	if container == nil {
+		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 	}
 
 	projectDir := filepath.Join(workHome, projectName)
@@ -471,49 +404,42 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 			return fmt.Errorf("创建提示词目录 %s 失败: %v", promptDir, err)
 		}
 	}
-	for _, rolloutId := range rolloutIds {
-		containerName := getContainerNameByRolloutId(rolloutId)
-		if containerName == "" {
-			return fmt.Errorf("rolloutId %d 对应的容器不存在", rolloutId)
-		}
 
-		// 不存在就创建子任务目录
-		rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
-		if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
-			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
-				return fmt.Errorf("创建子任务目录 %s 失败: %v", rolloutDir, err)
-			}
+	// 不存在就创建子任务目录
+	rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
+	if _, err := os.Stat(rolloutDir); os.IsNotExist(err) {
+		if err := os.MkdirAll(rolloutDir, 0755); err != nil {
+			return fmt.Errorf("创建子任务目录 %s 失败: %v", rolloutDir, err)
 		}
-
-		// 拷贝diff文件
-		patchFilePath := filepath.Join(rolloutDir, `diff.patch`)
-		output, err := exec.Command("docker", "exec", containerName, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
-		if err != nil {
-			return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
-		}
-		if err := os.WriteFile(patchFilePath, output, 0644); err != nil {
-			return fmt.Errorf("写入patch文件失败: %v", err)
-		}
-		fmt.Printf("diff文件生成 成功: %s\n", patchFilePath)
-
-		// 拷贝/app目录
-		if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", containerName), rolloutDir).Run(); err != nil {
-			return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", containerName, rolloutDir, err)
-		}
-		fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
-
 	}
+
+	// 拷贝diff文件
+	patchFilePath := filepath.Join(rolloutDir, `diff.patch`)
+	output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
+	if err != nil {
+		return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
+	}
+	if err := os.WriteFile(patchFilePath, output, 0644); err != nil {
+		return fmt.Errorf("写入patch文件失败: %v", err)
+	}
+	fmt.Printf("diff文件生成 成功: %s\n", patchFilePath)
+
+	// 拷贝/app目录
+	if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", container.Name), rolloutDir).Run(); err != nil {
+		return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", container.Name, rolloutDir, err)
+	}
+	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
 
 	return nil
 }
 
-func getContainerNameByRolloutId(rolloutId int) string {
-	for _, container := range Containers {
-		if container.RolloutId == rolloutId {
-			return container.Name
+func getContainerByPromptId(promptId int) *container {
+	for _, c := range Containers {
+		if c.PromptId == promptId {
+			return &c
 		}
 	}
-	return ""
+	return nil
 }
 
 type Coding700FeishuData struct {

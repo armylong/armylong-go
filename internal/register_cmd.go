@@ -294,8 +294,8 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "项目名称",
 					},
 					&cli.StringFlag{
-						Name:  "container",
-						Usage: "容器名称",
+						Name:  "prompt_id",
+						Usage: "题目ID",
 					},
 				},
 			},
