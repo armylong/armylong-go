@@ -140,7 +140,10 @@ func cpHandler(baseProjectName string) error {
 
 	// 拷贝目录
 	dstDir := filepath.Join(workHome, fmt.Sprintf("%s_%d", prefix, seq))
-	cmd := exec.Command("cp", "-r", srcDir, dstDir)
+	cmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"cp -r %s %s",
+		srcDir, dstDir,
+	))
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
 	}
@@ -162,10 +165,16 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 	remoteRepoUrl := ""
 	if gitInitYn {
 		// 删除远程仓库 gh repo delete armylong/longt --yes
-		cmd := exec.Command("gh", "api", "repos/armylong/"+projectName)
+		cmd := exec.Command("sh", "-c", fmt.Sprintf(
+			"gh api repos/armylong/%s",
+			projectName,
+		))
 		output, err := cmd.CombinedOutput()
 		if err == nil {
-			cmd = exec.Command("gh", "repo", "delete", "armylong/"+projectName, "--yes")
+			cmd = exec.Command("sh", "-c", fmt.Sprintf(
+				"gh repo delete armylong/%s --yes",
+				projectName,
+			))
 			cmd.Dir = repoDir
 			if output, err := cmd.CombinedOutput(); err != nil {
 				return fmt.Errorf("gh repo delete 失败: %v, output: %s", err, string(output))
@@ -185,7 +194,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("git目录删除成功: %s\n", gitDir)
 
 		// 初始化git仓库: git init
-		cmd = exec.Command("git", "init")
+		cmd = exec.Command("sh", "-c", "git init")
 		cmd.Dir = repoDir
 		if output, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("git init 失败: %v, output: %s", err, string(output))
@@ -193,7 +202,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("git init 成功: %s\n", repoDir)
 
 		// 添加所有文件到git仓库: git add .
-		cmd = exec.Command("git", "add", ".")
+		cmd = exec.Command("sh", "-c", "git add .")
 		cmd.Dir = repoDir
 		if output, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("git add 失败: %v, output: %s", err, string(output))
@@ -201,7 +210,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("git add 成功: %s\n", repoDir)
 
 		// 提交所有文件到git仓库: git commit -m "first commit"
-		cmd = exec.Command("git", "commit", "-m", "first commit")
+		cmd = exec.Command("sh", "-c", `git commit -m "first commit"`)
 		cmd.Dir = repoDir
 		if output, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("git commit 失败: %v, output: %s", err, string(output))
@@ -209,7 +218,10 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("git commit 成功: %s\n", repoDir)
 
 		// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
-		cmd = exec.Command("gh", "repo", "create", projectName, "--public", "--source=.", "--push")
+		cmd = exec.Command("sh", "-c", fmt.Sprintf(
+			"gh repo create %s --public --source=. --push",
+			projectName,
+		))
 		cmd.Dir = repoDir
 		if output, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
@@ -217,7 +229,10 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("gh repo create 成功: %s\n", repoDir)
 
 		// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
-		cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
+		cmd = exec.Command("sh", "-c", fmt.Sprintf(
+			"gh repo view armylong/%s --json url --jq .url",
+			projectName,
+		))
 		if output, err := cmd.CombinedOutput(); err == nil {
 			remoteRepoUrl = strings.TrimSpace(string(output))
 			fmt.Printf("远程仓库url: %s\n", remoteRepoUrl)
@@ -236,15 +251,24 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 
 	// 如果imageName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
 	if imageName != "" {
-		exec.Command("docker", "rmi", "-f", imageName).Run()
+		exec.Command("sh", "-c", fmt.Sprintf(
+			"docker rmi -f %s",
+			imageName,
+		)).Run()
 		fmt.Printf("旧镜像删除成功: %s\n", imageName)
 	} else {
 		imageName = defaultImageName
 	}
 
 	// 如果镜像不存在, 则构建
-	if err := exec.Command("docker", "image", "inspect", imageName).Run(); err != nil {
-		cmd := exec.Command("docker", "build", "-t", imageName, "-f", "Dockerfile.dev", ".")
+	if err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker image inspect %s",
+		imageName,
+	)).Run(); err != nil {
+		cmd := exec.Command("sh", "-c", fmt.Sprintf(
+			"docker build -t %s -f Dockerfile.dev .",
+			imageName,
+		))
 		cmd.Dir = projectDir
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -258,7 +282,10 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 
 	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
 	zipFile := filepath.Join(projectDir, "repo.zip")
-	cmd := exec.Command("zip", "-r", zipFile, ".")
+	cmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"zip -r %s .",
+		zipFile,
+	))
 	cmd.Dir = repoDir
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
@@ -318,7 +345,10 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 
 		// 删除旧容器
-		if err := exec.Command("docker", "rm", "-f", container.Name).Run(); err != nil {
+		if err := exec.Command("sh", "-c", fmt.Sprintf(
+			"docker rm -f %s",
+			container.Name,
+		)).Run(); err != nil {
 			return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
 		}
 
@@ -335,19 +365,16 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 // 创建容器
 func createContainer(containerName, imageName string, repoPort, httpPort, sshPort int) error {
-	if output, err := exec.Command("docker", "run", "-d",
-		"-p", fmt.Sprintf("%d:%d", httpPort, repoPort),
-		"-p", fmt.Sprintf("%d:22", sshPort),
-		"-v", fmt.Sprintf("%s/.trae-cn-server:/root/.trae-cn-server", workHome),
-		"--name", containerName,
-		imageName,
-	).CombinedOutput(); err != nil {
+	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker run -d -p %d:%d -p %d:22 -v %s/.trae-cn-server:/root/.trae-cn-server --name %s %s",
+		httpPort, repoPort, sshPort, workHome, containerName, imageName,
+	)).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 	}
 	// 将容器内的环境变量写入/etc/profile.d/docker-env.sh, 使SSH登录后也能读取
-	if output, err := exec.Command("docker", "exec", containerName, "sh", "-c",
-		"export -p > /etc/profile.d/docker-env.sh",
-	).CombinedOutput(); err != nil {
+	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", containerName,
+	)).CombinedOutput(); err != nil {
 		return fmt.Errorf("导出环境变量到 %s 失败: %v, output: %s", containerName, err, string(output))
 	}
 	return nil
@@ -400,7 +427,10 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	// 拷贝diff文件 (prompt_id - 1) * 5 + rollout_id.patch
 	diffFileName := getDiffFileName(promptId, rolloutId)
 	patchFilePath := filepath.Join(rolloutDir, diffFileName)
-	output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
+	output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker exec %s sh -c 'cd /app && git add -A && git diff --cached'",
+		container.Name,
+	)).Output()
 	if err != nil {
 		return fmt.Errorf("diff %s 生成 失败: %v, output: %s", diffFileName, err, string(output))
 	}
@@ -410,7 +440,10 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	fmt.Printf("diff %s 生成 成功: %s\n", diffFileName, patchFilePath)
 
 	// 拷贝/app目录
-	if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", container.Name), rolloutDir).Run(); err != nil {
+	if err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker cp %s:/app %s",
+		container.Name, rolloutDir,
+	)).Run(); err != nil {
 		return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", container.Name, rolloutDir, err)
 	}
 	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
