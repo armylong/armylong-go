@@ -302,6 +302,10 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "prompt_id",
 						Usage: "题目ID列表, 逗号分割",
 					},
+					&cli.IntFlag{
+						Name:  "repo_port",
+						Usage: "仓库代码暴漏的端口",
+					},
 				},
 			},
 			{

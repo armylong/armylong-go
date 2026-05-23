@@ -297,6 +297,11 @@ func Coding700ResetHandler(c *cli.Context) error {
 	}
 	promptIdStrList := strings.Split(promptIdStr, ",")
 
+	repoPort := cast.ToInt(c.String(`repo_port`))
+	if repoPort == 0 {
+		return fmt.Errorf("请指定仓库代码暴漏的端口是多少")
+	}
+
 	for _, promptIdStr := range promptIdStrList {
 		promptId := cast.ToInt(promptIdStr)
 		if promptId == 0 {
@@ -315,7 +320,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 
 		// 启动新容器
-		if err := createContainer(container.Name, defaultImageName, container.HttpPort, container.SshPort); err != nil {
+		if err := createContainer(container.Name, defaultImageName, repoPort, container.HttpPort, container.SshPort); err != nil {
 			return err
 		}
 
@@ -326,9 +331,9 @@ func Coding700ResetHandler(c *cli.Context) error {
 }
 
 // 创建容器
-func createContainer(containerName, imageName string, httpPort, sshPort int) error {
+func createContainer(containerName, imageName string, repoPort, httpPort, sshPort int) error {
 	if output, err := exec.Command("docker", "run", "-d",
-		"-p", fmt.Sprintf("%d:80", httpPort),
+		"-p", fmt.Sprintf("%d:%d", httpPort, repoPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
 		"--name", containerName,
 		imageName,
