@@ -248,23 +248,6 @@ func initHandler(projectName string, imageName string) error {
 		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
-	// 启动五个docker容器
-	// docker run -d -p 8001:80 -p 2221:22 --name 2221 [repoName]
-	// docker run -d -p 8002:80 -p 2222:22 --name 2222 [repoName]
-	// docker run -d -p 8003:80 -p 2223:22 --name 2223 [repoName]
-	// docker run -d -p 8004:80 -p 2224:22 --name 2224 [repoName]
-	// docker run -d -p 8005:80 -p 2225:22 --name 2225 [repoName]
-	containerNames := []string{}
-	for _, container := range Containers {
-		sshPort := container.SshPort
-		httpPort := container.HttpPort
-		if err := createContainer(container.Name, imageName, httpPort, sshPort); err != nil {
-			return err
-		}
-		containerNames = append(containerNames, container.Name)
-		fmt.Printf("容器启动成功: %s (http=%d, ssh=%d)\n", container.Name, httpPort, sshPort)
-	}
-
 	// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
 	remoteRepoUrl := ""
 	cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
@@ -280,22 +263,6 @@ func initHandler(projectName string, imageName string) error {
 		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
 	}
 	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
-
-	// 将重要数据写入到 projectDir 的 project.json中
-	projectJson := map[string]string{
-		"project_name":      projectName,
-		"repo_url":          remoteRepoUrl,
-		"docker_image":      imageName,
-		"docker_containers": strings.Join(containerNames, ","),
-	}
-	projectJsonFile := filepath.Join(projectDir, "project.json")
-	projectJsonData, err := json.MarshalIndent(projectJson, "", "  ")
-	if err != nil {
-		return fmt.Errorf("写入project.json失败: %v", err)
-	}
-	if err = os.WriteFile(projectJsonFile, projectJsonData, 0644); err != nil {
-		return fmt.Errorf("写入project.json失败: %v", err)
-	}
 
 	// 写入repo.json
 	repoJson := map[string]any{
@@ -321,10 +288,6 @@ func initHandler(projectName string, imageName string) error {
 
 // 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
-	// projectName := c.String(`project`)
-	// if projectName == "" {
-	// 	return fmt.Errorf("project is required")
-	// }
 	promptId := cast.ToInt(c.String(`prompt_id`))
 
 	if promptId == 0 {
@@ -414,15 +377,16 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	}
 
 	// 拷贝diff文件
-	patchFilePath := filepath.Join(rolloutDir, `diff.patch`)
+	diffFileName := fmt.Sprintf("%d.patch", promptId*rolloutId)
+	patchFilePath := filepath.Join(rolloutDir, diffFileName)
 	output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
 	if err != nil {
-		return fmt.Errorf("diff 失败: %v, output: %s", err, string(output))
+		return fmt.Errorf("diff %s 生成 失败: %v, output: %s", diffFileName, err, string(output))
 	}
 	if err := os.WriteFile(patchFilePath, output, 0644); err != nil {
-		return fmt.Errorf("写入patch文件失败: %v", err)
+		return fmt.Errorf("写入%s文件失败: %v", diffFileName, err)
 	}
-	fmt.Printf("diff文件生成 成功: %s\n", patchFilePath)
+	fmt.Printf("diff %s 生成 成功: %s\n", diffFileName, patchFilePath)
 
 	// 拷贝/app目录
 	if err := exec.Command("docker", "cp", fmt.Sprintf("%s:/app", container.Name), rolloutDir).Run(); err != nil {
@@ -705,8 +669,7 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 				return nil, fmt.Errorf("解析工作文件 %s 失败: %v", rolloutJsonPath, err)
 			}
 			// rollout.json字段检查
-			rolloutID := cast.ToInt(rolloutData.RolloutID)
-			if !libraryUtils.InArray(rolloutID, []int{1, 2, 3, 4, 5}) {
+			if !libraryUtils.InArray(rolloutId, []int{1, 2, 3, 4, 5}) {
 				return nil, fmt.Errorf("rollout_id 只能是 1-5")
 			}
 			if rolloutData.SessionID == "" {
@@ -722,16 +685,22 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 				return nil, fmt.Errorf("score_reason 不能为空")
 			}
 
-			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutID)
+			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutId)
 			if err != nil {
 				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
 			}
-			gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(rolloutDir, "diff.patch"), feishuDocAppToken)
+			diffFileName := fmt.Sprintf("%d.patch", promptId*rolloutId)
+			rolloutDiffFilePath := filepath.Join(rolloutDir, diffFileName)
+			if _, err = os.Stat(rolloutDiffFilePath); os.IsNotExist(err) {
+				return nil, fmt.Errorf("%s 不存在", diffFileName)
+			}
+
+			gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 			if err != nil {
-				return nil, fmt.Errorf("上传diff.patch文件失败: %v", err)
+				return nil, fmt.Errorf("上传%s文件失败: %v", diffFileName, err)
 			}
 			if gitDiffFileToken == "" {
-				return nil, fmt.Errorf("git_diff 不能为空")
+				return nil, fmt.Errorf("%s git_diff 不能为空", diffFileName)
 			}
 			rolloutData.GitDiff = []Coding700FeishuFileObj{
 				{

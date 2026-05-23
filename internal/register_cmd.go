@@ -290,10 +290,6 @@ func RegisterCmd(command command.BaseCommand) {
 				Action: cmd.Coding700ResetHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
-						Name:  "project",
-						Usage: "项目名称",
-					},
-					&cli.StringFlag{
 						Name:  "prompt_id",
 						Usage: "题目ID",
 					},
