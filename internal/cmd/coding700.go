@@ -92,6 +92,7 @@ func Coding700Handler(c *cli.Context) error {
 func Coding700InitHandler(c *cli.Context) error {
 	baseProjectName := c.String(`base`)
 	projectName := c.String(`project`)
+	gitInitYn := c.Bool(`git_init`)
 
 	if baseProjectName == "" && projectName == "" {
 		return fmt.Errorf("基础项目名称和项目名称不能为空")
@@ -101,7 +102,7 @@ func Coding700InitHandler(c *cli.Context) error {
 		return cpHandler(baseProjectName)
 	} else {
 		imageName := c.String(`image`)
-		return initHandler(projectName, imageName)
+		return initHandler(projectName, imageName, gitInitYn)
 	}
 }
 
@@ -144,19 +145,13 @@ func cpHandler(baseProjectName string) error {
 		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
 	}
 
-	// 删除git标识
-	gitDir := filepath.Join(dstDir, "repo", ".git")
-	fmt.Printf("gitDir: %s\n", gitDir)
-	if _, err := os.Stat(gitDir); err == nil {
-		os.RemoveAll(gitDir)
-	}
 	fmt.Printf("拷贝成功: %s -> %s\n", srcDir, dstDir)
 
 	return nil
 }
 
 // 初始化项目
-func initHandler(projectName string, imageName string) error {
+func initHandler(projectName string, imageName string, gitInitYn bool) error {
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
 	projectDir := filepath.Join(workHome, projectName)
 	repoDir := filepath.Join(projectDir, "repo")
@@ -164,60 +159,62 @@ func initHandler(projectName string, imageName string) error {
 		return fmt.Errorf("仓库目录不存在: %s", repoDir)
 	}
 
-	// 删除远程仓库 gh repo delete armylong/longt --yes
-	cmd := exec.Command("gh", "api", "repos/armylong/"+projectName)
-	output, err := cmd.CombinedOutput()
-	if err == nil {
-		cmd = exec.Command("gh", "repo", "delete", "armylong/"+projectName, "--yes")
+	if gitInitYn {
+		// 删除远程仓库 gh repo delete armylong/longt --yes
+		cmd := exec.Command("gh", "api", "repos/armylong/"+projectName)
+		output, err := cmd.CombinedOutput()
+		if err == nil {
+			cmd = exec.Command("gh", "repo", "delete", "armylong/"+projectName, "--yes")
+			cmd.Dir = repoDir
+			if output, err := cmd.CombinedOutput(); err != nil {
+				return fmt.Errorf("gh repo delete 失败: %v, output: %s", err, string(output))
+			}
+			fmt.Printf("gh repo delete 成功: armylong/%s\n", projectName)
+		} else {
+			if strings.Contains(string(output), "404") {
+				fmt.Printf("远程仓库不存在: armylong/%s\n", projectName)
+			} else {
+				return fmt.Errorf("gh api 查询仓库失败: %v, output: %s", err, string(output))
+			}
+		}
+
+		// 删除.git目录
+		gitDir := filepath.Join(repoDir, ".git")
+		os.RemoveAll(gitDir)
+		fmt.Printf("git目录删除成功: %s\n", gitDir)
+
+		// 初始化git仓库: git init
+		cmd = exec.Command("git", "init")
 		cmd.Dir = repoDir
 		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("gh repo delete 失败: %v, output: %s", err, string(output))
+			return fmt.Errorf("git init 失败: %v, output: %s", err, string(output))
 		}
-		fmt.Printf("gh repo delete 成功: armylong/%s\n", projectName)
-	} else {
-		if strings.Contains(string(output), "404") {
-			fmt.Printf("远程仓库不存在: armylong/%s\n", projectName)
-		} else {
-			return fmt.Errorf("gh api 查询仓库失败: %v, output: %s", err, string(output))
+		fmt.Printf("git init 成功: %s\n", repoDir)
+
+		// 添加所有文件到git仓库: git add .
+		cmd = exec.Command("git", "add", ".")
+		cmd.Dir = repoDir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("git add 失败: %v, output: %s", err, string(output))
 		}
-	}
+		fmt.Printf("git add 成功: %s\n", repoDir)
 
-	// 删除.git目录
-	gitDir := filepath.Join(repoDir, ".git")
-	os.RemoveAll(gitDir)
-	fmt.Printf("git目录删除成功: %s\n", gitDir)
+		// 提交所有文件到git仓库: git commit -m "first commit"
+		cmd = exec.Command("git", "commit", "-m", "first commit")
+		cmd.Dir = repoDir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("git commit 失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("git commit 成功: %s\n", repoDir)
 
-	// 初始化git仓库: git init
-	cmd = exec.Command("git", "init")
-	cmd.Dir = repoDir
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git init 失败: %v, output: %s", err, string(output))
+		// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
+		cmd = exec.Command("gh", "repo", "create", projectName, "--public", "--source=.", "--push")
+		cmd.Dir = repoDir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("gh repo create 成功: %s\n", repoDir)
 	}
-	fmt.Printf("git init 成功: %s\n", repoDir)
-
-	// 添加所有文件到git仓库: git add .
-	cmd = exec.Command("git", "add", ".")
-	cmd.Dir = repoDir
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git add 失败: %v, output: %s", err, string(output))
-	}
-	fmt.Printf("git add 成功: %s\n", repoDir)
-
-	// 提交所有文件到git仓库: git commit -m "first commit"
-	cmd = exec.Command("git", "commit", "-m", "first commit")
-	cmd.Dir = repoDir
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git commit 失败: %v, output: %s", err, string(output))
-	}
-	fmt.Printf("git commit 成功: %s\n", repoDir)
-
-	// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
-	cmd = exec.Command("gh", "repo", "create", projectName, "--public", "--source=.", "--push")
-	cmd.Dir = repoDir
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
-	}
-	fmt.Printf("gh repo create 成功: %s\n", repoDir)
 
 	// 删除所有容器 docker rm -f $(docker ps -aq)
 	exec.Command("sh", "-c", "docker rm -f $(docker ps -aq)").Run()
@@ -236,7 +233,7 @@ func initHandler(projectName string, imageName string) error {
 
 	// 如果镜像不存在, 则构建
 	if err := exec.Command("docker", "image", "inspect", imageName).Run(); err != nil {
-		cmd = exec.Command("docker", "build", "-t", imageName, "-f", "Dockerfile.dev", ".")
+		cmd := exec.Command("docker", "build", "-t", imageName, "-f", "Dockerfile.dev", ".")
 		cmd.Dir = projectDir
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr

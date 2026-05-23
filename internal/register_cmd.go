@@ -282,6 +282,11 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "image",
 						Usage: "镜像名称",
 					},
+					&cli.BoolFlag{
+						Name:  "git_init",
+						Usage: "初始化git仓库",
+						Value: true,
+					},
 				},
 			},
 			{
@@ -295,11 +300,7 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 					&cli.StringFlag{
 						Name:  "prompt_id",
-						Usage: "题目ID",
-					},
-					&cli.StringFlag{
-						Name:  "rollout_id",
-						Usage: "子任务id",
+						Usage: "题目ID列表, 逗号分割",
 					},
 				},
 			},
