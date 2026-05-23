@@ -350,6 +350,8 @@ func Coding700ResetHandler(c *cli.Context) error {
 			container.Name,
 		)).Run(); err != nil {
 			return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
+		} else {
+			fmt.Printf("容器 %s 删除成功\n", container.Name)
 		}
 
 		// 启动新容器
@@ -365,9 +367,15 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 // 创建容器
 func createContainer(containerName, imageName string, repoPort, httpPort, sshPort int) error {
+	// if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+	// 	"docker run -d -p %d:%d -p %d:22 -v %s/.trae-cn-server:/root/.trae-cn-server --name %s %s",
+	// 	httpPort, repoPort, sshPort, workHome, containerName, imageName,
+	// )).CombinedOutput(); err != nil {
+	// 	return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+	// }
 	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-		"docker run -d -p %d:%d -p %d:22 -v %s/.trae-cn-server:/root/.trae-cn-server --name %s %s",
-		httpPort, repoPort, sshPort, workHome, containerName, imageName,
+		"docker run -d -p %d:%d -p %d:22 --name %s %s",
+		httpPort, repoPort, sshPort, containerName, imageName,
 	)).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 	}
