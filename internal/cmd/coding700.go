@@ -288,11 +288,22 @@ func initHandler(projectName string, imageName string) error {
 
 // 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
-	promptId := cast.ToInt(c.String(`prompt_id`))
+	projectName := c.String(`project`)
+	if projectName == "" {
+		return fmt.Errorf("projectName is required")
+	}
 
+	promptId := cast.ToInt(c.String(`prompt_id`))
 	if promptId == 0 {
 		return fmt.Errorf("prompt_id is required")
 	}
+
+	rolloutId := cast.ToInt(c.String(`rollout_id`))
+	if rolloutId == 0 {
+		return fmt.Errorf("rollout_id is required")
+	}
+
+	fmt.Printf("项目: %s, 重置题目 %d 子任务 %d 的环境\n", projectName, promptId, rolloutId)
 
 	container := getContainerByPromptId(promptId)
 	if container == nil {
