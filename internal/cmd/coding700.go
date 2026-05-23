@@ -159,6 +159,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		return fmt.Errorf("仓库目录不存在: %s", repoDir)
 	}
 
+	remoteRepoUrl := ""
 	if gitInitYn {
 		// 删除远程仓库 gh repo delete armylong/longt --yes
 		cmd := exec.Command("gh", "api", "repos/armylong/"+projectName)
@@ -214,6 +215,15 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 			return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
 		}
 		fmt.Printf("gh repo create 成功: %s\n", repoDir)
+
+		// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
+		cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
+		if output, err := cmd.CombinedOutput(); err == nil {
+			remoteRepoUrl = strings.TrimSpace(string(output))
+			fmt.Printf("远程仓库url: %s\n", remoteRepoUrl)
+		} else {
+			return fmt.Errorf("gh repo view 获取远程仓库地址失败: %v, output: %s", err, string(output))
+		}
 	}
 
 	// 删除所有容器 docker rm -f $(docker ps -aq)
@@ -246,16 +256,9 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
-	// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
-	remoteRepoUrl := ""
-	cmd := exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
-	if output, err := cmd.CombinedOutput(); err == nil {
-		remoteRepoUrl = strings.TrimSpace(string(output))
-	}
-
 	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
 	zipFile := filepath.Join(projectDir, "repo.zip")
-	cmd = exec.Command("zip", "-r", zipFile, ".")
+	cmd := exec.Command("zip", "-r", zipFile, ".")
 	cmd.Dir = repoDir
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
