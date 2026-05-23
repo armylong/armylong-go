@@ -699,7 +699,7 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 		if !libraryUtils.InArray(promptData.Category, []string{"代码生成", "Bug修复/调试", "Bug 修复 / 调试", "代码重构", "功能迭代", "测试", "代码理解与分析", "DevOps/工程化"}) {
 			return nil, fmt.Errorf("category 只能是 代码生成, Bug修复/调试, Bug 修复 / 调试, 代码重构, 功能迭代, 测试, 代码理解与分析, DevOps/工程化")
 		}
-		if promptData.Category == "Bug修复/调试" {
+		if promptData.Category == "Bug修复/调试" || promptData.Category == "Bug修复" {
 			promptData.Category = "Bug 修复 / 调试"
 		}
 		if promptData.TechStack == "" {
