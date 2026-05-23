@@ -227,6 +227,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 	// 如果imageName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
 	if imageName != "" {
 		exec.Command("docker", "rmi", "-f", imageName).Run()
+		fmt.Printf("旧镜像删除成功: %s\n", imageName)
 	} else {
 		imageName = defaultImageName
 	}
