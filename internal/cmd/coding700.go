@@ -247,7 +247,7 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 
 	// 获取远程仓库url gh repo view armylong/05161 --json url --jq .url
 	remoteRepoUrl := ""
-	cmd = exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
+	cmd := exec.Command("gh", "repo", "view", "armylong/"+projectName, "--json", "url", "--jq", ".url")
 	if output, err := cmd.CombinedOutput(); err == nil {
 		remoteRepoUrl = strings.TrimSpace(string(output))
 	}
