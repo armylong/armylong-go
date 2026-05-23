@@ -338,6 +338,7 @@ func createContainer(containerName, imageName string, repoPort, httpPort, sshPor
 	if output, err := exec.Command("docker", "run", "-d",
 		"-p", fmt.Sprintf("%d:%d", httpPort, repoPort),
 		"-p", fmt.Sprintf("%d:22", sshPort),
+		"-v", fmt.Sprintf("%s/.trae-cn-server:/root/.trae-cn-server", workHome),
 		"--name", containerName,
 		imageName,
 	).CombinedOutput(); err != nil {
@@ -461,6 +462,7 @@ type Coding700RolloutData struct {
 	RolloutID    string                   `json:"rollout_id,omitempty"`
 	SessionID    string                   `json:"session_id,omitempty"`
 	ModelName    string                   `json:"model_name,omitempty"` // 模型名称
+	Prompt       string                   `json:"prompt,omitempty"`
 	Score        string                   `json:"score,omitempty"`
 	ScoreReason  string                   `json:"score_reason,omitempty"`
 	GitDiff      []Coding700FeishuFileObj `json:"git_diff,omitempty"`
@@ -708,6 +710,8 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 			if rolloutData.ScoreReason == "" {
 				return nil, fmt.Errorf("score_reason 不能为空")
 			}
+
+			rolloutData.Prompt = promptData.Prompt
 
 			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutId)
 			if err != nil {
