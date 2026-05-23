@@ -396,8 +396,8 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 		}
 	}
 
-	// 拷贝diff文件
-	diffFileName := fmt.Sprintf("%d.patch", promptId*rolloutId)
+	// 拷贝diff文件 (prompt_id - 1) * 5 + rollout_id.patch
+	diffFileName := getDiffFileName(promptId, rolloutId)
 	patchFilePath := filepath.Join(rolloutDir, diffFileName)
 	output, err := exec.Command("docker", "exec", container.Name, "sh", "-c", "cd /app && git add -A && git diff --cached").Output()
 	if err != nil {
@@ -415,6 +415,10 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
 
 	return nil
+}
+
+func getDiffFileName(promptId, rolloutId int) string {
+	return fmt.Sprintf("%d.patch", (promptId-1)*5+rolloutId)
 }
 
 func getContainerByPromptId(promptId int) *container {
@@ -709,7 +713,7 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 			if err != nil {
 				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
 			}
-			diffFileName := fmt.Sprintf("%d.patch", promptId*rolloutId)
+			diffFileName := getDiffFileName(promptId, rolloutId)
 			rolloutDiffFilePath := filepath.Join(rolloutDir, diffFileName)
 			if _, err = os.Stat(rolloutDiffFilePath); os.IsNotExist(err) {
 				return nil, fmt.Errorf("%s 不存在", diffFileName)
