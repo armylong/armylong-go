@@ -289,38 +289,41 @@ func initHandler(projectName string, imageName string) error {
 // 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
 	projectName := c.String(`project`)
-	if projectName == "" {
-		return fmt.Errorf("projectName is required")
+	if projectName != "" {
+		fmt.Printf("项目: %s\n", projectName)
 	}
 
-	promptId := cast.ToInt(c.String(`prompt_id`))
-	if promptId == 0 {
+	promptIdStr := c.String(`prompt_id`)
+	if promptIdStr == "" {
 		return fmt.Errorf("prompt_id is required")
 	}
+	promptIdStrList := strings.Split(promptIdStr, ",")
 
-	rolloutId := cast.ToInt(c.String(`rollout_id`))
-	if rolloutId == 0 {
-		return fmt.Errorf("rollout_id is required")
+	for _, promptIdStr := range promptIdStrList {
+		promptId := cast.ToInt(promptIdStr)
+		if promptId == 0 {
+			return fmt.Errorf("prompt_id %s 无效", promptIdStr)
+		}
+		fmt.Printf("重置题目 %d 的环境\n", promptId)
+
+		container := getContainerByPromptId(promptId)
+		if container == nil {
+			return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
+		}
+
+		// 删除旧容器
+		if err := exec.Command("docker", "rm", "-f", container.Name).Run(); err != nil {
+			return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
+		}
+
+		// 启动新容器
+		if err := createContainer(container.Name, defaultImageName, container.HttpPort, container.SshPort); err != nil {
+			return err
+		}
+
+		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", container.Name, container.HttpPort, container.SshPort)
 	}
 
-	fmt.Printf("项目: %s, 重置题目 %d 子任务 %d 的环境\n", projectName, promptId, rolloutId)
-
-	container := getContainerByPromptId(promptId)
-	if container == nil {
-		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
-	}
-
-	// 删除旧容器
-	if err := exec.Command("docker", "rm", "-f", container.Name).Run(); err != nil {
-		return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
-	}
-
-	// 启动新容器
-	if err := createContainer(container.Name, defaultImageName, container.HttpPort, container.SshPort); err != nil {
-		return err
-	}
-
-	fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", container.Name, container.HttpPort, container.SshPort)
 	return nil
 }
 
