@@ -25,20 +25,9 @@ func TestCoding700ResetHandler(t *testing.T) {
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
 	flagSet.String("project", "project", "项目名称")
 	flagSet.String("prompt_id", "111,222", "题目ID")
-	cliCtx := cli.NewContext(nil, flagSet, nil)
-	Coding700ResetHandler(cliCtx)
-}
-
-func TestCoding700EndEnvironmentHandler(t *testing.T) {
-	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("project", "0524_2", "项目名称")
-	flagSet.Int("prompt_id", 1, "题目ID")
 	flagSet.Int("rollout_id", 8, "子任务ID")
 	cliCtx := cli.NewContext(nil, flagSet, nil)
-	err := Coding700EndEnvironmentHandler(cliCtx)
-	if err != nil {
-		t.Errorf("Coding700EndEnvironmentHandler error: %v", err)
-	}
+	Coding700ResetHandler(cliCtx)
 }
 
 func TestCoding700UploadTaskDataHandler(t *testing.T) {

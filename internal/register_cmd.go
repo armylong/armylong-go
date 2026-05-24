@@ -290,7 +290,7 @@ func RegisterCmd(command command.BaseCommand) {
 				},
 			},
 			{
-				Name:   "prompt_env_init",
+				Name:   "prompt_init",
 				Usage:  "初始化题目环境",
 				Action: cmd.Coding700ResetHandler,
 				Flags: []cli.Flag{
@@ -308,25 +308,6 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:   "collect",
 				Usage:  "收集任务成果",
 				Action: cmd.Coding700CollectTaskResultsHandler,
-				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "project",
-						Usage: "项目名称",
-					},
-					&cli.IntFlag{
-						Name:  "prompt_id",
-						Usage: "题目ID",
-					},
-					&cli.IntFlag{
-						Name:  "rollout_id",
-						Usage: "子任务ID",
-					},
-				},
-			},
-			{
-				Name:   "rollout_end",
-				Usage:  "结束环境",
-				Action: cmd.Coding700EndEnvironmentHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "project",

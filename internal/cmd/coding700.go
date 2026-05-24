@@ -102,8 +102,8 @@ func Coding700InitHandler(c *cli.Context) error {
 		return cpHandler(baseProjectName)
 	} else {
 		imageName := c.String(`image`)
-		if imageName == "" {
-			imageName = defaultImageName
+		if imageName == "old" {
+			imageName = "" // 为空不删老镜像
 		}
 		return initHandler(projectName, imageName, gitInitYn)
 	}
@@ -320,8 +320,8 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 // 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
 	projectName := c.String(`project`)
-	if projectName != "" {
-		fmt.Printf("项目: %s\n", projectName)
+	if projectName == "" {
+		return fmt.Errorf("请输入项目名称")
 	}
 
 	promptIdStr := c.String(`prompt_id`)
@@ -330,13 +330,38 @@ func Coding700ResetHandler(c *cli.Context) error {
 	}
 	promptIdStrList := strings.Split(promptIdStr, ",")
 
+	// 重置题目环境前是否等待指定的rollout.json文件处理完成
+	rolloutId := c.Int(`rollout_id`)
+	if rolloutId > 0 {
+		if len(promptIdStrList) > 1 {
+			return fmt.Errorf("子任务检查只能用于单个题目环境")
+		}
+		promptId := cast.ToInt(promptIdStrList[0])
+		for {
+			time.Sleep(1 * time.Second)
+
+			rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
+			if err != nil {
+				fmt.Printf("获取rollout.json文件失败: %v, 正在处理请耐心等待...\n", err)
+				continue
+			}
+
+			if err := checkRolloutFields(rolloutData); err != nil {
+				fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理请耐心等待...\n", err)
+				continue
+			}
+
+			break
+		}
+	}
+
 	for _, promptIdStr := range promptIdStrList {
 		promptId := cast.ToInt(promptIdStr)
 		if promptId == 0 {
 			return fmt.Errorf("prompt_id %s 无效", promptIdStr)
 		}
 		fmt.Printf("重置题目 %d 的环境\n", promptId)
-
+		// 重启置容器
 		container := getContainerByPromptId(promptId)
 		if container == nil {
 			return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
@@ -469,56 +494,6 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	}
 	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
 
-	return nil
-}
-
-// 作业环境收尾
-func Coding700EndEnvironmentHandler(c *cli.Context) error {
-	projectName := c.String(`project`)
-	if projectName == "" {
-		return fmt.Errorf("请输入项目名称")
-	}
-
-	promptId := c.Int(`prompt_id`)
-	if promptId == 0 {
-		return fmt.Errorf("请输入题目ID")
-	}
-
-	rolloutId := c.Int(`rollout_id`)
-	if rolloutId == 0 {
-		return fmt.Errorf("请输入子任务ID")
-	}
-
-	for {
-		time.Sleep(1 * time.Second)
-
-		rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
-		if err != nil {
-			fmt.Printf("获取rollout.json文件失败: %v, 正在处理请耐心等待...\n", err)
-			continue
-		}
-
-		if err := checkRolloutFields(rolloutData); err != nil {
-			fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理请耐心等待...\n", err)
-			continue
-		}
-
-		break
-	}
-
-	// 重启置容器
-	container := getContainerByPromptId(promptId)
-	if container == nil {
-		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
-	}
-	if err := resetContainer(container); err != nil {
-		return err
-	} else {
-		fmt.Printf("容器 %s 重置成功\n", container.Name)
-	}
-
-	fmt.Println("---")
-	fmt.Printf("项目: %s, 题目: %d, 子任务 %d 处理完成\n", projectName, promptId, rolloutId)
 	return nil
 }
 
