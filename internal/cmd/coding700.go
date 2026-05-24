@@ -598,6 +598,8 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
+		fmt.Printf("项目: %s\n", projectName)
+
 		// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
 		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName)
 		if err != nil {
@@ -825,7 +827,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 
 func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 	// rollout.json字段检查
-	if !libraryUtils.InArray(rolloutData.RolloutID, []int{1, 2, 3, 4, 5}) {
+	if !libraryUtils.InArray(rolloutData.RolloutID, []string{`1`, `2`, `3`, `4`, `5`}) {
 		return fmt.Errorf("rollout_id 只能是 1-5")
 	}
 	if rolloutData.SessionID == "" {
