@@ -102,6 +102,9 @@ func Coding700InitHandler(c *cli.Context) error {
 		return cpHandler(baseProjectName)
 	} else {
 		imageName := c.String(`image`)
+		if imageName == "" {
+			imageName = defaultImageName
+		}
 		return initHandler(projectName, imageName, gitInitYn)
 	}
 }
