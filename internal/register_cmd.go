@@ -295,12 +295,16 @@ func RegisterCmd(command command.BaseCommand) {
 				Action: cmd.Coding700ResetHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
-						Name:  "project",
+						Name:  "project", // 处理rollout_id的时候才有用
 						Usage: "项目名称",
 					},
 					&cli.StringFlag{
 						Name:  "prompt_id",
 						Usage: "题目ID列表, 逗号分割",
+					},
+					&cli.IntFlag{
+						Name:  "rollout_id", // 重置题目环境前是否等待指定的rollout.json文件处理完成
+						Usage: "子任务ID",
 					},
 				},
 			},
