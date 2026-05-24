@@ -327,11 +327,6 @@ func Coding700ResetHandler(c *cli.Context) error {
 	}
 	promptIdStrList := strings.Split(promptIdStr, ",")
 
-	repoPort := cast.ToInt(c.String(`repo_port`))
-	if repoPort == 0 {
-		return fmt.Errorf("请指定仓库代码暴漏的端口是多少")
-	}
-
 	for _, promptIdStr := range promptIdStrList {
 		promptId := cast.ToInt(promptIdStr)
 		if promptId == 0 {
@@ -344,18 +339,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 			return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 		}
 
-		// 删除旧容器
-		if err := exec.Command("sh", "-c", fmt.Sprintf(
-			"docker rm -f %s",
-			container.Name,
-		)).Run(); err != nil {
-			return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
-		} else {
-			fmt.Printf("容器 %s 删除成功\n", container.Name)
-		}
-
-		// 启动新容器
-		if err := createContainer(container.Name, defaultImageName, repoPort, container.HttpPort, container.SshPort); err != nil {
+		if err := resetContainer(container); err != nil {
 			return err
 		}
 
@@ -365,8 +349,34 @@ func Coding700ResetHandler(c *cli.Context) error {
 	return nil
 }
 
+// 重启容器
+func resetContainer(container *container) error {
+	if err := deleteContainer(container); err != nil {
+		return err
+	} else {
+		fmt.Printf("容器 %s 删除成功\n", container.Name)
+	}
+	if err := createContainer(container); err != nil {
+		return err
+	} else {
+		fmt.Printf("容器 %s 启动成功\n", container.Name)
+	}
+	return nil
+}
+
+func deleteContainer(container *container) error {
+	// 删除旧容器
+	if err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker rm -f %s",
+		container.Name,
+	)).Run(); err != nil {
+		return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
+	}
+	return nil
+}
+
 // 创建容器
-func createContainer(containerName, imageName string, repoPort, httpPort, sshPort int) error {
+func createContainer(container *container) error {
 	// if output, err := exec.Command("sh", "-c", fmt.Sprintf(
 	// 	"docker run -d -p %d:%d -p %d:22 -v %s/.trae-cn-server:/root/.trae-cn-server --name %s %s",
 	// 	httpPort, repoPort, sshPort, workHome, containerName, imageName,
@@ -374,16 +384,16 @@ func createContainer(containerName, imageName string, repoPort, httpPort, sshPor
 	// 	return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 	// }
 	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-		"docker run -d -p %d:%d -p %d:22 --name %s %s",
-		httpPort, repoPort, sshPort, containerName, imageName,
+		"docker run -d -P -p %d:22 --name %s %s",
+		container.SshPort, container.Name, defaultImageName,
 	)).CombinedOutput(); err != nil {
-		return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
+		return fmt.Errorf("docker run %s 失败: %v, output: %s", container.Name, err, string(output))
 	}
 	// 将容器内的环境变量写入/etc/profile.d/docker-env.sh, 使SSH登录后也能读取
 	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", containerName,
+		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", container.Name,
 	)).CombinedOutput(); err != nil {
-		return fmt.Errorf("导出环境变量到 %s 失败: %v, output: %s", containerName, err, string(output))
+		return fmt.Errorf("导出环境变量到 %s 失败: %v, output: %s", container.Name, err, string(output))
 	}
 	return nil
 }
@@ -396,12 +406,12 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 		return fmt.Errorf("projectName is required")
 	}
 
-	promptId := cast.ToInt(c.String(`prompt_id`))
+	promptId := c.Int(`prompt_id`)
 	if promptId == 0 {
 		return fmt.Errorf("请输入题目ID")
 	}
 
-	rolloutId := cast.ToInt(c.String(`rollout_id`))
+	rolloutId := c.Int(`rollout_id`)
 	if rolloutId == 0 {
 		return fmt.Errorf("请输入子任务ID")
 	}
@@ -457,6 +467,73 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
 
 	return nil
+}
+
+// 作业环境收尾
+func Coding700EndEnvironmentHandler(c *cli.Context) error {
+	projectName := c.String(`project`)
+	if projectName == "" {
+		return fmt.Errorf("请输入项目名称")
+	}
+
+	promptId := c.Int(`prompt_id`)
+	if promptId == 0 {
+		return fmt.Errorf("请输入题目ID")
+	}
+
+	rolloutId := c.Int(`rollout_id`)
+	if rolloutId == 0 {
+		return fmt.Errorf("请输入子任务ID")
+	}
+
+	for {
+		time.Sleep(1 * time.Second)
+
+		rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
+		if err != nil {
+			fmt.Printf("获取rollout.json文件失败: %v, 正在处理请耐心等待...\n", err)
+			continue
+		}
+
+		if err := checkRolloutFields(*rolloutData); err != nil {
+			fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理请耐心等待...\n", err)
+			continue
+		}
+
+		break
+	}
+
+	// 重启置容器
+	container := getContainerByPromptId(promptId)
+	if container == nil {
+		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
+	}
+	if err := resetContainer(container); err != nil {
+		return err
+	} else {
+		fmt.Printf("容器 %s 重置成功\n", container.Name)
+	}
+
+	fmt.Println("---")
+	fmt.Printf("项目: %s, 题目: %d, 子任务 %d 处理完成\n", projectName, promptId, rolloutId)
+	return nil
+}
+
+func getRolloutJsonData(projectName string, promptId, rolloutId int) (*Coding700RolloutData, error) {
+	// 解析rollout.json文件为: Coding700RolloutData这个结构体
+	rolloutJsonPath := filepath.Join(workHome, projectName, fmt.Sprintf("prompt_%d", promptId), fmt.Sprintf("rollout_%d", rolloutId), "rollout.json")
+	if _, err := os.Stat(rolloutJsonPath); os.IsNotExist(err) {
+		return nil, fmt.Errorf("子任务目录里没有rollout.json文件: %s", rolloutJsonPath)
+	}
+	rolloutJsonData, err := os.ReadFile(rolloutJsonPath)
+	if err != nil {
+		return nil, fmt.Errorf("读取工作文件 %s 失败: %v", rolloutJsonPath, err)
+	}
+	var rolloutData Coding700RolloutData
+	if err := json.Unmarshal(rolloutJsonData, &rolloutData); err != nil {
+		return nil, fmt.Errorf("解析工作文件 %s 失败: %v", rolloutJsonPath, err)
+	}
+	return &rolloutData, nil
 }
 
 func getDiffFileName(promptId, rolloutId int) string {
@@ -531,6 +608,8 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
+		projectName := dir.Name()
+
 		// 判断目录中是否有上传完成标记文件, 有则跳过
 		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
 		if _, err := os.Stat(uploadDoneFile); err == nil {
@@ -543,8 +622,7 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		}
 
 		// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-		workDir := filepath.Join(workHome, dir.Name())
-		feishuDataList, err := Coding700FormatJsonFile(ctx, workDir)
+		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName)
 		if err != nil {
 			return fmt.Errorf("格式化json文件失败: %v", err)
 		}
@@ -600,11 +678,12 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 }
 
 // 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding700FeishuData, err error) {
+func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Coding700FeishuData, err error) {
+	workDir := filepath.Join(workHome, projectName)
 	// 检查repo.json是否存在, 以及格式是否正确
 	repoJsonDir := filepath.Join(workDir, "repo.json")
 	if _, err = os.Stat(repoJsonDir); os.IsNotExist(err) {
-		return nil, fmt.Errorf("repo.json 不存在")
+		return nil, fmt.Errorf("repo.json 不存在, 项目名称: %s", projectName)
 	}
 	// 解析repo.json文件
 	// 解析repo.json
@@ -721,47 +800,28 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 
 		// 循环检查rollout[1-5].json是否存在, 以及格式是否正确
 		for rolloutId := 1; rolloutId <= 5; rolloutId++ {
-			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
-			rolloutJsonPath := filepath.Join(rolloutDir, "rollout.json")
-			if _, err = os.Stat(rolloutJsonPath); os.IsNotExist(err) {
-				return nil, fmt.Errorf("rollout.json 不存在")
-			}
-			// 解析rollout.json文件
-			rolloutJsonData, err := os.ReadFile(rolloutJsonPath)
-			if err != nil {
-				return nil, fmt.Errorf("读取工作文件 %s 失败: %v", rolloutJsonPath, err)
-			}
-			var rolloutData Coding700RolloutData
-			if err = json.Unmarshal(rolloutJsonData, &rolloutData); err != nil {
-				return nil, fmt.Errorf("解析工作文件 %s 失败: %v", rolloutJsonPath, err)
-			}
-			// rollout.json字段检查
-			if !libraryUtils.InArray(rolloutId, []int{1, 2, 3, 4, 5}) {
-				return nil, fmt.Errorf("rollout_id 只能是 1-5")
-			}
-			if rolloutData.SessionID == "" {
-				return nil, fmt.Errorf("session_id 不能为空")
-			}
-			if !libraryUtils.InArray(rolloutData.ModelName, []string{"Doubao-Seed-2.0-Code", "GPT5.4", "Gemini 3.1 pro", "DeepSeek-v4", "MinMax-M2.7", "GLM-5.1", "Qwen3.6-Plus"}) {
-				return nil, fmt.Errorf("model_name 只能是 Doubao-Seed-2.0-Code, GPT5.4, Gemini 3.1 pro, DeepSeek-v4, MinMax-M2.7, GLM-5.1, Qwen3.6-Plus")
-			}
-			if !libraryUtils.InArray(rolloutData.Score, []string{"0", "1", "2"}) {
-				return nil, fmt.Errorf("score 只能是 0, 1, 2")
-			}
-			if rolloutData.ScoreReason == "" {
-				return nil, fmt.Errorf("score_reason 不能为空")
-			}
-
-			rolloutData.Prompt = promptData.Prompt
-
 			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutId)
 			if err != nil {
 				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
 			}
+
+			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
+
+			rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
+			if err != nil {
+				return nil, fmt.Errorf("获取rollout.json文件数据失败: %v", err)
+			}
+
+			rolloutData.Prompt = promptData.Prompt
+
 			diffFileName := getDiffFileName(promptId, rolloutId)
 			rolloutDiffFilePath := filepath.Join(rolloutDir, diffFileName)
 			if _, err = os.Stat(rolloutDiffFilePath); os.IsNotExist(err) {
 				return nil, fmt.Errorf("%s 不存在", diffFileName)
+			}
+
+			if err = checkRolloutFields(rolloutData); err != nil {
+				return nil, err
 			}
 
 			gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
@@ -784,6 +844,26 @@ func Coding700FormatJsonFile(ctx context.Context, workDir string) (ret []Coding7
 		}
 	}
 	return ret, nil
+}
+
+func checkRolloutFields(rolloutData *Coding700RolloutData) error {
+	// rollout.json字段检查
+	if !libraryUtils.InArray(rolloutData.RolloutID, []int{1, 2, 3, 4, 5}) {
+		return fmt.Errorf("rollout_id 只能是 1-5")
+	}
+	if rolloutData.SessionID == "" {
+		return fmt.Errorf("session_id 不能为空")
+	}
+	if !libraryUtils.InArray(rolloutData.ModelName, []string{"Doubao-Seed-2.0-Code", "GPT5.4", "Gemini 3.1 pro", "DeepSeek-v4", "MinMax-M2.7", "GLM-5.1", "Qwen3.6-Plus"}) {
+		return fmt.Errorf("model_name 只能是 Doubao-Seed-2.0-Code, GPT5.4, Gemini 3.1 pro, DeepSeek-v4, MinMax-M2.7, GLM-5.1, Qwen3.6-Plus")
+	}
+	if !libraryUtils.InArray(rolloutData.Score, []string{"0", "1", "2"}) {
+		return fmt.Errorf("score 只能是 0, 1, 2")
+	}
+	if rolloutData.ScoreReason == "" {
+		return fmt.Errorf("score_reason 不能为空")
+	}
+	return nil
 }
 
 func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {

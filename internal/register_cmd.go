@@ -302,10 +302,6 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "prompt_id",
 						Usage: "题目ID列表, 逗号分割",
 					},
-					&cli.IntFlag{
-						Name:  "repo_port",
-						Usage: "仓库代码暴漏的端口",
-					},
 				},
 			},
 			{
@@ -317,13 +313,32 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "project",
 						Usage: "项目名称",
 					},
-					&cli.StringFlag{
+					&cli.IntFlag{
 						Name:  "prompt_id",
 						Usage: "题目ID",
 					},
-					&cli.StringFlag{
+					&cli.IntFlag{
 						Name:  "rollout_id",
-						Usage: "子任务id列表, 逗号分割",
+						Usage: "子任务ID",
+					},
+				},
+			},
+			{
+				Name:   "rollout_end",
+				Usage:  "结束环境",
+				Action: cmd.Coding700EndEnvironmentHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "project",
+						Usage: "项目名称",
+					},
+					&cli.IntFlag{
+						Name:  "prompt_id",
+						Usage: "题目ID",
+					},
+					&cli.IntFlag{
+						Name:  "rollout_id",
+						Usage: "子任务ID",
 					},
 				},
 			},
