@@ -731,45 +731,45 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 		promptDir := filepath.Join(workDir, fmt.Sprintf("prompt_%d", promptId))
 		promptJsonPath := filepath.Join(promptDir, "prompt.json")
 		if _, err = os.Stat(promptJsonPath); os.IsNotExist(err) {
-			return nil, fmt.Errorf("prompt_%d.json 不存在", promptId)
+			return nil, fmt.Errorf("prompt_id: %d, prompt_%d.json 不存在", promptId, promptId)
 		}
 		// 解析prompt.json文件
 		promptJsonData, err := os.ReadFile(promptJsonPath)
 		if err != nil {
-			return nil, fmt.Errorf("读取工作文件 %s 失败: %v", promptJsonPath, err)
+			return nil, fmt.Errorf("prompt_id: %d, 读取工作文件 %s 失败: %v", promptId, promptJsonPath, err)
 		}
 		var promptData Coding700PromptData
 		if err = json.Unmarshal(promptJsonData, &promptData); err != nil {
-			return nil, fmt.Errorf("解析工作文件 %s 失败: %v", promptJsonPath, err)
+			return nil, fmt.Errorf("prompt_id: %d, 解析工作工作文件 %s 失败: %v", promptId, promptJsonPath, err)
 		}
 
 		// prompt.json字段检查
 		promptId := cast.ToInt(promptData.PromptIndex)
 		if !libraryUtils.InArray(promptId, []int{1, 2, 3, 4, 5, 6, 7}) {
-			return nil, fmt.Errorf("prompt_index 只能是 1-7")
+			return nil, fmt.Errorf("prompt_id: %d, prompt_index 只能是 1-7", promptId)
 		}
 		if promptData.Prompt == "" {
-			return nil, fmt.Errorf("prompt 不能为空")
+			return nil, fmt.Errorf("prompt_id: %d, prompt 不能为空", promptId)
 		}
 		if !libraryUtils.InArray(promptData.Difficulty, []string{"简单", "中等", "困难"}) {
-			return nil, fmt.Errorf("difficulty 只能是 简单, 中等, 难难")
+			return nil, fmt.Errorf("prompt_id: %d, difficulty 只能是 简单, 中等, 难难", promptId)
 		}
-		if !libraryUtils.InArray(promptData.Category, []string{"代码生成", "Bug修复/调试", "Bug 修复 / 调试", "代码重构", "功能迭代", "测试", "代码理解与分析", "DevOps/工程化"}) {
-			return nil, fmt.Errorf("category 只能是 代码生成, Bug修复/调试, Bug 修复 / 调试, 代码重构, 功能迭代, 测试, 代码理解与分析, DevOps/工程化")
+		if !libraryUtils.InArray(promptData.Category, []string{"代码生成", "Bug修复", "Bug修复/调试", "Bug 修复 / 调试", "代码重构", "功能迭代", "测试", "代码理解与分析", "DevOps/工程化"}) {
+			return nil, fmt.Errorf("prompt_id: %d, category 只能是 代码生成, Bug修复, Bug修复/调试, Bug 修复 / 调试, 代码重构, 功能迭代, 测试, 代码理解与分析, DevOps/工程化", promptId)
 		}
 		if promptData.Category == "Bug修复/调试" || promptData.Category == "Bug修复" {
 			promptData.Category = "Bug 修复 / 调试"
 		}
 		if promptData.TechStack == "" {
-			return nil, fmt.Errorf("tech_stack 不能为空")
+			return nil, fmt.Errorf("prompt_id: %d, tech_stack 不能为空", promptId)
 		}
 		if promptData.ModuleTags == "" {
-			return nil, fmt.Errorf("module_tags 不能为空")
+			return nil, fmt.Errorf("prompt_id: %d, module_tags 不能为空", promptId)
 		}
 
 		promptRecordID, err := Coding700GetPromptRecord(ctx, repoRecordID, promptId)
 		if err != nil {
-			return nil, fmt.Errorf("获取prompt记录, 飞书报错: %v", err)
+			return nil, fmt.Errorf("prompt_id: %d, 获取prompt记录, 飞书报错: %v", promptId, err)
 		}
 		promptData.ParentRecord = []string{repoRecordID}
 		ret = append(ret, Coding700FeishuData{
@@ -781,14 +781,14 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 		for rolloutId := 1; rolloutId <= 5; rolloutId++ {
 			rolloutRecordID, err := Coding700GetRolloutRecord(ctx, promptRecordID, rolloutId)
 			if err != nil {
-				return nil, fmt.Errorf("获取rollout记录, 飞书报错: %v", err)
+				return nil, fmt.Errorf("rollout_id: %d, 获取rollout记录, 飞书报错: %v", rolloutId, err)
 			}
 
 			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
 
 			rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
 			if err != nil {
-				return nil, fmt.Errorf("获取rollout.json文件数据失败: %v", err)
+				return nil, fmt.Errorf("rollout_id: %d, 获取rollout.json文件数据失败: %v", rolloutId, err)
 			}
 
 			rolloutData.Prompt = promptData.Prompt
@@ -796,7 +796,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 			diffFileName := getDiffFileName(promptId, rolloutId)
 			rolloutDiffFilePath := filepath.Join(rolloutDir, diffFileName)
 			if _, err = os.Stat(rolloutDiffFilePath); os.IsNotExist(err) {
-				return nil, fmt.Errorf("%s 不存在", diffFileName)
+				return nil, fmt.Errorf("rollout_id: %d, %s 不存在", rolloutId, diffFileName)
 			}
 
 			if err = checkRolloutFields(rolloutData); err != nil {
@@ -805,10 +805,10 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 
 			gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 			if err != nil {
-				return nil, fmt.Errorf("上传%s文件失败: %v", diffFileName, err)
+				return nil, fmt.Errorf("rollout_id: %d, 上传%s文件失败: %v", rolloutId, diffFileName, err)
 			}
 			if gitDiffFileToken == "" {
-				return nil, fmt.Errorf("%s git_diff 不能为空", diffFileName)
+				return nil, fmt.Errorf("rollout_id: %d, %s git_diff 不能为空", rolloutId, diffFileName)
 			}
 			rolloutData.GitDiff = []Coding700FeishuFileObj{
 				{
