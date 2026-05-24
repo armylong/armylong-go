@@ -285,7 +285,7 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.BoolFlag{
 						Name:  "git_init",
 						Usage: "初始化git仓库",
-						Value: true,
+						Value: false,
 					},
 				},
 			},
