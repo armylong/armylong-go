@@ -281,6 +281,7 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.StringFlag{
 						Name:  "image",
 						Usage: "镜像名称",
+						Value: "repo",
 					},
 					&cli.BoolFlag{
 						Name:  "git_init",

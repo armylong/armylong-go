@@ -14,9 +14,9 @@ import (
 func TestCoding700InitHandler(t *testing.T) {
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
 	// flagSet.String("base", "base", "基础项目名称")
-	flagSet.String("project", "0523_1", "项目名称")
-	flagSet.String("image", "repo", "镜像名称")
-	flagSet.Bool("git_init", false, "是否初始化git")
+	flagSet.String("project", "0524_2", "项目名称")
+	// flagSet.String("image", "repo", "镜像名称")
+	// flagSet.Bool("git_init", false, "是否初始化git")
 	cliCtx := cli.NewContext(nil, flagSet, nil)
 	Coding700InitHandler(cliCtx)
 }
