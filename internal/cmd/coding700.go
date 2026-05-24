@@ -495,7 +495,7 @@ func Coding700EndEnvironmentHandler(c *cli.Context) error {
 			continue
 		}
 
-		if err := checkRolloutFields(*rolloutData); err != nil {
+		if err := checkRolloutFields(rolloutData); err != nil {
 			fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理请耐心等待...\n", err)
 			continue
 		}
@@ -839,7 +839,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 			rolloutData.ParentRecord = []string{promptRecordID}
 			ret = append(ret, Coding700FeishuData{
 				RecordID:             rolloutRecordID,
-				Coding700RolloutData: &rolloutData,
+				Coding700RolloutData: rolloutData,
 			})
 		}
 	}
