@@ -993,7 +993,9 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 }
 
 func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {
-	defer fmt.Printf("检查repo记录 %s %s\n", ret, repoUrl)
+	defer func() {
+		fmt.Printf("检查repo记录 %s %s\n", ret, repoUrl)
+	}()
 
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
@@ -1028,7 +1030,9 @@ func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, er
 }
 
 func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId int) (ret string, err error) {
-	defer fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d %s\n", repoRecordId, promptId, ret)
+	defer func() {
+		fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d %s\n", repoRecordId, promptId, ret)
+	}()
 
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
@@ -1068,7 +1072,9 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 }
 
 func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rolloutId int) (ret string, err error) {
-	defer fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d %s\n", promptRecordId, rolloutId, ret)
+	defer func() {
+		fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d %s\n", promptRecordId, rolloutId, ret)
+	}()
 
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
