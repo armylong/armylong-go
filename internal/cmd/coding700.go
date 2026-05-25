@@ -272,15 +272,16 @@ func Coding700NewHandler(c *cli.Context) error {
 						if modelName == lastRollout5ModelName {
 							if _i == len(rolloutModelName5)-1 {
 								// 如果匹配到是最后一个轮询模型, 则使用第一个轮询模型
-								_modelName = rolloutModelName5[0]
+								lastRollout5ModelName = rolloutModelName5[0]
 							} else {
 								// 如果匹配到不是最后一个轮询模型, 则使用下一个轮询模型
-								_modelName = rolloutModelName5[_i+1]
+								lastRollout5ModelName = rolloutModelName5[_i+1]
 							}
 							break
 						}
 					}
 				}
+				_modelName = lastRollout5ModelName
 			}
 			// 写入rollout.json文件, 内容是Coding700RolloutData结构体
 			rolloutData := Coding700RolloutData{
@@ -475,16 +476,16 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 		promptId := cast.ToInt(promptIdStrList[0])
 		for {
-			time.Sleep(1 * time.Second)
+			time.Sleep(5 * time.Second)
 
 			rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
 			if err != nil {
-				fmt.Printf("获取rollout.json文件失败: %v, 正在处理请耐心等待...\n", err)
+				fmt.Printf("获取rollout.json文件失败: %v, 正在处理中不要做任何操作, 耐心等待即可...\n", err)
 				continue
 			}
 
 			if err := checkRolloutFields(rolloutData); err != nil {
-				fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理请耐心等待...\n", err)
+				fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理中不要做任何操作, 耐心等待即可...\n", err)
 				continue
 			}
 
