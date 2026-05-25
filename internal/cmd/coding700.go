@@ -994,7 +994,7 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 
 func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {
 	defer func() {
-		fmt.Printf("检查repo记录 %s %s\n", ret, repoUrl)
+		fmt.Printf("检查repo记录 %s %s\n", repoUrl, ret)
 	}()
 
 	time.Sleep(1 * time.Second)
