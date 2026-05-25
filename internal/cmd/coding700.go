@@ -114,6 +114,9 @@ func Coding700NewHandler(c *cli.Context) error {
 	if err != nil {
 		return fmt.Errorf("读取目录失败: %v", err)
 	}
+
+	// 顺便计算上一份题目的最后一份作业的模型名称
+	lastRollout5ModelName := ""
 	for _, entry := range entries {
 		name := entry.Name()
 		// 不是目录或目录不是以 prefix 开头的,跳过
@@ -126,6 +129,20 @@ func Coding700NewHandler(c *cli.Context) error {
 				seq = n + 1
 			}
 		}
+		// 读取最后一个题目的最后一份作业里的rollout.json的model_name
+		rolloutJsonPath := filepath.Join(workHome, name, fmt.Sprintf("prompt_%d", promptIds[len(promptIds)-1]), fmt.Sprintf("rollout_%d", rolloutId[len(rolloutId)-1]), "rollout.json")
+		if _, err := os.Stat(rolloutJsonPath); os.IsNotExist(err) {
+			return fmt.Errorf("rollout.json文件不存在: %s", rolloutJsonPath)
+		}
+		rolloutJsonData := Coding700RolloutData{}
+		jsonData, err := os.ReadFile(rolloutJsonPath)
+		if err != nil {
+			return fmt.Errorf("读取rollout.json文件失败: %s %v", rolloutJsonPath, err)
+		}
+		if err := json.Unmarshal(jsonData, &rolloutJsonData); err != nil {
+			return fmt.Errorf("解析rollout.json文件数据失败: %s, %v", rolloutJsonPath, err)
+		}
+		lastRollout5ModelName = rolloutJsonData.ModelName
 	}
 	newProjectName := fmt.Sprintf("%s%d", prefix, seq)
 
@@ -196,9 +213,6 @@ func Coding700NewHandler(c *cli.Context) error {
 	}
 	fmt.Printf("authorized_keys文件写入成功: %s\n", filepath.Join(workHome, newProjectName, "authorized_keys"))
 
-	// 计算上一份题目的最后一份作业的模型名称
-	lastRollout5ModelName := "GLM-5.1"
-
 	// 构建作业目录
 	for _, promptId := range promptIds {
 		promptDir := filepath.Join(workHome, newProjectName, fmt.Sprintf("prompt_%d", promptId))
@@ -251,16 +265,20 @@ func Coding700NewHandler(c *cli.Context) error {
 			if (_rollout_i + 1) < 5 {
 				_modelName = rolloutModelName1_4[_rollout_i]
 			} else {
-				for _i, modelName := range rolloutModelName5 {
-					if modelName == lastRollout5ModelName {
-						if _i == len(rolloutModelName5)-1 {
-							// 如果匹配到是最后一个轮询模型, 则使用第一个轮询模型
-							_modelName = rolloutModelName5[0]
-						} else {
-							// 如果匹配到不是最后一个轮询模型, 则使用下一个轮询模型
-							_modelName = rolloutModelName5[_i+1]
+				if lastRollout5ModelName == "" {
+					lastRollout5ModelName = rolloutModelName5[0]
+				} else {
+					for _i, modelName := range rolloutModelName5 {
+						if modelName == lastRollout5ModelName {
+							if _i == len(rolloutModelName5)-1 {
+								// 如果匹配到是最后一个轮询模型, 则使用第一个轮询模型
+								_modelName = rolloutModelName5[0]
+							} else {
+								// 如果匹配到不是最后一个轮询模型, 则使用下一个轮询模型
+								_modelName = rolloutModelName5[_i+1]
+							}
+							break
 						}
-						break
 					}
 				}
 			}
