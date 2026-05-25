@@ -13,7 +13,6 @@ import (
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	feishuDriveBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
-	configWork "github.com/armylong/armylong-go/internal/common/config"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
@@ -717,16 +716,12 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
-		// 判断目录中是否有上传完成标记文件, 有则跳过
-		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
-		if _, err := os.Stat(uploadDoneFile); err == nil {
-			continue
-		}
-		// 判断目录中是否有完成标记文件, 没有则跳过
-		doneFile := filepath.Join(workHome, dir.Name(), configWork.WorkDoneFileName)
-		if _, err := os.Stat(doneFile); os.IsNotExist(err) {
-			continue
-		}
+		// // 判断目录中是否有上传完成标记文件, 有则跳过
+		// uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
+		// if _, err := os.Stat(uploadDoneFile); err == nil {
+		// 	fmt.Printf("项目: %s 已上传过, 跳过\n", projectName)
+		// 	continue
+		// }
 
 		fmt.Printf("项目: %s\n", projectName)
 
@@ -777,10 +772,10 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 				fmt.Printf("上传任务到飞书成功, %s\n", logStr)
 			}
 		}
-		// 上传完成后, 写入上传完成标记文件
-		if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
-			return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
-		}
+		// // 上传完成后, 写入上传完成标记文件
+		// if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
+		// 	return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
+		// }
 	}
 
 	return nil
