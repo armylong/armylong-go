@@ -11,6 +11,14 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+func TestCoding700NewHandler(t *testing.T) {
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("repo_url", "https://github.com/armylong/20260516-01", "仓库URL")
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	err := Coding700NewHandler(cliCtx)
+	fmt.Println(err)
+}
+
 func TestCoding700InitHandler(t *testing.T) {
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
 	// flagSet.String("base", "base", "基础项目名称")
@@ -19,6 +27,15 @@ func TestCoding700InitHandler(t *testing.T) {
 	// flagSet.Bool("git_init", false, "是否初始化git")
 	cliCtx := cli.NewContext(nil, flagSet, nil)
 	Coding700InitHandler(cliCtx)
+}
+
+func TestCoding700PromptInitHandler(t *testing.T) {
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("project", "0524_2", "项目名称")
+	flagSet.String("prompt_id", "1,2,3,4,5,6,7", "题目ID")
+	// flagSet.Int("rollout_id", 8, "子任务ID")
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	Coding700ResetHandler(cliCtx)
 }
 
 func TestCoding700ResetHandler(t *testing.T) {

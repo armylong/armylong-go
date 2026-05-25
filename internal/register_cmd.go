@@ -266,14 +266,21 @@ func RegisterCmd(command command.BaseCommand) {
 		Action: cmd.Coding700Handler,
 		Subcommands: []*cli.Command{
 			{
-				Name:   "repo_init",
+				Name:   "new",
+				Usage:  "初始化",
+				Action: cmd.Coding700NewHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "repo_url",
+						Usage: "仓库URL",
+					},
+				},
+			},
+			{
+				Name:   "init",
 				Usage:  "初始化",
 				Action: cmd.Coding700InitHandler,
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "base",
-						Usage: "基础项目名称",
-					},
 					&cli.StringFlag{
 						Name:  "project",
 						Usage: "项目名称",
@@ -281,7 +288,6 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.StringFlag{
 						Name:  "image",
 						Usage: "镜像名称",
-						Value: "repo",
 					},
 					&cli.BoolFlag{
 						Name:  "git_init",
@@ -332,6 +338,17 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:   "upload",
 				Usage:  "上传任务成果",
 				Action: cmd.Coding700UploadTaskDataHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "project",
+						Usage: "项目名称",
+					},
+					&cli.BoolFlag{
+						Name:  "repo_url_yn",
+						Usage: "repo_url字段是否允许编辑",
+						Value: true,
+					},
+				},
 			},
 		},
 	})

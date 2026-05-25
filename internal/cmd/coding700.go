@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +31,19 @@ const (
 	feishuDocTableId  = `tblhLmLID4ZMBpDO`
 	feishuDocViewId   = `vewxWP7trZ`
 )
+
+var promptIds = []int{1, 2, 3, 4, 5, 6, 7}
+var rolloutId = []int{1, 2, 3, 4, 5}
+
+// 第一份作业永远写死: Doubao-Seed-2.0-Code
+// 第二份作业永远写死: GPT5.4
+// 第三份作业永远写死: Gemini 3.1 pro
+// 第四份作业永远写死: DeepSeek-v4
+// 第五份作业不一样, 所有项目所有题目的第五份作业中按顺序轮流使用这三个模型: MinMax-M2.7 / GLM-5.1 / Qwen3.6-Plus
+var rolloutModelName1_4 = []string{"Doubao-Seed-2.0-Code", "GPT5.4", "Gemini 3.1 pro", "DeepSeek-v4"}
+var rolloutModelName5 = []string{"MinMax-M2.7", "GLM-5.1", "Qwen3.6-Plus"}
+
+var scoreRulesContent = "# 评分规则\n\n*** 每一轮的评分都要严格按照题目工作流的步骤执行: `/Users/zhangzelong/works/coding700/题目工作流.md` ***"
 
 type container struct {
 	Name     string
@@ -89,75 +101,202 @@ func Coding700Handler(c *cli.Context) error {
 	return nil
 }
 
-func Coding700InitHandler(c *cli.Context) error {
-	baseProjectName := c.String(`base`)
-	projectName := c.String(`project`)
-	gitInitYn := c.Bool(`git_init`)
-
-	if baseProjectName == "" && projectName == "" {
-		return fmt.Errorf("基础项目名称和项目名称不能为空")
+func Coding700NewHandler(c *cli.Context) error {
+	repoUrl := c.String(`repo_url`)
+	if repoUrl != "" {
+		fmt.Printf("repoUrl: %s\n", repoUrl)
 	}
 
-	if baseProjectName != `` {
-		return cpHandler(baseProjectName)
-	} else {
-		imageName := c.String(`image`)
-		if imageName == "old" {
-			imageName = "" // 为空不删老镜像
-		}
-		return initHandler(projectName, imageName, gitInitYn)
-	}
-}
-
-// 拷贝项目
-func cpHandler(baseProjectName string) error {
-	// 拷贝 /Users/zhangzelong/works/coding700/[baseProjectName] 到 coding700目录下, 命名格式: 05161(月日序号, 从01开始, 检测目录里已存在则序号+1)
-	srcDir := filepath.Join(workHome, baseProjectName)
-	if _, err := os.Stat(srcDir); os.IsNotExist(err) {
-		return fmt.Errorf("源目录不存在: %s", srcDir)
-	}
-
-	prefix := time.Now().Format("0102")
+	// 新建目录, 命名格式: project_0516_1(project_月日_序号, 年月都有前补零, 序号从1开始, 检测目录里已存在则序号+1)
+	prefix := fmt.Sprintf("project_%s_", time.Now().Format("0102"))
 
 	seq := 1
 	entries, err := os.ReadDir(workHome)
 	if err != nil {
 		return fmt.Errorf("读取目录失败: %v", err)
 	}
-	var seqs []int
 	for _, entry := range entries {
 		name := entry.Name()
-		if strings.HasPrefix(name, prefix) {
-			parts := strings.SplitN(name, "_", 2)
-			if len(parts) == 2 {
-				if n, err := strconv.Atoi(parts[1]); err == nil {
-					seqs = append(seqs, n)
-				}
+		// 不是目录或目录不是以 prefix 开头的,跳过
+		if !entry.IsDir() || !strings.HasPrefix(name, prefix) {
+			continue
+		}
+		parts := strings.SplitN(name, prefix, 2)
+		if len(parts) == 2 {
+			if n, err := strconv.Atoi(parts[1]); err == nil {
+				seq = n + 1
 			}
 		}
 	}
-	if len(seqs) > 0 {
-		sort.Ints(seqs)
-		seq = seqs[len(seqs)-1] + 1
+	newProjectName := fmt.Sprintf("%s%d", prefix, seq)
+
+	if err := os.MkdirAll(filepath.Join(workHome, newProjectName), 0755); err != nil {
+		return fmt.Errorf("新建目录失败: %v", err)
+	}
+	fmt.Printf("新建项目目录成功: %s\n", filepath.Join(workHome, newProjectName))
+
+	// 拉取仓库
+	if repoUrl != "" {
+		// 如果不包含: https://github.com/, 则添加
+		repoPrefix := "https://github.com/"
+		if !strings.HasPrefix(repoUrl, repoPrefix) {
+			return fmt.Errorf("repoURL必须以https://github.com/开头")
+		}
+		repoParts := strings.SplitN(repoUrl, repoPrefix, 2)
+		if len(repoParts) != 2 {
+			return fmt.Errorf("repoURL格式错误1")
+		}
+		cloneParts := strings.SplitN(repoParts[1], `/`, 2)
+		if len(cloneParts) != 2 {
+			return fmt.Errorf("repoURL格式错误2")
+		}
+		cloneUrl := fmt.Sprintf("git@github.com:%s/%s.git", cloneParts[0], cloneParts[1])
+
+		cmd := exec.Command("sh", "-c", fmt.Sprintf(
+			"git clone %s %s",
+			cloneUrl, filepath.Join(workHome, newProjectName, "repo"),
+		))
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("拉取仓库失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("拉取仓库成功: %s\n", repoUrl)
 	}
 
-	// 拷贝目录
-	dstDir := filepath.Join(workHome, fmt.Sprintf("%s_%d", prefix, seq))
-	cmd := exec.Command("sh", "-c", fmt.Sprintf(
-		"cp -r %s %s",
-		srcDir, dstDir,
-	))
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("拷贝目录失败: %v, output: %s", err, string(output))
+	// 新建repo.json文件 使用Coding700RepoData结构体 美化输出
+	repoData := Coding700RepoData{
+		RepoType:  "公有仓库",
+		Language:  "",
+		RepoURL:   repoUrl,
+		TaskCount: "7",
 	}
+	jsonData, err := json.MarshalIndent(repoData, "", "    ")
+	if err != nil {
+		return fmt.Errorf("序列化repoData失败: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(workHome, newProjectName, "repo.json"), jsonData, 0644); err != nil {
+		return fmt.Errorf("写入repo.json文件失败: %v", err)
+	}
+	fmt.Printf("repo.json文件写入成功: %s\n", filepath.Join(workHome, newProjectName, "repo.json"))
 
-	fmt.Printf("拷贝成功: %s -> %s\n", srcDir, dstDir)
+	// 新建Dockerfile和Dockerfile.dev空文件
+	if err := os.WriteFile(filepath.Join(workHome, newProjectName, "Dockerfile"), []byte{}, 0644); err != nil {
+		return fmt.Errorf("写入Dockerfile文件失败: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(workHome, newProjectName, "Dockerfile.dev"), []byte{}, 0644); err != nil {
+		return fmt.Errorf("写入Dockerfile.dev文件失败: %v", err)
+	}
+	fmt.Printf("Dockerfile和Dockerfile.dev文件写入成功: %s\n", filepath.Join(workHome, newProjectName))
+
+	// 读取~/.ssh/id_rsa.pub内容, 并写入到authorized_keys文件
+	idRsaPub, err := os.ReadFile(filepath.Join(`/Users/zhangzelong/.ssh`, "id_rsa.pub"))
+	if err != nil {
+		return fmt.Errorf("读取~/.ssh/id_rsa.pub文件失败: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(workHome, newProjectName, "authorized_keys"), idRsaPub, 0644); err != nil {
+		return fmt.Errorf("写入authorized_keys文件失败: %v", err)
+	}
+	fmt.Printf("authorized_keys文件写入成功: %s\n", filepath.Join(workHome, newProjectName, "authorized_keys"))
+
+	// 计算上一份题目的最后一份作业的模型名称
+	lastRollout5ModelName := "GLM-5.1"
+
+	// 构建作业目录
+	for _, promptId := range promptIds {
+		promptDir := filepath.Join(workHome, newProjectName, fmt.Sprintf("prompt_%d", promptId))
+		if err := os.MkdirAll(promptDir, 0755); err != nil {
+			return fmt.Errorf("新建目录失败: %v, promptDir: %s", err, promptDir)
+		}
+		fmt.Printf("新建目录成功: %s\n", promptDir)
+
+		// 新建prompt.md空文件
+		if err := os.WriteFile(filepath.Join(promptDir, "prompt.md"), []byte{}, 0644); err != nil {
+			return fmt.Errorf("写入prompt.md文件失败: %v, promptDir: %s", err, promptDir)
+		}
+		fmt.Printf("prompt.md文件写入成功: %s\n", filepath.Join(promptDir, "prompt.md"))
+
+		// 新建prompt.json文件, 内容是Coding700PromptData结构体
+		promptData := Coding700PromptData{
+			PromptId:   cast.ToString(promptId),
+			Prompt:     "",
+			Difficulty: "",
+			Category:   "",
+			TechStack:  "",
+			ModuleTags: "",
+		}
+		jsonData, err := json.MarshalIndent(promptData, "", "    ")
+		if err != nil {
+			return fmt.Errorf("序列化promptData失败: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(promptDir, "prompt.json"), jsonData, 0644); err != nil {
+			return fmt.Errorf("写入prompt.json文件失败: %v, promptDir: %s", err, promptDir)
+		}
+		fmt.Printf("prompt.json文件写入成功: %s\n", filepath.Join(promptDir, "prompt.json"))
+
+		// 新建.trae/rules/目录, 并新建.trae/rules/project_rules.md文件, 内容写入"项目规则"
+		if err := os.MkdirAll(filepath.Join(promptDir, ".trae/rules"), 0755); err != nil {
+			return fmt.Errorf("新建目录失败: %v, promptDir: %s", err, promptDir)
+		}
+		if err := os.WriteFile(filepath.Join(promptDir, ".trae/rules/project_rules.md"), []byte(scoreRulesContent), 0644); err != nil {
+			return fmt.Errorf("写入.trae/rules/project_rules.md文件失败: %v, promptDir: %s", err, promptDir)
+		}
+		fmt.Printf(".trae/rules/project_rules.md文件写入成功: %s\n", filepath.Join(promptDir, ".trae/rules/project_rules.md"))
+
+		for _rollout_i, rolloutId := range rolloutId {
+			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
+			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
+				return fmt.Errorf("新建目录失败: %v, promptDir: %s", err, promptDir)
+			}
+			fmt.Printf("新建轮次作业目录成功: %s\n", rolloutDir)
+
+			_modelName := ""
+			if (_rollout_i + 1) < 5 {
+				_modelName = rolloutModelName1_4[_rollout_i]
+			} else {
+				for _i, modelName := range rolloutModelName5 {
+					if modelName == lastRollout5ModelName {
+						if _i == len(rolloutModelName5)-1 {
+							// 如果匹配到是最后一个轮询模型, 则使用第一个轮询模型
+							_modelName = rolloutModelName5[0]
+						} else {
+							// 如果匹配到不是最后一个轮询模型, 则使用下一个轮询模型
+							_modelName = rolloutModelName5[_i+1]
+						}
+						break
+					}
+				}
+			}
+			// 写入rollout.json文件, 内容是Coding700RolloutData结构体
+			rolloutData := Coding700RolloutData{
+				RolloutID:   cast.ToString(rolloutId),
+				SessionID:   "",
+				ModelName:   _modelName,
+				Score:       "",
+				ScoreReason: "",
+			}
+			rolloutJsonData, err := json.MarshalIndent(rolloutData, "", "    ")
+			if err != nil {
+				return fmt.Errorf("序列化rolloutData失败: %v", err)
+			}
+			if err := os.WriteFile(filepath.Join(rolloutDir, "rollout.json"), rolloutJsonData, 0644); err != nil {
+				return fmt.Errorf("写入rollout.json文件失败: %v, rolloutDir: %s", err, rolloutDir)
+			}
+			fmt.Printf("rollout.json文件写入成功: %s\n", filepath.Join(rolloutDir, "rollout.json"))
+		}
+	}
 
 	return nil
 }
 
 // 初始化项目
-func initHandler(projectName string, imageName string, gitInitYn bool) error {
+func Coding700InitHandler(c *cli.Context) error {
+	projectName := c.String(`project`)
+	imageName := c.String(`image`)
+	gitInitYn := c.Bool(`git_init`)
+
+	if projectName == "" {
+		return fmt.Errorf("项目名称不能为空")
+	}
+
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
 	projectDir := filepath.Join(workHome, projectName)
 	repoDir := filepath.Join(projectDir, "repo")
@@ -252,35 +391,36 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
 
-	// 如果imageName不为空, 则构建镜像(构建前删除旧的同名镜像): docker build -t repo .
-	if imageName != "" {
+	// --image=repo 为old的话不删除旧的镜像重新构建, 为空的话默认是镜像名是repo
+	if imageName != "old" {
+		if imageName == "" {
+			imageName = defaultImageName
+		}
 		exec.Command("sh", "-c", fmt.Sprintf(
 			"docker rmi -f %s",
 			imageName,
 		)).Run()
 		fmt.Printf("旧镜像删除成功: %s\n", imageName)
-	} else {
-		imageName = defaultImageName
-	}
 
-	// 如果镜像不存在, 则构建
-	if err := exec.Command("sh", "-c", fmt.Sprintf(
-		"docker image inspect %s",
-		imageName,
-	)).Run(); err != nil {
-		cmd := exec.Command("sh", "-c", fmt.Sprintf(
-			"docker build -t %s -f Dockerfile.dev .",
+		// 如果镜像不存在, 则构建
+		if err := exec.Command("sh", "-c", fmt.Sprintf(
+			"docker image inspect %s",
 			imageName,
-		))
-		cmd.Dir = projectDir
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("docker build 失败: %v", err)
+		)).Run(); err != nil {
+			cmd := exec.Command("sh", "-c", fmt.Sprintf(
+				"docker build -t %s -f Dockerfile.dev .",
+				imageName,
+			))
+			cmd.Dir = projectDir
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			if err := cmd.Run(); err != nil {
+				return fmt.Errorf("docker build 失败: %v", err)
+			}
+			fmt.Printf("镜像构建成功: %s\n", imageName)
+		} else {
+			fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 		}
-		fmt.Printf("镜像构建成功: %s\n", imageName)
-	} else {
-		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
 	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
@@ -294,25 +434,6 @@ func initHandler(projectName string, imageName string, gitInitYn bool) error {
 		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
 	}
 	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
-
-	// 写入repo.json
-	repoJson := map[string]any{
-		"repo_url":          remoteRepoUrl,
-		"repo_type":         "公有仓库",
-		"language":          "golang",
-		"task_count":        "7",
-		"environment_notes": "",
-		"dockerfile":        []any{},
-		"repo":              []any{},
-	}
-	repoJsonFile := filepath.Join(projectDir, "repo.json")
-	repoJsonData, err := json.MarshalIndent(repoJson, "", "  ")
-	if err != nil {
-		return fmt.Errorf("写入repo.json失败: %v", err)
-	}
-	if err = os.WriteFile(repoJsonFile, repoJsonData, 0644); err != nil {
-		return fmt.Errorf("写入repo.json失败: %v", err)
-	}
 
 	return nil
 }
@@ -535,7 +656,7 @@ type Coding700FeishuData struct {
 
 type Coding700RepoData struct {
 	RepoType         string                   `json:"repo_type,omitempty"`
-	Language         string                   `json:"language,omitempty"`
+	Language         string                   `json:"language"`
 	RepoURL          string                   `json:"repo_url,omitempty"`
 	TaskCount        string                   `json:"task_count,omitempty"`
 	EnvironmentNotes string                   `json:"environment_notes,omitempty"`
@@ -544,7 +665,7 @@ type Coding700RepoData struct {
 }
 
 type Coding700PromptData struct {
-	PromptIndex  string   `json:"prompt_index,omitempty"`
+	PromptId     string   `json:"prompt_index,omitempty"`
 	Prompt       string   `json:"prompt,omitempty"`
 	Difficulty   string   `json:"difficulty,omitempty"`  // 难度
 	Category     string   `json:"category,omitempty"`    // 分类
@@ -555,14 +676,15 @@ type Coding700PromptData struct {
 
 type Coding700RolloutData struct {
 	RolloutID    string                   `json:"rollout_id,omitempty"`
-	SessionID    string                   `json:"session_id,omitempty"`
-	ModelName    string                   `json:"model_name,omitempty"` // 模型名称
-	Prompt       string                   `json:"prompt,omitempty"`
-	Score        string                   `json:"score,omitempty"`
-	ScoreReason  string                   `json:"score_reason,omitempty"`
+	SessionID    string                   `json:"session_id"`
+	ModelName    string                   `json:"model_name"` // 模型名称
+	Score        string                   `json:"score"`
+	ScoreReason  string                   `json:"score_reason"`
 	GitDiff      []Coding700FeishuFileObj `json:"git_diff,omitempty"`
 	Notes        string                   `json:"notes,omitempty"`
 	ParentRecord []string                 `json:"父记录,omitempty"`
+
+	Prompt string `json:"prompt,omitempty"`
 }
 
 type Coding700FeishuFileObj struct {
@@ -573,6 +695,12 @@ type Coding700FeishuFileObj struct {
 func Coding700UploadTaskDataHandler(c *cli.Context) error {
 
 	ctx := c.Context
+	projectName := c.String("project")
+	repoURLYn := c.Bool("repo_url_yn")
+
+	if projectName == "" {
+		return fmt.Errorf("项目名称不能为空")
+	}
 
 	// 循环WorkHome下所有目录, 判断是否为未上传题目目录, 判断目录中是否有: configWork.WorkDoneFileName
 	dirs, err := os.ReadDir(workHome)
@@ -585,7 +713,9 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
-		projectName := dir.Name()
+		if dir.Name() != projectName {
+			continue
+		}
 
 		// 判断目录中是否有上传完成标记文件, 有则跳过
 		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
@@ -617,21 +747,21 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			logStr := ""
 			if feishuData.Coding700RepoData != nil {
 				// 上传任务到飞书(这个放到最前面, 是为了拿第一个记录id)
-				_, err = uploadFeishuData(ctx, &feishuData)
+				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
 				repoRecordId = feishuData.RecordID
 
 				logStr = fmt.Sprintf("recordID: %s, repoURL: %s", feishuData.RecordID, feishuData.Coding700RepoData.RepoURL)
 			} else if feishuData.Coding700PromptData != nil {
 				// 上传任务到飞书
 				feishuData.Coding700PromptData.ParentRecord = []string{repoRecordId}
-				_, err = uploadFeishuData(ctx, &feishuData)
+				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
 				beforePromptRecordId = feishuData.RecordID
 
-				logStr = fmt.Sprintf("recordID: %s, - promptIndex: %s", feishuData.RecordID, feishuData.Coding700PromptData.PromptIndex)
+				logStr = fmt.Sprintf("recordID: %s, - promptId: %s", feishuData.RecordID, feishuData.Coding700PromptData.PromptId)
 			} else if feishuData.Coding700RolloutData != nil {
 				// 上传任务到飞书
 				feishuData.Coding700RolloutData.ParentRecord = []string{beforePromptRecordId}
-				_, err = uploadFeishuData(ctx, &feishuData)
+				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
 
 				logStr = fmt.Sprintf("recordID: %s, -- rolloutID: %s", feishuData.RecordID, feishuData.Coding700RolloutData.RolloutID)
 			} else {
@@ -694,6 +824,9 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 	if err != nil {
 		return nil, fmt.Errorf("获取仓库记录, 飞书报错: %v", err)
 	}
+	if repoRecordID == "" {
+		return nil, fmt.Errorf("获取仓库记录失败, 仓库URL: %s", repoData.RepoURL)
+	}
 
 	repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
 	if err != nil {
@@ -744,9 +877,9 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string) (ret []Cod
 		}
 
 		// prompt.json字段检查
-		promptId := cast.ToInt(promptData.PromptIndex)
+		promptId := cast.ToInt(promptData.PromptId)
 		if !libraryUtils.InArray(promptId, []int{1, 2, 3, 4, 5, 6, 7}) {
-			return nil, fmt.Errorf("prompt_id: %d, prompt_index 只能是 1-7", promptId)
+			return nil, fmt.Errorf("prompt_id: %d, prompt_id 只能是 1-7", promptId)
 		}
 		if promptData.Prompt == "" {
 			return nil, fmt.Errorf("prompt_id: %d, prompt 不能为空", promptId)
@@ -846,7 +979,7 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 }
 
 func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {
-	fmt.Printf("检查repo记录 %s\n", repoUrl)
+	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
 		TableId(feishuDocTableId).
@@ -874,11 +1007,12 @@ func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, er
 	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
 		return "", nil
 	}
+	fmt.Printf("检查repo记录 %s %s\n", *feishuResp.Data.Items[0].RecordId, repoUrl)
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
 func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId int) (ret string, err error) {
-	fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d\n", repoRecordId, promptId)
+	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
 		TableId(feishuDocTableId).
@@ -911,12 +1045,13 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
 		return "", nil
 	}
+
+	fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d %s\n", repoRecordId, promptId, *feishuResp.Data.Items[0].RecordId)
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
 func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rolloutId int) (ret string, err error) {
 	time.Sleep(1 * time.Second)
-	fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d\n", promptRecordId, rolloutId)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
 		TableId(feishuDocTableId).
@@ -949,16 +1084,22 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
 		return "", nil
 	}
+
+	fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d %s\n", promptRecordId, rolloutId, *feishuResp.Data.Items[0].RecordId)
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
-func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData) (ret string, err error) {
+func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData, repoURLYn bool) (ret string, err error) {
 	time.Sleep(1 * time.Second)
 	Fields := make(map[string]any)
 	switch {
 	case feishuData.Coding700RepoData != nil:
 		b, _ := json.Marshal(feishuData.Coding700RepoData)
 		json.Unmarshal(b, &Fields)
+		if !repoURLYn {
+			// 删除repo_url字段
+			delete(Fields, "repo_url")
+		}
 	case feishuData.Coding700PromptData != nil:
 		b, _ := json.Marshal(feishuData.Coding700PromptData)
 		json.Unmarshal(b, &Fields)
