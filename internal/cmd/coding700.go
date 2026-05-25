@@ -480,12 +480,12 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 			rolloutData, err := getRolloutJsonData(projectName, promptId, rolloutId)
 			if err != nil {
-				fmt.Printf("获取rollout.json文件失败: %v, 正在处理中不要做任何操作, 耐心等待即可...\n", err)
+				fmt.Printf("获取rollout.json文件失败: %v, 已经进入人工处理环节, 为了防止冲突, 请不要做任何操作, 耐心等待即可...\n", err)
 				continue
 			}
 
 			if err := checkRolloutFields(rolloutData); err != nil {
-				fmt.Printf("rollout.json文件字段校验失败: %v, 正在处理中不要做任何操作, 耐心等待即可...\n", err)
+				fmt.Printf("rollout.json文件字段校验失败: %v, 已经进入人工处理环节, 为了防止冲突, 请不要做任何操作, 耐心等待即可...\n", err)
 				continue
 			}
 
@@ -985,6 +985,9 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 	}
 	if !libraryUtils.InArray(rolloutData.Score, []string{"0", "1", "2"}) {
 		return fmt.Errorf("score 只能是 0, 1, 2")
+	}
+	if rolloutData.RolloutID == "1" && rolloutData.Score != "0" {
+		return fmt.Errorf("第一轮作业必须是0分(其他轮不限制)")
 	}
 	if rolloutData.ScoreReason == "" {
 		return fmt.Errorf("score_reason 不能为空")
