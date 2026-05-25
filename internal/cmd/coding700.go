@@ -993,6 +993,8 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 }
 
 func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, err error) {
+	defer fmt.Printf("检查repo记录 %s %s\n", ret, repoUrl)
+
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
@@ -1021,11 +1023,13 @@ func Coding700GetRepoRecord(ctx context.Context, repoUrl string) (ret string, er
 	if feishuResp == nil || feishuResp.Data == nil || len(feishuResp.Data.Items) == 0 {
 		return "", nil
 	}
-	fmt.Printf("检查repo记录 %s %s\n", *feishuResp.Data.Items[0].RecordId, repoUrl)
+
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
 func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId int) (ret string, err error) {
+	defer fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d %s\n", repoRecordId, promptId, ret)
+
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
@@ -1060,11 +1064,12 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 		return "", nil
 	}
 
-	fmt.Printf("- 检查prompt记录 repoRecordId:%s, prompt_index:%d %s\n", repoRecordId, promptId, *feishuResp.Data.Items[0].RecordId)
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
 func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rolloutId int) (ret string, err error) {
+	defer fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d %s\n", promptRecordId, rolloutId, ret)
+
 	time.Sleep(1 * time.Second)
 	req := larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(feishuDocAppToken).
@@ -1099,7 +1104,6 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 		return "", nil
 	}
 
-	fmt.Printf("-- 检查rollout记录 promptRecordId:%s, rollout_id:%d %s\n", promptRecordId, rolloutId, *feishuResp.Data.Items[0].RecordId)
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 

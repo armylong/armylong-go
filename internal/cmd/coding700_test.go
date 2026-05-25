@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"testing"
-	"time"
 
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/urfave/cli/v2"
@@ -48,9 +47,14 @@ func TestCoding700ResetHandler(t *testing.T) {
 }
 
 func TestCoding700UploadTaskDataHandler(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Second)
-	defer cancel()
-	cliCtx := &cli.Context{Context: ctx}
+	// ctx, cancel := context.WithTimeout(context.Background(), 200*time.Second)
+	// defer cancel()
+
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("project", "project_0525_2", "项目名称")
+	flagSet.Bool("repo_url_yn", false, "是否上传仓库URL")
+
+	cliCtx := cli.NewContext(nil, flagSet, nil)
 	Coding700UploadTaskDataHandler(cliCtx)
 }
 
