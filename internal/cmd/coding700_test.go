@@ -51,7 +51,10 @@ func TestCoding700UploadTaskDataHandler(t *testing.T) {
 	// defer cancel()
 
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("project", "project_0525_2", "项目名称")
+	flagSet.String("project", "project_0526_1", "项目名称")
+	flagSet.Int("repo_uid", 13037, "仓库UID")
+	flagSet.Bool("prompt_yn", true, "是否上传题目")
+	flagSet.Bool("rollout_yn", false, "是否上传子任务")
 	flagSet.Bool("repo_url_yn", false, "是否上传仓库URL")
 
 	cliCtx := cli.NewContext(nil, flagSet, nil)
@@ -62,7 +65,7 @@ func TestGetRepoRecord(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700GetRepoRecord(cliCtx.Context, `https://github.com/armylong/20260516-01`)
+	ret, err := Coding700GetRepoRecord(cliCtx.Context, 1, `https://github.com/armylong/20260516-01`)
 
 	fmt.Println(larkcore.Prettify(ret))
 	fmt.Println(err)
@@ -90,7 +93,7 @@ func TestFormatJsonFile(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700FormatJsonFile(cliCtx.Context, `/Users/zhangzelong/works/coding700/0523_1`)
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0526_1`, 13028, true, false)
 	fmt.Println(err)
 	fmt.Println(larkcore.Prettify(ret))
 }

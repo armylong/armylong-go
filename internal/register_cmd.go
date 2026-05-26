@@ -343,9 +343,23 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "project",
 						Usage: "项目名称",
 					},
+					&cli.IntFlag{
+						Name:  "repo_uid",
+						Usage: "repo_uid",
+					},
 					&cli.BoolFlag{
 						Name:  "repo_url_yn",
 						Usage: "repo_url字段是否允许编辑",
+						Value: true,
+					},
+					&cli.BoolFlag{
+						Name:  "prompt_yn",
+						Usage: "是否检查prompt.json文件",
+						Value: true,
+					},
+					&cli.BoolFlag{
+						Name:  "rollout_yn",
+						Usage: "是否检查rollout.json文件",
 						Value: true,
 					},
 				},
