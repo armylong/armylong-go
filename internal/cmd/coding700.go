@@ -675,27 +675,27 @@ type Coding700FeishuData struct {
 }
 
 type Coding700RepoData struct {
-	RepoType         string                   `json:"repo_type,omitempty"`
+	RepoType         string                   `json:"repo_type"`
 	Language         string                   `json:"language"`
 	RepoURL          string                   `json:"repo_url,omitempty"`
-	TaskCount        string                   `json:"task_count,omitempty"`
-	EnvironmentNotes string                   `json:"environment_notes,omitempty"`
-	Repo             []Coding700FeishuFileObj `json:"repo,omitempty"`
-	Dockerfile       []Coding700FeishuFileObj `json:"dockerfile,omitempty"`
+	TaskCount        string                   `json:"task_count"`
+	EnvironmentNotes string                   `json:"environment_notes"`
+	Repo             []Coding700FeishuFileObj `json:"repo"`
+	Dockerfile       []Coding700FeishuFileObj `json:"dockerfile"`
 }
 
 type Coding700PromptData struct {
-	PromptId     string   `json:"prompt_index,omitempty"`
-	Prompt       string   `json:"prompt,omitempty"`
-	Difficulty   string   `json:"difficulty,omitempty"`  // 难度
-	Category     string   `json:"category,omitempty"`    // 分类
-	TechStack    string   `json:"tech_stack,omitempty"`  // 技术栈
-	ModuleTags   string   `json:"module_tags,omitempty"` // 涉及模块
+	PromptId     string   `json:"prompt_index"`
+	Prompt       string   `json:"prompt"`
+	Difficulty   string   `json:"difficulty"`  // 难度
+	Category     string   `json:"category"`    // 分类
+	TechStack    string   `json:"tech_stack"`  // 技术栈
+	ModuleTags   string   `json:"module_tags"` // 涉及模块
 	ParentRecord []string `json:"父记录,omitempty"`
 }
 
 type Coding700RolloutData struct {
-	RolloutID    string                   `json:"rollout_id,omitempty"`
+	RolloutID    string                   `json:"rollout_id"`
 	SessionID    string                   `json:"session_id"`
 	ModelName    string                   `json:"model_name"` // 模型名称
 	Score        string                   `json:"score"`
