@@ -821,7 +821,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 			expectedCount -= 35
 		}
 		if len(ret) != expectedCount {
-			err = fmt.Errorf("json文件数量不对, 期望 %d 个记录, 实际 %d", expectedCount, len(ret))
+			err = fmt.Errorf("json文件数量不对, 期望 %d 个记录, 实际 %d, err: %v", expectedCount, len(ret), err)
 		}
 	}()
 	workDir := filepath.Join(workHome, projectName)

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"testing"
+	"time"
 
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/urfave/cli/v2"
@@ -46,21 +47,6 @@ func TestCoding700ResetHandler(t *testing.T) {
 	Coding700ResetHandler(cliCtx)
 }
 
-func TestCoding700UploadTaskDataHandler(t *testing.T) {
-	// ctx, cancel := context.WithTimeout(context.Background(), 200*time.Second)
-	// defer cancel()
-
-	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("project", "project_0526_1", "项目名称")
-	flagSet.Int("repo_uid", 13037, "仓库UID")
-	flagSet.Bool("prompt_yn", true, "是否上传题目")
-	flagSet.Bool("rollout_yn", false, "是否上传子任务")
-	flagSet.Bool("repo_url_yn", false, "是否上传仓库URL")
-
-	cliCtx := cli.NewContext(nil, flagSet, nil)
-	Coding700UploadTaskDataHandler(cliCtx)
-}
-
 func TestGetRepoRecord(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
@@ -81,8 +67,10 @@ func TestGetPromptRecord(t *testing.T) {
 }
 
 func TestGetRolloutRecord(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
 	cliCtx := &cli.Context{
-		Context: context.Background(),
+		Context: ctx,
 	}
 	ret, err := Coding700GetRolloutRecord(cliCtx.Context, `recvjSJmvzjwn1`, 1)
 	fmt.Println(err)
@@ -93,7 +81,23 @@ func TestFormatJsonFile(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_1`, 13738, false, false)
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_6`, 13979, true, false)
 	fmt.Println(err)
 	fmt.Println(larkcore.Prettify(ret))
+}
+
+func TestCoding700UploadTaskDataHandler(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("project", "project_0527_6", "项目名称")
+	flagSet.Int("repo_uid", 13979, "仓库UID")
+	flagSet.Bool("prompt_yn", true, "是否上传题目")
+	flagSet.Bool("rollout_yn", false, "是否上传子任务")
+	flagSet.Bool("repo_url_yn", false, "是否上传仓库URL")
+
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	cliCtx.Context = ctx
+	Coding700UploadTaskDataHandler(cliCtx)
 }
