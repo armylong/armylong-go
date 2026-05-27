@@ -55,43 +55,43 @@ type container struct {
 
 var Containers []container = []container{
 	{
-		Name:     "2221",
+		Name:     "",
 		SshPort:  2221,
 		HttpPort: 81,
 		PromptId: 1,
 	},
 	{
-		Name:     "2222",
+		Name:     "",
 		SshPort:  2222,
 		HttpPort: 82,
 		PromptId: 2,
 	},
 	{
-		Name:     "2223",
+		Name:     "",
 		SshPort:  2223,
 		HttpPort: 83,
 		PromptId: 3,
 	},
 	{
-		Name:     "2224",
+		Name:     "",
 		SshPort:  2224,
 		HttpPort: 84,
 		PromptId: 4,
 	},
 	{
-		Name:     "2225",
+		Name:     "",
 		SshPort:  2225,
 		HttpPort: 85,
 		PromptId: 5,
 	},
 	{
-		Name:     "2226",
+		Name:     "",
 		SshPort:  2226,
 		HttpPort: 86,
 		PromptId: 6,
 	},
 	{
-		Name:     "2227",
+		Name:     "",
 		SshPort:  2227,
 		HttpPort: 87,
 		PromptId: 7,
@@ -452,7 +452,11 @@ func Coding700InitHandler(c *cli.Context) error {
 
 // 重置题目ID对应的容器
 func Coding700ResetHandler(c *cli.Context) error {
+	projectName := c.String(`project`)
 	promptIdStr := c.String(`prompt_id`)
+	if projectName == "" {
+		return fmt.Errorf("项目名称不能为空")
+	}
 	if promptIdStr == "" {
 		return fmt.Errorf("prompt_id is required")
 	}
@@ -491,7 +495,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 		promptId := cast.ToInt(promptIdStr)
 		fmt.Printf("重置题目 %d 的环境\n", promptId)
 		// 重启置容器
-		container, err := getContainerByPromptId(promptId)
+		container, err := getContainerByPromptId(projectName, promptId)
 		if err != nil {
 			return err
 		}
@@ -583,7 +587,7 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	}
 
 	// 题目对应的容器
-	container, err := getContainerByPromptId(promptId)
+	container, err := getContainerByPromptId(projectName, promptId)
 	if err != nil {
 		return err
 	}
@@ -659,7 +663,7 @@ func getDiffFileName(promptId, rolloutId int) string {
 	return fmt.Sprintf("%d.patch", (promptId-1)*5+rolloutId)
 }
 
-func getContainerByPromptId(promptId int) (*container, error) {
+func getContainerByPromptId(projectName string, promptId int) (*container, error) {
 	var container *container
 	for _, c := range Containers {
 		if c.PromptId == promptId {
@@ -669,14 +673,7 @@ func getContainerByPromptId(promptId int) (*container, error) {
 	}
 	// 根据容器名称获取容器的镜像名称
 	if container != nil {
-		output, err := exec.Command("sh", "-c", fmt.Sprintf(
-			"docker inspect --format='{{.Config.Image}}' %s", container.Name,
-		)).CombinedOutput()
-		if err != nil {
-			return nil, fmt.Errorf("获取容器 %s 镜像名称失败: %v, output: %s", container.Name, err, string(output))
-		} else {
-			container.ImageName = strings.TrimSpace(string(output))
-		}
+		container.ImageName = fmt.Sprintf("%s:%s", projectName, container.ImageName)
 	}
 
 	return container, nil
