@@ -21,8 +21,7 @@ import (
 )
 
 const (
-	workHome         = "/Users/zhangzelong/works/coding700"
-	defaultImageName = "repo"
+	workHome = "/Users/zhangzelong/works/coding700"
 )
 
 const (
@@ -47,10 +46,11 @@ var scoreRulesContent = "# 评分规则\n\n*** 每一轮的评分都要严格按
 var defaultRepoType = "私有仓库"
 
 type container struct {
-	Name     string
-	SshPort  int
-	HttpPort int
-	PromptId int
+	Name      string
+	ImageName string
+	SshPort   int
+	HttpPort  int
+	PromptId  int
 }
 
 var Containers []container = []container{
@@ -310,12 +310,13 @@ func Coding700NewHandler(c *cli.Context) error {
 // 初始化项目
 func Coding700InitHandler(c *cli.Context) error {
 	projectName := c.String(`project`)
-	imageName := c.String(`image`)
 	gitInitYn := c.Bool(`git_init`)
 
 	if projectName == "" {
 		return fmt.Errorf("项目名称不能为空")
 	}
+
+	imageName := projectName
 
 	// 默认都在这个目录进行操作 workHome/[projectName]/repo
 	projectDir := filepath.Join(workHome, projectName)
@@ -412,35 +413,30 @@ func Coding700InitHandler(c *cli.Context) error {
 	fmt.Printf("所有无用镜像清理成功\n")
 
 	// --image=repo 为old的话不删除旧的镜像重新构建, 为空的话默认是镜像名是repo
-	if imageName != "old" {
-		if imageName == "" {
-			imageName = defaultImageName
-		}
-		exec.Command("sh", "-c", fmt.Sprintf(
-			"docker rmi -f %s",
-			imageName,
-		)).Run()
-		fmt.Printf("旧镜像删除成功: %s\n", imageName)
+	exec.Command("sh", "-c", fmt.Sprintf(
+		"docker rmi -f %s",
+		imageName,
+	)).Run()
+	fmt.Printf("旧镜像删除成功: %s\n", imageName)
 
-		// 如果镜像不存在, 则构建
-		if err := exec.Command("sh", "-c", fmt.Sprintf(
-			"docker image inspect %s",
+	// 构建镜像
+	if err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker image inspect %s",
+		imageName,
+	)).Run(); err != nil {
+		cmd := exec.Command("sh", "-c", fmt.Sprintf(
+			"docker build -t %s -f Dockerfile.dev .",
 			imageName,
-		)).Run(); err != nil {
-			cmd := exec.Command("sh", "-c", fmt.Sprintf(
-				"docker build -t %s -f Dockerfile.dev .",
-				imageName,
-			))
-			cmd.Dir = projectDir
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			if err := cmd.Run(); err != nil {
-				return fmt.Errorf("docker build 失败: %v", err)
-			}
-			fmt.Printf("镜像构建成功: %s\n", imageName)
-		} else {
-			fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
+		))
+		cmd.Dir = projectDir
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("docker build 失败: %v", err)
 		}
+		fmt.Printf("镜像构建成功: %s\n", imageName)
+	} else {
+		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
 	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
@@ -502,7 +498,10 @@ func Coding700ResetHandler(c *cli.Context) error {
 		}
 		fmt.Printf("重置题目 %d 的环境\n", promptId)
 		// 重启置容器
-		container := getContainerByPromptId(promptId)
+		container, err := getContainerByPromptId(promptId)
+		if err != nil {
+			return err
+		}
 		if container == nil {
 			return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 		}
@@ -553,7 +552,7 @@ func createContainer(container *container) error {
 	// }
 	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker run -d -P -p %d:22 --name %s %s",
-		container.SshPort, container.Name, defaultImageName,
+		container.SshPort, container.Name, container.ImageName,
 	)).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker run %s 失败: %v, output: %s", container.Name, err, string(output))
 	}
@@ -585,7 +584,10 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	}
 
 	// 题目对应的容器
-	container := getContainerByPromptId(promptId)
+	container, err := getContainerByPromptId(promptId)
+	if err != nil {
+		return err
+	}
 	if container == nil {
 		return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 	}
@@ -658,13 +660,27 @@ func getDiffFileName(promptId, rolloutId int) string {
 	return fmt.Sprintf("%d.patch", (promptId-1)*5+rolloutId)
 }
 
-func getContainerByPromptId(promptId int) *container {
+func getContainerByPromptId(promptId int) (*container, error) {
+	var container *container
 	for _, c := range Containers {
 		if c.PromptId == promptId {
-			return &c
+			container = &c
+			break
 		}
 	}
-	return nil
+	// 根据容器名称获取容器的镜像名称
+	if container != nil {
+		output, err := exec.Command("sh", "-c", fmt.Sprintf(
+			"docker inspect --format='{{.Config.Image}}' %s", container.Name,
+		)).CombinedOutput()
+		if err != nil {
+			return nil, fmt.Errorf("获取容器 %s 镜像名称失败: %v, output: %s", container.Name, err, string(output))
+		} else {
+			container.ImageName = strings.TrimSpace(string(output))
+		}
+	}
+
+	return container, nil
 }
 
 type Coding700FeishuData struct {
