@@ -346,7 +346,7 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.BoolFlag{
 						Name:  "repo_url_yn",
 						Usage: "repo_url字段是否允许编辑",
-						Value: true,
+						Value: false,
 					},
 					&cli.BoolFlag{
 						Name:  "prompt_yn",
