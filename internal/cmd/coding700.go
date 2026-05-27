@@ -679,7 +679,7 @@ type Coding700RepoData struct {
 	Language         string                   `json:"language"`
 	RepoURL          string                   `json:"repo_url,omitempty"`
 	TaskCount        string                   `json:"task_count"`
-	EnvironmentNotes string                   `json:"environment_notes,omitempty"`
+	EnvironmentNotes string                   `json:"environment_notes"`
 	Repo             []Coding700FeishuFileObj `json:"repo,omitempty"`
 	Dockerfile       []Coding700FeishuFileObj `json:"dockerfile,omitempty"`
 }
