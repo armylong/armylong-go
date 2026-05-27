@@ -695,7 +695,7 @@ type Coding700RepoData struct {
 
 type Coding700PromptData struct {
 	PromptId     string   `json:"prompt_index"`
-	Prompt       string   `json:"prompt"`
+	Prompt       string   `json:"prompt,omitempty"`
 	Difficulty   string   `json:"difficulty"`  // 难度
 	Category     string   `json:"category"`    // 分类
 	TechStack    string   `json:"tech_stack"`  // 技术栈
@@ -918,9 +918,6 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 			if !libraryUtils.InArray(promptId, []int{1, 2, 3, 4, 5, 6, 7}) {
 				return nil, fmt.Errorf("prompt_id: %d, prompt_id 只能是 1-7", promptId)
 			}
-			if promptData.Prompt == "" {
-				return nil, fmt.Errorf("prompt_id: %d, prompt 不能为空", promptId)
-			}
 			if !libraryUtils.InArray(promptData.Difficulty, []string{"简单", "中等", "困难"}) {
 				return nil, fmt.Errorf("prompt_id: %d, difficulty 只能是 简单, 中等, 难难", promptId)
 			}
@@ -935,6 +932,20 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 			}
 			if promptData.ModuleTags == "" {
 				return nil, fmt.Errorf("prompt_id: %d, module_tags 不能为空", promptId)
+			}
+
+			// 读取prompt.md文件内容, 写入到promptData.Prompt
+			promptMdPath := filepath.Join(promptDir, `prompt.md`)
+			if _, err = os.Stat(promptMdPath); os.IsNotExist(err) {
+				return nil, fmt.Errorf("prompt_id: %d, prompt.md 不存在", promptId)
+			}
+			promptMdData, err := os.ReadFile(promptMdPath)
+			if err != nil {
+				return nil, fmt.Errorf("prompt_id: %d, 读取工作文件 %s 失败: %v", promptId, promptMdPath, err)
+			}
+			promptData.Prompt = string(promptMdData)
+			if promptData.Prompt == "" {
+				return nil, fmt.Errorf("prompt_id: %d, prompt 不能为空", promptId)
 			}
 
 			promptRecordID, err := Coding700GetPromptRecord(ctx, repoRecordID, promptId)
