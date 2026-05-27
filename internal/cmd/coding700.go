@@ -465,10 +465,6 @@ func Coding700ResetHandler(c *cli.Context) error {
 	// 重置题目环境前是否等待指定的rollout.json文件处理完成
 	rolloutId := c.Int(`rollout_id`)
 	if rolloutId > 0 {
-		projectName := c.String(`project`)
-		if projectName == "" {
-			return fmt.Errorf("请输入项目名称")
-		}
 		if len(promptIdStrList) > 1 {
 			return fmt.Errorf("子任务检查只能用于单个题目环境")
 		}
