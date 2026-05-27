@@ -93,7 +93,7 @@ func TestFormatJsonFile(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0526_1`, 13028, true, false)
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_1`, 13738, false, false)
 	fmt.Println(err)
 	fmt.Println(larkcore.Prettify(ret))
 }
