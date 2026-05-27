@@ -31,7 +31,7 @@ const (
 )
 
 var promptIds = []int{1, 2, 3, 4, 5, 6, 7}
-var rolloutId = []int{1, 2, 3, 4, 5}
+var rolloutIds = []int{1, 2, 3, 4, 5}
 
 // 第一份作业永远写死: Doubao-Seed-2.0-Code
 // 第二份作业永远写死: GPT5.4
@@ -132,7 +132,7 @@ func Coding700NewHandler(c *cli.Context) error {
 			}
 		}
 		// 读取最后一个题目的最后一份作业里的rollout.json的model_name
-		rolloutJsonPath := filepath.Join(workHome, name, fmt.Sprintf("prompt_%d", promptIds[len(promptIds)-1]), fmt.Sprintf("rollout_%d", rolloutId[len(rolloutId)-1]), "rollout.json")
+		rolloutJsonPath := filepath.Join(workHome, name, fmt.Sprintf("prompt_%d", promptIds[len(promptIds)-1]), fmt.Sprintf("rollout_%d", rolloutIds[len(rolloutIds)-1]), "rollout.json")
 		if _, err := os.Stat(rolloutJsonPath); os.IsNotExist(err) {
 			return fmt.Errorf("rollout.json文件不存在: %s", rolloutJsonPath)
 		}
@@ -256,7 +256,7 @@ func Coding700NewHandler(c *cli.Context) error {
 		}
 		fmt.Printf(".trae/rules/project_rules.md文件写入成功: %s\n", filepath.Join(promptDir, ".trae/rules/project_rules.md"))
 
-		for _rollout_i, rolloutId := range rolloutId {
+		for _rollout_i, rolloutId := range rolloutIds {
 			rolloutDir := filepath.Join(promptDir, fmt.Sprintf("rollout_%d", rolloutId))
 			if err := os.MkdirAll(rolloutDir, 0755); err != nil {
 				return fmt.Errorf("新建目录失败: %v, promptDir: %s", err, promptDir)
@@ -493,9 +493,6 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 	for _, promptIdStr := range promptIdStrList {
 		promptId := cast.ToInt(promptIdStr)
-		if promptId == 0 {
-			return fmt.Errorf("prompt_id %s 无效", promptIdStr)
-		}
 		fmt.Printf("重置题目 %d 的环境\n", promptId)
 		// 重启置容器
 		container, err := getContainerByPromptId(promptId)
@@ -506,11 +503,17 @@ func Coding700ResetHandler(c *cli.Context) error {
 			return fmt.Errorf("prompt_id %d 未找到对应的容器", promptId)
 		}
 
-		if err := resetContainer(container); err != nil {
-			return err
+		if rolloutId == rolloutIds[len(rolloutIds)-1] {
+			if err := deleteContainer(container); err != nil {
+				return err
+			}
+			fmt.Printf("最后一轮: 容器 %s 删除成功\n", container.Name)
+		} else {
+			if err := resetContainer(container); err != nil {
+				return err
+			}
+			fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", container.Name, container.HttpPort, container.SshPort)
 		}
-
-		fmt.Printf("容器 %s 重置成功启动 (http=%d, ssh=%d)\n", container.Name, container.HttpPort, container.SshPort)
 	}
 
 	return nil
