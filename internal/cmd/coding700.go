@@ -669,7 +669,8 @@ func getContainerByPromptId(projectName string, promptId int) (*container, error
 	}
 	// 根据容器名称获取容器的镜像名称
 	if container != nil {
-		container.ImageName = fmt.Sprintf("%s:%s", projectName, container.ImageName)
+		container.Name = fmt.Sprintf("%s___%d", projectName, promptId)
+		container.ImageName = projectName
 	}
 
 	return container, nil
