@@ -404,22 +404,18 @@ func Coding700InitHandler(c *cli.Context) error {
 		}
 	}
 
-	// 删除所有容器 docker rm -f $(docker ps -aq)
-	exec.Command("sh", "-c", "docker rm -f $(docker ps -aq)").Run()
-	fmt.Printf("所有容器删除成功\n")
-
 	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
 
-	// --image=repo 为old的话不删除旧的镜像重新构建, 为空的话默认是镜像名是repo
+	// 构建旧镜像
 	exec.Command("sh", "-c", fmt.Sprintf(
 		"docker rmi -f %s",
 		imageName,
 	)).Run()
 	fmt.Printf("旧镜像删除成功: %s\n", imageName)
 
-	// 构建镜像
+	// 构建新镜像
 	if err := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker image inspect %s",
 		imageName,
