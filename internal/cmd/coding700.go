@@ -463,6 +463,9 @@ func Coding700ResetHandler(c *cli.Context) error {
 	promptIdStrList := strings.Split(promptIdStr, ",")
 
 	// 重置题目环境前是否等待指定的rollout.json文件处理完成
+	if !c.IsSet(`rollout_id`) {
+		return fmt.Errorf("rollout_id is required")
+	}
 	rolloutId := c.Int(`rollout_id`)
 	if rolloutId > 0 {
 		if len(promptIdStrList) > 1 {
