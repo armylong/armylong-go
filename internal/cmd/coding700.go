@@ -464,7 +464,7 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 	// 重置题目环境前是否等待指定的rollout.json文件处理完成
 	if !c.IsSet(`rollout_id`) {
-		return fmt.Errorf("rollout_id is required")
+		return fmt.Errorf("命令执行失败, 缺少作业id参数: rollout_id")
 	}
 	rolloutId := c.Int(`rollout_id`)
 	if rolloutId > 0 {
