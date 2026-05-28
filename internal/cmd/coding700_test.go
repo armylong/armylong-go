@@ -29,6 +29,16 @@ func TestCoding700InitHandler(t *testing.T) {
 	Coding700InitHandler(cliCtx)
 }
 
+func TestCoding700CollectTaskResultsHandler(t *testing.T) {
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("project", "project_0528_4", "项目名称")
+	flagSet.String("prompt_id", "1", "题目ID")
+	flagSet.Int("rollout_id", 1, "子任务ID")
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	err := Coding700CollectTaskResultsHandler(cliCtx)
+	fmt.Println(err)
+}
+
 func TestCoding700PromptInitHandler(t *testing.T) {
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
 	flagSet.String("project", "project_0527_2", "项目名称")
