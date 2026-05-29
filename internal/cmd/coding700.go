@@ -128,9 +128,12 @@ func Coding700NewHandler(c *cli.Context) error {
 		parts := strings.SplitN(name, prefix, 2)
 		if len(parts) == 2 {
 			if n, err := strconv.Atoi(parts[1]); err == nil {
-				seq = n + 1
+				if n+1 > seq {
+					seq = n + 1
+				}
 			}
 		}
+
 		// 读取最后一个题目的最后一份作业里的rollout.json的model_name
 		rolloutJsonPath := filepath.Join(workHome, name, fmt.Sprintf("prompt_%d", promptIds[len(promptIds)-1]), fmt.Sprintf("rollout_%d", rolloutIds[len(rolloutIds)-1]), "rollout.json")
 		if _, err := os.Stat(rolloutJsonPath); os.IsNotExist(err) {
@@ -147,6 +150,11 @@ func Coding700NewHandler(c *cli.Context) error {
 		lastRollout5ModelName = rolloutJsonData.ModelName
 	}
 	newProjectName := fmt.Sprintf("%s%d", prefix, seq)
+
+	// 新目录已存在就报错
+	if _, err := os.Stat(filepath.Join(workHome, newProjectName)); err == nil {
+		return fmt.Errorf("项目目录已存在: %s", filepath.Join(workHome, newProjectName))
+	}
 
 	if err := os.MkdirAll(filepath.Join(workHome, newProjectName), 0755); err != nil {
 		return fmt.Errorf("新建目录失败: %v", err)
