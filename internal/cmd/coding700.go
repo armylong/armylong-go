@@ -988,6 +988,12 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 						return nil, err
 					}
 
+					// 删除作业目录里的 app/node_modules 目录
+					nodeModulesDir := filepath.Join(rolloutDir, "app", "node_modules")
+					if err = os.RemoveAll(nodeModulesDir); err != nil {
+						return nil, fmt.Errorf("rollout_id: %d, 删除%s目录失败: %v", rolloutId, nodeModulesDir, err)
+					}
+
 					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 					if err != nil {
 						return nil, fmt.Errorf("rollout_id: %d, 上传%s文件失败: %v", rolloutId, diffFileName, err)
