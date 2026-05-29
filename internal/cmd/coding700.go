@@ -760,12 +760,14 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
-		// // 判断目录中是否有上传完成标记文件, 有则跳过
-		// uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
-		// if _, err := os.Stat(uploadDoneFile); err == nil {
-		// 	fmt.Printf("项目: %s 已上传过, 跳过\n", projectName)
-		// 	continue
-		// }
+		projectDir := filepath.Join(workHome, projectName)
+		cmd := exec.Command("sh", "-c", fmt.Sprintf(
+			"find %s -type d -name 'node_modules' -prune -exec rm -rf {} +",
+			projectDir,
+		))
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("删除node_modules目录失败: %v, output: %s", err, string(output))
+		}
 
 		fmt.Printf("项目: %s\n", projectName)
 
@@ -994,12 +996,6 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 
 					if err = checkRolloutFields(rolloutData); err != nil {
 						return nil, err
-					}
-
-					// 删除作业目录里的 app/node_modules 目录
-					nodeModulesDir := filepath.Join(rolloutDir, "app", "node_modules")
-					if err = os.RemoveAll(nodeModulesDir); err != nil {
-						return nil, fmt.Errorf("rollout_id: %d, 删除%s目录失败: %v", rolloutId, nodeModulesDir, err)
 					}
 
 					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
