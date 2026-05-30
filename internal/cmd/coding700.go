@@ -26,8 +26,9 @@ const (
 
 const (
 	feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
-	feishuDocTableId  = `tblhLmLID4ZMBpDO`
-	feishuDocViewId   = `vewxWP7trZ`
+	// feishuDocTableId  = `tblhLmLID4ZMBpDO`
+	feishuDocTableId = `tblTuI7jCdQopuL6`
+	feishuDocViewId  = `vewxWP7trZ`
 )
 
 var promptIds = []int{1, 2, 3, 4, 5, 6, 7}
