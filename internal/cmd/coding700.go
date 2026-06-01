@@ -44,7 +44,7 @@ var rolloutModelName5 = []string{"MinMax-M2.7", "GLM-5.1", "Qwen3.6-Plus"}
 
 var scoreRulesContent = "# 评分规则\n\n***每一轮的评分都要严格按照题目工作流的步骤执行: `/Users/zhangzelong/works/coding700/题目工作流.md` (经常会更新,每次评分都要重新查看)***"
 
-var defaultRepoType = "私有仓库"
+var defaultRepoType = "公有仓库"
 
 type container struct {
 	Name      string
