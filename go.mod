@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.25.0
 
 require (
-	github.com/armylong/go-library v1.0.8
+	github.com/armylong/go-library v1.0.9
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.4
