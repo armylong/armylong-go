@@ -344,9 +344,9 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "repo_uid",
 					},
 					&cli.BoolFlag{
-						Name:  "repo_url_yn",
-						Usage: "repo_url字段是否允许编辑",
-						Value: false,
+						Name:  "clean_install_modules",
+						Usage: "是否清理安装模块",
+						Value: true,
 					},
 					&cli.BoolFlag{
 						Name:  "prompt_yn",
@@ -357,6 +357,10 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "rollout_yn",
 						Usage: "是否检查rollout.json文件",
 						Value: true,
+					},
+					&cli.StringFlag{
+						Name:  "repo_ignore_fields",
+						Usage: "要忽略的字段",
 					},
 				},
 			},

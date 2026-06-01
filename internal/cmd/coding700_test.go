@@ -91,7 +91,7 @@ func TestFormatJsonFile(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_6`, 13979, true, false)
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_6`, 13979, true, false, []string{"repo_url"})
 	fmt.Println(err)
 	fmt.Println(larkcore.Prettify(ret))
 }
@@ -101,13 +101,16 @@ func TestCoding700UploadTaskDataHandler(t *testing.T) {
 	defer cancel()
 
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("project", "project_0527_6", "项目名称")
-	flagSet.Int("repo_uid", 13979, "仓库UID")
-	flagSet.Bool("prompt_yn", true, "是否上传题目")
+	flagSet.String("project", "project_0601_1", "项目名称")
+	// flagSet.Int("repo_uid", 13979, "仓库UID")
+	flagSet.Bool("prompt_yn", false, "是否上传题目")
 	flagSet.Bool("rollout_yn", false, "是否上传子任务")
-	flagSet.Bool("repo_url_yn", false, "是否上传仓库URL")
+	flagSet.String("repo_ignore_fields", "language,repo.zip,Dockerfile", "忽略的字段")
+	flagSet.Bool("clean_install_modules", false, "是否清理安装模块")
+	// flagSet.String("repo_ignore_fields", "repo_url,language", "忽略的字段")
 
 	cliCtx := cli.NewContext(nil, flagSet, nil)
 	cliCtx.Context = ctx
-	Coding700UploadTaskDataHandler(cliCtx)
+	err := Coding700UploadTaskDataHandler(cliCtx)
+	fmt.Println(err)
 }

@@ -737,10 +737,16 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 
 	ctx := c.Context
 	projectName := c.String("project")
-	repoURLYn := c.Bool("repo_url_yn")
 	repoUID := c.Int("repo_uid")
 	promptYn := c.Bool("prompt_yn")
 	rolloutYn := c.Bool("rollout_yn")
+	repoIgnoreFieldsStr := c.String("repo_ignore_fields")
+	cleanInstallModules := c.Bool("clean_install_modules")
+
+	repoIgnoreFields := []string{}
+	if repoIgnoreFieldsStr != "" {
+		repoIgnoreFields = strings.Split(repoIgnoreFieldsStr, ",")
+	}
 
 	if projectName == "" {
 		return fmt.Errorf("项目名称不能为空")
@@ -761,19 +767,21 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			continue
 		}
 
-		projectDir := filepath.Join(workHome, projectName)
-		cmd := exec.Command("sh", "-c", fmt.Sprintf(
-			"find %s -type d -name 'node_modules' -prune -exec rm -rf {} +",
-			projectDir,
-		))
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("删除node_modules目录失败: %v, output: %s", err, string(output))
-		}
-
 		fmt.Printf("项目: %s\n", projectName)
 
+		projectDir := filepath.Join(workHome, projectName)
+		if cleanInstallModules {
+			cmd := exec.Command("sh", "-c", fmt.Sprintf(
+				"find %s -type d -name 'node_modules' -prune -exec rm -rf {} +",
+				projectDir,
+			))
+			if output, err := cmd.CombinedOutput(); err != nil {
+				return fmt.Errorf("删除node_modules目录失败: %v, output: %s", err, string(output))
+			}
+		}
+
 		// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName, repoUID, promptYn, rolloutYn)
+		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName, repoUID, promptYn, rolloutYn, repoIgnoreFields)
 		if err != nil {
 			return fmt.Errorf("格式化json文件失败: %v", err)
 		}
@@ -785,21 +793,21 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 			logStr := ""
 			if feishuData.Coding700RepoData != nil {
 				// 上传任务到飞书(这个放到最前面, 是为了拿第一个记录id)
-				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
+				_, err = uploadFeishuData(ctx, &feishuData, repoIgnoreFields)
 				repoRecordId = feishuData.RecordID
 
-				logStr = fmt.Sprintf("recordID: %s", feishuData.RecordID)
+				logStr = fmt.Sprintf("recordID: %s, 记录UID", feishuData.RecordID)
 			} else if feishuData.Coding700PromptData != nil {
 				// 上传任务到飞书
 				feishuData.Coding700PromptData.ParentRecord = []string{repoRecordId}
-				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
+				_, err = uploadFeishuData(ctx, &feishuData, repoIgnoreFields)
 				beforePromptRecordId = feishuData.RecordID
 
 				logStr = fmt.Sprintf("recordID: %s, - promptId: %s", feishuData.RecordID, feishuData.Coding700PromptData.PromptId)
 			} else if feishuData.Coding700RolloutData != nil {
 				// 上传任务到飞书
 				feishuData.Coding700RolloutData.ParentRecord = []string{beforePromptRecordId}
-				_, err = uploadFeishuData(ctx, &feishuData, repoURLYn)
+				_, err = uploadFeishuData(ctx, &feishuData, repoIgnoreFields)
 
 				logStr = fmt.Sprintf("recordID: %s, -- rolloutID: %s", feishuData.RecordID, feishuData.Coding700RolloutData.RolloutID)
 			} else {
@@ -825,7 +833,7 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 }
 
 // 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID int, checkPromptYn, checkRolloutYn bool) (ret []Coding700FeishuData, err error) {
+func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID int, checkPromptYn, checkRolloutYn bool, repoIgnoreFields []string) (ret []Coding700FeishuData, err error) {
 	defer func() {
 		// 预期条数
 		expectedCount := 43
@@ -856,13 +864,13 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 	}
 
 	// repo.json字段检查
-	if !libraryUtils.InArray(repoData.RepoType, []string{"公有仓库", "私有仓库"}) {
+	if !libraryUtils.InArray(`repo_type`, repoIgnoreFields) && !libraryUtils.InArray(repoData.RepoType, []string{"公有仓库", "私有仓库"}) {
 		return nil, fmt.Errorf("repo_type 只能是 公有仓库 或 私有仓库")
 	}
-	if repoData.Language == "" {
+	if !libraryUtils.InArray(`language`, repoIgnoreFields) && repoData.Language == "" {
 		return nil, fmt.Errorf("language 不能为空")
 	}
-	if repoData.RepoURL == "" {
+	if !libraryUtils.InArray(`repo_url`, repoIgnoreFields) && repoData.RepoURL == "" {
 		return nil, fmt.Errorf("repo_url 不能为空")
 	}
 	taskCount := cast.ToInt(repoData.TaskCount)
@@ -874,34 +882,35 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 	if err != nil {
 		return nil, fmt.Errorf("获取仓库记录, 飞书报错: %v", err)
 	}
-	if repoRecordID == "" {
-		return nil, fmt.Errorf("获取仓库记录失败, 仓库URL: %s", repoData.RepoURL)
+
+	if !libraryUtils.InArray(`repo.zip`, repoIgnoreFields) {
+		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
+		if err != nil {
+			return nil, fmt.Errorf("上传仓库文件失败: %v", err)
+		}
+		if repoZipFileToken == "" {
+			return nil, fmt.Errorf("repo.zip 不能为空")
+		}
+		repoData.Repo = []Coding700FeishuFileObj{
+			{
+				FileToken: repoZipFileToken,
+			},
+		}
 	}
 
-	repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
-	if err != nil {
-		return nil, fmt.Errorf("上传仓库文件失败: %v", err)
-	}
-	if repoZipFileToken == "" {
-		return nil, fmt.Errorf("repo.zip 不能为空")
-	}
-	repoData.Repo = []Coding700FeishuFileObj{
-		{
-			FileToken: repoZipFileToken,
-		},
-	}
-
-	dockerfileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
-	if err != nil {
-		return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
-	}
-	if dockerfileToken == "" {
-		return nil, fmt.Errorf("dockerfile 不能为空")
-	}
-	repoData.Dockerfile = []Coding700FeishuFileObj{
-		{
-			FileToken: dockerfileToken,
-		},
+	if !libraryUtils.InArray(`Dockerfile`, repoIgnoreFields) {
+		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
+		if err != nil {
+			return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
+		}
+		if dockerfileToken == "" {
+			return nil, fmt.Errorf("Dockerfile 不能为空")
+		}
+		repoData.Dockerfile = []Coding700FeishuFileObj{
+			{
+				FileToken: dockerfileToken,
+			},
+		}
 	}
 
 	ret = append(ret, Coding700FeishuData{
@@ -1185,16 +1194,15 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 	return *feishuResp.Data.Items[0].RecordId, nil
 }
 
-func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData, repoURLYn bool) (ret string, err error) {
+func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData, repoIgnoreFields []string) (ret string, err error) {
 	time.Sleep(1 * time.Second)
 	Fields := make(map[string]any)
 	switch {
 	case feishuData.Coding700RepoData != nil:
 		b, _ := json.Marshal(feishuData.Coding700RepoData)
 		json.Unmarshal(b, &Fields)
-		if !repoURLYn {
-			// 删除repo_url字段
-			delete(Fields, "repo_url")
+		for _, ignore := range repoIgnoreFields {
+			delete(Fields, ignore)
 		}
 	case feishuData.Coding700PromptData != nil:
 		b, _ := json.Marshal(feishuData.Coding700PromptData)
