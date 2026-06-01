@@ -138,7 +138,7 @@ func Coding700NewHandler(c *cli.Context) error {
 		// 读取最后一个题目的最后一份作业里的rollout.json的model_name
 		rolloutJsonPath := filepath.Join(workHome, name, fmt.Sprintf("prompt_%d", promptIds[len(promptIds)-1]), fmt.Sprintf("rollout_%d", rolloutIds[len(rolloutIds)-1]), "rollout.json")
 		if _, err := os.Stat(rolloutJsonPath); os.IsNotExist(err) {
-			return fmt.Errorf("rollout.json文件不存在: %s", rolloutJsonPath)
+			return fmt.Errorf("上一个项目最后一题的rollout.json文件不存在: %s", rolloutJsonPath)
 		}
 		rolloutJsonData := Coding700RolloutData{}
 		jsonData, err := os.ReadFile(rolloutJsonPath)
@@ -178,7 +178,6 @@ func Coding700NewHandler(c *cli.Context) error {
 			return fmt.Errorf("repoURL格式错误2")
 		}
 		cloneUrl := fmt.Sprintf("git@github.com:%s/%s.git", cloneParts[0], cloneParts[1])
-
 		cmd := exec.Command("sh", "-c", fmt.Sprintf(
 			"git clone %s %s",
 			cloneUrl, filepath.Join(workHome, newProjectName, "repo"),

@@ -13,7 +13,7 @@ import (
 
 func TestCoding700NewHandler(t *testing.T) {
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("repo_url", "-", "仓库URL")
+	flagSet.String("repo_url", "https://github.com/gogs/gogs", "仓库URL")
 	cliCtx := cli.NewContext(nil, flagSet, nil)
 	err := Coding700NewHandler(cliCtx)
 	fmt.Println(err)
