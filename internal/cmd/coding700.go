@@ -885,7 +885,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 	}
 
 	if !libraryUtils.InArray(`repo.zip`, repoIgnoreFields) {
-		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
+		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传仓库文件失败: %v", err)
 		}
@@ -900,7 +900,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 	}
 
 	if !libraryUtils.InArray(`Dockerfile`, repoIgnoreFields) {
-		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
+		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
 		}
@@ -1009,7 +1009,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 						return nil, err
 					}
 
-					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.UploadAll(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
+					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 					if err != nil {
 						return nil, fmt.Errorf("rollout_id: %d, 上传%s文件失败: %v", rolloutId, diffFileName, err)
 					}
