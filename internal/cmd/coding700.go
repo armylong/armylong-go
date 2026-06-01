@@ -182,8 +182,10 @@ func Coding700NewHandler(c *cli.Context) error {
 			"git clone %s %s",
 			cloneUrl, filepath.Join(workHome, newProjectName, "repo"),
 		))
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("拉取仓库失败: %v, output: %s", err, string(output))
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("拉取仓库失败: %v", err)
 		}
 		fmt.Printf("拉取仓库成功: %s\n", repoUrl)
 	}
