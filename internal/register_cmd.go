@@ -344,11 +344,6 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "repo_uid",
 					},
 					&cli.BoolFlag{
-						Name:  "clean_install_modules",
-						Usage: "是否清理安装模块",
-						Value: true,
-					},
-					&cli.BoolFlag{
 						Name:  "prompt_yn",
 						Usage: "是否检查prompt.json文件",
 						Value: true,
@@ -361,6 +356,11 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.StringFlag{
 						Name:  "repo_ignore_fields",
 						Usage: "要忽略的字段",
+					},
+					&cli.BoolFlag{
+						Name:  "clean_install_modules",
+						Usage: "是否清理安装模块",
+						Value: true,
 					},
 				},
 			},
