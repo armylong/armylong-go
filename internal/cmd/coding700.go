@@ -1294,12 +1294,12 @@ func Coding700UploadInitRepoHandler(c *cli.Context) error {
 	}
 	ret, err := uploadFeishuData(ctx, feishuData, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("上传飞书多维表格记录返回err: %w", err)
 	}
 	if ret == "" {
-		return fmt.Errorf("上传飞书多维表格记录失败")
+		return fmt.Errorf("上传飞书多维表格记录失败(recordId为空)")
 	}
-	fmt.Printf("上传飞书多维表格记录成功: %s\n", ret)
+	fmt.Printf("上传飞书多维表格记录成功, recordId: %s\n", ret)
 
 	return nil
 }
