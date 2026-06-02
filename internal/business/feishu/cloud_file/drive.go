@@ -14,7 +14,7 @@ import (
 	larkdrive "github.com/larksuite/oapi-sdk-go/v3/service/drive/v1"
 )
 
-const uploadAllMaxSize = 30 * 1024 * 1024
+const uploadAllMaxSize = 20 * 1024 * 1024
 
 type driveBusiness struct{}
 
