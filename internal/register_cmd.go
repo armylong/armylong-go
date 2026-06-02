@@ -364,6 +364,21 @@ func RegisterCmd(command command.BaseCommand) {
 					},
 				},
 			},
+			{
+				Name:   "upload_init_repo",
+				Usage:  "上传初始化仓库到飞书表格",
+				Action: cmd.Coding700UploadInitRepoHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "repo_type",
+						Usage: "仓库类型",
+					},
+					&cli.StringFlag{
+						Name:  "repo_url",
+						Usage: "仓库URL",
+					},
+				},
+			},
 		},
 	})
 

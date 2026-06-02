@@ -46,6 +46,8 @@ var scoreRulesContent = "# 评分规则\n\n***每一轮的评分都要严格按�
 
 var defaultRepoType = "公有仓库"
 
+var repoTypes = []string{"公有仓库", "私有仓库"}
+
 type container struct {
 	Name      string
 	ImageName string
@@ -865,7 +867,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 	}
 
 	// repo.json字段检查
-	if !libraryUtils.InArray(`repo_type`, repoIgnoreFields) && !libraryUtils.InArray(repoData.RepoType, []string{"公有仓库", "私有仓库"}) {
+	if !libraryUtils.InArray(`repo_type`, repoIgnoreFields) && !libraryUtils.InArray(repoData.RepoType, repoTypes) {
 		return nil, fmt.Errorf("repo_type 只能是 公有仓库 或 私有仓库")
 	}
 	if !libraryUtils.InArray(`language`, repoIgnoreFields) && repoData.Language == "" {
@@ -1266,4 +1268,31 @@ func updateFeishuRecord(ctx context.Context, recordId string, Fields map[string]
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return
+}
+
+func Coding700UploadInitRepoHandler(c *cli.Context) error {
+	ctx := c.Context
+
+	repoType := c.String(`repo_type`)
+	repoURL := c.String(`repo_url`)
+	if !libraryUtils.InArray(repoType, repoTypes) {
+		return fmt.Errorf("repo_type 只能是 公有仓库 或 私有仓库")
+	}
+
+	if repoURL != "" {
+		fmt.Println(repoURL)
+	}
+
+	feishuData := &Coding700FeishuData{
+		Coding700RepoData: &Coding700RepoData{
+			RepoType:  repoType,
+			TaskCount: "7",
+		},
+	}
+	if repoURL != "" {
+		feishuData.Coding700RepoData.RepoURL = repoURL
+	}
+	uploadFeishuData(ctx, feishuData, nil)
+
+	return nil
 }
