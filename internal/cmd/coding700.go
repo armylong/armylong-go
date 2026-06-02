@@ -1292,7 +1292,14 @@ func Coding700UploadInitRepoHandler(c *cli.Context) error {
 	if repoURL != "" {
 		feishuData.Coding700RepoData.RepoURL = repoURL
 	}
-	uploadFeishuData(ctx, feishuData, nil)
+	ret, err := uploadFeishuData(ctx, feishuData, nil)
+	if err != nil {
+		return err
+	}
+	if ret == "" {
+		return fmt.Errorf("上传飞书多维表格记录失败")
+	}
+	fmt.Printf("上传飞书多维表格记录成功: %s\n", ret)
 
 	return nil
 }
