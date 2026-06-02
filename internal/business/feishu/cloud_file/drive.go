@@ -54,7 +54,7 @@ func (b *driveBusiness) UploadAll(ctx context.Context, filePath string, tableTok
 			ParentType(`bitable_file`).
 			ParentNode(tableToken).
 			Size(int(stat.Size())).
-			Extra(fmt.Sprintf(`{"drive_route_token":"%s"}`, tableToken)).
+			Extra(fmt.Sprintf(`{\"drive_route_token\":\"%s\"}`, tableToken)).
 			File(f).
 			Build()).
 		Build()
