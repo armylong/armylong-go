@@ -500,6 +500,12 @@ func Coding700ResetHandler(c *cli.Context) error {
 
 			break
 		}
+		// 删除rollout目录下的app目录
+		rolloutAppDir := filepath.Join(workHome, projectName, fmt.Sprintf("prompt_%d", promptId), fmt.Sprintf("rollout_%d", rolloutId), "app")
+		if err := os.RemoveAll(rolloutAppDir); err != nil {
+			return fmt.Errorf("删除rollout目录下的app目录失败: %v", err)
+		}
+		fmt.Printf("rollout目录下的app目录删除成功: %s\n", rolloutAppDir)
 	}
 
 	for _, promptIdStr := range promptIdStrList {
