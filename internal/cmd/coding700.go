@@ -49,6 +49,8 @@ var defaultRepoType = "公有仓库"
 
 var repoTypes = []string{"公有仓库", "私有仓库"}
 
+var registryAddr = "192.168.1.140:5000"
+
 type container struct {
 	Name      string
 	ImageName string
@@ -425,6 +427,18 @@ func Coding700InitHandler(c *cli.Context) error {
 		}
 	}
 
+	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
+	zipFile := filepath.Join(projectDir, "repo.zip")
+	cmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"zip -r %s .",
+		zipFile,
+	))
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
+
 	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
@@ -456,19 +470,47 @@ func Coding700InitHandler(c *cli.Context) error {
 		fmt.Printf("镜像已存在, 跳过构建: %s\n", imageName)
 	}
 
-	// 将repo目录压缩zip（解压后直接是代码文件，不含repo目录层）
-	zipFile := filepath.Join(projectDir, "repo.zip")
-	cmd := exec.Command("sh", "-c", fmt.Sprintf(
-		"zip -r %s .",
-		zipFile,
-	))
-	cmd.Dir = repoDir
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("压缩repo目录失败: %v, output: %s", err, string(output))
+	// 推送至docker私有仓库
+	registryImage := fmt.Sprintf("%s/%s", registryAddr, imageName)
+	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker tag %s %s", imageName, registryImage,
+	)).CombinedOutput(); err != nil {
+		return fmt.Errorf("推送至docker私有仓库 docker tag 失败: %v, output: %s", err, string(output))
 	}
-	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
+	fmt.Printf("推送至docker私有仓库 docker tag 成功: %s -> %s\n", imageName, registryImage)
+	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker push %s", registryImage,
+	)).CombinedOutput(); err != nil {
+		return fmt.Errorf("推送至docker私有仓库 docker push 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("推送至docker私有仓库 docker push 成功: %s\n", registryImage)
+
+	// 负载均衡机器拉取镜像
+	sshAddrList := getContainersSshAddr()
+	if len(sshAddrList) == 0 {
+		return fmt.Errorf("没有容器可拉取镜像")
+	}
+	for _, sshAddr := range sshAddrList {
+		sshHost := strings.TrimPrefix(sshAddr, "ssh://")
+		if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+			"ssh %s 'docker pull %s'", sshHost, registryImage,
+		)).CombinedOutput(); err != nil {
+			return fmt.Errorf("负载均衡机器拉取镜像 ssh %s docker pull 失败: %v, output: %s", sshHost, err, string(output))
+		}
+		fmt.Printf("负载均衡机器拉取镜像 ssh %s docker pull 成功: %s\n", sshHost, registryImage)
+	}
 
 	return nil
+}
+
+// 获取容器的所有ssh地址
+func getContainersSshAddr() (sshAddrList []string) {
+	for _, container := range Containers {
+		if !libraryUtils.InArray(container.Host, sshAddrList) {
+			sshAddrList = append(sshAddrList, container.Host)
+		}
+	}
+	return sshAddrList
 }
 
 // 重置题目ID对应的容器
