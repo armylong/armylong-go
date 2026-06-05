@@ -528,7 +528,7 @@ func Coding700InitHandler(c *cli.Context) error {
 // 获取容器的所有ssh地址
 func getContainersSshAddr() (sshAddrList []string) {
 	for _, container := range Containers {
-		if !libraryUtils.InArray(container.Host, sshAddrList) {
+		if container.Host != "" && !libraryUtils.InArray(container.Host, sshAddrList) {
 			sshAddrList = append(sshAddrList, container.Host)
 		}
 	}
