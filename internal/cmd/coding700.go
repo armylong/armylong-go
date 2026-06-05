@@ -112,7 +112,7 @@ var Containers []container = []container{
 		SshPort:  2227,
 		HttpPort: 87,
 		PromptId: 7,
-		Host:     ``,
+		Host:     `ssh://ubt2`,
 	},
 }
 
