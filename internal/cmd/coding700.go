@@ -448,19 +448,6 @@ func Coding700InitHandler(c *cli.Context) error {
 	}
 	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
 
-	// 判断当前机器是不是masterMachineSshAddr, 如果不是的话, rsync把当前项目传到主力机器上
-	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-		"ssh -o BatchMode=yes -o ConnectTimeout=1 %s 'echo ok'", masterMachineSshAddr,
-	)).CombinedOutput(); err == nil && strings.TrimSpace(string(output)) == "ok" {
-		masterProjectDir := filepath.Join(masterWorkHome, projectName)
-		if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-			"rsync -avz %s/ %s:%s/", projectDir, masterMachineSshAddr, masterProjectDir,
-		)).CombinedOutput(); err != nil {
-			return fmt.Errorf("rsync到主力机器失败: %v, output: %s", err, string(output))
-		}
-		fmt.Printf("rsync到主力机器成功: %s -> %s:%s\n", projectDir, masterMachineSshAddr, masterProjectDir)
-	}
-
 	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
@@ -934,6 +921,22 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		// if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
 		// 	return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
 		// }
+
+		// 将题目回传至主力机器mac
+		if promptYn && !rolloutYn {
+			// 判断当前机器是不是masterMachineSshAddr, 如果不是的话, rsync把当前项目传到主力机器上
+			if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+				"ssh -o BatchMode=yes -o ConnectTimeout=1 %s 'echo ok'", masterMachineSshAddr,
+			)).CombinedOutput(); err == nil && strings.TrimSpace(string(output)) == "ok" {
+				masterProjectDir := filepath.Join(masterWorkHome, projectName)
+				if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+					"rsync -avz %s/ %s:%s/", projectDir, masterMachineSshAddr, masterProjectDir,
+				)).CombinedOutput(); err != nil {
+					return fmt.Errorf("rsync到主力机器失败: %v, output: %s", err, string(output))
+				}
+				fmt.Printf("rsync到主力机器成功: %s -> %s:%s\n", projectDir, masterMachineSshAddr, masterProjectDir)
+			}
+		}
 	}
 
 	return nil
