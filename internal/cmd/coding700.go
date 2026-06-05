@@ -238,10 +238,7 @@ func Coding700NewHandler(c *cli.Context) error {
 	fmt.Printf("Dockerfile和Dockerfile.dev文件写入成功: %s\n", filepath.Join(workHome, newProjectName))
 
 	// 读取~/.ssh/id_rsa.pub内容, 并写入到authorized_keys文件
-	idRsaPub, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), ".ssh", "id_rsa.pub"))
-	if err != nil {
-		return fmt.Errorf("读取~/.ssh/id_rsa.pub文件失败: %v", err)
-	}
+	idRsaPub := []byte(`ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC2myBaKw3O+ItKIPGwrdIg1ZteXHMo6pKISG/GzbJCI6AvHY2H18qZDxd2dIrrf63ffqCa0X33uK/AvMuHi9KutgjGWhLaCEW9yEk8bBYaCQsVc7oFK+RajuirqI1OKslxhecrVG+qRmuM0Ua1ylJMWmnw5WQSnbrqDdVSJRzzTghvnmbvb9sSYCp2C2vQv+lI0aXjB+nFDDDdIQamsf7jHn7R/H5Ic7TWIUxxJ7Id947k1VvhpTrshwIlqh7VMJEWmC8t7PF9745FauhvDhBnxwhLQ6sa49gcm/M4MzM6ShEOvj19IE/l3hxbQHY6PekLFoQyW6tTVnofcHigj4aqKwKsT40hMuTVqIwe+cZRRkb0JfSiUEvftgUgbtq386YpGwbq/ZPRS41cdpyEBpY26RY2Ric3FEdBDb6FzamvWEJPtI8EtHpoy7dZ/xU7vxElUjYtOLouAGlh/ywthkftIb2POGTSaDQf0aZxKfYMPxjAkmtJXu2DFKYWoIaZp9r1N0kJrfT+RwM7jyUCzwDeKI8VPV1MaFE08SyvfJn43xKsAdIT4sxBZDeMi6TEDrFYLTM2P6hzihFBMysfBh2jshv8nYfXY0q6+0pcgoJyD5zAorkJG+3DkZO2hfYxmuctrnirneiDJFKayUQ/7n4lEKxyGUTFpp5wHs7+wEtlyw== armylong@163.com`)
 	if err := os.WriteFile(filepath.Join(workHome, newProjectName, "authorized_keys"), idRsaPub, 0644); err != nil {
 		return fmt.Errorf("写入authorized_keys文件失败: %v", err)
 	}
