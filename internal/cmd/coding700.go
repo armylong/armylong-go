@@ -26,8 +26,9 @@ const (
 
 const (
 	feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
-	// feishuDocTableId  = `tblhLmLID4ZMBpDO`
-	feishuDocTableId = `tblTuI7jCdQopuL6`
+	// feishuDocTableId  = `tblhLmLID4ZMBpDO` // 表1
+	// feishuDocTableId = `tblTuI7jCdQopuL6` // 表2
+	feishuDocTableId = `tblKFV8xUJwiM2oJ` // 表3
 	feishuDocViewId  = `vewxWP7trZ`
 )
 
@@ -54,6 +55,7 @@ type container struct {
 	SshPort   int
 	HttpPort  int
 	PromptId  int
+	Host      string
 }
 
 var Containers []container = []container{
@@ -62,42 +64,49 @@ var Containers []container = []container{
 		SshPort:  2221,
 		HttpPort: 81,
 		PromptId: 1,
+		Host:     `ssh://ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2222,
 		HttpPort: 82,
 		PromptId: 2,
+		Host:     `ssh://ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2223,
 		HttpPort: 83,
 		PromptId: 3,
+		Host:     `ssh://ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2224,
 		HttpPort: 84,
 		PromptId: 4,
+		Host:     `ssh://lhx_ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2225,
 		HttpPort: 85,
 		PromptId: 5,
+		Host:     `ssh://lhx_ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2226,
 		HttpPort: 86,
 		PromptId: 6,
+		Host:     `ssh://lhx_ubt`,
 	},
 	{
 		Name:     "",
 		SshPort:  2227,
 		HttpPort: 87,
 		PromptId: 7,
+		Host:     `ssh://lhx_ubt`,
 	},
 }
 
@@ -420,7 +429,7 @@ func Coding700InitHandler(c *cli.Context) error {
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
 
-	// 构建旧镜像
+	// 删除旧镜像
 	exec.Command("sh", "-c", fmt.Sprintf(
 		"docker rmi -f %s",
 		imageName,
