@@ -20,9 +20,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-const (
-	workHome = "/Users/zhangzelong/works/coding700"
-)
+var workHome = ""
 
 const (
 	feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
@@ -43,13 +41,19 @@ var rolloutIds = []int{1, 2, 3, 4, 5}
 var rolloutModelName1_4 = []string{"Doubao-Seed-2.0-Code", "GPT5.4", "Gemini 3.1 pro", "DeepSeek-v4"}
 var rolloutModelName5 = []string{"GLM-5.1", "Qwen3.6-Plus"}
 
-var scoreRulesContent = "# 评分规则\n\n***每一轮的评分都要严格按照题目工作流的步骤执行: `/Users/zhangzelong/works/coding700/题目工作流.md` (经常会更新,每次评分都要重新查看)***"
+var scoreRulesContent = "# 评分规则\n\n***每一轮的评分都要严格按照题目工作流的步骤执行: `%s/题目工作流.md` (经常会更新,每次评分都要重新查看)***"
 
 var defaultRepoType = "公有仓库"
 
 var repoTypes = []string{"公有仓库", "私有仓库"}
 
 var registryAddr = "192.168.1.140:5000"
+
+// 主力机器ssh别名
+var masterMachineSshAddr = "mac24"
+
+// 主力机器workHome路径
+var masterWorkHome = "/Users/zhangzelong/works/coding700"
 
 type container struct {
 	Name      string
@@ -66,21 +70,21 @@ var Containers []container = []container{
 		SshPort:  2221,
 		HttpPort: 81,
 		PromptId: 1,
-		Host:     `ssh://ubt`,
+		Host:     ``,
 	},
 	{
 		Name:     "",
 		SshPort:  2222,
 		HttpPort: 82,
 		PromptId: 2,
-		Host:     `ssh://ubt`,
+		Host:     ``,
 	},
 	{
 		Name:     "",
 		SshPort:  2223,
 		HttpPort: 83,
 		PromptId: 3,
-		Host:     `ssh://ubt`,
+		Host:     ``,
 	},
 	{
 		Name:     "",
@@ -94,22 +98,27 @@ var Containers []container = []container{
 		SshPort:  2225,
 		HttpPort: 85,
 		PromptId: 5,
-		Host:     `ssh://ubt2`,
+		Host:     ``,
 	},
 	{
 		Name:     "",
 		SshPort:  2226,
 		HttpPort: 86,
 		PromptId: 6,
-		Host:     `ssh://ubt2`,
+		Host:     ``,
 	},
 	{
 		Name:     "",
 		SshPort:  2227,
 		HttpPort: 87,
 		PromptId: 7,
-		Host:     `ssh://ubt2`,
+		Host:     ``,
 	},
+}
+
+func init() {
+	workHome = filepath.Join(os.Getenv("HOME"), "works", "coding700")
+	scoreRulesContent = fmt.Sprintf(scoreRulesContent, workHome)
 }
 
 func Coding700Handler(c *cli.Context) error {
@@ -229,7 +238,7 @@ func Coding700NewHandler(c *cli.Context) error {
 	fmt.Printf("Dockerfile和Dockerfile.dev文件写入成功: %s\n", filepath.Join(workHome, newProjectName))
 
 	// 读取~/.ssh/id_rsa.pub内容, 并写入到authorized_keys文件
-	idRsaPub, err := os.ReadFile(filepath.Join(`/Users/zhangzelong/.ssh`, "id_rsa.pub"))
+	idRsaPub, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), ".ssh", "id_rsa.pub"))
 	if err != nil {
 		return fmt.Errorf("读取~/.ssh/id_rsa.pub文件失败: %v", err)
 	}
@@ -439,6 +448,19 @@ func Coding700InitHandler(c *cli.Context) error {
 	}
 	fmt.Printf("repo.zip压缩成功: %s\n", zipFile)
 
+	// 判断当前机器是不是masterMachineSshAddr, 如果不是的话, rsync把当前项目传到主力机器上
+	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+		"ssh -o BatchMode=yes -o ConnectTimeout=1 %s 'echo ok'", masterMachineSshAddr,
+	)).CombinedOutput(); err == nil && strings.TrimSpace(string(output)) == "ok" {
+		masterProjectDir := filepath.Join(masterWorkHome, projectName)
+		if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+			"rsync -avz %s/ %s:%s/", projectDir, masterMachineSshAddr, masterProjectDir,
+		)).CombinedOutput(); err != nil {
+			return fmt.Errorf("rsync到主力机器失败: %v, output: %s", err, string(output))
+		}
+		fmt.Printf("rsync到主力机器成功: %s -> %s:%s\n", projectDir, masterMachineSshAddr, masterProjectDir)
+	}
+
 	// 删除所有没有tag且最近未使用的镜像 docker image prune -f
 	exec.Command("sh", "-c", "docker image prune -f").Run()
 	fmt.Printf("所有无用镜像清理成功\n")
@@ -604,10 +626,14 @@ func resetContainer(container *container) error {
 
 func deleteContainer(container *container) error {
 	// 删除旧容器
-	if err := exec.Command("sh", "-c", fmt.Sprintf(
+	cmd := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker rm -f %s",
 		container.Name,
-	)).Run(); err != nil {
+	))
+	if container.Host != "" {
+		cmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+	}
+	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("删除容器 %s 失败: %v", container.Name, err)
 	}
 	return nil
@@ -621,17 +647,26 @@ func createContainer(container *container) error {
 	// )).CombinedOutput(); err != nil {
 	// 	return fmt.Errorf("docker run %s 失败: %v, output: %s", containerName, err, string(output))
 	// }
-	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
+	runCmd := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker run -d -P -p %d:22 --name %s %s",
 		container.SshPort, container.Name, container.ImageName,
-	)).CombinedOutput(); err != nil {
-		return fmt.Errorf("docker run %s 失败: %v, output: %s", container.Name, err, string(output))
+	))
+	if container.Host != "" {
+		runCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+	}
+	if err := runCmd.Run(); err != nil {
+		return fmt.Errorf("docker run %s 失败: %v", container.Name, err)
+	}
+
+	envCmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", container.Name,
+	))
+	if container.Host != "" {
+		envCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
 	}
 	// 将容器内的环境变量写入/etc/profile.d/docker-env.sh, 使SSH登录后也能读取
-	if output, err := exec.Command("sh", "-c", fmt.Sprintf(
-		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", container.Name,
-	)).CombinedOutput(); err != nil {
-		return fmt.Errorf("导出环境变量到 %s 失败: %v, output: %s", container.Name, err, string(output))
+	if err := envCmd.Run(); err != nil {
+		return fmt.Errorf("导出环境变量到 %s 失败: %v", container.Name, err)
 	}
 	return nil
 }
@@ -686,12 +721,16 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	// 拷贝diff文件 (prompt_id - 1) * 5 + rollout_id.patch
 	diffFileName := getDiffFileName(promptId, rolloutId)
 	patchFilePath := filepath.Join(rolloutDir, diffFileName)
-	output, err := exec.Command("sh", "-c", fmt.Sprintf(
+	diffCmd := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker exec %s sh -c 'cd /app && git add -A && git diff --cached'",
 		container.Name,
-	)).Output()
+	))
+	if container.Host != "" {
+		diffCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+	}
+	output, err := diffCmd.Output()
 	if err != nil {
-		return fmt.Errorf("diff %s 生成 失败: %v, output: %s", diffFileName, err, string(output))
+		return fmt.Errorf("diff %s 生成 失败: %v", diffFileName, err)
 	}
 	if err := os.WriteFile(patchFilePath, output, 0644); err != nil {
 		return fmt.Errorf("写入%s文件失败: %v", diffFileName, err)
@@ -699,10 +738,14 @@ func Coding700CollectTaskResultsHandler(c *cli.Context) error {
 	fmt.Printf("diff %s 生成 成功: %s\n", diffFileName, patchFilePath)
 
 	// 拷贝/app目录
-	if err := exec.Command("sh", "-c", fmt.Sprintf(
+	cpCmd := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker cp %s:/app %s",
 		container.Name, rolloutDir,
-	)).Run(); err != nil {
+	))
+	if container.Host != "" {
+		cpCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+	}
+	if err := cpCmd.Run(); err != nil {
 		return fmt.Errorf("拷贝容器 %s 的/app目录到 %s 失败: %v", container.Name, rolloutDir, err)
 	}
 	fmt.Printf("app目录拷贝 成功: %s\n", rolloutDir)
@@ -742,7 +785,11 @@ func getContainerByPromptId(projectName string, promptId int) (*container, error
 	// 根据容器名称获取容器的镜像名称
 	if container != nil {
 		container.Name = fmt.Sprintf("%s___%d", projectName, promptId)
-		container.ImageName = projectName
+		if container.Host != "" {
+			container.ImageName = fmt.Sprintf("%s/%s", registryAddr, projectName)
+		} else {
+			container.ImageName = projectName
+		}
 	}
 
 	return container, nil

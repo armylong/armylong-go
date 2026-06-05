@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -113,4 +114,13 @@ func TestCoding700UploadTaskDataHandler(t *testing.T) {
 	cliCtx.Context = ctx
 	err := Coding700UploadTaskDataHandler(cliCtx)
 	fmt.Println(err)
+}
+
+func TestTmp(t *testing.T) {
+	s := "projectName"
+	fmt.Println(s)
+	sList := strings.Split(s, "/")
+	fmt.Println(sList)
+	s1 := sList[len(sList)-1]
+	fmt.Println(s1)
 }
