@@ -47,7 +47,7 @@ var defaultRepoType = "公有仓库"
 
 var repoTypes = []string{"公有仓库", "私有仓库"}
 
-var registryAddr = "192.168.1.140:5000"
+var registryAddr = "192.168.1.14:5000"
 
 // 主力机器ssh别名
 var masterMachineSshAddr = "mac24"
