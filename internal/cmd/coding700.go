@@ -642,6 +642,24 @@ func createContainer(container *container) error {
 		return fmt.Errorf("docker run %s 失败: %v", container.Name, err)
 	}
 
+	time.Sleep(1 * time.Second)
+
+	checkCmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"docker inspect -f '{{.State.Running}}' %s", container.Name,
+	))
+	if container.Host != "" {
+		checkCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+	}
+	output, _ := checkCmd.Output()
+	if strings.TrimSpace(string(output)) != "true" {
+		logsCmd := exec.Command("sh", "-c", fmt.Sprintf("docker logs %s", container.Name))
+		if container.Host != "" {
+			logsCmd.Env = append(os.Environ(), fmt.Sprintf("DOCKER_HOST=%s", container.Host))
+		}
+		logs, _ := logsCmd.CombinedOutput()
+		return fmt.Errorf("容器 %s 启动后立即退出, 日志: %s", container.Name, string(logs))
+	}
+
 	envCmd := exec.Command("sh", "-c", fmt.Sprintf(
 		"docker exec %s sh -c 'export -p > /etc/profile.d/docker-env.sh'", container.Name,
 	))
