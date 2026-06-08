@@ -26,7 +26,8 @@ const (
 	feishuDocAppToken = `ULuObnT5cajntxsxZiGc4YyOnDh`
 	// feishuDocTableId  = `tblhLmLID4ZMBpDO` // 表1
 	// feishuDocTableId = `tblTuI7jCdQopuL6` // 表2
-	feishuDocTableId = `tblKFV8xUJwiM2oJ` // 表3
+	// feishuDocTableId = `tblKFV8xUJwiM2oJ` // 表3
+	feishuDocTableId = `tblyZROCWHW0qaKI` // 表4
 	feishuDocViewId  = `vewxWP7trZ`
 )
 
