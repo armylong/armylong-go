@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.25.0
 
 require (
-	github.com/armylong/go-library v1.0.9
+	github.com/armylong/go-library v1.0.10
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.4
@@ -16,6 +16,7 @@ require (
 )
 
 require (
+	github.com/alicebob/miniredis/v2 v2.38.0 // indirect
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.0 // indirect
@@ -67,6 +68,7 @@ require (
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/ugorji/go/codec v1.3.1 // indirect
 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
+	github.com/yuin/gopher-lua v1.1.1 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.5.0 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
@@ -82,4 +84,4 @@ require (
 	modernc.org/sqlite v1.48.2 // indirect
 )
 
-// replace github.com/armylong/go-library => /Users/zhangzelong/code/go-code/go-library
+// replace github.com/armylong/go-library => /Users/zhangzelong/code/go-library

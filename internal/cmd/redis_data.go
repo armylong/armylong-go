@@ -7,6 +7,7 @@ import (
 
 	"github.com/armylong/armylong-go/internal/business/demo"
 	"github.com/armylong/armylong-go/internal/common/webcache"
+	"github.com/redis/go-redis/v9"
 	"github.com/spf13/cast"
 	"github.com/urfave/cli/v2"
 )
@@ -66,7 +67,9 @@ func RedisGetHandler(c *cli.Context) error {
 	}
 
 	cacheValue, err := webcache.RedisClient.Get(ctx, cacheKey).Result()
-	if err != nil {
+	if err == redis.Nil {
+    	return fmt.Errorf("cache_key: %s not found", cacheKey)
+	} else if err != nil {
 		return fmt.Errorf("get cache_key: %s failed, err: %w", cacheKey, err)
 	}
 
