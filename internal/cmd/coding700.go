@@ -814,6 +814,7 @@ type Coding700RepoData struct {
 	EnvironmentNotes string                   `json:"environment_notes"`
 	Repo             []Coding700FeishuFileObj `json:"repo,omitempty"`
 	Dockerfile       []Coding700FeishuFileObj `json:"dockerfile,omitempty"`
+	Uid              string                   `json:"uid,omitempty"`
 }
 
 type Coding700PromptData struct {
@@ -848,7 +849,6 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 
 	ctx := c.Context
 	projectName := c.String("project")
-	repoUID := c.Int("repo_uid")
 	promptYn := c.Bool("prompt_yn")
 	rolloutYn := c.Bool("rollout_yn")
 	repoIgnoreFieldsStr := c.String("repo_ignore_fields")
@@ -892,7 +892,7 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 		}
 
 		// 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName, repoUID, promptYn, rolloutYn, repoIgnoreFields)
+		feishuDataList, err := Coding700FormatJsonFile(ctx, projectName, promptYn, rolloutYn, repoIgnoreFields)
 		if err != nil {
 			return fmt.Errorf("格式化json文件失败: %v", err)
 		}
@@ -960,7 +960,7 @@ func Coding700UploadTaskDataHandler(c *cli.Context) error {
 }
 
 // 检查repo.json(1个), prompt.json(7个), rollout.json(35个) 是否存在, 以及格式是否正确
-func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID int, checkPromptYn, checkRolloutYn bool, repoIgnoreFields []string) (ret []Coding700FeishuData, err error) {
+func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromptYn, checkRolloutYn bool, repoIgnoreFields []string) (ret []Coding700FeishuData, err error) {
 	defer func() {
 		// 预期条数
 		expectedCount := 43
@@ -1005,7 +1005,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, repoUID in
 		return nil, fmt.Errorf("task_count 必须大于0")
 	}
 
-	repoRecordID, err := Coding700GetRepoRecord(ctx, repoUID, repoData.RepoURL)
+	repoRecordID, err := Coding700GetRepoRecord(ctx, repoData.Uid, repoData.RepoURL)
 	if err != nil {
 		return nil, fmt.Errorf("获取仓库记录, 飞书报错: %v", err)
 	}
@@ -1182,13 +1182,14 @@ func checkRolloutFields(rolloutData *Coding700RolloutData) error {
 	return nil
 }
 
-func Coding700GetRepoRecord(ctx context.Context, repoUID int, repoUrl string) (ret string, err error) {
+func Coding700GetRepoRecord(ctx context.Context, repoUidStr, repoUrl string) (ret string, err error) {
 	defer func() {
 		fmt.Printf("检查repo记录 %s %s\n", repoUrl, ret)
 	}()
 
+	repoUID := cast.ToInt(repoUidStr)
 	if repoUID <= 0 && repoUrl == "" {
-		return "", nil
+		return "", fmt.Errorf("repo_uid 和 repo_url 不能同时为空")
 	}
 
 	var conditions []*larkbitable.Condition
@@ -1331,6 +1332,7 @@ func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData, repo
 		for _, ignore := range repoIgnoreFields {
 			delete(Fields, ignore)
 		}
+		delete(Fields, `uid`)
 	case feishuData.Coding700PromptData != nil:
 		b, _ := json.Marshal(feishuData.Coding700PromptData)
 		json.Unmarshal(b, &Fields)

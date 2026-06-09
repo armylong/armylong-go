@@ -62,7 +62,7 @@ func TestGetRepoRecord(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700GetRepoRecord(cliCtx.Context, 1, `https://github.com/armylong/20260516-01`)
+	ret, err := Coding700GetRepoRecord(cliCtx.Context, "1", `https://github.com/armylong/20260516-01`)
 
 	fmt.Println(larkcore.Prettify(ret))
 	fmt.Println(err)
@@ -92,7 +92,7 @@ func TestFormatJsonFile(t *testing.T) {
 	cliCtx := &cli.Context{
 		Context: context.Background(),
 	}
-	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_6`, 13979, true, false, []string{"repo_url"})
+	ret, err := Coding700FormatJsonFile(cliCtx.Context, `project_0527_6`, true, false, []string{"repo_url"})
 	fmt.Println(err)
 	fmt.Println(larkcore.Prettify(ret))
 }

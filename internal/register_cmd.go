@@ -339,10 +339,6 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "project",
 						Usage: "项目名称",
 					},
-					&cli.IntFlag{
-						Name:  "repo_uid",
-						Usage: "repo_uid",
-					},
 					&cli.BoolFlag{
 						Name:  "prompt_yn",
 						Usage: "是否检查prompt.json文件",
