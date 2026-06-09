@@ -102,12 +102,11 @@ func TestCoding700UploadTaskDataHandler(t *testing.T) {
 	defer cancel()
 
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.String("project", "project_0601_1", "项目名称")
+	flagSet.String("project", "project_0609_1", "项目名称")
 	// flagSet.Int("repo_uid", 13979, "仓库UID")
-	flagSet.Bool("prompt_yn", false, "是否上传题目")
+	flagSet.Bool("prompt_yn", true, "是否上传题目")
 	flagSet.Bool("rollout_yn", false, "是否上传子任务")
-	flagSet.String("repo_ignore_fields", "language,repo.zip,Dockerfile", "忽略的字段")
-	flagSet.Bool("clean_install_modules", false, "是否清理安装模块")
+	flagSet.String("repo_ignore_fields", "repo_url", "忽略的字段")
 	// flagSet.String("repo_ignore_fields", "repo_url,language", "忽略的字段")
 
 	cliCtx := cli.NewContext(nil, flagSet, nil)
