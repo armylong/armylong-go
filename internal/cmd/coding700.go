@@ -1187,9 +1187,9 @@ func Coding700GetRepoRecord(ctx context.Context, repoUID int, repoUrl string) (r
 		fmt.Printf("检查repo记录 %s %s\n", repoUrl, ret)
 	}()
 
-	// if repoUID <= 0 && (repoUrl == "" || repoUrl == "-") {
-	// 	return "", fmt.Errorf("repo_uid 和 repo_url 不能同时为空")
-	// }
+	if repoUID <= 0 && repoUrl == "" {
+		return "", nil
+	}
 
 	var conditions []*larkbitable.Condition
 	if repoUID > 0 {
