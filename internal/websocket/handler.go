@@ -19,9 +19,9 @@ var Manager *libWs.ConnManager
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type groupResolver struct{}
 
-// GetGroups 查询用户所属的群聊ID列表（单聊不需要群组推送）
+// GetGroups 查询用户参与的所有聊天ID（单聊+群聊），统一走 PushToGroup 频道推送
 func (r *groupResolver) GetGroups(uid int64) []string {
-	chatIds, err := chatModel.TbLongChatMemberModel.ListGroupChatIdsByUid(uid)
+	chatIds, err := chatModel.TbLongChatMemberModel.ListChatIdsByUid(uid)
 	if err != nil {
 		return nil
 	}

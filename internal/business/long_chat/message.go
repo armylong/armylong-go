@@ -1,7 +1,6 @@
 package long_chat
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -106,27 +105,20 @@ func (b *messageBusiness) buildLastMsg(msg *chatModel.TbLongChatMessage) string 
 	}
 }
 
-// pushToMembers 通过WebSocket推送消息给在线成员
+// pushToMembers 通过WebSocket推送消息给在线成员，统一走 PushToGroup 频道推送
 func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatModel.TbLongChatMessage) {
 	if ws.Manager == nil {
 		return
 	}
 
-	uids, err := chatModel.TbLongChatMemberModel.ListUidsByChatId(chatId)
-	if err != nil {
-		return
-	}
-
 	pushData := map[string]any{
-		"chat_id":   msg.ChatId,
-		"msg_id":    msg.MsgId,
-		"from_uid":  msg.FromUid,
-		"msg_type":  msg.MsgType,
-		"content":   msg.Content,
+		"chat_id":    msg.ChatId,
+		"msg_id":     msg.MsgId,
+		"from_uid":   msg.FromUid,
+		"msg_type":   msg.MsgType,
+		"content":    msg.Content,
 		"created_at": msg.CreatedAt.Format(time.RFC3339),
 	}
-	data, _ := json.Marshal(pushData)
-
-	wsMsg := libWs.NewMessage(ws.TypeLongChat, string(data))
-	ws.Manager.PushToUsers(uids, wsMsg)
+	wsMsg := libWs.NewMessage(ws.TypeLongChat, pushData)
+	ws.Manager.PushToGroup(chatId, wsMsg)
 }

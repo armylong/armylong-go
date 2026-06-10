@@ -107,27 +107,6 @@ func (m *tbLongChatMemberModel) ListChatIdsByUid(uid int64) ([]string, error) {
 	return chatIds, nil
 }
 
-// ListGroupChatIdsByUid 查询用户参与的群聊ID列表，JOIN一次查询避免N+1
-func (m *tbLongChatMemberModel) ListGroupChatIdsByUid(uid int64) ([]string, error) {
-	rows, err := sqlite.DB.DB().Query(
-		"SELECT m.chat_id FROM tb_long_chat_member m INNER JOIN tb_long_chat c ON m.chat_id = c.chat_id WHERE m.uid = ? AND c.chat_type = ? AND c.status = ?",
-		uid, ChatTypeGroup, ChatStatusNormal,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var chatIds []string
-	for rows.Next() {
-		var chatId string
-		if err := rows.Scan(&chatId); err != nil {
-			return nil, err
-		}
-		chatIds = append(chatIds, chatId)
-	}
-	return chatIds, nil
-}
-
 // Delete 移除成员（退群/被踢），直接删除记录
 func (m *tbLongChatMemberModel) Delete(chatId string, uid int64) error {
 	return sqlite.DB.DeleteByWhere(m.TableName(), "chat_id = ? AND uid = ?", chatId, uid)
