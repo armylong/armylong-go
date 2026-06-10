@@ -8,6 +8,7 @@ import (
 	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
 	sessionDataController "github.com/armylong/armylong-go/internal/controllers/session_data"
 	"github.com/armylong/armylong-go/internal/controllers/index"
+	longChatController "github.com/armylong/armylong-go/internal/controllers/long_chat"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
@@ -60,6 +61,10 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(publicGroup.Group("/ppz/ppz_map"), &ppzController.PpzMapController{})
 	longgin.RegisterJsonController(publicGroup.Group("/gaode"), &gaodeController.GaodeController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_doc"), &longDocController.LongDocController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_chat/chat"), &longChatController.ChatController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_chat/message"), &longChatController.MessageController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_chat/friend"), &longChatController.FriendController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_chat/member"), &longChatController.MemberController{})
 
 	// ==================== 管理员及以上 ====================
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)

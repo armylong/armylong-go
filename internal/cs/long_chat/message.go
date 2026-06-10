@@ -1,0 +1,41 @@
+package long_chat
+
+import chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
+
+// ==================== 发送消息 ====================
+
+// 发送消息-请求
+type SendMessageRequest struct {
+	ChatId  string `json:"chat_id" form:"chat_id"`     // 聊天ID
+	MsgType string `json:"msg_type" form:"msg_type"`   // 消息类型: text/image/voice
+	Content string `json:"content" form:"content"`     // 消息内容
+}
+
+// 发送消息-响应
+type SendMessageResponse struct {
+	Msg *chatModel.TbLongChatMessage `json:"msg"`
+}
+
+// ==================== 历史消息 ====================
+
+// 历史消息-请求
+type ListMessagesRequest struct {
+	ChatId string `json:"chat_id" form:"chat_id"` // 聊天ID
+	Limit  int    `json:"limit" form:"limit"`     // 每页条数，默认20
+	Offset int    `json:"offset" form:"offset"`   // 偏移量
+}
+
+// 历史消息-响应
+type ListMessagesResponse struct {
+	List []*chatModel.TbLongChatMessage `json:"list"`
+}
+
+// ==================== 清零未读 ====================
+
+// 清零未读-请求
+type ClearUnreadRequest struct {
+	ChatId string `json:"chat_id" form:"chat_id"` // 聊天ID
+}
+
+// 清零未读-响应
+type ClearUnreadResponse struct{}

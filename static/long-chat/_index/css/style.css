@@ -1,0 +1,130 @@
+.chat-list {
+    padding: 0;
+}
+
+.chat-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.chat-item:hover {
+    background-color: #f5f5f5;
+}
+
+.chat-item:active {
+    background-color: #ebebeb;
+}
+
+.chat-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background-color: #07c160;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.chat-avatar.group {
+    background-color: #576b95;
+}
+
+.chat-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.chat-info {
+    flex: 1;
+    margin-left: 12px;
+    overflow: hidden;
+}
+
+.chat-info-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.chat-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-time {
+    font-size: 12px;
+    color: #999;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.chat-info-bottom {
+    margin-top: 4px;
+}
+
+.chat-last-msg {
+    font-size: 14px;
+    color: #999;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    background-color: #f44;
+    color: #fff;
+    font-size: 11px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+}
+
+.chat-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.chat-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 120px 40px 0;
+}
+
+.chat-empty-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    opacity: 0.4;
+}
+
+.chat-empty-text {
+    font-size: 18px;
+    color: #999;
+    margin-bottom: 8px;
+}
+
+.chat-empty-hint {
+    font-size: 14px;
+    color: #ccc;
+}

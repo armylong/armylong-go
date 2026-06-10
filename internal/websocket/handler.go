@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
+	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
@@ -18,11 +19,13 @@ var Manager *libWs.ConnManager
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type groupResolver struct{}
 
-// GetGroups 查询用户所属的群组ID列表
+// GetGroups 查询用户所属的群聊ID列表（单聊不需要群组推送）
 func (r *groupResolver) GetGroups(uid int64) []string {
-	// TODO: 查数据库，返回该用户所属的群组ID列表
-	// 示例：return ppzModel.TbPpzGroupMemberModel.GetGroupIDsByUID(uid)
-	return nil
+	chatIds, err := chatModel.TbLongChatMemberModel.ListGroupChatIdsByUid(uid)
+	if err != nil {
+		return nil
+	}
+	return chatIds
 }
 
 // Init 初始化WebSocket连接管理器，应在服务启动时调用

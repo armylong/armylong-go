@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙聊</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="/static/_common/login-modal.css">
+    <link rel="stylesheet" href="_common/style.css">
+    <link rel="stylesheet" href="_common/tab-nav.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content" id="mainContent">
+            <div class="chat-list" id="chatList"></div>
+            <div class="chat-empty hidden" id="chatEmpty">
+                <div class="chat-empty-icon">💬</div>
+                <div class="chat-empty-text">暂无聊天</div>
+                <div class="chat-empty-hint">去通讯录找好友开始聊天吧</div>
+            </div>
+        </main>
+        <nav class="tab-nav" id="tabNav"></nav>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>
