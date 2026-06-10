@@ -83,7 +83,8 @@ func (m *tbLongChatListModel) ListByUid(uid int64) ([]*TbLongChatList, error) {
 func (m *tbLongChatListModel) UpdateLastMsg(chatId string, uid int64, lastMsg string, lastMsgAt time.Time) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(),
 		&TbLongChatList{LastMsg: lastMsg, LastMsgAt: lastMsgAt},
-		"chat_id = ? AND uid = ?", chatId, uid,
+		[]string{"last_msg", "last_msg_at"},
+		"chat_id = ? AND uid = ?", []any{chatId, uid},
 	)
 }
 
@@ -109,7 +110,8 @@ func (m *tbLongChatListModel) BatchIncrUnread(chatId string, excludeUid int64) e
 func (m *tbLongChatListModel) ClearUnread(chatId string, uid int64) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(),
 		&TbLongChatList{Unread: 0},
-		"chat_id = ? AND uid = ?", chatId, uid,
+		[]string{"unread"},
+		"chat_id = ? AND uid = ?", []any{chatId, uid},
 	)
 }
 
@@ -117,7 +119,8 @@ func (m *tbLongChatListModel) ClearUnread(chatId string, uid int64) error {
 func (m *tbLongChatListModel) UpdateChatName(chatId string, uid int64, chatName string) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(),
 		&TbLongChatList{ChatName: chatName},
-		"chat_id = ? AND uid = ?", chatId, uid,
+		[]string{"chat_name"},
+		"chat_id = ? AND uid = ?", []any{chatId, uid},
 	)
 }
 

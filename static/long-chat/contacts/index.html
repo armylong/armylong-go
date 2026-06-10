@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通讯录</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="../_common/tab-nav.css">
+    <link rel="stylesheet" href="/static/_common/login-modal.css">
+    <link rel="stylesheet" href="../_common/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content" id="mainContent">
+            <div class="page-header">
+                <h1>通讯录</h1>
+                <div class="page-header-actions">
+                    <button id="btnAddFriend" title="添加好友">➕</button>
+                </div>
+            </div>
+
+            <div class="contacts-section">
+                <div class="contacts-menu-item" id="menuFriendReq">
+                    <span class="contacts-menu-icon">📨</span>
+                    <span class="contacts-menu-text">新的朋友</span>
+                    <span class="contacts-menu-badge hidden" id="friendReqBadge">0</span>
+                    <span class="contacts-menu-arrow">›</span>
+                </div>
+                <div class="contacts-menu-item" id="menuCreateGroup">
+                    <span class="contacts-menu-icon">👥</span>
+                    <span class="contacts-menu-text">创建群聊</span>
+                    <span class="contacts-menu-arrow">›</span>
+                </div>
+            </div>
+
+            <div class="contacts-section">
+                <div class="contacts-section-title" id="friendCount">好友</div>
+                <div class="contacts-list" id="contactsList">
+                    <div class="empty-contacts" id="emptyContacts">暂无好友</div>
+                </div>
+            </div>
+        </main>
+
+        <nav class="tab-nav" id="tabNav"></nav>
+    </div>
+
+    <!-- 添加好友弹窗 -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加好友</h3>
+                <button class="modal-close" id="addModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="search-form">
+                    <input type="text" id="searchInput" placeholder="输入账号、昵称或手机号" autocomplete="off">
+                    <button class="btn btn-primary" id="searchBtn">搜索</button>
+                </div>
+                <div class="search-results" id="searchResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>

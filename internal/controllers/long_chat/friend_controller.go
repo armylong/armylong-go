@@ -66,3 +66,23 @@ func (c *FriendController) ActionListPendingRequests(ctx context.Context, req *l
 	}
 	return &longChatCs.ListPendingRequestsResponse{List: list}, nil
 }
+
+// 搜索用户
+func (c *FriendController) ActionSearch(ctx context.Context, req *longChatCs.SearchRequest) (*longChatCs.SearchResponse, error) {
+	uid := middlewares.GetLoginUIDFromContext(ctx)
+	items, err := longChatBiz.FriendBusiness.SearchUser(uid, req.Keyword)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*longChatCs.SearchItem, 0, len(items))
+	for _, item := range items {
+		list = append(list, &longChatCs.SearchItem{
+			Uid:      item.Uid,
+			Account:  item.Account,
+			Name:     item.Name,
+			IsFriend: item.IsFriend,
+		})
+	}
+	return &longChatCs.SearchResponse{List: list}, nil
+}

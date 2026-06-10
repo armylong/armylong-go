@@ -61,3 +61,23 @@ type ListPendingRequestsRequest struct{}
 type ListPendingRequestsResponse struct {
 	List []*chatModel.TbLongChatFriend `json:"list"`
 }
+
+// ==================== 搜索用户 ====================
+
+// 搜索用户-请求
+type SearchRequest struct {
+	Keyword string `json:"keyword" form:"keyword"` // 搜索关键词
+}
+
+// 搜索用户结果项
+type SearchItem struct {
+	Uid      int64  `json:"uid"`       // 用户uid
+	Account  string `json:"account"`   // 账号
+	Name     string `json:"name"`      // 昵称
+	IsFriend bool   `json:"is_friend"` // 是否已是好友
+}
+
+// 搜索用户-响应
+type SearchResponse struct {
+	List []*SearchItem `json:"list"`
+}

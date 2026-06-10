@@ -101,6 +101,8 @@ groupResolver 回答一个问题：**这个用户在哪些频道里？**
 
 只有"别人给你发消息"才走 WebSocket 推送，因为服务端需要主动推给客户端。
 
+> **注意**：PushToGroup 会推给频道内所有在线成员，包括发送者自己。前端通过 `from_uid === currentUid` 判断是自己发的还是对方发的。自己发的消息用于确认发送成功（去掉转圈），对方发的消息才追加到列表。
+
 ### 统一走 PushToGroup
 
 单聊和群聊统一使用 `PushToGroup(chatId, msg)` 推送，不再使用 `PushToUsers`。
@@ -209,23 +211,23 @@ ws.on('long_chat', (data) => {
 2. A 建立 WebSocket → new WebSocket('/ws?token=xxx')
    → 后端 groupResolver.GetGroups(uid) 返回 A 参与的所有 chatId
    → A 自动订阅所有 chat 频道
-3. A 打开龙聊首页 → HTTP GET /long_chat/chat/get_chat_list → 拿到聊天列表
-4. A 点击 B 发消息 → HTTP POST /long_chat/message/send_message {chat_id, msg_type, content}
+3. A 打开龙聊首页 → HTTP POST /long_chat/chat/getChatList → 拿到聊天列表
+4. A 点击 B 发消息 → HTTP POST /long_chat/message/sendMessage {chat_id, msg_type, content}
 5. 后端处理:
    - 插入消息
    - 更新 A 和 B 的聊天列表（last_msg、unread）
    - PushToGroup(chatId) → B 在线则实时收到
 6. B 收到 WebSocket 消息 → 更新页面
-7. B 打开聊天详情 → HTTP GET /long_chat/message/list_messages → 拿历史消息
-8. B 打开聊天详情时 → HTTP POST /long_chat/message/clear_unread → 清零未读
+7. B 打开聊天详情 → HTTP POST /long_chat/message/listMessages → 拿历史消息
+8. B 打开聊天详情时 → HTTP POST /long_chat/message/clearUnread → 清零未读
 ```
 
 ### 群聊流程
 
 ```
-1. A 创建群 → HTTP POST /long_chat/chat/create_group {group_name, member_uids}
+1. A 创建群 → HTTP POST /long_chat/chat/createGroup {group_name, member_uids}
 2. 后端创建: chat记录 + 所有成员的member记录 + 所有成员的list记录
-3. A 在群里发消息 → HTTP POST /long_chat/message/send_message
+3. A 在群里发消息 → HTTP POST /long_chat/message/sendMessage
 4. 后端处理:
    - 插入消息
    - 更新所有成员的聊天列表
@@ -236,11 +238,11 @@ ws.on('long_chat', (data) => {
 ### 好友流程
 
 ```
-1. A 搜索用户 → HTTP GET /long_chat/friend/search?keyword=xxx
-2. A 添加好友 → HTTP POST /long_chat/friend/add_friend {friend_uid}
+1. A 搜索用户 → HTTP POST /long_chat/friend/search {keyword: "xxx"}
+2. A 添加好友 → HTTP POST /long_chat/friend/addFriend {friend_uid}
 3. 后端创建双向记录: (A, B, accepted) + (B, A, pending)
-4. B 查看好友请求 → HTTP GET /long_chat/friend/list_pending_requests
-5. B 同意 → HTTP POST /long_chat/friend/accept_friend {friend_uid}
+4. B 查看好友请求 → HTTP POST /long_chat/friend/listPendingRequests
+5. B 同意 → HTTP POST /long_chat/friend/acceptFriend {friend_uid}
 6. 后端更新: (B, A, accepted)
 ```
 

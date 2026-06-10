@@ -14,12 +14,13 @@ const (
 )
 
 // TbLongChatFriend 好友关系
-// uid为被添加方，friend_uid为发起方
-// A加B时创建两条记录: (B的uid, A的uid, pending) + (A的uid, B的uid, accepted)
-// B同意后: (B的uid, A的uid, accepted)
+// uid=发起方, friend_uid=被添加方
+// A加B时创建一条记录: (A的uid, B的uid, pending)
+// B同意后: 原记录变accepted，再补一条 (B的uid, A的uid, accepted)
+// 互加逻辑: A加B时如果发现B也加过A(pending)，直接两条都变accepted
 type TbLongChatFriend struct {
-	Uid       int64     `json:"uid"`        // 被添加方uid
-	FriendUid int64     `json:"friend_uid"` // 发起方uid
+	Uid       int64     `json:"uid"`        // 发起方uid
+	FriendUid int64     `json:"friend_uid"` // 被添加方uid
 	Status    int       `json:"status"`     // 状态: 1-待确认 2-已通过 3-已拒绝
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -60,7 +61,7 @@ func (m *tbLongChatFriendModel) Create(friend *TbLongChatFriend) error {
 	return err
 }
 
-// GetByUidAndFriendUid 查询两人之间的好友关系
+// GetByUidAndFriendUid 查询两人之间的好友关系（uid=发起方, friend_uid=被添加方）
 func (m *tbLongChatFriendModel) GetByUidAndFriendUid(uid, friendUid int64) (*TbLongChatFriend, error) {
 	var friend TbLongChatFriend
 	err := sqlite.DB.FindOne(m.TableName(), &friend, "uid = ? AND friend_uid = ?", uid, friendUid)
@@ -70,17 +71,17 @@ func (m *tbLongChatFriendModel) GetByUidAndFriendUid(uid, friendUid int64) (*TbL
 	return &friend, nil
 }
 
-// ListFriends 查询已通过的好友列表
+// ListFriends 查询已通过的好友列表（uid=我，即我发起且已通过的）
 func (m *tbLongChatFriendModel) ListFriends(uid int64) ([]*TbLongChatFriend, error) {
 	var friends []*TbLongChatFriend
 	err := sqlite.DB.Find(m.TableName(), &friends, "uid = ? AND status = ?", uid, FriendStatusAccepted)
 	return friends, err
 }
 
-// ListPending 查询待确认的好友请求
-func (m *tbLongChatFriendModel) ListPending(uid int64) ([]*TbLongChatFriend, error) {
+// ListPending 查询待确认的好友请求（friend_uid=我，即别人加我待确认的）
+func (m *tbLongChatFriendModel) ListPending(friendUid int64) ([]*TbLongChatFriend, error) {
 	var friends []*TbLongChatFriend
-	err := sqlite.DB.Find(m.TableName(), &friends, "uid = ? AND status = ?", uid, FriendStatusPending)
+	err := sqlite.DB.Find(m.TableName(), &friends, "friend_uid = ? AND status = ?", friendUid, FriendStatusPending)
 	return friends, err
 }
 
@@ -88,7 +89,8 @@ func (m *tbLongChatFriendModel) ListPending(uid int64) ([]*TbLongChatFriend, err
 func (m *tbLongChatFriendModel) Accept(uid, friendUid int64) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(),
 		&TbLongChatFriend{Status: FriendStatusAccepted},
-		"uid = ? AND friend_uid = ?", uid, friendUid,
+		[]string{"status"},
+		"uid = ? AND friend_uid = ?", []any{uid, friendUid},
 	)
 }
 
@@ -96,7 +98,8 @@ func (m *tbLongChatFriendModel) Accept(uid, friendUid int64) error {
 func (m *tbLongChatFriendModel) Reject(uid, friendUid int64) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(),
 		&TbLongChatFriend{Status: FriendStatusRejected},
-		"uid = ? AND friend_uid = ?", uid, friendUid,
+		[]string{"status"},
+		"uid = ? AND friend_uid = ?", []any{uid, friendUid},
 	)
 }
 
@@ -105,9 +108,10 @@ func (m *tbLongChatFriendModel) Delete(uid, friendUid int64) error {
 	return sqlite.DB.DeleteByWhere(m.TableName(), "uid = ? AND friend_uid = ?", uid, friendUid)
 }
 
-// IsFriend 判断两人是否为好友
+// IsFriend 判断两人是否为好友（任一方向有accepted记录即可）
 func (m *tbLongChatFriendModel) IsFriend(uid, friendUid int64) (bool, error) {
-	count, err := sqlite.DB.Count(m.TableName(), "uid = ? AND friend_uid = ? AND status = ?", uid, friendUid, FriendStatusAccepted)
+	count, err := sqlite.DB.Count(m.TableName(), "(uid = ? AND friend_uid = ? OR uid = ? AND friend_uid = ?) AND status = ?",
+		uid, friendUid, friendUid, uid, FriendStatusAccepted)
 	if err != nil {
 		return false, err
 	}

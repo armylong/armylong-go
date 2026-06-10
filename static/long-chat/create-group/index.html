@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建群聊</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="../_common/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <div class="page-header">
+            <button class="btn-back" id="btnBack">‹</button>
+            <h1>创建群聊</h1>
+            <div class="placeholder"></div>
+        </div>
+
+        <div class="create-form">
+            <div class="form-group">
+                <label class="form-label">群名称</label>
+                <input type="text" id="groupName" placeholder="请输入群名称" maxlength="20" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">选择成员</label>
+                <div class="selected-members" id="selectedMembers">
+                    <span class="selected-hint">点击下方好友添加</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">好友列表</label>
+                <div class="member-list" id="memberList">
+                    <div class="empty-members">加载中...</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-create" id="btnCreate" disabled>创建群聊</button>
+        </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>

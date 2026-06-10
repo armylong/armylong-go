@@ -116,3 +116,14 @@ func (m *tbUserModel) Delete(id int64) error {
 func (m *tbUserModel) Count() (int64, error) {
 	return sqlite.DB.CountAll(m.TableName())
 }
+
+// 搜索用户（按账号、昵称或手机号模糊搜索）
+func (m *tbUserModel) Search(keyword string, limit int) ([]*TbUser, error) {
+	var users []*TbUser
+	pattern := "%" + keyword + "%"
+	err := sqlite.DB.Find(m.TableName(), &users,
+		"(account LIKE ? OR name LIKE ? OR phone LIKE ?) AND status = 1 ORDER BY uid DESC LIMIT ?",
+		pattern, pattern, pattern, limit,
+	)
+	return users, err
+}

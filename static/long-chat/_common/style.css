@@ -1,7 +1,7 @@
 .app-container {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
     max-width: 600px;
     margin: 0 auto;
     background-color: #fff;
@@ -14,24 +14,41 @@
     overflow-y: auto;
 }
 
-@media (min-width: 601px) {
-    .app-container {
-        border-left: 1px solid #eee;
-        border-right: 1px solid #eee;
-        min-height: 100vh;
-    }
-}
-
 .page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    background-color: #fff;
-    border-bottom: 1px solid #eee;
+    background-color: #ededed;
     position: sticky;
     top: 0;
     z-index: 10;
+}
+
+.page-header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #333;
+}
+
+.page-header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.page-header-actions button {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    color: #333;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.page-header-actions button:hover {
+    background-color: #d9d9d9;
 }
 
 .btn-back {
@@ -45,37 +62,21 @@
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    transition: all 0.2s ease;
+    transition: all 0.3s ease;
 }
 
 .btn-back:hover {
-    background-color: #f5f5f5;
-}
-
-.page-header h1 {
-    font-size: 17px;
-    font-weight: 600;
-    color: #333;
+    background-color: #f5f7fa;
 }
 
 .placeholder {
     width: 40px;
 }
 
-.header-action {
-    background: none;
-    border: none;
-    font-size: 20px;
-    color: #07c160;
-    cursor: pointer;
-    padding: 6px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    transition: all 0.2s ease;
-}
-
-.header-action:hover {
-    background-color: #f5f5f5;
+@media (min-width: 601px) {
+    .app-container {
+        border-left: 1px solid #eee;
+        border-right: 1px solid #eee;
+        height: 100vh;
+    }
 }

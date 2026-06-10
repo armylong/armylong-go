@@ -27,6 +27,7 @@ type ListMessagesRequest struct {
 
 // 历史消息-响应
 type ListMessagesResponse struct {
+	Uid  int64                         `json:"uid"`  // 当前用户uid，前端用于判断消息方向
 	List []*chatModel.TbLongChatMessage `json:"list"`
 }
 

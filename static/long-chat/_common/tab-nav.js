@@ -1,12 +1,13 @@
 import { Auth } from '/static/_common/auth.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 
+// 底部Tab导航配置
 const ALL_TABS = [
-    { id: 'chat', icon: '💬', label: '龙聊', href: '/static/long-chat/' },
-    { id: 'contacts', icon: '📋', label: '通讯录', href: '/static/long-chat/contacts/', needAuth: true },
-    { id: 'me', icon: '👤', label: '我', href: '/static/long-chat/profile/', needAuth: true }
+    { id: 'chats', icon: '💬', label: '聊天', href: '/static/long-chat/' },
+    { id: 'contacts', icon: '👤', label: '通讯录', href: '/static/long-chat/contacts/', needAuth: true }
 ];
 
+// 渲染底部Tab导航
 export function renderTabNav(activeTab) {
     const nav = document.getElementById('tabNav');
     if (!nav) return;

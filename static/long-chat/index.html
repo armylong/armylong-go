@@ -5,24 +5,77 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>龙聊</title>
     <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="_common/tab-nav.css">
     <link rel="stylesheet" href="/static/_common/login-modal.css">
     <link rel="stylesheet" href="_common/style.css">
-    <link rel="stylesheet" href="_common/tab-nav.css">
     <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
     <div class="app-container">
         <main class="main-content" id="mainContent">
-            <div class="chat-list" id="chatList"></div>
-            <div class="chat-empty hidden" id="chatEmpty">
-                <div class="chat-empty-icon">💬</div>
-                <div class="chat-empty-text">暂无聊天</div>
-                <div class="chat-empty-hint">去通讯录找好友开始聊天吧</div>
+            <div class="page-header">
+                <h1>龙聊</h1>
+                <div class="page-header-actions">
+                    <button id="btnSearch" title="搜索">🔍</button>
+                    <button id="btnAdd" title="发起聊天">➕</button>
+                </div>
+            </div>
+            <div class="chat-list" id="chatList">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">💬</div>
+                    <div class="empty-text">暂无聊天</div>
+                    <div class="empty-hint">点击右上角 ➕ 发起聊天</div>
+                </div>
             </div>
         </main>
+
         <nav class="tab-nav" id="tabNav"></nav>
     </div>
+
+    <!-- 添加弹窗 -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>发起聊天</h3>
+                <button class="modal-close" id="addModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="add-menu">
+                    <div class="add-menu-item" id="menuAddFriend">
+                        <span class="add-menu-icon">👤</span>
+                        <span class="add-menu-text">添加好友</span>
+                        <span class="add-menu-arrow">›</span>
+                    </div>
+                    <div class="add-menu-item" id="menuCreateGroup">
+                        <span class="add-menu-icon">👥</span>
+                        <span class="add-menu-text">创建群聊</span>
+                        <span class="add-menu-arrow">›</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搜索弹窗 -->
+    <div class="modal" id="searchModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>搜索用户</h3>
+                <button class="modal-close" id="searchModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="search-form">
+                    <input type="text" id="searchInput" placeholder="输入账号、昵称或手机号" autocomplete="off">
+                    <button class="btn btn-primary" id="searchBtn">搜索</button>
+                </div>
+                <div class="search-results" id="searchResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
     <div class="toast" id="toast"></div>
+
     <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>

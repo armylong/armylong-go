@@ -4,6 +4,12 @@ api-catcher:
   permission: user
   desc: 接口抓包与调试工具
 
+long-chat:
+  name_cn: 龙聊
+  type: app
+  permission: user
+  desc: 简化版微信即时通讯
+
 long-doc:
   name_cn: Markdown知识库
   type: app

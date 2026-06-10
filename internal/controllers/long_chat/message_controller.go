@@ -32,7 +32,7 @@ func (c *MessageController) ActionListMessages(ctx context.Context, req *longCha
 	if err != nil {
 		return nil, err
 	}
-	return &longChatCs.ListMessagesResponse{List: list}, nil
+	return &longChatCs.ListMessagesResponse{Uid: uid, List: list}, nil
 }
 
 // 清零未读

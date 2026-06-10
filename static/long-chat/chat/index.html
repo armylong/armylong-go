@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="../_common/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <div class="page-header">
+            <button class="btn-back" id="btnBack">‹</button>
+            <h1 id="chatTitle">聊天</h1>
+            <div class="placeholder"></div>
+        </div>
+
+        <div class="message-list" id="messageList"></div>
+
+        <div class="input-bar">
+            <input type="text" id="msgInput" placeholder="输入消息..." autocomplete="off">
+            <button class="btn-send" id="btnSend">发送</button>
+        </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>
