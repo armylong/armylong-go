@@ -13,9 +13,9 @@ import (
 
 // JWT自定义Claims
 type Claims struct {
-	UID            int64  `json:"uid"`            // 用户ID
-	Name           string `json:"name"`           // 用户名
-	DeviceType     string `json:"device_type"`    // 设备类型
+	UID            int64  `json:"uid"`             // 用户ID
+	Name           string `json:"name"`            // 用户名
+	DeviceType     string `json:"device_type"`     // 设备类型
 	UserPermission int    `json:"user_permission"` // 用户权限等级
 	jwt.RegisteredClaims
 }
@@ -35,7 +35,7 @@ var (
 	middlewareConfig = libAuth.MiddlewareConfig[*LoginUserInfo]{
 		JWTConfig:    jwtConfig,
 		Cache:        loginUserInfoCache,
-		UserLoader:   loadUserByToken,
+		UserLoader:   LoadUserByToken,
 		GetUID:       func(u *LoginUserInfo) int64 { return u.Uid },
 		IsZero:       func(u *LoginUserInfo) bool { return u == nil },
 		Unauthorized: libAuth.DefaultUnauthorized,
@@ -80,7 +80,7 @@ func ParseToken(tokenString string) (*Claims, error) {
 }
 
 // 根据Token加载用户信息
-func loadUserByToken(token string) (*LoginUserInfo, error) {
+func LoadUserByToken(token string) (*LoginUserInfo, error) {
 	tokenRecord, err := user.TbUserTokenModel.GetByToken(token)
 	if err != nil || tokenRecord == nil {
 		return nil, err

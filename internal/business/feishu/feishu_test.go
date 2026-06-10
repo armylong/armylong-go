@@ -12,7 +12,7 @@ import (
 var ctx = context.Background()
 
 func TestInitUserAccessToken(t *testing.T) {
-	code := "fIKtLcK3fe68AJx7G0H0zE9KfJ5zz3yF"
+	code := "9KCmI7Fb8cJ4A01G8dHeb9ECFd87aax1"
 	redirectUri := "https://www.baidu.com"
 	userAccessTokenHeader := feishuLibrary.GetUserAccessTokenHeader(&feishuLibrary.GetUserAccessTokenRequest{
 		Code:        code,

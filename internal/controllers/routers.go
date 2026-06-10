@@ -17,6 +17,7 @@ import (
 	userController "github.com/armylong/armylong-go/internal/controllers/user"
 	"github.com/armylong/armylong-go/internal/controllers/yangfen"
 	"github.com/armylong/armylong-go/internal/middlewares"
+	ws "github.com/armylong/armylong-go/internal/websocket"
 	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
 )
@@ -30,6 +31,10 @@ func RegisterRouters(engine *gin.Engine) {
 	engine.StaticFile("/favicon.ico", "./static/favicon.svg")
 
 	engine.Any(`/`, homepage)
+
+	// WebSocket
+	ws.Init()
+	engine.GET("/ws", ws.HandleWebSocket)
 
 	engine.NoRoute(func(ctx *gin.Context) {
 		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.CodeNotFound))
