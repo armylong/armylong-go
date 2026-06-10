@@ -6,6 +6,7 @@ import (
 	longChatBiz "github.com/armylong/armylong-go/internal/business/long_chat"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longChatCs "github.com/armylong/armylong-go/internal/cs/long_chat"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
 // MessageController 消息管理
@@ -28,10 +29,36 @@ func (c *MessageController) ActionListMessages(ctx context.Context, req *longCha
 	if limit <= 0 {
 		limit = 20
 	}
-	list, err := longChatBiz.MessageBusiness.ListMessages(req.ChatId, uid, limit, req.Offset)
+	msgs, err := longChatBiz.MessageBusiness.ListMessages(req.ChatId, uid, limit, req.Offset)
 	if err != nil {
 		return nil, err
 	}
+
+	// 批量查发送者昵称，避免N+1
+	uidNameMap := make(map[int64]string)
+	for _, m := range msgs {
+		uidNameMap[m.FromUid] = ""
+	}
+	for u := range uidNameMap {
+		user, err := userModel.TbUserModel.GetByUid(u)
+		if err == nil && user != nil {
+			uidNameMap[u] = user.Name
+		}
+	}
+
+	list := make([]*longChatCs.MessageItem, 0, len(msgs))
+	for _, m := range msgs {
+		list = append(list, &longChatCs.MessageItem{
+			MsgId:      m.MsgId,
+			ChatId:     m.ChatId,
+			FromUid:    m.FromUid,
+			SenderName: uidNameMap[m.FromUid],
+			MsgType:    m.MsgType,
+			Content:    m.Content,
+			CreatedAt:  m.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		})
+	}
+
 	return &longChatCs.ListMessagesResponse{Uid: uid, List: list}, nil
 }
 

@@ -1,7 +1,5 @@
 package long_chat
 
-import chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
-
 // ==================== 添加好友 ====================
 
 // 添加好友-请求
@@ -49,7 +47,16 @@ type ListFriendsRequest struct{}
 
 // 好友列表-响应
 type ListFriendsResponse struct {
-	List []*chatModel.TbLongChatFriend `json:"list"`
+	List []*FriendItem `json:"list"`
+}
+
+// 好友列表项
+type FriendItem struct {
+	Uid       int64  `json:"uid"`        // 发起方uid
+	FriendUid int64  `json:"friend_uid"` // 被添加方uid
+	Name      string `json:"name"`       // 好友昵称
+	Status    int    `json:"status"`     // 状态
+	CreatedAt string `json:"created_at"`
 }
 
 // ==================== 待确认好友请求 ====================
@@ -59,7 +66,16 @@ type ListPendingRequestsRequest struct{}
 
 // 待确认好友请求-响应
 type ListPendingRequestsResponse struct {
-	List []*chatModel.TbLongChatFriend `json:"list"`
+	List []*PendingRequestItem `json:"list"`
+}
+
+// 待确认好友请求项
+type PendingRequestItem struct {
+	Uid       int64  `json:"uid"`        // 发起方uid
+	FriendUid int64  `json:"friend_uid"` // 被添加方uid
+	Name      string `json:"name"`       // 请求者昵称
+	Status    int    `json:"status"`     // 状态
+	CreatedAt string `json:"created_at"`
 }
 
 // ==================== 搜索用户 ====================

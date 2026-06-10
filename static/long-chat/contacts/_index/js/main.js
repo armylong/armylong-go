@@ -60,7 +60,7 @@ function renderFriends() {
     }
 
     container.innerHTML = friends.map(friend => {
-        const name = friend.friend_name || friend.friend_uid;
+        const name = friend.name || '用户' + friend.friend_uid;
         const avatarText = getAvatarText(name);
         return '<div class="contact-item" data-friend-uid="' + friend.friend_uid + '">' +
             '<div class="contact-avatar">' + avatarText + '</div>' +

@@ -168,6 +168,7 @@ PushToGroup 方案（当前）:
     "chat_id": "123",
     "msg_id": "456",
     "from_uid": 1,
+    "sender_name": "张三",
     "msg_type": "text",
     "content": "你好",
     "created_at": "2026-06-10T12:00:00Z"
@@ -179,12 +180,13 @@ PushToGroup 方案（当前）:
 
 ```javascript
 ws.on('long_chat', (data) => {
-    // data.chat_id    - 聊天ID
-    // data.msg_id     - 消息ID
-    // data.from_uid   - 发送者uid
-    // data.msg_type   - 消息类型
-    // data.content    - 消息内容
-    // data.created_at - 发送时间
+    // data.chat_id     - 聊天ID
+    // data.msg_id      - 消息ID
+    // data.from_uid    - 发送者uid
+    // data.sender_name - 发送者昵称
+    // data.msg_type    - 消息类型
+    // data.content     - 消息内容
+    // data.created_at  - 发送时间
 });
 ```
 

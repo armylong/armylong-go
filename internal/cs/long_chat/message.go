@@ -25,10 +25,21 @@ type ListMessagesRequest struct {
 	Offset int    `json:"offset" form:"offset"`   // 偏移量
 }
 
+// 消息项（带发送者昵称）
+type MessageItem struct {
+	MsgId      string `json:"msg_id"`
+	ChatId     string `json:"chat_id"`
+	FromUid    int64  `json:"from_uid"`
+	SenderName string `json:"sender_name"` // 发送者昵称
+	MsgType    string `json:"msg_type"`
+	Content    string `json:"content"`
+	CreatedAt  string `json:"created_at"`
+}
+
 // 历史消息-响应
 type ListMessagesResponse struct {
-	Uid  int64                         `json:"uid"`  // 当前用户uid，前端用于判断消息方向
-	List []*chatModel.TbLongChatMessage `json:"list"`
+	Uid  int64          `json:"uid"`  // 当前用户uid，前端用于判断消息方向
+	List []*MessageItem `json:"list"`
 }
 
 // ==================== 清零未读 ====================

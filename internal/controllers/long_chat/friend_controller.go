@@ -6,6 +6,7 @@ import (
 	longChatBiz "github.com/armylong/armylong-go/internal/business/long_chat"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longChatCs "github.com/armylong/armylong-go/internal/cs/long_chat"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
 // FriendController 好友管理
@@ -50,20 +51,54 @@ func (c *FriendController) ActionDeleteFriend(ctx context.Context, req *longChat
 // 好友列表
 func (c *FriendController) ActionListFriends(ctx context.Context, req *longChatCs.ListFriendsRequest) (*longChatCs.ListFriendsResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	list, err := longChatBiz.FriendBusiness.ListFriends(uid)
+	friends, err := longChatBiz.FriendBusiness.ListFriends(uid)
 	if err != nil {
 		return nil, err
 	}
+
+	list := make([]*longChatCs.FriendItem, 0, len(friends))
+	for _, f := range friends {
+		name := ""
+		u, err := userModel.TbUserModel.GetByUid(f.FriendUid)
+		if err == nil && u != nil {
+			name = u.Name
+		}
+		list = append(list, &longChatCs.FriendItem{
+			Uid:       f.Uid,
+			FriendUid: f.FriendUid,
+			Name:      name,
+			Status:    f.Status,
+			CreatedAt: f.CreatedAt.Format("2006-01-02 15:04:05"),
+		})
+	}
+
 	return &longChatCs.ListFriendsResponse{List: list}, nil
 }
 
 // 待确认好友请求
 func (c *FriendController) ActionListPendingRequests(ctx context.Context, req *longChatCs.ListPendingRequestsRequest) (*longChatCs.ListPendingRequestsResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	list, err := longChatBiz.FriendBusiness.ListPendingRequests(uid)
+	pendings, err := longChatBiz.FriendBusiness.ListPendingRequests(uid)
 	if err != nil {
 		return nil, err
 	}
+
+	list := make([]*longChatCs.PendingRequestItem, 0, len(pendings))
+	for _, p := range pendings {
+		name := ""
+		u, err := userModel.TbUserModel.GetByUid(p.Uid)
+		if err == nil && u != nil {
+			name = u.Name
+		}
+		list = append(list, &longChatCs.PendingRequestItem{
+			Uid:       p.Uid,
+			FriendUid: p.FriendUid,
+			Name:      name,
+			Status:    p.Status,
+			CreatedAt: p.CreatedAt.Format("2006-01-02 15:04:05"),
+		})
+	}
+
 	return &longChatCs.ListPendingRequestsResponse{List: list}, nil
 }
 

@@ -60,6 +60,7 @@ function onNewMessage(data) {
             messages[tempIdx] = {
                 msg_id: data.msg_id,
                 from_uid: data.from_uid,
+                sender_name: data.sender_name,
                 msg_type: data.msg_type,
                 content: data.content,
                 created_at: data.created_at
@@ -72,6 +73,7 @@ function onNewMessage(data) {
     messages.push({
         msg_id: data.msg_id,
         from_uid: data.from_uid,
+        sender_name: data.sender_name,
         msg_type: data.msg_type,
         content: data.content,
         created_at: data.created_at
@@ -132,7 +134,7 @@ function renderMessages() {
 
         const isSelf = msg.from_uid === currentUid;
         const cls = isSelf ? 'msg-item self' : 'msg-item';
-        const avatarText = isSelf ? '我' : getAvatarText(msg.sender_name || '');
+        const avatarText = getAvatarText(msg.sender_name || '');
 
         // 发送状态图标
         let statusIcon = '';

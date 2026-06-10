@@ -6,6 +6,7 @@ import (
 	"time"
 
 	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
 	ws "github.com/armylong/armylong-go/internal/websocket"
 	libWs "github.com/armylong/go-library/service/websocket"
 )
@@ -111,13 +112,21 @@ func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatM
 		return
 	}
 
+	// 查发送者昵称
+	senderName := ""
+	u, err := userModel.TbUserModel.GetByUid(fromUid)
+	if err == nil && u != nil {
+		senderName = u.Name
+	}
+
 	pushData := map[string]any{
-		"chat_id":    msg.ChatId,
-		"msg_id":     msg.MsgId,
-		"from_uid":   msg.FromUid,
-		"msg_type":   msg.MsgType,
-		"content":    msg.Content,
-		"created_at": msg.CreatedAt.Format(time.RFC3339),
+		"chat_id":     msg.ChatId,
+		"msg_id":      msg.MsgId,
+		"from_uid":    msg.FromUid,
+		"sender_name": senderName,
+		"msg_type":    msg.MsgType,
+		"content":     msg.Content,
+		"created_at":  msg.CreatedAt.Format(time.RFC3339),
 	}
 	wsMsg := libWs.NewMessage(ws.TypeLongChat, pushData)
 	ws.Manager.PushToGroup(chatId, wsMsg)
