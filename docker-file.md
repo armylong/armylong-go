@@ -34,8 +34,8 @@ docker run -d \
   -e REDIS_HOST=host.docker.internal \
   -e REDIS_PORT=6379 \
   -e REDIS_PASSWORD=123456 \
-  -e FEISHU_ARMYLONG_APP_ID=cli_a94dc0fc84f6dbdd \
-  -e FEISHU_ARMYLONG_APP_SECRET=HByUfMitn7ThWxAydsJP6oz2RikAmSXC \
+  -e FEISHU_ARMYLONG_APP_ID=cli_a94dc0fc84f6dbdd___zzl \
+  -e FEISHU_ARMYLONG_APP_SECRET=HByUfMitn7ThWxAydsJP6oz2RikAmSXC___zzl \
   armylong-go serve
 ```
 ```Shell

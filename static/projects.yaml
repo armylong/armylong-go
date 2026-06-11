@@ -4,6 +4,12 @@ api-catcher:
   permission: user
   desc: 接口抓包与调试工具
 
+feishu-bitable:
+  name_cn: 飞书多维表格管理
+  type: app
+  permission: user
+  desc: 飞书多维表格管理后台
+
 long-chat:
   name_cn: 龙聊
   type: app

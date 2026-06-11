@@ -5,14 +5,15 @@ import (
 	"net/http"
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
+	feishuController "github.com/armylong/armylong-go/internal/controllers/feishu"
 	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
-	sessionDataController "github.com/armylong/armylong-go/internal/controllers/session_data"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longChatController "github.com/armylong/armylong-go/internal/controllers/long_chat"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
 	ppzController "github.com/armylong/armylong-go/internal/controllers/ppz"
+	sessionDataController "github.com/armylong/armylong-go/internal/controllers/session_data"
 	"github.com/armylong/armylong-go/internal/controllers/settings"
 	"github.com/armylong/armylong-go/internal/controllers/sqlite_long"
 	userController "github.com/armylong/armylong-go/internal/controllers/user"
@@ -69,6 +70,7 @@ func RegisterRouters(engine *gin.Engine) {
 	// ==================== 管理员及以上 ====================
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
 
+	longgin.RegisterJsonController(adminGroup.Group("/feishu"), &feishuController.FeishuController{})
 	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_area"), &ppzController.BusinessAreaController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})
