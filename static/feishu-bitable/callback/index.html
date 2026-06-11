@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飞书授权回调</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="/static/_common/login-modal.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="callback-page">
+        <div class="callback-card">
+            <div class="callback-icon" id="callbackIcon">⌛</div>
+            <h1 class="callback-title" id="callbackTitle">正在处理飞书授权</h1>
+            <p class="callback-desc" id="callbackDesc">请稍候，系统正在完成授权验证。</p>
+            <div class="callback-actions">
+                <a class="btn btn-primary" id="backToManageBtn" href="/static/feishu-bitable/">返回管理页</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>

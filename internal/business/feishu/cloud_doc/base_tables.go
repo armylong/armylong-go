@@ -118,8 +118,35 @@ func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, req *larkbita
 	return resp, nil
 }
 
+// 列出数据表
+// 调用飞书API获取指定多维表格下的所有数据表列表
+// 文档: https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table/list
+func (b *baseTablesBusiness) ListAppTables(ctx context.Context, req *larkbitable.ListAppTableReq) (res *larkbitable.ListAppTableResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+
+	resp, err := client.Bitable.V1.AppTable.List(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	if resp == nil {
+		fmt.Println("resp is nil")
+		return nil, errors.New("resp is nil")
+	}
+
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: %s\n", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
+	}
+
+	return resp, nil
+}
+
 // 列出字段
-// SDK 使用文档：https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/server-side-sdk/golang-sdk-guide/preparations
 func (b *baseTablesBusiness) BaseTableFieldsList(ctx context.Context, req *larkbitable.ListAppTableFieldReq) (res *larkbitable.ListAppTableFieldResp, err error) {
 	fsConfig := libraryFeishu.GetFsConfig()
 	userAccessToken := libraryFeishu.GetUserAccessToken(nil)

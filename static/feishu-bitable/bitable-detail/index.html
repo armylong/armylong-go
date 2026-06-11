@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多维表格详情</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="/static/_common/login-modal.css">
+    <link rel="stylesheet" href="../_index/css/style.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div class="detail-header">
+                <a class="detail-back" href="/static/feishu-bitable/">← 返回概览</a>
+                <h1 class="detail-title" id="detailTitle">加载中...</h1>
+            </div>
+
+            <div class="detail-body">
+                <div class="detail-card" id="detailInfoCard">
+                    <div class="detail-card-header">
+                        <div class="detail-card-icon">📊</div>
+                        <div>
+                            <div class="detail-card-title">多维表格信息</div>
+                            <div class="detail-card-subtitle">当前接入的多维表格基础信息</div>
+                        </div>
+                    </div>
+                    <div class="detail-card-body" id="detailInfoBody"></div>
+                </div>
+
+                <div class="detail-card">
+                    <div class="detail-card-header">
+                        <div class="detail-card-icon">📋</div>
+                        <div>
+                            <div class="detail-card-title">数据表列表</div>
+                            <div class="detail-card-subtitle">该多维表格下包含的所有数据表</div>
+                        </div>
+                        <div class="detail-card-badge" id="tableCountBadge">-</div>
+                    </div>
+                    <div class="detail-card-body" id="detailTableBody"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>

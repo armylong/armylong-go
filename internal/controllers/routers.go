@@ -70,7 +70,9 @@ func RegisterRouters(engine *gin.Engine) {
 	// ==================== 管理员及以上 ====================
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
 
-	longgin.RegisterJsonController(adminGroup.Group("/feishu"), &feishuController.FeishuController{})
+	longgin.RegisterJsonController(adminGroup.Group("/feishu_config"), &feishuController.FeishuConfigController{})
+	longgin.RegisterJsonController(adminGroup.Group("/feishu_bitable_config"), &feishuController.FeishuBitableConfigController{})
+	longgin.RegisterJsonController(adminGroup.Group("/feishu_bitable"), &feishuController.FeishuBitableController{})
 	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_area"), &ppzController.BusinessAreaController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})
