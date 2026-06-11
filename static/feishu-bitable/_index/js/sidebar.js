@@ -1,11 +1,7 @@
-import { Auth } from '/static/_common/auth.js';
 import { escapeHtml } from '/static/_common/ui.js';
+import { getCachedAuth, getCachedBitableList, getCachedRemoteTables, fetchFsConfig, fetchBitableList, fetchRemoteTables, clearFeishuCache } from './feishu-api.js';
 
-const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
-
-const CACHE_LIST = 'feishu_sidebar_list';
-const CACHE_TABLES = 'feishu_sidebar_tables';
+// 展开状态单独缓存，不属于API数据缓存
 const CACHE_EXPANDED = 'feishu_sidebar_expanded';
 
 // 缓存读写
@@ -72,6 +68,7 @@ function getCurrentMenuKey() {
 }
 
 // 渲染侧边栏
+// 优先从缓存读，缓存为空则请求接口
 export async function renderSidebar() {
     const container = document.getElementById('sidebar');
     if (!container) return;
@@ -79,20 +76,34 @@ export async function renderSidebar() {
     const basePath = getBasePath();
     const currentKey = getCurrentMenuKey();
 
-    // 获取表格列表：有缓存用缓存，没有就请求
-    let bitableList = getCache(CACHE_LIST);
-    if (!bitableList) {
+    // 获取授权状态：缓存为空则请求接口
+    let isAuthorized = getCachedAuth();
+    if (isAuthorized === null) {
         try {
-            const result = await Auth.fetchApi(FEISHU_BITABLE_CONFIG_API_BASE, 'list', {
-                page: 1,
-                page_size: 100,
-                status: 1,
-            });
-            bitableList = result.data && Array.isArray(result.data.list) ? result.data.list : [];
-            setCache(CACHE_LIST, bitableList);
+            await fetchFsConfig();
+            isAuthorized = getCachedAuth();
         } catch (error) {
-            console.error('加载表格列表失败:', error);
-            bitableList = [];
+            console.error('获取飞书配置失败:', error);
+            isAuthorized = false;
+        }
+    }
+
+    // 未授权：清空缓存，不展示多维表格菜单
+    if (!isAuthorized) {
+        clearFeishuCache();
+    }
+
+    // 获取表格列表：已授权且缓存为空则请求接口
+    let bitableList = [];
+    if (isAuthorized) {
+        bitableList = getCachedBitableList();
+        if (!bitableList || bitableList.length === 0) {
+            try {
+                bitableList = await fetchBitableList();
+            } catch (error) {
+                console.error('加载表格列表失败:', error);
+                bitableList = [];
+            }
         }
     }
 
@@ -139,8 +150,7 @@ export async function renderSidebar() {
 
 // 强制刷新侧边栏（清除缓存 + 重新渲染）
 export async function refreshSidebar() {
-    sessionStorage.removeItem(CACHE_LIST);
-    sessionStorage.removeItem(CACHE_TABLES);
+    clearFeishuCache();
     await renderSidebar();
 }
 
@@ -171,20 +181,13 @@ async function toggleBitable(appToken) {
     childrenEl.classList.add('expanded');
     addExpandedKey(appToken);
 
-    // 获取数据表列表：有缓存用缓存，没有就请求
-    const allTables = getCache(CACHE_TABLES) || {};
-    let items = allTables[appToken];
+    // 获取数据表列表：缓存为空则请求接口
+    let items = getCachedRemoteTables(appToken);
 
     if (!items) {
         childrenEl.innerHTML = '<div class="nav-child-loading">加载中...</div>';
         try {
-            const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'listTables', {
-                app_token: appToken,
-                page_size: 100,
-            });
-            items = result.data && Array.isArray(result.data.items) ? result.data.items : [];
-            allTables[appToken] = items;
-            setCache(CACHE_TABLES, allTables);
+            items = await fetchRemoteTables(appToken);
         } catch (error) {
             console.error('加载数据表列表失败:', error);
             childrenEl.innerHTML = '<div class="nav-child-loading">加载失败</div>';

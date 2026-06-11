@@ -10,6 +10,7 @@ import (
 
 func main() {
 	command.Go(func(command command.BaseCommand) {
+		internal.RegisterEnv()
 		internal.RegisterCmd(command)
 		internal.RegisterWeb(command)
 	})

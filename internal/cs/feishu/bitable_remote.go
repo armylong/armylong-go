@@ -1,24 +1,16 @@
 package feishu
 
-// 远程数据表信息
-// 对应飞书API返回的单个数据表
-type RemoteTableItem struct {
-	TableId  string `json:"table_id"`
-	Name     string `json:"name"`
-	Revision int    `json:"revision"`
+import "encoding/json"
+
+// 飞书多维表格通用代理-请求
+// 前端通过action指定操作类型，path_params/query/body传参
+// business层根据action分发到对应的飞书SDK方法
+type BitableProxyRequest struct {
+	Action     string            `json:"action" form:"action"`           // 操作类型: listTables/listFields/listRecords/createRecord等
+	PathParams map[string]string `json:"path_params" form:"path_params"` // 路径参数: app_token, table_id, record_id
+	Query      map[string]string `json:"query" form:"query"`             // 查询参数: page_size, page_token, filter等
+	Body       json.RawMessage   `json:"body" form:"body"`               // 请求体(新增/更新时用)
 }
 
-// 列出数据表-请求
-type ListRemoteTablesRequest struct {
-	AppToken string `json:"app_token" form:"app_token"`
-	PageSize int    `json:"page_size" form:"page_size"`
-	PageToken string `json:"page_token" form:"page_token"`
-}
-
-// 列出数据表-响应
-type ListRemoteTablesResponse struct {
-	Items     []RemoteTableItem `json:"items"`
-	Total     int               `json:"total"`
-	HasMore   bool              `json:"has_more"`
-	PageToken string            `json:"page_token"`
-}
+// 飞书多维表格通用代理-响应（原始JSON透传）
+type BitableProxyResponse = json.RawMessage

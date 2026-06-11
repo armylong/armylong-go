@@ -2,6 +2,7 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from './sidebar.js';
+import { fetchFsConfig, fetchBitableList, fetchRemoteTables } from './feishu-api.js';
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
@@ -77,13 +78,7 @@ async function loadBitableConfigList() {
     }
 
     try {
-        const result = await Auth.fetchApi(FEISHU_BITABLE_CONFIG_API_BASE, 'list', {
-            page: 1,
-            page_size: 100,
-            status: 1,
-        });
-        const list = result.data && Array.isArray(result.data.list) ? result.data.list : [];
-        bitableConfigList = list;
+        bitableConfigList = await fetchBitableList({ status: 1 });
     } catch (error) {
         console.error('加载表格列表失败:', error);
         bitableConfigList = [];
@@ -91,8 +86,7 @@ async function loadBitableConfigList() {
 }
 
 async function loadOverviewData() {
-    const result = await Auth.fetchApi(FEISHU_CONFIG_API_BASE, 'getConfig');
-    fsConfig = result.data;
+    fsConfig = await fetchFsConfig();
     await loadBitableConfigList();
 }
 
@@ -596,8 +590,7 @@ async function submitStep2() {
     showLoading();
     try {
         await Auth.fetchApi(FEISHU_CONFIG_API_BASE, 'saveConfig', { app_id: appId, app_secret: appSecret });
-        const configResult = await Auth.fetchApi(FEISHU_CONFIG_API_BASE, 'getConfig');
-        fsConfig = configResult.data;
+        fsConfig = await fetchFsConfig();
         showToast('凭证保存成功', 'success');
         goToStep(3);
     } catch (error) {

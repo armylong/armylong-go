@@ -2,6 +2,7 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
+import { fetchBitableList, fetchRemoteTables } from '../../../_index/js/feishu-api.js';
 
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
 const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
@@ -53,12 +54,7 @@ async function loadDetail() {
 
     // 加载多维表格信息
     try {
-        const configResult = await Auth.fetchApi(FEISHU_BITABLE_CONFIG_API_BASE, 'list', {
-            page: 1,
-            page_size: 100,
-            status: 1,
-        });
-        const list = configResult.data && Array.isArray(configResult.data.list) ? configResult.data.list : [];
+        const list = await fetchBitableList({ status: 1 });
         currentBitableConfig = list.find(item => item.app_token === currentAppToken);
 
         if (!currentBitableConfig) {
@@ -112,13 +108,8 @@ function renderBitableInfo() {
 
 async function loadRemoteTables() {
     try {
-        const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'listTables', {
-            app_token: currentAppToken,
-            page_size: 100,
-        });
-
-        const items = result.data && Array.isArray(result.data.items) ? result.data.items : [];
-        const total = result.data && result.data.total !== undefined ? result.data.total : items.length;
+        const items = await fetchRemoteTables(currentAppToken);
+        const total = items.length;
 
         tableCountBadge.textContent = `${total} 个数据表`;
         renderTableList(items);
