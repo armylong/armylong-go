@@ -2,6 +2,7 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
+import { renderCellValue } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
 
@@ -386,12 +387,12 @@ function buildRowHtml(record, visibleFields, colWidths) {
         const fieldName = field.field_name || '';
         const colKey = field._virtual ? '_virtual_record_id' : fieldName;
         const dataSource = field._virtual ? record : record.fields;
-        const cellValue = getCellValue(dataSource, fieldName, field.type);
+        const cellValue = getCellValue(dataSource, fieldName);
         const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
         if (fieldName === 'record_id') {
             html += `<td class="col-record-id" title="${recordId}"${widthStyle}>${recordId}</td>`;
         } else {
-            html += `<td${widthStyle} onclick="window._tableDetail.showCellModal('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')">${renderCellValue(cellValue, field.type)}</td>`;
+            html += `<td${widthStyle} onclick="window._tableDetail.showCellModal('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')">${renderCellValue(cellValue, field)}</td>`;
         }
     }
     html += `<td class="action-col">
@@ -473,7 +474,7 @@ function updateStatusBar() {
 }
 
 // 从记录中获取指定字段的值
-function getCellValue(fields, fieldName, fieldType) {
+function getCellValue(fields, fieldName) {
     if (!fieldName) return '';
     if (fieldName === 'record_id') {
         return fields && fields.record_id ? fields.record_id : '';
@@ -484,41 +485,6 @@ function getCellValue(fields, fieldName, fieldType) {
     return value;
 }
 
-// 渲染单元格值
-function renderCellValue(value, fieldType) {
-    if (value === '' || value === null || value === undefined) {
-        return '';
-    }
-
-    if (typeof value === 'string') {
-        const text = value.length > 100 ? value.substring(0, 100) + '...' : value;
-        return escapeHtml(text);
-    }
-
-    if (Array.isArray(value)) {
-        if (value.length === 0) return '';
-        if (typeof value[0] === 'string') {
-            return value.map(v => `<span class="cell-tag">${escapeHtml(v)}</span>`).join('');
-        }
-        if (value[0] && value[0].name) {
-            return value.map(v => `<span class="cell-tag">${escapeHtml(v.name || '')}</span>`).join('');
-        }
-        return value.map(v => `<span class="cell-tag">${escapeHtml(typeof v === 'object' ? JSON.stringify(v) : String(v))}</span>`).join('');
-    }
-
-    if (typeof value === 'object') {
-        if (value.link && value.text) {
-            return `<a href="${escapeHtml(value.link)}" target="_blank" class="cell-link">${escapeHtml(value.text)}</a>`;
-        }
-        if (value.file_token || (value.url && value.name)) {
-            return `<span class="cell-file">${escapeHtml(value.name || '附件')}</span>`;
-        }
-        const str = JSON.stringify(value);
-        return escapeHtml(str.length > 100 ? str.substring(0, 100) + '...' : str);
-    }
-
-    return escapeHtml(String(value));
-}
 
 // 排序
 function sortBy(fieldName, direction) {
@@ -917,7 +883,9 @@ async function saveCreate() {
         const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records`,
             http_method: 'POST',
-            body: fields,
+            body: {
+                fields,
+            },
         });
         showToast('创建成功', 'success');
         // 接口返回新记录，push到records
@@ -1113,7 +1081,9 @@ async function saveEdit() {
         await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${editingRecordId}`,
             http_method: 'PUT',
-            body: fields,
+            body: {
+                fields,
+            },
         });
         showToast('更新成功', 'success');
         const idx = records.findIndex(r => r.record_id === editingRecordId);
