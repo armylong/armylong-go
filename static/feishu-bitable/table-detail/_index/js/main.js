@@ -465,7 +465,7 @@ function getLazyLoadThreshold() {
     const sampleRows = Array.from(rows).slice(-5);
     const totalHeight = sampleRows.reduce((sum, row) => sum + row.offsetHeight, 0);
     const avgHeight = totalHeight / sampleRows.length;
-    return avgHeight * 80;
+    return avgHeight * 200;
 }
 
 // 滚动监听
@@ -1528,7 +1528,6 @@ function formatCellRawValue(value) {
 function renderCellModalReadonly() {
     const body = document.getElementById('cellModalBody');
     body.innerHTML = buildSharedFieldWidgetHtml(cellModalEditState.field || {}, cellModalEditState.originalValue, { editable: true, scope: 'modal' });
-    document.getElementById('btnCancelCell').style.display = 'none';
     document.getElementById('btnSaveCell').style.display = 'none';
 }
 
@@ -1541,8 +1540,8 @@ function enterCellEditMode() {
     const body = document.getElementById('cellModalBody');
     body.innerHTML = buildCellEditorHtml();
     hydrateCellEditorValue();
-    document.getElementById('btnCancelCell').style.display = '';
-    document.getElementById('btnSaveCell').style.display = '';
+    document.getElementById('btnSaveCell').style.display = 'none';
+    bindCellEditorChangeTracker();
 }
 
 function buildCellEditorHtml() {
@@ -1555,6 +1554,22 @@ function hydrateCellEditorValue() {
         return;
     }
     hydrateSharedFieldWidget(editorEl, cellModalEditState.field || {}, cellModalEditState.originalValue);
+}
+
+// 监听编辑器内容变化，有变化才显示保存按钮
+function bindCellEditorChangeTracker() {
+    const editorEl = document.querySelector('#cellModalBody [data-field-widget]');
+    if (!editorEl) return;
+
+    const checkChange = () => {
+        const fieldValue = readCellEditorValue();
+        const unchanged = isCellEditorValueUnchanged(fieldValue);
+        document.getElementById('btnSaveCell').style.display = unchanged ? 'none' : '';
+    };
+
+    // input/textarea/checkbox 变化
+    editorEl.addEventListener('input', checkChange);
+    editorEl.addEventListener('change', checkChange);
 }
 
 function cancelCellEdit() {

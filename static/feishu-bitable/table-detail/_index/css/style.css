@@ -724,23 +724,6 @@
     background: #e0e0e0;
 }
 
-.btn-cancel-cell {
-    padding: 4px 12px;
-    background: #f0f0f0;
-    color: #333;
-    border: none;
-    border-radius: 4px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s;
-    min-width: 52px;
-    height: 28px;
-}
-
-.btn-cancel-cell:hover {
-    background: #e0e0e0;
-}
-
 .btn-save-cell {
     padding: 4px 12px;
     background: #667eea;
