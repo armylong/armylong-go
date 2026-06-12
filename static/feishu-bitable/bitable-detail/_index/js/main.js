@@ -5,7 +5,7 @@ import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { fetchBitableList, fetchRemoteTables } from '../../../_index/js/feishu-api.js';
 
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
+const FEISHU_BITABLE_API_BASE = '/feishu';
 
 const titleEl = document.getElementById('detailTitle');
 const infoBodyEl = document.getElementById('detailInfoBody');

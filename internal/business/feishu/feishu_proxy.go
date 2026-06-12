@@ -2,262 +2,74 @@ package feishu
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"strconv"
+	"net/url"
+	"strings"
 
-	cloudDocBiz "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
-	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
+	libraryFeishu "github.com/armylong/go-library/service/feishu"
+	"github.com/armylong/go-library/service/httpx"
 )
 
-type FeishuBusiness struct{}
+type feishuProxyBusiness struct{}
 
-var Business = &FeishuBusiness{}
+var FeishuProxyBusiness = &feishuProxyBusiness{}
 
-// 飞书多维表格通用代理
-// 根据action分发到cloud_doc的SDK方法，响应原始JSON透传
-func (b *FeishuBusiness) ProxyFeishu(ctx context.Context, req *feishuCs.BitableProxyRequest) (*feishuCs.BitableProxyResponse, error) {
-	switch req.Action {
-	case "listTables":
-		appToken := getParam(req.PathParams, "app_token")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		larkReq := larkbitable.NewListAppTableReqBuilder().
-			AppToken(appToken).
-			PageSize(getIntParam(req.Query, "page_size", 100)).
-			Build()
-		if v := getParam(req.Query, "page_token"); v != "" {
-			larkReq = larkbitable.NewListAppTableReqBuilder().
-				AppToken(appToken).
-				PageSize(getIntParam(req.Query, "page_size", 100)).
-				PageToken(v).
-				Build()
-		}
-		resp, err := cloudDocBiz.BaseTablesBusiness.ListAppTables(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
+// 飞书开放平台基础URL
+const feishuBaseUrl = "https://open.feishu.cn"
 
-	case "listFields":
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
+// 飞书通用代理
+// 前端传api_path+http_method+参数，后端直接发起HTTP请求透传到飞书开放平台
+// 不依赖飞书SDK，纯HTTP透传
+func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
+	// 构造完整URL
+	fullUrl := feishuBaseUrl + req.ApiPath
+	if len(req.Query) > 0 {
+		params := url.Values{}
+		for k, v := range req.Query {
+			params.Set(k, v)
 		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		larkReq := larkbitable.NewListAppTableFieldReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			PageSize(getIntParam(req.Query, "page_size", 100)).
-			Build()
-		if v := getParam(req.Query, "page_token"); v != "" {
-			larkReq = larkbitable.NewListAppTableFieldReqBuilder().
-				AppToken(appToken).
-				TableId(tableId).
-				PageSize(getIntParam(req.Query, "page_size", 100)).
-				PageToken(v).
-				Build()
-		}
-		resp, err := cloudDocBiz.BaseTablesBusiness.BaseTableFieldsList(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
+		fullUrl = fullUrl + "?" + params.Encode()
+	}
 
-	case "searchRecords":
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		// 构建请求体，直接反序列化到SDK结构体，透传所有字段
-		var bodyParams larkbitable.SearchAppTableRecordReqBody
-		if len(req.Body) > 0 {
-			_ = json.Unmarshal(req.Body, &bodyParams)
-		}
-		larkReq := larkbitable.NewSearchAppTableRecordReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			PageSize(getIntParam(req.Query, "page_size", 20)).
-			Body(&bodyParams).
-			Build()
-		if v := getParam(req.Query, "page_token"); v != "" {
-			larkReq = larkbitable.NewSearchAppTableRecordReqBuilder().
-				AppToken(appToken).
-				TableId(tableId).
-				PageSize(getIntParam(req.Query, "page_size", 20)).
-				PageToken(v).
-				Body(&bodyParams).
-				Build()
-		}
-		resp, err := cloudDocBiz.BaseTablesBusiness.SearchBaseTables(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
+	// 构造请求头
+	headers := map[string]string{
+		"Authorization": libraryFeishu.GetUserAccessTokenHeader(nil),
+		"Content-Type":  "application/json; charset=utf-8",
+	}
+	// 合并自定义header
+	for k, v := range req.Header {
+		headers[k] = v
+	}
 
-	case "deleteRecord":
-		// 删除单条记录
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		recordId := getParam(req.PathParams, "record_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		if recordId == "" {
-			return nil, fmt.Errorf("record_id不能为空")
-		}
-		larkReq := larkbitable.NewDeleteAppTableRecordReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			RecordId(recordId).
-			Build()
-		resp, err := cloudDocBiz.BaseTablesBusiness.DeleteAppTableRecord(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
+	// POST/PUT时，如果body为空，默认补{}，避免飞书报参数错误
+	method := strings.ToUpper(req.HttpMethod)
+	body := req.Body
+	if (method == "POST" || method == "PUT") && len(body) == 0 {
+		body = []byte("{}")
+	}
 
-	case "batchDeleteRecords":
-		// 批量删除记录
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		var bodyParams struct {
-			Records []string `json:"records"`
-		}
-		if len(req.Body) > 0 {
-			if err := json.Unmarshal(req.Body, &bodyParams); err != nil {
-				return nil, fmt.Errorf("解析请求体失败: %w", err)
-			}
-		}
-		if len(bodyParams.Records) == 0 {
-			return nil, fmt.Errorf("records不能为空")
-		}
-		larkReq := larkbitable.NewBatchDeleteAppTableRecordReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			Body(&larkbitable.BatchDeleteAppTableRecordReqBody{
-				Records: bodyParams.Records,
-			}).
-			Build()
-		resp, err := cloudDocBiz.BaseTablesBusiness.BatchDeleteAppTableRecord(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
-
-	case "createRecord":
-		// 创建单条记录
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		var fields map[string]interface{}
-		if len(req.Body) > 0 {
-			if err := json.Unmarshal(req.Body, &fields); err != nil {
-				return nil, fmt.Errorf("解析请求体失败: %w", err)
-			}
-		}
-		larkReq := larkbitable.NewCreateAppTableRecordReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			AppTableRecord(&larkbitable.AppTableRecord{
-				Fields: fields,
-			}).
-			Build()
-		resp, err := cloudDocBiz.BaseTablesBusiness.CreateBaseTables(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
-
-	case "updateRecord":
-		// 更新单条记录
-		appToken := getParam(req.PathParams, "app_token")
-		tableId := getParam(req.PathParams, "table_id")
-		recordId := getParam(req.PathParams, "record_id")
-		if appToken == "" {
-			return nil, fmt.Errorf("app_token不能为空")
-		}
-		if tableId == "" {
-			return nil, fmt.Errorf("table_id不能为空")
-		}
-		if recordId == "" {
-			return nil, fmt.Errorf("record_id不能为空")
-		}
-		var fields map[string]interface{}
-		if len(req.Body) > 0 {
-			if err := json.Unmarshal(req.Body, &fields); err != nil {
-				return nil, fmt.Errorf("解析请求体失败: %w", err)
-			}
-		}
-		larkReq := larkbitable.NewUpdateAppTableRecordReqBuilder().
-			AppToken(appToken).
-			TableId(tableId).
-			RecordId(recordId).
-			AppTableRecord(&larkbitable.AppTableRecord{
-				Fields: fields,
-			}).
-			Build()
-		resp, err := cloudDocBiz.BaseTablesBusiness.UpdateBaseTables(ctx, larkReq)
-		if err != nil {
-			return nil, err
-		}
-		return marshalResp(resp.Data)
-
+	// 根据http_method调不同的httpx方法
+	var data []byte
+	var err error
+	switch method {
+	case "GET":
+		data, err = httpx.GetWithHeader(fullUrl, headers)
+	case "POST":
+		data, err = httpx.PostWithHeader(fullUrl, body, headers)
+	case "PUT":
+		data, err = httpx.PutWithHeader(fullUrl, body, headers)
+	case "DELETE":
+		data, err = httpx.DeleteWithHeader(fullUrl, headers)
 	default:
-		return nil, fmt.Errorf("不支持的操作: %s", req.Action)
+		return nil, fmt.Errorf("不支持的HTTP方法: %s", req.HttpMethod)
 	}
-}
 
-// 通用响应序列化
-// 将飞书SDK响应的Data字段序列化为json.RawMessage透传给前端
-func marshalResp(data interface{}) (*feishuCs.BitableProxyResponse, error) {
-	raw, err := json.Marshal(data)
 	if err != nil {
-		return nil, fmt.Errorf("序列化响应失败: %w", err)
+		return nil, fmt.Errorf("飞书API请求失败: %w", err)
 	}
-	return (*feishuCs.BitableProxyResponse)(&raw), nil
-}
 
-// 从map中获取字符串值
-func getParam(m map[string]string, key string) string {
-	if m == nil {
-		return ""
-	}
-	return m[key]
-}
-
-// 从map中获取整数值
-func getIntParam(m map[string]string, key string, defaultVal int) int {
-	v := getParam(m, key)
-	if v == "" {
-		return defaultVal
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return defaultVal
-	}
-	return n
+	// 透传原始响应
+	raw := feishuCs.FeishuProxyResponse(data)
+	return &raw, nil
 }

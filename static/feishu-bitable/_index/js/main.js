@@ -6,7 +6,7 @@ import { fetchFsConfig, fetchBitableList, fetchRemoteTables } from './feishu-api
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
+const FEISHU_BITABLE_API_BASE = '/feishu';
 const CALLBACK_URL = `${window.location.origin}/static/feishu-bitable/callback`;
 const FEISHU_OPEN_URL = 'https://open.feishu.cn/app';
 const FEISHU_AUTH_MESSAGE_TYPE = 'feishu_auth_result';

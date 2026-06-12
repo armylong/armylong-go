@@ -3,7 +3,7 @@ import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
 
-const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
+const FEISHU_BITABLE_API_BASE = '/feishu';
 
 const titleEl = document.getElementById('tableDetailTitle');
 const backLinkEl = document.getElementById('backLink');
@@ -148,11 +148,8 @@ async function loadFields() {
 
     try {
         const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'listFields',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/fields`,
+            http_method: 'GET',
             query: { page_size: 100 },
         });
 
@@ -200,11 +197,8 @@ async function loadRecords(isAppend = false) {
 
     try {
         const reqBody = {
-            action: 'searchRecords',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/search`,
+            http_method: 'POST',
             query: { page_size: pageSize },
         };
 
@@ -921,11 +915,8 @@ async function saveCreate() {
     showLoading();
     try {
         const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'createRecord',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records`,
+            http_method: 'POST',
             body: fields,
         });
         showToast('创建成功', 'success');
@@ -1021,12 +1012,8 @@ async function deleteRow(recordId) {
     showLoading();
     try {
         await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'deleteRecord',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-                record_id: recordId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${recordId}`,
+            http_method: 'DELETE',
         });
         showToast('删除成功', 'success');
         selectedRecordIds.delete(recordId);
@@ -1054,11 +1041,8 @@ async function batchDelete() {
     showLoading();
     try {
         await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'batchDeleteRecords',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/batch_delete`,
+            http_method: 'POST',
             body: {
                 records: Array.from(selectedRecordIds),
             },
@@ -1127,12 +1111,8 @@ async function saveEdit() {
     showLoading();
     try {
         await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'updateRecord',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-                record_id: editingRecordId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${editingRecordId}`,
+            http_method: 'PUT',
             body: fields,
         });
         showToast('更新成功', 'success');
@@ -1252,12 +1232,8 @@ async function saveCellEdit() {
     showLoading();
     try {
         await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'updateRecord',
-            path_params: {
-                app_token: currentAppToken,
-                table_id: currentTableId,
-                record_id: cellModalEditState.recordId,
-            },
+            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${cellModalEditState.recordId}`,
+            http_method: 'PUT',
             body: {
                 fields: {
                     [cellModalEditState.fieldName]: fieldValue,

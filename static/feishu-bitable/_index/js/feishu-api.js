@@ -2,7 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu_bitable';
+const FEISHU_BITABLE_API_BASE = '/feishu';
 
 // sessionStorage缓存key
 const CACHE_AUTH = 'feishu_cache_auth';
@@ -81,8 +81,8 @@ export function getCachedBitableList() {
 export async function fetchRemoteTables(appToken) {
     try {
         const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
-            action: 'listTables',
-            path_params: { app_token: appToken },
+            api_path: `/open-apis/bitable/v1/apps/${appToken}/tables`,
+            http_method: 'GET',
             query: { page_size: 100 },
         });
         const items = result.data && Array.isArray(result.data.items) ? result.data.items : [];
