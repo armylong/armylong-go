@@ -2,6 +2,7 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
+import { getCachedRemoteTables } from '../../../_index/js/feishu-api.js';
 import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
@@ -44,7 +45,6 @@ function showFeishuError(prefix, error) {
 }
 
 const titleEl = document.getElementById('tableDetailTitle');
-const backLinkEl = document.getElementById('backLink');
 const tableContainerEl = document.getElementById('tableContainer');
 
 let currentAppToken = '';
@@ -78,6 +78,121 @@ let editingRecordFields = null;
 
 // 当前打开的浮层类型：'fieldConfig' | 'filter' | null
 let activePopoverType = null;
+
+const VIRTUAL_FIELD_DEFINITIONS = [
+    {
+        field_name: '#',
+        type: 'text',
+        _virtual: true,
+        virtual_key: 'row_index',
+        sortable: false,
+        filterable: false,
+        visibleInFieldConfig: true,
+        visibleInForm: true,
+        copyable: true,
+        openModalOnDoubleClick: false,
+        headerClassName: 'col-row-index',
+        cellClassName: 'col-row-index',
+        resolveValue(record) {
+            return record?.__virtual_row_index || '';
+        },
+    },
+    {
+        field_name: 'record_id',
+        type: 'text',
+        _virtual: true,
+        virtual_key: 'record_id',
+        sortable: false,
+        filterable: false,
+        visibleInFieldConfig: true,
+        visibleInForm: true,
+        copyable: true,
+        openModalOnDoubleClick: false,
+        headerClassName: 'col-record-id',
+        cellClassName: 'col-record-id',
+        resolveValue(record) {
+            return record?.record_id || '';
+        },
+    },
+];
+
+function getVirtualFieldDefinitions() {
+    return VIRTUAL_FIELD_DEFINITIONS.map(field => ({ ...field }));
+}
+
+function mergeFieldsWithVirtual(realFields = []) {
+    return [...getVirtualFieldDefinitions(), ...realFields];
+}
+
+function isVirtualField(field = {}) {
+    return Boolean(field && field._virtual);
+}
+
+function getFieldColumnKey(field = {}) {
+    return isVirtualField(field)
+        ? `_virtual_${field.virtual_key || field.field_name || 'field'}`
+        : (field.field_name || '');
+}
+
+function isFieldVisibleInConfig(field = {}) {
+    return !isVirtualField(field) || field.visibleInFieldConfig !== false;
+}
+
+function isFieldVisibleInForm(field = {}) {
+    return isVirtualField(field) && field.visibleInForm !== false;
+}
+
+function canFieldUseClientFilter(field = {}) {
+    return !isVirtualField(field) || field.filterable === true;
+}
+
+function canFieldCopyOnClick(field = {}) {
+    return !isVirtualField(field) || field.copyable !== false;
+}
+
+function canFieldOpenCellModal(field = {}) {
+    return !isVirtualField(field) || field.openModalOnDoubleClick !== false;
+}
+
+function resolveFieldValueFromRecord(record, field) {
+    if (!field) {
+        return '';
+    }
+    if (isVirtualField(field)) {
+        if (typeof field.resolveValue === 'function') {
+            const value = field.resolveValue(record, field);
+            return value === null || value === undefined ? '' : value;
+        }
+        return getCellValue(record, field.field_name);
+    }
+    return getCellValue(record?.fields, field.field_name);
+}
+
+function assignRecordSequence(recordsList = [], startIndex = 0) {
+    return recordsList.map((record, index) => {
+        if (record && typeof record === 'object') {
+            record.__virtual_row_index = startIndex + index + 1;
+        }
+        return record;
+    });
+}
+
+function refreshRecordSequence() {
+    records = assignRecordSequence(records);
+}
+
+function getCurrentTableName() {
+    const tables = getCachedRemoteTables(currentAppToken) || [];
+    const currentTable = tables.find(item => item.table_id === currentTableId);
+    return currentTable?.name || '';
+}
+
+function updateTitle() {
+    const tableName = getCurrentTableName();
+    titleEl.textContent = tableName
+        ? `${tableName} ${currentTableId}`
+        : (currentTableId || '数据表详情');
+}
 
 // localStorage key
 function getFieldVisibilityKey() {
@@ -151,7 +266,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    backLinkEl.href = `/static/feishu-bitable/bitable-detail/?app_token=${encodeURIComponent(currentAppToken)}`;
     titleEl.textContent = '加载中...';
 
     // 弹窗点击背景关闭
@@ -176,6 +290,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initDrawerResize('createDrawerResize', 'createModal');
 
     await renderSidebar();
+    updateTitle();
     loadPersistedState();
     await loadFields();
 });
@@ -191,12 +306,9 @@ async function loadFields() {
             query: { page_size: 100 },
         });
 
-        fieldList = result.data && Array.isArray(result.data.items) ? result.data.items : [];
-        // 过滤掉field_name为空的字段
-        fieldList = fieldList.filter(f => f.field_name);
-        // 最前面加record_id字段，作为统一数据源
-        fieldList.unshift({ field_name: 'record_id', type: 'text', _virtual: true });
-        titleEl.textContent = `数据表 ${currentTableId}`;
+        const remoteFields = result.data && Array.isArray(result.data.items) ? result.data.items : [];
+        fieldList = mergeFieldsWithVirtual(remoteFields.filter(field => field.field_name));
+        updateTitle();
         await loadRecords();
     } catch (error) {
         console.error('加载字段列表失败:', error);
@@ -287,7 +399,7 @@ async function loadRecords(isAppend = false) {
         if (isAppend) {
             appendRows(items);
         } else {
-            records = items || [];
+            records = assignRecordSequence(items || []);
             renderTable();
         }
     } catch (error) {
@@ -309,12 +421,14 @@ async function loadRecords(isAppend = false) {
 
 // 渲染表格
 function renderTable() {
+    refreshRecordSequence();
     if (!getFields(true) || getFields(true).length === 0) {
         tableContainerEl.innerHTML = '<div class="table-detail-empty">暂无字段</div>';
         return;
     }
 
     const visibleFields = getVisibleFields();
+    const currentTitle = escapeHtml(titleEl.textContent || '数据表详情');
 
     // 工具栏
     const toolbarHtml = `
@@ -332,11 +446,13 @@ function renderTable() {
                     <div class="toolbar-popover toolbar-popover-wide" id="filterPopover" style="display:none;"></div>
                 </div>
             </div>
+            <div class="table-toolbar-center">
+                <h1 class="table-toolbar-title">${currentTitle}</h1>
+            </div>
             <div class="table-toolbar-right">
                 <button class="btn-sm btn-batch-delete ${selectedRecordIds.size > 0 ? 'visible' : ''}" id="batchDeleteBtn" onclick="window._tableDetail.batchDelete()">
                     删除选中 (${selectedRecordIds.size})
                 </button>
-                <button class="btn-sm btn-refresh" onclick="window._tableDetail.refreshData()">刷新</button>
             </div>
         </div>
     `;
@@ -350,10 +466,11 @@ function renderTable() {
         const fieldType = escapeHtml(field.type || '');
         const isAsc = currentSortField === field.field_name && currentSortOrder === 'ASC';
         const isDesc = currentSortField === field.field_name && currentSortOrder === 'DESC';
-        const colKey = field._virtual ? '_virtual_record_id' : field.field_name;
+        const colKey = getFieldColumnKey(field);
         const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
-        if (field._virtual) {
-            headerHtml += `<th class="col-record-id"${widthStyle} data-col-key="${colKey}"><span class="col-resize-handle"></span>${fieldName}</th>`;
+        if (isVirtualField(field) && field.sortable !== true) {
+            const headerClassAttr = field.headerClassName ? ` class="${field.headerClassName}"` : '';
+            headerHtml += `<th${headerClassAttr}${widthStyle} data-col-key="${colKey}"><span class="col-resize-handle"></span>${fieldName}</th>`;
         } else {
             headerHtml += `<th class="sortable-header" title="${fieldName} (${fieldType})"${widthStyle} data-col-key="${colKey}">
                 <span class="column-name">${fieldName}</span>
@@ -422,15 +539,20 @@ function buildRowHtml(record, visibleFields, colWidths) {
     html += `<td class="checkbox-col"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)"></td>`;
     for (const field of visibleFields) {
         const fieldName = field.field_name || '';
-        const colKey = field._virtual ? '_virtual_record_id' : fieldName;
-        const dataSource = field._virtual ? record : record.fields;
-        const cellValue = getCellValue(dataSource, fieldName);
+        const colKey = getFieldColumnKey(field);
+        const cellValue = resolveFieldValueFromRecord(record, field);
         const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
-        if (fieldName === 'record_id') {
-            html += `<td class="col-record-id" title="${recordId}"${widthStyle}>${recordId}</td>`;
-        } else {
-            html += `<td${widthStyle} onclick="window._tableDetail.handleCellClick('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')" ondblclick="window._tableDetail.handleCellDoubleClick('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')">${renderCellValue(cellValue, field)}</td>`;
-        }
+        const cellClassAttr = field.cellClassName ? ` class="${field.cellClassName}"` : '';
+        const recordKey = escapeHtml(record.record_id || '');
+        const fieldKey = escapeHtml(fieldName);
+        const cellTitle = escapeHtml(getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '');
+        const clickAttr = canFieldCopyOnClick(field)
+            ? ` onclick="window._tableDetail.handleCellClick('${recordKey}', '${fieldKey}')"`
+            : '';
+        const dblclickAttr = canFieldOpenCellModal(field)
+            ? ` ondblclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
+            : '';
+        html += `<td${cellClassAttr} title="${cellTitle}"${widthStyle}${clickAttr}${dblclickAttr}>${renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '')}</td>`;
     }
     html += `<td class="action-col">
         <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
@@ -443,7 +565,8 @@ function buildRowHtml(record, visibleFields, colWidths) {
 // 追加行（懒加载）
 function appendRows(newRecords) {
     if (!newRecords || newRecords.length === 0) return;
-    records = records.concat(newRecords);
+    const appendedRecords = assignRecordSequence(newRecords, records.length);
+    records = records.concat(appendedRecords);
     const visibleFields = getVisibleFields();
 
     const tbody = document.querySelector('.data-table tbody');
@@ -453,7 +576,7 @@ function appendRows(newRecords) {
     const emptyRow = tbody.querySelector('td[colspan]');
     if (emptyRow) emptyRow.parentElement.remove();
 
-    newRecords.forEach((record) => {
+    appendedRecords.forEach((record) => {
         tbody.insertAdjacentHTML('beforeend', buildRowHtml(record, visibleFields, getColWidths()));
     });
 }
@@ -567,9 +690,9 @@ function renderFieldConfigContent() {
     const popover = document.getElementById('fieldConfigPopover');
     if (!popover) return;
 
-    const realFields = getFields();
+    const configurableFields = getFields(true).filter(isFieldVisibleInConfig);
     let html = '<div class="field-config-list">';
-    for (const field of realFields) {
+    for (const field of configurableFields) {
         const fieldName = escapeHtml(field.field_name || '');
         const isHidden = hiddenFields.has(field.field_name);
         html += `
@@ -614,7 +737,7 @@ function renderFilterContent() {
     const popover = document.getElementById('filterPopover');
     if (!popover) return;
 
-    const realFields = getFields();
+    const filterFields = getFields(true).filter(canFieldUseClientFilter);
     const operatorOptions = [
         { value: 'is', label: '等于' },
         { value: 'isNot', label: '不等于' },
@@ -633,7 +756,7 @@ function renderFilterContent() {
                 <div class="filter-condition-row">
                     <select class="filter-cond-field" data-idx="${idx}" onchange="window._tableDetail.onFilterFieldChange(${idx}, this.value)">
                         <option value="">选择字段</option>
-                        ${realFields.map(f => `<option value="${escapeHtml(f.field_name)}" ${cond.field_name === f.field_name ? 'selected' : ''}>${escapeHtml(f.field_name)}</option>`).join('')}
+                        ${filterFields.map(f => `<option value="${escapeHtml(f.field_name)}" ${cond.field_name === f.field_name ? 'selected' : ''}>${escapeHtml(f.field_name)}</option>`).join('')}
                     </select>
                     <select class="filter-cond-op" data-idx="${idx}" onchange="window._tableDetail.onFilterOperatorChange(${idx}, this.value)">
                         ${operatorOptions.map(op => `<option value="${op.value}" ${cond.operator === op.value ? 'selected' : ''}>${op.label}</option>`).join('')}
@@ -722,7 +845,7 @@ function applyFilter() {
 // ===== 添加记录 =====
 
 function buildRecordForm(containerEl, fieldValues, includeVirtual = false) {
-    const virtualFields = includeVirtual ? getFields(true).filter(f => f._virtual) : [];
+    const virtualFields = includeVirtual ? getFields(true).filter(isFieldVisibleInForm) : [];
     const realFields = getFields();
 
     let formHtml = '';
@@ -1351,12 +1474,11 @@ async function editRow(recordId) {
     editingRecordId = recordId;
     editingRecordFields = {};
 
-    // 构建字段值映射
-    const fieldValues = { record_id: recordId };
-    for (const field of getFields()) {
+    const fieldValues = {};
+    for (const field of getFields(true)) {
         const fieldName = field.field_name || '';
         const fieldType = field.type || '';
-        const cellValue = getCellValue(record.fields, fieldName, fieldType);
+        const cellValue = resolveFieldValueFromRecord(record, field);
         fieldValues[fieldName] = cellValue === '' || cellValue === null || cellValue === undefined
             ? ''
             : cellValue;
@@ -1459,9 +1581,11 @@ function copyCellContent(recordId, fieldName) {
         return;
     }
     const field = getFieldByName(fieldName, true);
-    const dataSource = field?._virtual ? record : record.fields;
-    const cellValue = getCellValue(dataSource, fieldName);
+    const cellValue = resolveFieldValueFromRecord(record, field);
     const copyText = getPlainTextFromCellValue(cellValue, field || {}) || formatCellRawValue(cellValue) || '';
+    if (!copyText) {
+        return;
+    }
     navigator.clipboard.writeText(copyText).then(() => {
         showToast('已复制', {
             type: 'success',
@@ -1483,8 +1607,7 @@ function showCellModal(recordId, fieldName) {
 
     const field = getFieldByName(fieldName, true);
     const fieldType = field?.type || '';
-    const dataSource = field?._virtual ? record : record.fields;
-    const cellValue = getCellValue(dataSource, fieldName);
+    const cellValue = resolveFieldValueFromRecord(record, field);
     const capabilities = getFieldCapabilities(field || {});
     const editState = getFieldEditState(field || {});
     const rawValue = formatCellRawValue(cellValue);

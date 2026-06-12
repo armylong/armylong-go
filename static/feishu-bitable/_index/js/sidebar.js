@@ -3,6 +3,7 @@ import { getCachedAuth, getCachedBitableList, getCachedRemoteTables, fetchFsConf
 
 // 展开状态单独缓存，不属于API数据缓存
 const CACHE_EXPANDED = 'feishu_sidebar_expanded';
+const CACHE_COLLAPSED = 'feishu_sidebar_collapsed';
 
 // 缓存读写
 function getCache(key) {
@@ -36,6 +37,57 @@ function addExpandedKey(appToken) {
 function removeExpandedKey(appToken) {
     const keys = getExpandedKeys().filter(k => k !== appToken);
     setCache(CACHE_EXPANDED, keys);
+}
+
+function isSidebarCollapsed() {
+    return Boolean(getCache(CACHE_COLLAPSED));
+}
+
+function setSidebarCollapsed(collapsed) {
+    setCache(CACHE_COLLAPSED, Boolean(collapsed));
+}
+
+function applySidebarCollapsedState() {
+    const appContainer = document.querySelector('.app-container');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.querySelector('.main-content');
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const collapsed = isSidebarCollapsed();
+
+    if (appContainer) {
+        appContainer.classList.toggle('sidebar-collapsed', collapsed);
+    }
+    if (sidebar) {
+        sidebar.classList.toggle('sidebar-collapsed', collapsed);
+    }
+    if (mainContent) {
+        mainContent.classList.toggle('sidebar-collapsed', collapsed);
+    }
+    if (toggleBtn) {
+        toggleBtn.textContent = collapsed ? '›' : '‹';
+        toggleBtn.title = collapsed ? '展开菜单栏' : '收起菜单栏';
+        toggleBtn.setAttribute('aria-label', collapsed ? '展开菜单栏' : '收起菜单栏');
+    }
+}
+
+function ensureSidebarToggleButton() {
+    const appContainer = document.querySelector('.app-container');
+    if (!appContainer) return;
+
+    let toggleBtn = document.getElementById('sidebarToggleBtn');
+    if (!toggleBtn) {
+        toggleBtn = document.createElement('button');
+        toggleBtn.id = 'sidebarToggleBtn';
+        toggleBtn.className = 'sidebar-toggle-btn';
+        toggleBtn.type = 'button';
+        toggleBtn.addEventListener('click', () => {
+            setSidebarCollapsed(!isSidebarCollapsed());
+            applySidebarCollapsedState();
+        });
+        appContainer.appendChild(toggleBtn);
+    }
+
+    applySidebarCollapsedState();
 }
 
 // 计算相对基础路径
@@ -72,6 +124,8 @@ function getCurrentMenuKey() {
 export async function renderSidebar() {
     const container = document.getElementById('sidebar');
     if (!container) return;
+
+    ensureSidebarToggleButton();
 
     const basePath = getBasePath();
     const currentKey = getCurrentMenuKey();
@@ -146,6 +200,8 @@ export async function renderSidebar() {
     for (const appToken of expandedKeys) {
         await toggleBitable(appToken);
     }
+
+    applySidebarCollapsedState();
 }
 
 // 强制刷新侧边栏（清除缓存 + 重新渲染）
