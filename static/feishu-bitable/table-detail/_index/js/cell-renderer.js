@@ -102,6 +102,17 @@ const READ_ONLY_FIELD_TYPES = new Set([
     FIELD_TYPES.AUTO_NUMBER,
     FIELD_TYPES.BUTTON,
 ]);
+const SUPPORTED_WRITEBACK_EDITOR_TYPES = new Set([
+    'text',
+    'single-select',
+    'multi-select',
+    'number',
+    'datetime',
+    'checkbox',
+    'email',
+    'tel',
+    'url',
+]);
 
 export function renderCellValue(value, field = {}) {
     const normalized = normalizeCellValueForDisplay(value, field);
@@ -127,6 +138,36 @@ export function getFieldCapabilities(field = {}) {
     const isLocationField = fieldType === FIELD_TYPES.LOCATION || uiType === 'Location';
     const isComputedField = fieldType === FIELD_TYPES.LOOKUP || fieldType === FIELD_TYPES.FORMULA;
     const isReadOnlyField = READ_ONLY_FIELD_TYPES.has(fieldType);
+    const editorType = resolveEditorType({
+        fieldType,
+        uiType,
+        isOptionField,
+        isNumericField,
+        isDateField,
+        isCheckboxField,
+        isPersonField,
+        isRelationField,
+        isAttachmentField,
+        isLinkField,
+        isLocationField,
+        isReadOnlyField,
+    });
+    const editState = resolveFieldEditState({
+        fieldType,
+        uiType,
+        isOptionField,
+        isNumericField,
+        isDateField,
+        isCheckboxField,
+        isPersonField,
+        isRelationField,
+        isAttachmentField,
+        isLinkField,
+        isLocationField,
+        isComputedField,
+        isReadOnlyField,
+        editorType,
+    });
 
     return {
         fieldType,
@@ -143,25 +184,17 @@ export function getFieldCapabilities(field = {}) {
         isLocationField,
         isComputedField,
         isReadOnlyField,
-        editorType: resolveEditorType({
-            fieldType,
-            uiType,
-            isOptionField,
-            isNumericField,
-            isDateField,
-            isCheckboxField,
-            isPersonField,
-            isRelationField,
-            isAttachmentField,
-            isLinkField,
-            isLocationField,
-            isReadOnlyField,
-        }),
+        editorType,
+        editState,
     };
 }
 
+export function getFieldEditState(field = {}) {
+    return getFieldCapabilities(field).editState;
+}
+
 export function isEditableField(field = {}) {
-    return !getFieldCapabilities(field).isReadOnlyField;
+    return getFieldEditState(field).status === 'editable';
 }
 
 export function normalizeCellValueForDisplay(value, field = {}) {
@@ -292,7 +325,16 @@ function normalizeObjectValue(value, meta, field) {
         return normalizeValue(value.value, meta, field);
     }
 
-    if (meta.isLinkField || (value.link && value.text)) {
+    if (meta.uiType === 'Email' && typeof value.email === 'string') {
+        return createNormalizedResult('email', value.email, value, { email: value.email });
+    }
+
+    if ((meta.fieldType === FIELD_TYPES.PHONE || meta.uiType === 'Phone') && typeof (value.phone || value.mobile || value.tel) === 'string') {
+        const phone = value.phone || value.mobile || value.tel;
+        return createNormalizedResult('phone', phone, value, { phone });
+    }
+
+    if (meta.isLinkField || value.url || (value.link && value.text)) {
         const href = value.link || value.url || '';
         const text = value.text || value.name || href || '链接';
         return createNormalizedResult('link', text, value, { href, text });
@@ -414,9 +456,8 @@ function createNormalizedResult(kind, plainText, value, extra = {}) {
 }
 
 function renderCheckboxValue(value) {
-    const icon = value ? '☑' : '☐';
-    const text = value ? '已勾选' : '未勾选';
-    return `<span class="cell-checkbox" aria-label="${text}">${icon}</span>`;
+    const checkedClass = value ? ' is-checked' : '';
+    return `<span class="cell-checkbox-readonly"><span class="cell-checkbox-box${checkedClass}"></span></span>`;
 }
 
 function renderLinkValue(value) {
@@ -579,6 +620,28 @@ function resolveEditorType(meta) {
         return 'number';
     }
     return 'text';
+}
+
+function resolveFieldEditState(meta) {
+    if (meta.isReadOnlyField) {
+        return {
+            status: 'readonly',
+            reason: 'semantic_readonly',
+            message: '该字段为系统只读字段',
+        };
+    }
+    if (!SUPPORTED_WRITEBACK_EDITOR_TYPES.has(meta.editorType)) {
+        return {
+            status: 'unsupported',
+            reason: 'frontend_unsupported',
+            message: '当前前端暂未完成该字段的读写转换',
+        };
+    }
+    return {
+        status: 'editable',
+        reason: 'editable',
+        message: '',
+    };
 }
 
 function getFieldType(field) {

@@ -2,9 +2,46 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
-import { renderCellValue } from './cell-renderer.js';
+import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
+
+// 飞书API统一请求封装
+// 对飞书代理请求做一层包装，自动处理飞书业务错误码（code !== 0）
+async function feishuProxyApi(params) {
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    if (result.code !== 0) {
+        const errMsg = (result.error && result.error.message) || result.msg || '飞书接口请求失败';
+        const detail = JSON.stringify(result, null, 2);
+        const error = new Error(errMsg);
+        error.feishuResult = result;
+        error.detail = detail;
+        throw error;
+    }
+    return result;
+}
+
+// 展示飞书错误通知，包含完整返回值
+function showFeishuError(prefix, error) {
+    const msg = error.detail
+        ? `${prefix}: ${error.message}\n\n${error.detail}`
+        : `${prefix}: ${error.message}`;
+    showToast(msg, { type: 'error', duration: 0, closable: true });
+    // 让toast支持换行和左对齐，方便查看完整JSON
+    const toast = document.getElementById('toast');
+    if (toast) {
+        toast.style.textAlign = 'left';
+        toast.style.width = 'max-content';
+        toast.style.maxWidth = '80vw';
+        const span = toast.querySelector('span');
+        if (span) {
+            span.style.whiteSpace = 'pre-wrap';
+            span.style.fontSize = '12px';
+            span.style.maxHeight = '60vh';
+            span.style.overflowY = 'auto';
+        }
+    }
+}
 
 const titleEl = document.getElementById('tableDetailTitle');
 const backLinkEl = document.getElementById('backLink');
@@ -148,7 +185,7 @@ async function loadFields() {
     tableContainerEl.innerHTML = '<div class="table-detail-loading">加载字段中...</div>';
 
     try {
-        const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        const result = await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/fields`,
             http_method: 'GET',
             query: { page_size: 100 },
@@ -240,7 +277,7 @@ async function loadRecords(isAppend = false) {
             reqBody.body = bodyObj;
         }
 
-        const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', reqBody);
+        const result = await feishuProxyApi(reqBody);
 
         const items = result.data && Array.isArray(result.data.items) ? result.data.items : [];
         totalRecords = result.data && result.data.total !== undefined ? result.data.total : 0;
@@ -392,7 +429,7 @@ function buildRowHtml(record, visibleFields, colWidths) {
         if (fieldName === 'record_id') {
             html += `<td class="col-record-id" title="${recordId}"${widthStyle}>${recordId}</td>`;
         } else {
-            html += `<td${widthStyle} onclick="window._tableDetail.showCellModal('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')">${renderCellValue(cellValue, field)}</td>`;
+            html += `<td${widthStyle} onclick="window._tableDetail.handleCellClick('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')" ondblclick="window._tableDetail.handleCellDoubleClick('${escapeHtml(record.record_id || '')}', '${escapeHtml(fieldName)}')">${renderCellValue(cellValue, field)}</td>`;
         }
     }
     html += `<td class="action-col">
@@ -684,50 +721,337 @@ function applyFilter() {
 
 // ===== 添加记录 =====
 
-// 通用表单生成：textarea + DOM API设值，创建和编辑共用
-// includeVirtual: 是否包含虚拟字段（如record_id），包含时虚拟字段只读展示在最上方
 function buildRecordForm(containerEl, fieldValues, includeVirtual = false) {
     const virtualFields = includeVirtual ? getFields(true).filter(f => f._virtual) : [];
     const realFields = getFields();
 
     let formHtml = '';
-    // 虚拟字段只读展示
     for (const field of virtualFields) {
         const fieldName = escapeHtml(field.field_name || '');
-        const rawValue = fieldValues[field.field_name] || '';
+        const fieldValue = fieldValues[field.field_name] ?? '';
+        const capabilities = getFieldCapabilities(field || {});
         formHtml += `
-            <div class="form-group">
+            <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
                 <label class="form-label">${fieldName}</label>
-                <div class="form-readonly">${escapeHtml(String(rawValue))}</div>
+                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: false, scope: 'drawer' })}
             </div>
         `;
     }
-    // 真实字段可编辑
     for (const field of realFields) {
         const fieldName = escapeHtml(field.field_name || '');
         const fieldType = escapeHtml(field.type || '');
+        const fieldValue = fieldValues[field.field_name] ?? '';
+        const capabilities = getFieldCapabilities(field || {});
         formHtml += `
-            <div class="form-group">
+            <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
                 <label class="form-label">${fieldName} <span style="color:#999;font-weight:normal;">(${fieldType})</span></label>
-                <textarea class="form-input" data-field-name="${fieldName}" rows="1"></textarea>
+                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: true, scope: 'drawer' })}
             </div>
         `;
     }
     containerEl.innerHTML = formHtml;
 
-    // 用DOM API设值，避免HTML属性转义问题
-    const textareas = containerEl.querySelectorAll('.form-input');
-    textareas.forEach(ta => {
-        const fn = ta.getAttribute('data-field-name');
-        const rawValue = fieldValues[fn] !== undefined && fieldValues[fn] !== null ? fieldValues[fn] : '';
-        ta.value = typeof rawValue === 'object' ? JSON.stringify(rawValue, null, 2) : String(rawValue);
-        // 等浏览器完成布局后再撑高
-        requestAnimationFrame(() => autoResizeTextarea(ta));
-        ta.addEventListener('input', () => autoResizeTextarea(ta));
+    containerEl.querySelectorAll('[data-field-widget]').forEach(widgetEl => {
+        const fieldName = widgetEl.getAttribute('data-field-name') || '';
+        const field = getFieldByName(fieldName, true);
+        if (!field) {
+            return;
+        }
+        hydrateSharedFieldWidget(widgetEl, field, fieldValues[fieldName] ?? '');
     });
 }
 
-// textarea自动撑高
+function resolveFieldWriteStrategy(field) {
+    const capabilities = getFieldCapabilities(field || {});
+    if (capabilities.editorType === 'text') {
+        return 'plain_text';
+    }
+    if (capabilities.editorType === 'email' || capabilities.editorType === 'tel') {
+        return 'plain_string';
+    }
+    if (capabilities.editorType === 'url') {
+        return 'url_object';
+    }
+    return null;
+}
+
+function convertFieldValueToEditorValue(field, value) {
+    const strategy = resolveFieldWriteStrategy(field);
+    if (strategy === 'plain_text' || strategy === 'plain_string') {
+        return getPlainTextFromCellValue(value, field) || '';
+    }
+    if (strategy === 'url_object') {
+        if (!value) return { link: '', text: '' };
+        if (typeof value === 'string') return { link: value, text: value };
+        return { link: value.link || value.url || '', text: value.text || value.link || value.url || '' };
+    }
+    return value;
+}
+
+function convertEditorValueToFieldValue(field, editorValue, originalValue = '') {
+    const strategy = resolveFieldWriteStrategy(field);
+    if (strategy === 'plain_text' || strategy === 'plain_string') {
+        return typeof editorValue === 'string' ? editorValue : '';
+    }
+    if (strategy === 'url_object') {
+        const url = typeof editorValue === 'string' ? editorValue.trim() : '';
+        if (!url) return '';
+        return { link: url, text: url };
+    }
+    return buildTextareaEditorValue(editorValue, originalValue);
+}
+
+function renderSharedCellValue(value, field, emptyText = '空') {
+    const html = renderCellValue(value, field);
+    return html || `<span class="cell-empty-value">${escapeHtml(emptyText)}</span>`;
+}
+
+function buildSharedFieldWidgetHtml(field, value, options = {}) {
+    const { editable = false, scope = 'drawer' } = options;
+    const fieldName = escapeHtml(field?.field_name || '');
+    const capabilities = getFieldCapabilities(field || {});
+    const editState = capabilities.editState || getFieldEditState(field || {});
+    const canEdit = editable && editState.status === 'editable';
+    const mode = canEdit ? 'editable' : 'readonly';
+    const tipHtml = editable && !canEdit
+        ? `<div class="cell-edit-tip">${escapeHtml(editState.message || '该字段当前不可编辑')}</div>`
+        : '';
+
+    return `
+        <div class="shared-field-widget shared-field-widget-${mode}" data-field-widget data-field-name="${fieldName}" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}" data-scope="${escapeHtml(scope)}" data-editable="${canEdit ? 'true' : 'false'}">
+            ${canEdit ? buildEditableFieldWidgetControlHtml(field, capabilities) : renderSharedCellValue(value, field)}
+            ${tipHtml}
+        </div>
+    `;
+}
+
+function buildEditableFieldWidgetControlHtml(field, capabilities) {
+    const options = Array.isArray(field?.property?.options) ? field.property.options : [];
+
+    if (capabilities.editorType === 'single-select') {
+        return `
+            <div class="shared-field-option-list" data-field-input>
+                <button type="button" class="shared-field-option shared-field-option-empty" data-option-value="">空</button>
+                ${options.map(option => `<button type="button" class="shared-field-option" data-option-value="${escapeHtml(option.name || '')}">${renderSharedCellValue(option.name || '', field, option.name || '')}</button>`).join('')}
+            </div>
+        `;
+    }
+
+    if (capabilities.editorType === 'multi-select') {
+        return `
+            <div class="shared-field-option-list" data-field-input>
+                ${options.map(option => `<button type="button" class="shared-field-option" data-option-value="${escapeHtml(option.name || '')}">${renderSharedCellValue(option.name || '', field, option.name || '')}</button>`).join('')}
+            </div>
+        `;
+    }
+
+    if (capabilities.editorType === 'datetime') {
+        const inputType = shouldUseDateTimeInput(field) ? 'datetime-local' : 'date';
+        return `<input class="form-input cell-edit-input" data-editor-control="datetime" type="${inputType}" />`;
+    }
+
+    if (capabilities.editorType === 'checkbox') {
+        return `
+            <label class="cell-edit-checkbox-row">
+                <input class="cell-edit-checkbox" data-editor-control="checkbox" type="checkbox" />
+                <span class="cell-checkbox-box cell-edit-checkbox-box" aria-hidden="true"></span>
+            </label>
+        `;
+    }
+
+    if (capabilities.editorType === 'number' || capabilities.editorType === 'progress' || capabilities.editorType === 'rating') {
+        return `<input class="form-input cell-edit-input" data-editor-control="number" type="number" />`;
+    }
+
+    if (capabilities.editorType === 'email' || capabilities.editorType === 'tel') {
+        return `<input class="form-input cell-edit-input" data-editor-control="${escapeHtml(capabilities.editorType)}" type="${escapeHtml(capabilities.editorType)}" />`;
+    }
+
+    if (capabilities.editorType === 'url') {
+        return `
+            <div class="cell-edit-url-group">
+                <div class="cell-edit-url-row">
+                    <label class="cell-edit-url-label">链接地址</label>
+                    <input class="form-input cell-edit-input" data-editor-control="url-link" type="url" placeholder="https://" />
+                </div>
+                <div class="cell-edit-url-row">
+                    <label class="cell-edit-url-label">显示文本</label>
+                    <input class="form-input cell-edit-input" data-editor-control="url-text" type="text" placeholder="可选，留空则用链接地址" />
+                </div>
+            </div>
+        `;
+    }
+
+    return `<textarea class="form-input cell-edit-textarea" data-editor-control="textarea" rows="1"></textarea>`;
+}
+
+function hydrateSharedFieldWidget(widgetEl, field, value) {
+    const capabilities = getFieldCapabilities(field || {});
+    const canEdit = widgetEl.getAttribute('data-editable') === 'true';
+    widgetEl._originalValue = value;
+    widgetEl._field = field;
+
+    if (!canEdit || capabilities.editState?.status !== 'editable') {
+        return;
+    }
+
+    if (capabilities.editorType === 'single-select') {
+        const currentValue = typeof value === 'string' ? value : '';
+        widgetEl.querySelectorAll('.shared-field-option').forEach(optionEl => {
+            optionEl.classList.toggle('is-active', (optionEl.getAttribute('data-option-value') || '') === currentValue);
+            optionEl.onclick = () => {
+                widgetEl.querySelectorAll('.shared-field-option').forEach(item => item.classList.remove('is-active'));
+                optionEl.classList.add('is-active');
+            };
+        });
+        return;
+    }
+
+    if (capabilities.editorType === 'multi-select') {
+        const selectedValues = Array.isArray(value) ? value.map(item => String(item)) : [];
+        widgetEl.querySelectorAll('.shared-field-option').forEach(optionEl => {
+            optionEl.classList.toggle('is-active', selectedValues.includes(optionEl.getAttribute('data-option-value') || ''));
+            optionEl.onclick = () => {
+                optionEl.classList.toggle('is-active');
+            };
+        });
+        return;
+    }
+
+    if (capabilities.editorType === 'datetime') {
+        const input = widgetEl.querySelector('[data-editor-control="datetime"]');
+        if (input) {
+            input.value = formatDateEditorValue(value, field);
+        }
+        return;
+    }
+
+    if (capabilities.editorType === 'checkbox') {
+        const input = widgetEl.querySelector('[data-editor-control="checkbox"]');
+        if (input) {
+            input.checked = Boolean(value);
+        }
+        return;
+    }
+
+    if (capabilities.editorType === 'number' || capabilities.editorType === 'progress' || capabilities.editorType === 'rating') {
+        const input = widgetEl.querySelector('.cell-edit-input');
+        if (input) {
+            input.value = value === null || value === undefined ? '' : String(value);
+        }
+        return;
+    }
+
+    if (capabilities.editorType === 'email' || capabilities.editorType === 'tel') {
+        const input = widgetEl.querySelector('.cell-edit-input');
+        if (input) {
+            input.value = convertFieldValueToEditorValue(field, value);
+        }
+        return;
+    }
+
+    if (capabilities.editorType === 'url') {
+        const editorValue = convertFieldValueToEditorValue(field, value);
+        const linkInput = widgetEl.querySelector('[data-editor-control="url-link"]');
+        const textInput = widgetEl.querySelector('[data-editor-control="url-text"]');
+        if (linkInput) {
+            linkInput.value = editorValue.link || '';
+        }
+        if (textInput) {
+            textInput.value = editorValue.text || '';
+        }
+        return;
+    }
+
+    const textarea = widgetEl.querySelector('.cell-edit-textarea');
+    if (textarea) {
+        textarea.value = convertFieldValueToEditorValue(field, value);
+        requestAnimationFrame(() => autoResizeTextarea(textarea));
+        textarea.addEventListener('input', () => {
+            autoResizeTextarea(textarea);
+        });
+    }
+}
+
+function readSharedFieldWidgetValue(widgetEl, field, originalValue = '') {
+    if (!widgetEl || widgetEl.getAttribute('data-editable') !== 'true') {
+        return originalValue;
+    }
+
+    const capabilities = getFieldCapabilities(field || {});
+
+    if (capabilities.editorType === 'single-select') {
+        const active = widgetEl.querySelector('.shared-field-option.is-active');
+        return active && active.getAttribute('data-option-value') ? active.getAttribute('data-option-value') : null;
+    }
+
+    if (capabilities.editorType === 'multi-select') {
+        return Array.from(widgetEl.querySelectorAll('.shared-field-option.is-active')).map(item => item.getAttribute('data-option-value') || '').filter(Boolean);
+    }
+
+    if (capabilities.editorType === 'datetime') {
+        const input = widgetEl.querySelector('[data-editor-control="datetime"]');
+        return parseDateEditorValue(input ? input.value : '', field);
+    }
+
+    if (capabilities.editorType === 'checkbox') {
+        const input = widgetEl.querySelector('[data-editor-control="checkbox"]');
+        return Boolean(input && input.checked);
+    }
+
+    if (capabilities.editorType === 'number' || capabilities.editorType === 'progress' || capabilities.editorType === 'rating') {
+        const input = widgetEl.querySelector('.cell-edit-input');
+        if (!input || input.value === '') {
+            return null;
+        }
+        return Number(input.value);
+    }
+
+    if (capabilities.editorType === 'email' || capabilities.editorType === 'tel') {
+        const input = widgetEl.querySelector('.cell-edit-input');
+        return convertEditorValueToFieldValue(field, input ? input.value : '', originalValue);
+    }
+
+    if (capabilities.editorType === 'url') {
+        const linkInput = widgetEl.querySelector('[data-editor-control="url-link"]');
+        const textInput = widgetEl.querySelector('[data-editor-control="url-text"]');
+        const link = linkInput ? linkInput.value.trim() : '';
+        const text = textInput ? textInput.value.trim() : '';
+        if (!link) return '';
+        return { link, text: text || link };
+    }
+
+    const textarea = widgetEl.querySelector('.cell-edit-textarea');
+    if (!textarea) {
+        return originalValue;
+    }
+    return convertEditorValueToFieldValue(field, textarea.value, originalValue);
+}
+
+function collectRecordFormValues(containerSelector, omitEmpty = false) {
+    const fields = {};
+    document.querySelectorAll(`${containerSelector} [data-field-widget]`).forEach(widgetEl => {
+        if (widgetEl.getAttribute('data-editable') !== 'true') {
+            return;
+        }
+        const fieldName = widgetEl.getAttribute('data-field-name') || '';
+        const field = getFieldByName(fieldName, true);
+        if (!field || !isEditableField(field)) {
+            return;
+        }
+        const value = readSharedFieldWidgetValue(widgetEl, field, widgetEl._originalValue);
+        if (omitEmpty && isFieldValueEmpty(value)) {
+            return;
+        }
+        fields[fieldName] = value;
+    });
+    return fields;
+}
+
+function isFieldValueEmpty(value) {
+    return value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+}
+
 function autoResizeTextarea(el) {
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 'px';
@@ -865,22 +1189,11 @@ function openCreateModal() {
 }
 
 async function saveCreate() {
-    const fields = {};
-    const inputs = document.querySelectorAll('#createModalBody .form-input');
-    inputs.forEach(input => {
-        const fieldName = input.getAttribute('data-field-name');
-        const value = input.value;
-        if (value === '') return;
-        try {
-            fields[fieldName] = JSON.parse(value);
-        } catch {
-            fields[fieldName] = value;
-        }
-    });
+    const fields = collectRecordFormValues('#createModalBody', true);
 
     showLoading();
     try {
-        const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        const result = await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records`,
             http_method: 'POST',
             body: {
@@ -897,7 +1210,7 @@ async function saveCreate() {
         renderTable();
     } catch (error) {
         console.error('创建失败:', error);
-        showToast('创建失败: ' + error.message, 'error');
+        showFeishuError('创建失败', error);
     } finally {
         hideLoading();
     }
@@ -979,7 +1292,7 @@ async function deleteRow(recordId) {
 
     showLoading();
     try {
-        await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${recordId}`,
             http_method: 'DELETE',
         });
@@ -990,7 +1303,7 @@ async function deleteRow(recordId) {
         renderTable();
     } catch (error) {
         console.error('删除失败:', error);
-        showToast('删除失败: ' + error.message, 'error');
+        showFeishuError('删除失败', error);
     } finally {
         hideLoading();
     }
@@ -1008,7 +1321,7 @@ async function batchDelete() {
 
     showLoading();
     try {
-        await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/batch_delete`,
             http_method: 'POST',
             body: {
@@ -1023,7 +1336,7 @@ async function batchDelete() {
         renderTable();
     } catch (error) {
         console.error('批量删除失败:', error);
-        showToast('批量删除失败: ' + error.message, 'error');
+        showFeishuError('批量删除失败', error);
     } finally {
         hideLoading();
     }
@@ -1064,21 +1377,11 @@ async function editRow(recordId) {
 async function saveEdit() {
     if (!editingRecordId) return;
 
-    const fields = {};
-    const inputs = document.querySelectorAll('#editModalBody .form-input');
-    inputs.forEach(input => {
-        const fieldName = input.getAttribute('data-field-name');
-        const value = input.value;
-        try {
-            fields[fieldName] = JSON.parse(value);
-        } catch {
-            fields[fieldName] = value;
-        }
-    });
+    const fields = collectRecordFormValues('#editModalBody');
 
     showLoading();
     try {
-        await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${editingRecordId}`,
             http_method: 'PUT',
             body: {
@@ -1088,13 +1391,13 @@ async function saveEdit() {
         showToast('更新成功', 'success');
         const idx = records.findIndex(r => r.record_id === editingRecordId);
         if (idx !== -1) {
-            records[idx].fields = fields;
+            records[idx].fields = { ...(records[idx].fields || {}), ...fields };
         }
         closeEditModal();
         renderTable();
     } catch (error) {
         console.error('更新失败:', error);
-        showToast('更新失败: ' + error.message, 'error');
+        showCellEditError(error);
     } finally {
         hideLoading();
     }
@@ -1116,92 +1419,163 @@ function closeEditModal() {
 
 // ===== 单元格弹窗 =====
 
-// 单元格弹窗编辑状态
+const CELL_CLICK_DELAY_MS = 320;
+
+let pendingCellClickTimer = null;
+
 let cellModalEditState = {
     recordId: '',
     fieldName: '',
     fieldType: '',
+    field: null,
+    originalValue: '',
     originalRawValue: '',
+    displayText: '',
+    editorType: 'text',
+    editState: { status: 'editable', reason: 'editable', message: '' },
 };
+
+function handleCellClick(recordId, fieldName) {
+    if (pendingCellClickTimer) {
+        clearTimeout(pendingCellClickTimer);
+    }
+    pendingCellClickTimer = window.setTimeout(() => {
+        pendingCellClickTimer = null;
+        copyCellContent(recordId, fieldName);
+    }, CELL_CLICK_DELAY_MS);
+}
+
+function handleCellDoubleClick(recordId, fieldName) {
+    if (pendingCellClickTimer) {
+        clearTimeout(pendingCellClickTimer);
+        pendingCellClickTimer = null;
+    }
+    showCellModal(recordId, fieldName);
+}
+
+function copyCellContent(recordId, fieldName) {
+    const record = records.find(item => item.record_id === recordId);
+    if (!record) {
+        return;
+    }
+    const field = getFieldByName(fieldName, true);
+    const dataSource = field?._virtual ? record : record.fields;
+    const cellValue = getCellValue(dataSource, fieldName);
+    const copyText = getPlainTextFromCellValue(cellValue, field || {}) || formatCellRawValue(cellValue) || '';
+    navigator.clipboard.writeText(copyText).then(() => {
+        showToast('已复制', {
+            type: 'success',
+            duration: 1000,
+            pauseOnHover: false,
+        });
+    }).catch(() => {
+        showToast('复制失败', {
+            type: 'error',
+            duration: 1500,
+            pauseOnHover: false,
+        });
+    });
+}
 
 function showCellModal(recordId, fieldName) {
     const record = records.find(r => r.record_id === recordId);
     if (!record) return;
 
-    const fieldType = (getFields(true).find(f => f.field_name === fieldName) || {}).type || '';
-    const cellValue = getCellValue(record.fields, fieldName, fieldType);
+    const field = getFieldByName(fieldName, true);
+    const fieldType = field?.type || '';
+    const dataSource = field?._virtual ? record : record.fields;
+    const cellValue = getCellValue(dataSource, fieldName);
+    const capabilities = getFieldCapabilities(field || {});
+    const editState = getFieldEditState(field || {});
+    const rawValue = formatCellRawValue(cellValue);
+    const displayText = getPlainTextFromCellValue(cellValue, field || {}) || rawValue;
 
-    const rawValue = (cellValue === '' || cellValue === null || cellValue === undefined) ? '' : (typeof cellValue === 'object' ? JSON.stringify(cellValue, null, 2) : String(cellValue));
-    cellModalEditState = { recordId, fieldName, fieldType, originalRawValue: rawValue };
+    cellModalEditState = {
+        recordId,
+        fieldName,
+        fieldType,
+        field,
+        originalValue: cellValue,
+        originalRawValue: rawValue,
+        displayText,
+        editorType: capabilities.editorType || 'text',
+        editState,
+    };
 
-    document.getElementById('cellModalTitle').textContent = `${fieldName} (${fieldType})`;
-
-    let copyText = rawValue;
-    let bodyContent = rawValue ? `<pre>${escapeHtml(rawValue)}</pre>` : '<pre style="color:#999;">空</pre>';
-
-    window._tableDetail._cellModalCopyText = copyText;
-    document.getElementById('cellModalBody').innerHTML = bodyContent;
-    // 重置按钮状态
-    document.getElementById('btnEditCell').style.display = '';
-    document.getElementById('btnCancelCell').style.display = 'none';
-    document.getElementById('btnSaveCell').style.display = 'none';
+    const titleType = field?.ui_type || fieldType;
+    document.getElementById('cellModalTitle').textContent = `${fieldName} (${titleType})`;
     document.getElementById('cellModal').classList.add('show');
+
+    if (isEditableField(field || {})) {
+        enterCellEditMode();
+        return;
+    }
+
+    renderCellModalReadonly();
 }
 
-// 进入编辑模式
-function enterCellEditMode() {
+function getFieldByName(fieldName, includeVirtual = false) {
+    return getFields(includeVirtual).find(field => field.field_name === fieldName) || null;
+}
+
+function formatCellRawValue(value) {
+    if (value === '' || value === null || value === undefined) {
+        return '';
+    }
+    return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
+}
+
+function renderCellModalReadonly() {
     const body = document.getElementById('cellModalBody');
-    const textarea = document.createElement('textarea');
-    textarea.className = 'cell-edit-textarea';
-    textarea.value = cellModalEditState.originalRawValue;
-    body.innerHTML = '';
-    body.appendChild(textarea);
-    // 自动撑高
-    textarea.style.height = 'auto';
-    textarea.style.height = textarea.scrollHeight + 'px';
-    textarea.addEventListener('input', () => {
-        textarea.style.height = 'auto';
-        textarea.style.height = textarea.scrollHeight + 'px';
-    });
-    // 切换按钮
-    document.getElementById('btnEditCell').style.display = 'none';
+    body.innerHTML = buildSharedFieldWidgetHtml(cellModalEditState.field || {}, cellModalEditState.originalValue, { editable: true, scope: 'modal' });
+    document.getElementById('btnCancelCell').style.display = 'none';
+    document.getElementById('btnSaveCell').style.display = 'none';
+}
+
+function enterCellEditMode() {
+    if (!isEditableField(cellModalEditState.field || {})) {
+        showToast(cellModalEditState.editState?.message || '该字段当前不可编辑', 'error');
+        return;
+    }
+
+    const body = document.getElementById('cellModalBody');
+    body.innerHTML = buildCellEditorHtml();
+    hydrateCellEditorValue();
     document.getElementById('btnCancelCell').style.display = '';
     document.getElementById('btnSaveCell').style.display = '';
 }
 
-// 撤销编辑
-function cancelCellEdit() {
-    // 恢复只读内容
-    document.getElementById('cellModalBody').innerHTML = `<pre>${escapeHtml(cellModalEditState.originalRawValue)}</pre>`;
-    // 切换按钮
-    document.getElementById('btnEditCell').style.display = '';
-    document.getElementById('btnCancelCell').style.display = 'none';
-    document.getElementById('btnSaveCell').style.display = 'none';
+function buildCellEditorHtml() {
+    return buildSharedFieldWidgetHtml(cellModalEditState.field || {}, cellModalEditState.originalValue, { editable: true, scope: 'modal' });
 }
 
-// 保存编辑
-async function saveCellEdit() {
-    const textarea = document.querySelector('#cellModalBody .cell-edit-textarea');
-    if (!textarea) return;
+function hydrateCellEditorValue() {
+    const editorEl = document.querySelector('#cellModalBody [data-field-widget]');
+    if (!editorEl) {
+        return;
+    }
+    hydrateSharedFieldWidget(editorEl, cellModalEditState.field || {}, cellModalEditState.originalValue);
+}
 
-    const newValue = textarea.value;
-    // 没变化直接退出编辑模式
-    if (newValue === cellModalEditState.originalRawValue) {
-        cancelCellEdit();
+function cancelCellEdit() {
+    closeCellModal();
+}
+
+async function saveCellEdit() {
+    if (!isEditableField(cellModalEditState.field || {})) {
         return;
     }
 
-    // 解析值
-    let fieldValue;
-    try {
-        fieldValue = JSON.parse(newValue);
-    } catch {
-        fieldValue = newValue;
+    const fieldValue = readCellEditorValue();
+    const nextRawValue = formatCellRawValue(fieldValue);
+    if (isCellEditorValueUnchanged(fieldValue)) {
+        closeCellModal();
+        return;
     }
 
     showLoading();
     try {
-        await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        await feishuProxyApi({
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${cellModalEditState.recordId}`,
             http_method: 'PUT',
             body: {
@@ -1211,31 +1585,125 @@ async function saveCellEdit() {
             },
         });
         showToast('更新成功', 'success');
-        // 更新本地数据
         const record = records.find(r => r.record_id === cellModalEditState.recordId);
         if (record) {
             record.fields[cellModalEditState.fieldName] = fieldValue;
         }
-        // 更新原始值并退出编辑模式
-        cellModalEditState.originalRawValue = newValue;
-        window._tableDetail._cellModalCopyText = newValue;
-        cancelCellEdit();
+        cellModalEditState.originalValue = fieldValue;
+        cellModalEditState.originalRawValue = nextRawValue;
+        cellModalEditState.displayText = getPlainTextFromCellValue(fieldValue, cellModalEditState.field || {}) || nextRawValue;
+        closeCellModal();
         renderTable();
     } catch (error) {
         console.error('更新失败:', error);
-        showToast('更新失败: ' + error.message, 'error');
+        showCellEditError(error);
     } finally {
         hideLoading();
     }
 }
 
-function closeCellModal() {
-    document.getElementById('cellModal').classList.remove('show');
-    const btn = document.getElementById('btnCopyCell');
-    if (btn) {
-        btn.textContent = '复制';
-        btn.style.background = '';
+function isCellEditorValueUnchanged(fieldValue) {
+    const textarea = document.querySelector('#cellModalBody .cell-edit-textarea');
+    if (textarea) {
+        return textarea.value === (cellModalEditState.displayText || '');
     }
+    return JSON.stringify(fieldValue) === JSON.stringify(cellModalEditState.originalValue);
+}
+
+function readCellEditorValue() {
+    const editorEl = document.querySelector('#cellModalBody [data-field-widget]');
+    if (!editorEl) {
+        return cellModalEditState.originalValue;
+    }
+    return readSharedFieldWidgetValue(editorEl, cellModalEditState.field || {}, cellModalEditState.originalValue);
+}
+
+function buildTextareaEditorValue(text, originalValue = '') {
+    const nextText = text || '';
+    if (Array.isArray(originalValue) && isRichTextValue(originalValue)) {
+        return nextText ? [{ text: nextText, type: 'text' }] : [];
+    }
+    return nextText;
+}
+
+function isRichTextValue(value) {
+    return Array.isArray(value)
+        && value.every(item => item && typeof item === 'object' && typeof item.text === 'string' && typeof item.type === 'string');
+}
+
+function shouldUseDateTimeInput(field) {
+    const formatter = field?.property?.date_formatter || '';
+    return field?.ui_type === 'DateTime' || formatter.includes('HH') || formatter.includes('mm') || formatter.includes('ss');
+}
+
+function formatDateEditorValue(value, field) {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+    const date = new Date(Number(value));
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    if (!shouldUseDateTimeInput(field)) {
+        return `${year}-${month}-${day}`;
+    }
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function parseDateEditorValue(value, field) {
+    if (!value) {
+        return null;
+    }
+    if (shouldUseDateTimeInput(field)) {
+        return new Date(value).getTime();
+    }
+    return new Date(`${value}T00:00:00`).getTime();
+}
+
+function getCellEditErrorMessage(error) {
+    const rawMessage = String(error?.message || '未知错误');
+    if (isPermissionDeniedMessage(rawMessage)) {
+        return '更新失败：当前没有编辑该字段或记录的权限';
+    }
+    return '更新失败：' + rawMessage;
+}
+
+// 展示单元格编辑错误，包含飞书完整返回值
+function showCellEditError(error) {
+    const prefix = getCellEditErrorMessage(error);
+    if (error.detail) {
+        showFeishuError(prefix, error);
+    } else {
+        showToast(prefix, { type: 'error' });
+    }
+}
+
+function isPermissionDeniedMessage(message) {
+    if (!message) {
+        return false;
+    }
+    const normalized = String(message).toLowerCase();
+    return normalized.includes('permission')
+        || normalized.includes('forbidden')
+        || normalized.includes('unauthorized')
+        || normalized.includes('无权限')
+        || normalized.includes('没有权限')
+        || normalized.includes('权限不足')
+        || normalized.includes('无编辑权限')
+        || normalized.includes('禁止访问');
+}
+
+function closeCellModal() {
+    if (pendingCellClickTimer) {
+        clearTimeout(pendingCellClickTimer);
+        pendingCellClickTimer = null;
+    }
+    document.getElementById('cellModal').classList.remove('show');
 }
 
 // 刷新
@@ -1261,6 +1729,8 @@ window._tableDetail = {
     closeEditModal,
     showCellModal,
     closeCellModal,
+    handleCellClick,
+    handleCellDoubleClick,
     enterCellEditMode,
     cancelCellEdit,
     saveCellEdit,
@@ -1276,16 +1746,4 @@ window._tableDetail = {
     onFilterFieldChange,
     onFilterOperatorChange,
     onFilterValueBlur,
-    _cellModalCopyText: '',
-    copyCellModalContent() {
-        if (window._tableDetail._cellModalCopyText) {
-            navigator.clipboard.writeText(window._tableDetail._cellModalCopyText).then(() => {
-                const btn = document.getElementById('btnCopyCell');
-                if (btn) {
-                    btn.textContent = '✓';
-                    btn.style.background = '#43e97b';
-                }
-            });
-        }
-    },
 };
