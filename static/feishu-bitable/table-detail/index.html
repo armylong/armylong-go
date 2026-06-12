@@ -21,6 +21,58 @@
                 </div>
 
                 <div id="tableContainer"></div>
+
+                <!-- 底部状态栏 -->
+                <div class="status-bar" id="statusBar">加载中...</div>
+
+                <!-- 单元格查看弹窗 -->
+                <div class="cell-modal" id="cellModal">
+                    <div class="cell-modal-content">
+                        <div class="cell-modal-header">
+                            <h3 id="cellModalTitle">单元格内容</h3>
+                            <div style="display:flex;align-items:center;gap:16px;">
+                                <button class="btn-edit-cell" id="btnEditCell" onclick="window._tableDetail.enterCellEditMode()">编辑</button>
+                                <button class="btn-cancel-cell" id="btnCancelCell" style="display:none;" onclick="window._tableDetail.cancelCellEdit()">撤销</button>
+                                <button class="btn-save-cell" id="btnSaveCell" style="display:none;" onclick="window._tableDetail.saveCellEdit()">保存</button>
+                                <button class="btn-copy-cell" id="btnCopyCell" onclick="window._tableDetail.copyCellModalContent()">复制</button>
+                                <button class="cell-modal-close" onclick="window._tableDetail.closeCellModal()">&times;</button>
+                            </div>
+                        </div>
+                        <div class="cell-modal-body" id="cellModalBody"></div>
+                    </div>
+                </div>
+
+                <!-- 编辑弹窗 -->
+                <div class="edit-modal" id="editModal">
+                    <div class="edit-modal-content">
+                        <div class="drawer-resize-handle" id="editDrawerResize"></div>
+                        <div class="edit-modal-header">
+                            <h3 id="editModalTitle">编辑记录</h3>
+                            <button class="edit-modal-close" onclick="window._tableDetail.closeEditModal()">&times;</button>
+                        </div>
+                        <div class="edit-modal-body" id="editModalBody"></div>
+                        <div class="edit-modal-footer">
+                            <button class="btn-cancel" onclick="window._tableDetail.closeEditModal()">取消</button>
+                            <button class="btn-primary" onclick="window._tableDetail.saveEdit()">保存</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 新建记录弹窗 -->
+                <div class="edit-modal create-modal" id="createModal">
+                    <div class="edit-modal-content">
+                        <div class="drawer-resize-handle" id="createDrawerResize"></div>
+                        <div class="edit-modal-header">
+                            <h3>新建记录</h3>
+                            <button class="edit-modal-close" onclick="window._tableDetail.closeCreateModal()">&times;</button>
+                        </div>
+                        <div class="edit-modal-body" id="createModalBody"></div>
+                        <div class="edit-modal-footer">
+                            <button class="btn-cancel" onclick="window._tableDetail.closeCreateModal()">取消</button>
+                            <button class="btn-primary" onclick="window._tableDetail.saveCreate()">创建</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </div>

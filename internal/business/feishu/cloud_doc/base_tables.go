@@ -118,6 +118,48 @@ func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, req *larkbita
 	return resp, nil
 }
 
+// 删除单条记录
+// 调用飞书API删除指定数据表中的一条记录
+func (b *baseTablesBusiness) DeleteAppTableRecord(ctx context.Context, req *larkbitable.DeleteAppTableRecordReq) (res *larkbitable.DeleteAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+	resp, err := client.Bitable.V1.AppTableRecord.Delete(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if resp == nil {
+		return nil, errors.New("resp is nil")
+	}
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: %s\n", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
+	}
+	return resp, nil
+}
+
+// 批量删除记录
+// 调用飞书API批量删除数据表中的多条记录，单次最多500条
+func (b *baseTablesBusiness) BatchDeleteAppTableRecord(ctx context.Context, req *larkbitable.BatchDeleteAppTableRecordReq) (res *larkbitable.BatchDeleteAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfig()
+	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
+	resp, err := client.Bitable.V1.AppTableRecord.BatchDelete(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if resp == nil {
+		return nil, errors.New("resp is nil")
+	}
+	if !resp.Success() {
+		fmt.Printf("logId: %s, error response: %s\n", resp.RequestId(), larkcore.Prettify(resp.CodeError))
+		return nil, resp.CodeError
+	}
+	return resp, nil
+}
+
 // 列出数据表
 // 调用飞书API获取指定多维表格下的所有数据表列表
 // 文档: https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table/list
