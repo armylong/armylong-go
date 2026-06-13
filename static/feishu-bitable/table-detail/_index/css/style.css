@@ -406,6 +406,79 @@
     background: #fff;
 }
 
+.data-table td.tree-cell-td {
+    overflow: visible;
+    position: relative;
+}
+
+.tree-cell-content {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: calc(var(--tree-depth, 0) * 18px);
+    overflow: visible;
+}
+
+.tree-cell-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tree-toggle-gutter {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.tree-toggle-gutter.is-spacer {
+    opacity: 0;
+}
+
+.tree-toggle-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 19px;
+    line-height: 28px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+
+.tree-toggle-btn:hover {
+    color: #222;
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.tree-line-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.tree-overlay-line {
+    position: absolute;
+    top: 0;
+    width: 0;
+    border-left: 2px dashed #b8b8b8;
+    opacity: 0.9;
+}
+
 /* 选择列 sticky左侧 */
 .checkbox-col {
     width: 56px;

@@ -73,6 +73,9 @@ let currentSortOrder = '';
 // 字段可见性（localStorage持久化）
 let hiddenFields = new Set();
 
+// 树折叠状态（localStorage持久化）
+let collapsedTreeRecordIds = new Set();
+
 // 筛选条件（localStorage持久化）
 let filterConditions = [];
 
@@ -139,17 +142,227 @@ function resolveFieldValueFromRecord(record, field) {
     return getCellValue(record?.fields, field.field_name);
 }
 
-function assignRecordSequence(recordsList = [], startIndex = 0) {
+function prepareLoadedRecords(recordsList = [], startIndex = 0) {
     return recordsList.map((record, index) => {
         if (record && typeof record === 'object') {
+            record.__source_order_index = startIndex + index;
             record.__virtual_row_index = startIndex + index + 1;
+            record.__tree_depth = 0;
         }
         return record;
     });
 }
 
+function assignDisplayRecordSequence(recordsList = []) {
+    let rootRecordIndex = 0;
+    return recordsList.map((record) => {
+        if (record && typeof record === 'object') {
+            if (Number(record.__tree_depth || 0) > 0) {
+                record.__virtual_row_index = '';
+            } else {
+                rootRecordIndex += 1;
+                record.__virtual_row_index = rootRecordIndex;
+            }
+        }
+        return record;
+    });
+}
+
+function ensureRecordSourceOrder(recordsList = []) {
+    let nextSourceOrderIndex = recordsList.reduce((maxIndex, record) => {
+        return Number.isFinite(record?.__source_order_index)
+            ? Math.max(maxIndex, record.__source_order_index)
+            : maxIndex;
+    }, -1) + 1;
+
+    recordsList.forEach((record) => {
+        if (record && typeof record === 'object' && !Number.isFinite(record.__source_order_index)) {
+            record.__source_order_index = nextSourceOrderIndex;
+            nextSourceOrderIndex += 1;
+        }
+    });
+
+    return recordsList;
+}
+
+function getNextSourceOrderIndex(recordsList = []) {
+    return recordsList.reduce((maxIndex, record) => {
+        return Number.isFinite(record?.__source_order_index)
+            ? Math.max(maxIndex, record.__source_order_index)
+            : maxIndex;
+    }, -1) + 1;
+}
+
+function assignRecordSequence(recordsList = [], startIndex = 0) {
+    return buildTreeOrderedRecords(prepareLoadedRecords(recordsList, startIndex));
+}
+
+function getSingleLinkParentRecordId(record, relationFields, recordMap) {
+    if (!record || !record.record_id) {
+        return '';
+    }
+    for (const field of relationFields) {
+        const cellValue = resolveFieldValueFromRecord(record, field);
+        const recordIds = cellValue && (cellValue.link_record_ids || cellValue.record_ids || []);
+        if (!Array.isArray(recordIds) || recordIds.length === 0) {
+            continue;
+        }
+        const parentId = recordIds.find(id => id && id !== record.record_id && recordMap.has(id));
+        if (parentId) {
+            return parentId;
+        }
+    }
+    return '';
+}
+
+function buildTreeOrderedRecords(recordsList = []) {
+    if (!Array.isArray(recordsList) || recordsList.length === 0) {
+        return [];
+    }
+
+    const normalizedRecords = ensureRecordSourceOrder(recordsList);
+    normalizedRecords.forEach((record) => {
+        if (record && typeof record === 'object') {
+            record.__tree_depth = 0;
+            record.__tree_parent_record_id = '';
+            record.__tree_child_record_ids = [];
+            record.__tree_has_children = false;
+            record.__tree_is_collapsed = false;
+            record.__tree_last_visible_descendant_record_id = '';
+            record.__tree_visible_descendant_count = 0;
+        }
+    });
+
+    const relationFields = getFields(false).filter(field => field && field.type === 18);
+    if (relationFields.length === 0) {
+        return assignDisplayRecordSequence(normalizedRecords);
+    }
+
+    const sourceOrderedRecords = [...normalizedRecords].sort((a, b) => (a?.__source_order_index || 0) - (b?.__source_order_index || 0));
+    const recordMap = new Map(sourceOrderedRecords.filter(record => record && record.record_id).map(record => [record.record_id, record]));
+    const childrenMap = new Map();
+    const parentMap = new Map();
+
+    sourceOrderedRecords.forEach(record => {
+        const parentId = getSingleLinkParentRecordId(record, relationFields, recordMap);
+        if (!parentId) {
+            return;
+        }
+        parentMap.set(record.record_id, parentId);
+        if (!childrenMap.has(parentId)) {
+            childrenMap.set(parentId, []);
+        }
+        childrenMap.get(parentId).push(record);
+    });
+
+    normalizedRecords.forEach((record) => {
+        if (!record || !record.record_id) {
+            return;
+        }
+        const childRecords = childrenMap.get(record.record_id) || [];
+        record.__tree_parent_record_id = parentMap.get(record.record_id) || '';
+        record.__tree_child_record_ids = childRecords.map(child => child.record_id).filter(Boolean);
+        record.__tree_has_children = childRecords.length > 0;
+    });
+
+    const ordered = [];
+    const visited = new Set();
+    const walking = new Set();
+
+    const appendRecordTree = (record, depth) => {
+        if (!record || !record.record_id || visited.has(record.record_id)) {
+            return;
+        }
+        visited.add(record.record_id);
+        walking.add(record.record_id);
+        record.__tree_depth = depth;
+        ordered.push(record);
+        const children = childrenMap.get(record.record_id) || [];
+        children.forEach(child => {
+            if (!walking.has(child.record_id)) {
+                appendRecordTree(child, depth + 1);
+            }
+        });
+        walking.delete(record.record_id);
+    };
+
+    sourceOrderedRecords.forEach(record => {
+        if (!parentMap.has(record.record_id)) {
+            appendRecordTree(record, 0);
+        }
+    });
+
+    sourceOrderedRecords.forEach(record => {
+        if (!visited.has(record.record_id)) {
+            appendRecordTree(record, 0);
+        }
+    });
+
+    return assignDisplayRecordSequence(ordered);
+}
+
+function getVisibleRecords(recordsList = records) {
+    if (!Array.isArray(recordsList) || recordsList.length === 0) {
+        return [];
+    }
+
+    const visibleRecords = [];
+    const collapsedDepthStack = [];
+    const expandedAncestorStack = [];
+
+    const closeExpandedAncestors = (currentDepth, lastVisibleRecord) => {
+        while (expandedAncestorStack.length && currentDepth <= expandedAncestorStack[expandedAncestorStack.length - 1].depth) {
+            const currentAncestor = expandedAncestorStack.pop();
+            const visibleDescendantCount = Math.max(0, visibleRecords.length - currentAncestor.startVisibleIndex - 1);
+            currentAncestor.record.__tree_visible_descendant_count = visibleDescendantCount;
+            currentAncestor.record.__tree_last_visible_descendant_record_id = visibleDescendantCount > 0 && lastVisibleRecord
+                ? lastVisibleRecord.record_id || ''
+                : '';
+        }
+    };
+
+    recordsList.forEach((record) => {
+        if (!record || typeof record !== 'object') {
+            return;
+        }
+
+        const currentDepth = Number(record.__tree_depth || 0);
+        const isCollapsed = Boolean(record.record_id && collapsedTreeRecordIds.has(record.record_id));
+        record.__tree_is_collapsed = isCollapsed;
+        record.__tree_last_visible_descendant_record_id = '';
+        record.__tree_visible_descendant_count = 0;
+
+        while (collapsedDepthStack.length && currentDepth <= collapsedDepthStack[collapsedDepthStack.length - 1]) {
+            collapsedDepthStack.pop();
+        }
+
+        const isHiddenByAncestorCollapse = collapsedDepthStack.length > 0;
+        if (isHiddenByAncestorCollapse) {
+            return;
+        }
+
+        closeExpandedAncestors(currentDepth, visibleRecords[visibleRecords.length - 1] || null);
+        visibleRecords.push(record);
+
+        if (record.__tree_has_children) {
+            if (isCollapsed) {
+                collapsedDepthStack.push(currentDepth);
+            } else {
+                expandedAncestorStack.push({
+                    record,
+                    depth: currentDepth,
+                    startVisibleIndex: visibleRecords.length - 1,
+                });
+            }
+        }
+    });
+
+    closeExpandedAncestors(-1, visibleRecords[visibleRecords.length - 1] || null);
+    return visibleRecords;
+}
+
 function refreshRecordSequence() {
-    records = assignRecordSequence(records);
+    records = buildTreeOrderedRecords(records);
 }
 
 function getCurrentTableName() {
@@ -169,6 +382,9 @@ function updateTitle() {
 function getFieldVisibilityKey() {
     return `field_visibility_${currentAppToken}_${currentTableId}`;
 }
+function getTreeCollapseStateKey() {
+    return `tree_collapsed_${currentAppToken}_${currentTableId}`;
+}
 function getFilterConditionsKey() {
     return `filter_conditions_${currentAppToken}_${currentTableId}`;
 }
@@ -180,6 +396,10 @@ function loadPersistedState() {
         hiddenFields = hidden ? new Set(JSON.parse(hidden)) : new Set();
     } catch { hiddenFields = new Set(); }
     try {
+        const collapsed = localStorage.getItem(getTreeCollapseStateKey());
+        collapsedTreeRecordIds = collapsed ? new Set(JSON.parse(collapsed)) : new Set();
+    } catch { collapsedTreeRecordIds = new Set(); }
+    try {
         const filters = localStorage.getItem(getFilterConditionsKey());
         filterConditions = filters ? JSON.parse(filters) : [];
     } catch { filterConditions = []; }
@@ -188,6 +408,11 @@ function loadPersistedState() {
 // 保存字段可见性到localStorage
 function persistFieldVisibility() {
     localStorage.setItem(getFieldVisibilityKey(), JSON.stringify([...hiddenFields]));
+}
+
+// 保存树折叠状态到localStorage
+function persistTreeCollapseState() {
+    localStorage.setItem(getTreeCollapseStateKey(), JSON.stringify([...collapsedTreeRecordIds]));
 }
 
 // 保存筛选条件到localStorage
@@ -666,6 +891,7 @@ function renderTable() {
     }
 
     const visibleFields = getVisibleFields();
+    const visibleRecords = getVisibleRecords(records);
     const currentTitle = escapeHtml(titleEl.textContent || '数据表详情');
 
     // 工具栏
@@ -725,22 +951,23 @@ function renderTable() {
 
     // 表体
     let bodyHtml = '';
-    if (!records || records.length === 0) {
+    if (!visibleRecords || visibleRecords.length === 0) {
         const colSpan = visibleFields.length + 2;
         bodyHtml = `<tr><td colspan="${colSpan}" style="text-align:center;color:#999;">暂无数据</td></tr>`;
     } else {
-        records.forEach((record) => {
+        visibleRecords.forEach((record) => {
             bodyHtml += buildRowHtml(record, visibleFields, colWidths);
         });
     }
 
     tableContainerEl.innerHTML = `
         ${toolbarHtml}
-        <div class="table-scroll-container">
+        <div class="table-scroll-container" id="tableScrollContainer">
             <table class="data-table">
                 <thead>${headerHtml}</thead>
                 <tbody>${bodyHtml}</tbody>
             </table>
+            <div class="tree-line-overlay" id="treeLineOverlay" aria-hidden="true"></div>
             <div class="table-end-tip" id="tableEndTip" style="display:${hasMore ? 'none' : 'block'}">没有更多了</div>
         </div>
     `;
@@ -763,7 +990,72 @@ function renderTable() {
 
     // 初始化列宽拖拽
     initColResize();
+    const scrollContainerEl = document.getElementById('tableScrollContainer');
+    if (scrollContainerEl) {
+        scrollContainerEl.addEventListener('scroll', () => {
+            requestAnimationFrame(() => {
+                syncTreeToggleLineHeights(visibleRecords);
+            });
+        }, { passive: true });
+    }
+    requestAnimationFrame(() => {
+        syncTreeToggleLineHeights(visibleRecords);
+    });
 }
+
+function syncTreeToggleLineHeights(visibleRecords = []) {
+    const scrollContainerEl = document.getElementById('tableScrollContainer');
+    const overlayEl = document.getElementById('treeLineOverlay');
+    if (!scrollContainerEl || !overlayEl) {
+        return;
+    }
+
+    overlayEl.innerHTML = '';
+    if (!Array.isArray(visibleRecords) || visibleRecords.length === 0) {
+        return;
+    }
+
+    const rowMap = new Map(
+        Array.from(document.querySelectorAll('.data-table tbody tr[data-record-id]')).map(row => [row.getAttribute('data-record-id'), row])
+    );
+    const gutterMap = new Map(
+        Array.from(document.querySelectorAll('.tree-toggle-gutter[data-record-id]')).map(gutter => [gutter.getAttribute('data-record-id'), gutter])
+    );
+    const containerRect = scrollContainerEl.getBoundingClientRect();
+
+    visibleRecords.forEach((record) => {
+        if (!record || !record.record_id || !record.__tree_has_children || record.__tree_is_collapsed) {
+            return;
+        }
+
+        const gutterEl = gutterMap.get(record.record_id);
+        const lastDescendantId = record.__tree_last_visible_descendant_record_id || '';
+        const lastRowEl = rowMap.get(lastDescendantId);
+        if (!gutterEl || !lastDescendantId || !lastRowEl) {
+            return;
+        }
+
+        const gutterRect = gutterEl.getBoundingClientRect();
+        const lastRowRect = lastRowEl.getBoundingClientRect();
+        const lineHeight = Math.max(0, Math.round(lastRowRect.bottom - gutterRect.bottom));
+        if (lineHeight <= 0) {
+            return;
+        }
+
+        const lineEl = document.createElement('span');
+        lineEl.className = 'tree-overlay-line';
+        lineEl.style.left = `${Math.round(gutterRect.left - containerRect.left + gutterRect.width / 2)}px`;
+        lineEl.style.top = `${Math.round(gutterRect.bottom - containerRect.top)}px`;
+        lineEl.style.height = `${lineHeight}px`;
+        overlayEl.appendChild(lineEl);
+    });
+}
+
+window.addEventListener('resize', () => {
+    requestAnimationFrame(() => {
+        syncTreeToggleLineHeights(getVisibleRecords(records));
+    });
+});
 
 // 构建单行HTML
 function buildRowHtml(record, visibleFields, colWidths) {
@@ -775,12 +1067,19 @@ function buildRowHtml(record, visibleFields, colWidths) {
     const recordIdPreviewAttr = record?.record_id ? ` data-preview-text="${encodeCellPreviewText(record.record_id)}"` : '';
     let html = `<tr data-record-id="${recordId}">`;
     html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
-    for (const field of visibleFields) {
+    for (const [fieldIndex, field] of visibleFields.entries()) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
         const cellValue = resolveFieldValueFromRecord(record, field);
         const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
-        const cellClassAttr = field.cellClassName ? ` class="${field.cellClassName}"` : '';
+        const cellClasses = [];
+        if (field.cellClassName) {
+            cellClasses.push(field.cellClassName);
+        }
+        if (fieldIndex === 0) {
+            cellClasses.push('tree-cell-td');
+        }
+        const cellClassAttr = cellClasses.length > 0 ? ` class="${cellClasses.join(' ')}"` : '';
         const recordKey = escapeHtml(record.record_id || '');
         const fieldKey = escapeHtml(fieldName);
         const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
@@ -788,7 +1087,17 @@ function buildRowHtml(record, visibleFields, colWidths) {
         const clickEditAttr = canFieldOpenCellModal(field)
             ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
-        html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '')}</td>`;
+        const cellContent = renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '');
+        const treeDepth = Number(record?.__tree_depth || 0);
+        const hasChildren = Boolean(record?.__tree_has_children);
+        const isCollapsed = Boolean(record?.__tree_is_collapsed);
+        const treeToggleHtml = hasChildren
+            ? `<span class="tree-toggle-gutter" data-record-id="${recordId}" style="--tree-depth:${treeDepth};"><button type="button" class="tree-toggle-btn ${isCollapsed ? 'is-collapsed' : 'is-expanded'}" onclick="window._tableDetail.toggleTreeRecord('${recordKey}'); event.stopPropagation();">${isCollapsed ? '&gt;' : '⌄'}</button></span>`
+            : `<span class="tree-toggle-gutter is-spacer" style="--tree-depth:${treeDepth};" aria-hidden="true"></span>`;
+        const contentHtml = fieldIndex === 0
+            ? `<div class="tree-cell-content" style="--tree-depth:${treeDepth};">${treeToggleHtml}<span class="tree-cell-value">${cellContent}</span></div>`
+            : cellContent;
+        html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${contentHtml}</td>`;
     }
     html += `<td class="action-col">
         <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
@@ -801,20 +1110,9 @@ function buildRowHtml(record, visibleFields, colWidths) {
 // 追加行（懒加载）
 function appendRows(newRecords) {
     if (!newRecords || newRecords.length === 0) return;
-    const appendedRecords = assignRecordSequence(newRecords, records.length);
-    records = records.concat(appendedRecords);
-    const visibleFields = getVisibleFields();
-
-    const tbody = document.querySelector('.data-table tbody');
-    if (!tbody) return;
-
-    // 移除"暂无数据"行
-    const emptyRow = tbody.querySelector('td[colspan]');
-    if (emptyRow) emptyRow.parentElement.remove();
-
-    appendedRecords.forEach((record) => {
-        tbody.insertAdjacentHTML('beforeend', buildRowHtml(record, visibleFields, getColWidths()));
-    });
+    const appendedRecords = prepareLoadedRecords(newRecords, getNextSourceOrderIndex(records));
+    records = buildTreeOrderedRecords(records.concat(appendedRecords));
+    renderTable();
 }
 
 // 更新底部状态栏
@@ -841,6 +1139,22 @@ function getCellValue(fields, fieldName) {
     return value;
 }
 
+function toggleTreeRecord(recordId) {
+    if (!recordId) {
+        return;
+    }
+    const targetRecord = records.find(record => record && record.record_id === recordId);
+    if (!targetRecord || !targetRecord.__tree_has_children) {
+        return;
+    }
+    if (collapsedTreeRecordIds.has(recordId)) {
+        collapsedTreeRecordIds.delete(recordId);
+    } else {
+        collapsedTreeRecordIds.add(recordId);
+    }
+    persistTreeCollapseState();
+    renderTable();
+}
 
 // 排序
 function sortBy(fieldName, direction) {
@@ -2061,6 +2375,7 @@ function refreshData() {
 // 暴露给HTML onclick
 window._tableDetail = {
     sortBy,
+    toggleTreeRecord,
     toggleSelectAll,
     toggleRowSelection,
     deleteRow,
