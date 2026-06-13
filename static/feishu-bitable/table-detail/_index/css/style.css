@@ -1111,6 +1111,99 @@
     min-width: 0;
 }
 
+.cell-edit-attachment {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-height: 140px;
+    padding: 16px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+.cell-edit-attachment.is-dragover {
+    border-color: #4f46e5;
+    background: #eef2ff;
+}
+
+.cell-edit-attachment-input {
+    display: none;
+}
+
+.cell-edit-attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cell-edit-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+.cell-edit-attachment-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    color: #111827;
+    word-break: break-all;
+}
+
+.cell-edit-attachment-remove,
+.cell-edit-attachment-trigger {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cell-edit-attachment-trigger {
+    align-self: flex-start;
+    padding: 9px 14px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cell-edit-attachment-trigger:hover {
+    background: #e0e7ff;
+}
+
+.cell-edit-attachment-remove {
+    padding: 6px 10px;
+    background: #fff1f2;
+    color: #e11d48;
+    font-size: 12px;
+}
+
+.cell-edit-attachment-remove:hover {
+    background: #ffe4e6;
+}
+
+.cell-edit-attachment-trigger:disabled,
+.cell-edit-attachment-remove:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cell-edit-attachment-status,
+.cell-edit-attachment-empty {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
 .cell-modal-body {
     padding: 20px;
     overflow-y: auto;

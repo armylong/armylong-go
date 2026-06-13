@@ -125,6 +125,7 @@ const SUPPORTED_WRITEBACK_EDITOR_TYPES = new Set([
     'email',
     'tel',
     'url',
+    'attachment',
 ]);
 
 export function renderCellValue(value, field = {}) {

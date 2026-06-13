@@ -6,6 +6,8 @@ import { getCachedRemoteTables } from '../../../_index/js/feishu-api.js';
 import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
+const FEISHU_UPLOAD_API_PATH = '/feishu/upload';
+const UPLOAD_ALL_MAX_SIZE = 20 * 1024 * 1024;
 
 // 关联字段类型（单选关联18、双向关联21）
 const RELATION_FIELD_TYPES_LOCAL = new Set([18, 21]);
@@ -47,6 +49,20 @@ function showFeishuError(prefix, error) {
             span.style.overflowY = 'auto';
         }
     }
+}
+
+// 上传接口请求封装
+// 统一处理multipart/form-data上传与后端返回码
+async function feishuUploadApi(formData) {
+    const response = await Auth.fetchWithAuth(FEISHU_UPLOAD_API_PATH, {
+        method: 'POST',
+        body: formData,
+    });
+    const result = await response.json().catch(() => ({ code: -1, message: '上传接口返回格式错误' }));
+    if (!response.ok || result.code < 0) {
+        throw new Error(result.message || result.msg || '上传失败');
+    }
+    return result.data || {};
 }
 
 const titleEl = document.getElementById('tableDetailTitle');
@@ -1436,6 +1452,140 @@ function convertEditorValueToFieldValue(field, editorValue, originalValue = '') 
     return buildTextareaEditorValue(editorValue, originalValue);
 }
 
+// 附件值归一化
+// 统一把接口返回值和上传后的前端值整理成可编辑结构
+function normalizeAttachmentItems(value) {
+    if (!value) {
+        return [];
+    }
+    const list = Array.isArray(value) ? value : [value];
+    return list
+        .filter(item => item && typeof item === 'object')
+        .map(item => ({
+            file_token: item.file_token || '',
+            name: item.name || item.file_name || '附件',
+            type: item.type || item.mime_type || '',
+            size: item.size || 0,
+            url: item.url || item.tmp_url || '',
+            tmp_url: item.tmp_url || item.url || '',
+        }));
+}
+
+function cloneAttachmentItems(items) {
+    return normalizeAttachmentItems(items).map(item => ({ ...item }));
+}
+
+function convertAttachmentItemsToWriteValue(items) {
+    return normalizeAttachmentItems(items).map(item => {
+        if (item.file_token) {
+            return { file_token: item.file_token };
+        }
+        return item;
+    });
+}
+
+function serializeFieldValueForWrite(field, value) {
+    const capabilities = getFieldCapabilities(field || {});
+    if (capabilities.editorType === 'attachment') {
+        return convertAttachmentItemsToWriteValue(value);
+    }
+    return value;
+}
+
+function serializeRecordFieldsForWrite(fields) {
+    const result = {};
+    Object.entries(fields || {}).forEach(([fieldName, value]) => {
+        const field = getFieldByName(fieldName, true);
+        result[fieldName] = serializeFieldValueForWrite(field, value);
+    });
+    return result;
+}
+
+function isImageAttachmentFile(fileName = '') {
+    return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(fileName);
+}
+
+function buildAttachmentUploadItem(file, fileToken) {
+    return {
+        file_token: fileToken || '',
+        name: file?.name || '附件',
+        type: file?.type || '',
+        size: file?.size || 0,
+        url: '',
+        tmp_url: '',
+    };
+}
+
+function buildUploadPrepareBody(file, tableToken) {
+    const parentType = isImageAttachmentFile(file?.name || '') ? 'bitable_image' : 'bitable_file';
+    return {
+        file_name: file.name,
+        parent_type: parentType,
+        parent_node: tableToken,
+        size: file.size,
+        extra: JSON.stringify({ drive_route_token: tableToken }),
+    };
+}
+
+async function uploadAttachmentFile(file, tableToken, onProgress) {
+    if (!(file instanceof File)) {
+        throw new Error('未获取到有效文件');
+    }
+    if (!tableToken) {
+        throw new Error('缺少表格 Token');
+    }
+    if (file.size <= UPLOAD_ALL_MAX_SIZE) {
+        onProgress?.(`正在上传 ${file.name}`);
+        const formData = new FormData();
+        formData.append('type', 'UploadAll');
+        formData.append('table_token', tableToken);
+        formData.append('file', file, file.name);
+        const data = await feishuUploadApi(formData);
+        if (!data.file_token) {
+            throw new Error('上传成功但未返回 file_token');
+        }
+        return buildAttachmentUploadItem(file, data.file_token);
+    }
+
+    onProgress?.(`正在预上传 ${file.name}`);
+    const prepareResult = await feishuProxyApi({
+        api_path: '/open-apis/drive/v1/media/upload_prepare',
+        http_method: 'POST',
+        body: buildUploadPrepareBody(file, tableToken),
+    });
+    const prepareData = prepareResult.data || {};
+    const uploadId = prepareData.upload_id || '';
+    const blockSize = Number(prepareData.block_size || 0);
+    const blockNum = Number(prepareData.block_num || 0);
+    if (!uploadId || blockSize <= 0 || blockNum <= 0) {
+        throw new Error('预上传成功但返回参数不完整');
+    }
+
+    let finalFileToken = '';
+    for (let seq = 0; seq < blockNum; seq += 1) {
+        const start = seq * blockSize;
+        const end = Math.min(start + blockSize, file.size);
+        const chunk = file.slice(start, end);
+        onProgress?.(`正在上传 ${file.name}（${seq + 1}/${blockNum}）`);
+        const formData = new FormData();
+        formData.append('type', 'UploadMultipart');
+        formData.append('table_token', tableToken);
+        formData.append('upload_id', uploadId);
+        formData.append('seq', String(seq));
+        formData.append('block_num', String(blockNum));
+        formData.append('file', chunk, file.name);
+        const data = await feishuUploadApi(formData);
+        if (data.done && data.file_token) {
+            finalFileToken = data.file_token;
+        }
+    }
+
+    if (!finalFileToken) {
+        throw new Error('分片上传完成但未返回 file_token');
+    }
+    return buildAttachmentUploadItem(file, finalFileToken);
+}
+
 function renderSharedCellValue(value, field, emptyText = '空') {
     const html = renderCellValue(value, field);
     return html || `<span class="cell-empty-value">${escapeHtml(emptyText)}</span>`;
@@ -1522,7 +1672,155 @@ function buildEditableFieldWidgetControlHtml(field, capabilities) {
         `;
     }
 
+    if (capabilities.editorType === 'attachment') {
+        return `
+            <div class="cell-edit-attachment" data-attachment-editor>
+                <input class="cell-edit-attachment-input" data-attachment-input type="file" multiple />
+                <div class="cell-edit-attachment-list" data-attachment-list></div>
+                <button type="button" class="cell-edit-attachment-trigger" data-attachment-trigger>+ 添加本地文件</button>
+                <div class="cell-edit-attachment-status" data-attachment-status>拖拽文件到这里，或点击上方按钮上传</div>
+            </div>
+        `;
+    }
+
     return `<textarea class="form-input cell-edit-textarea" data-editor-control="textarea" rows="1"></textarea>`;
+}
+
+function renderAttachmentFieldWidget(widgetEl) {
+    const items = cloneAttachmentItems(widgetEl._attachmentItems || []);
+    const isUploading = Boolean(widgetEl._attachmentUploading);
+    const listEl = widgetEl.querySelector('[data-attachment-list]');
+    const statusEl = widgetEl.querySelector('[data-attachment-status]');
+    const inputEl = widgetEl.querySelector('[data-attachment-input]');
+    const triggerEl = widgetEl.querySelector('[data-attachment-trigger]');
+    if (!listEl || !statusEl || !inputEl || !triggerEl) {
+        return;
+    }
+
+    widgetEl.setAttribute('data-uploading', isUploading ? 'true' : 'false');
+    inputEl.disabled = isUploading;
+    triggerEl.disabled = isUploading;
+
+    listEl.innerHTML = items.length > 0
+        ? items.map((item, index) => `
+            <div class="cell-edit-attachment-item">
+                <div class="cell-edit-attachment-name">${escapeHtml(item.name || '附件')}</div>
+                <button type="button" class="cell-edit-attachment-remove" data-attachment-remove="${index}" ${isUploading ? 'disabled' : ''}>删除</button>
+            </div>
+        `).join('')
+        : '<div class="cell-edit-attachment-empty">暂无文件</div>';
+
+    if (widgetEl._attachmentStatusText) {
+        statusEl.textContent = widgetEl._attachmentStatusText;
+    } else {
+        statusEl.textContent = isUploading ? '文件上传中，请稍候...' : '拖拽文件到这里，或点击上方按钮上传';
+    }
+}
+
+function dispatchAttachmentWidgetChange(widgetEl) {
+    widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function bindAttachmentFieldWidget(widgetEl) {
+    const inputEl = widgetEl.querySelector('[data-attachment-input]');
+    const triggerEl = widgetEl.querySelector('[data-attachment-trigger]');
+    const editorEl = widgetEl.querySelector('[data-attachment-editor]');
+    if (!inputEl || !triggerEl || !editorEl) {
+        return;
+    }
+
+    triggerEl.onclick = () => {
+        if (!widgetEl._attachmentUploading) {
+            inputEl.click();
+        }
+    };
+
+    inputEl.onchange = async () => {
+        const files = Array.from(inputEl.files || []);
+        inputEl.value = '';
+        if (files.length === 0) {
+            return;
+        }
+        await handleAttachmentFilesSelected(widgetEl, files);
+    };
+
+    editorEl.ondragover = (event) => {
+        event.preventDefault();
+        if (!widgetEl._attachmentUploading) {
+            editorEl.classList.add('is-dragover');
+        }
+    };
+    editorEl.ondragleave = (event) => {
+        if (!editorEl.contains(event.relatedTarget)) {
+            editorEl.classList.remove('is-dragover');
+        }
+    };
+    editorEl.ondrop = async (event) => {
+        event.preventDefault();
+        editorEl.classList.remove('is-dragover');
+        if (widgetEl._attachmentUploading) {
+            return;
+        }
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (files.length === 0) {
+            return;
+        }
+        await handleAttachmentFilesSelected(widgetEl, files);
+    };
+
+    for (const removeBtn of widgetEl.querySelectorAll('[data-attachment-remove]')) {
+        removeBtn.onclick = () => {
+            if (widgetEl._attachmentUploading) {
+                return;
+            }
+            const index = Number(removeBtn.getAttribute('data-attachment-remove'));
+            const items = cloneAttachmentItems(widgetEl._attachmentItems || []);
+            if (Number.isNaN(index) || index < 0 || index >= items.length) {
+                return;
+            }
+            items.splice(index, 1);
+            widgetEl._attachmentItems = items;
+            widgetEl._attachmentStatusText = '';
+            renderAttachmentFieldWidget(widgetEl);
+            bindAttachmentFieldWidget(widgetEl);
+            dispatchAttachmentWidgetChange(widgetEl);
+        };
+    }
+}
+
+async function handleAttachmentFilesSelected(widgetEl, files) {
+    if (widgetEl._attachmentUploading) {
+        return;
+    }
+
+    widgetEl._attachmentUploading = true;
+    renderAttachmentFieldWidget(widgetEl);
+    bindAttachmentFieldWidget(widgetEl);
+
+    try {
+        const nextItems = cloneAttachmentItems(widgetEl._attachmentItems || []);
+        for (let index = 0; index < files.length; index += 1) {
+            const file = files[index];
+            const uploadedItem = await uploadAttachmentFile(file, currentAppToken, (message) => {
+                widgetEl._attachmentStatusText = `${message}（${index + 1}/${files.length}）`;
+                renderAttachmentFieldWidget(widgetEl);
+            });
+            nextItems.push(uploadedItem);
+            widgetEl._attachmentItems = nextItems;
+            renderAttachmentFieldWidget(widgetEl);
+        }
+        widgetEl._attachmentStatusText = `已上传 ${files.length} 个文件`;
+        showToast('文件上传成功', 'success');
+        dispatchAttachmentWidgetChange(widgetEl);
+    } catch (error) {
+        console.error('上传附件失败:', error);
+        widgetEl._attachmentStatusText = error.message || '上传失败';
+        showToast(widgetEl._attachmentStatusText, 'error');
+    } finally {
+        widgetEl._attachmentUploading = false;
+        renderAttachmentFieldWidget(widgetEl);
+        bindAttachmentFieldWidget(widgetEl);
+    }
 }
 
 function hydrateSharedFieldWidget(widgetEl, field, value) {
@@ -1596,6 +1894,15 @@ function hydrateSharedFieldWidget(widgetEl, field, value) {
         return;
     }
 
+    if (capabilities.editorType === 'attachment') {
+        widgetEl._attachmentItems = cloneAttachmentItems(value);
+        widgetEl._attachmentUploading = false;
+        widgetEl._attachmentStatusText = '';
+        renderAttachmentFieldWidget(widgetEl);
+        bindAttachmentFieldWidget(widgetEl);
+        return;
+    }
+
     const textarea = widgetEl.querySelector('.cell-edit-textarea');
     if (textarea) {
         textarea.value = convertFieldValueToEditorValue(field, value);
@@ -1654,6 +1961,10 @@ function readSharedFieldWidgetValue(widgetEl, field, originalValue = '') {
         return { link, text: text || link };
     }
 
+    if (capabilities.editorType === 'attachment') {
+        return cloneAttachmentItems(widgetEl._attachmentItems || originalValue);
+    }
+
     const textarea = widgetEl.querySelector('.cell-edit-textarea');
     if (!textarea) {
         return originalValue;
@@ -1683,6 +1994,10 @@ function collectRecordFormValues(containerSelector, omitEmpty = false) {
 
 function isFieldValueEmpty(value) {
     return value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+}
+
+function hasUploadingFieldWidgets(containerSelector) {
+    return Boolean(document.querySelector(`${containerSelector} [data-field-widget][data-uploading="true"]`));
 }
 
 function autoResizeTextarea(el) {
@@ -1822,7 +2137,12 @@ function openCreateModal() {
 }
 
 async function saveCreate() {
+    if (hasUploadingFieldWidgets('#createModalBody')) {
+        showToast('文件上传中，请稍后再保存', 'warning');
+        return;
+    }
     const fields = collectRecordFormValues('#createModalBody', true);
+    const requestFields = serializeRecordFieldsForWrite(fields);
 
     showLoading();
     try {
@@ -1830,7 +2150,7 @@ async function saveCreate() {
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records`,
             http_method: 'POST',
             body: {
-                fields,
+                fields: requestFields,
             },
         });
         showToast('创建成功', 'success');
@@ -2015,8 +2335,13 @@ async function editRow(recordId) {
 
 async function saveEdit() {
     if (!editingRecordId) return;
+    if (hasUploadingFieldWidgets('#editModalBody')) {
+        showToast('文件上传中，请稍后再保存', 'warning');
+        return;
+    }
 
     const fields = collectRecordFormValues('#editModalBody');
+    const requestFields = serializeRecordFieldsForWrite(fields);
 
     showLoading();
     try {
@@ -2024,7 +2349,7 @@ async function saveEdit() {
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${editingRecordId}`,
             http_method: 'PUT',
             body: {
-                fields,
+                fields: requestFields,
             },
         });
         showToast('更新成功', 'success');
@@ -2224,8 +2549,13 @@ async function saveCellEdit() {
     if (!isEditableField(cellModalEditState.field || {})) {
         return;
     }
+    if (hasUploadingFieldWidgets('#cellModalBody')) {
+        showToast('文件上传中，请稍后再保存', 'warning');
+        return;
+    }
 
     const fieldValue = readCellEditorValue();
+    const requestValue = serializeFieldValueForWrite(cellModalEditState.field || {}, fieldValue);
     const nextRawValue = formatCellRawValue(fieldValue);
     if (isCellEditorValueUnchanged(fieldValue)) {
         closeCellModal();
@@ -2239,7 +2569,7 @@ async function saveCellEdit() {
             http_method: 'PUT',
             body: {
                 fields: {
-                    [cellModalEditState.fieldName]: fieldValue,
+                    [cellModalEditState.fieldName]: requestValue,
                 },
             },
         });
