@@ -1021,6 +1021,11 @@
     border-top: 1px solid #eee;
 }
 
+#addBitableModal .modal-content {
+    width: 96%;
+    max-width: 1000px;
+}
+
 @media (max-width: 768px) {
     .sidebar {
         width: 60px;
