@@ -477,6 +477,7 @@ function advancePageSizeStrategy() {
 async function loadRecords(isAppend = false) {
     if (isLoadingRecords) return;
     isLoadingRecords = true;
+    let shouldAutoLoadNext = false;
 
     const visibleFields = getVisibleFields();
 
@@ -551,6 +552,7 @@ async function loadRecords(isAppend = false) {
         if (items.length > 0 && hasMore) {
             advancePageSizeStrategy();
         }
+        shouldAutoLoadNext = hasMore;
         // 构建关联记录查找表并更新DOM中的关联tag
         buildRelationLookupAndUpdate();
     } catch (error) {
@@ -564,9 +566,11 @@ async function loadRecords(isAppend = false) {
         if (loadingRow) loadingRow.remove();
         isLoadingRecords = false;
         updateStatusBar();
-        // 加载完成后检查是否需要继续加载
-        const scrollContainer = document.querySelector('.table-scroll-container');
-        checkAutoLoad(scrollContainer);
+        if (shouldAutoLoadNext) {
+            requestAnimationFrame(() => {
+                loadRecords(true);
+            });
+        }
     }
 }
 
@@ -757,8 +761,6 @@ function renderTable() {
         }
     }
 
-    // 绑定滚动监听
-    setupScrollListener();
     // 初始化列宽拖拽
     initColResize();
 }
@@ -815,51 +817,11 @@ function appendRows(newRecords) {
     });
 }
 
-// 获取懒加载触发阈值
-function getLazyLoadThreshold() {
-    const rows = document.querySelectorAll('.data-table tbody tr');
-    if (rows.length < 2) return 1000;
-    const sampleRows = Array.from(rows).slice(-5);
-    const totalHeight = sampleRows.reduce((sum, row) => sum + row.offsetHeight, 0);
-    const avgHeight = totalHeight / sampleRows.length;
-    return avgHeight * 1000;
-}
-
-// 滚动监听
-function setupScrollListener() {
-    const scrollContainer = document.querySelector('.table-scroll-container');
-    if (!scrollContainer) return;
-
-    scrollContainer.addEventListener('scroll', () => {
-        if (!hasMore || isLoadingRecords) return;
-        const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
-        const threshold = getLazyLoadThreshold();
-        if (scrollHeight - scrollTop - clientHeight < threshold) {
-            loadRecords(true);
-        }
-    });
-
-    checkAutoLoad(scrollContainer);
-}
-
-// 检查是否需要自动加载
-function checkAutoLoad(scrollContainer) {
-    if (!scrollContainer || !hasMore || isLoadingRecords) return;
-    requestAnimationFrame(() => {
-        if (!hasMore || isLoadingRecords) return;
-        const { scrollHeight, scrollTop, clientHeight } = scrollContainer;
-        const threshold = getLazyLoadThreshold();
-        if (scrollHeight - scrollTop - clientHeight < threshold) {
-            loadRecords(true);
-        }
-    });
-}
-
 // 更新底部状态栏
 function updateStatusBar() {
     const bar = document.getElementById('statusBar');
     if (!bar) return;
-    bar.textContent = `共 ${totalRecords} 条记录，已加载 ${records.length} 条${hasMore ? '，滚动加载更多' : ''}`;
+    bar.textContent = `共 ${totalRecords} 条记录，已加载 ${records.length} 条${hasMore ? '，自动加载中' : '，已全部加载'}`;
 
     const endTip = document.getElementById('tableEndTip');
     if (endTip) {
