@@ -61,7 +61,8 @@ let primaryFieldName = '';
 
 // 懒加载状态
 let nextPageToken = '';
-const pageSize = 500;
+const pageSizeSteps = [50, 100, 200, 500];
+let currentPageSizeIndex = 0;
 let totalRecords = 0;
 let hasMore = false;
 
@@ -84,6 +85,9 @@ let editingRecordFields = null;
 
 // 当前打开的浮层类型：'fieldConfig' | 'filter' | null
 let activePopoverType = null;
+let cellPreviewEl = null;
+let cellPreviewHideTimer = null;
+let cellPreviewAnchorEl = null;
 
 const VIRTUAL_FIELD_DEFINITIONS = [
     {
@@ -294,6 +298,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 抽屉拖拽调宽初始化
     initDrawerResize('editDrawerResize', 'editModal');
     initDrawerResize('createDrawerResize', 'createModal');
+    setupCellPreview();
 
     await renderSidebar();
     updateTitle();
@@ -318,6 +323,7 @@ async function loadFields() {
         primaryFieldName = primaryField ? primaryField.field_name : '';
         fieldList = mergeFieldsWithVirtual(remoteFields.filter(field => field.field_name));
         updateTitle();
+        resetPageSizeStrategy();
         await loadRecords();
     } catch (error) {
         console.error('加载字段列表失败:', error);
@@ -334,6 +340,176 @@ function getFields(includeVirtual = false) {
 // 获取可见字段列表（排除隐藏的）
 function getVisibleFields() {
     return getFields(true).filter(f => !hiddenFields.has(f.field_name));
+}
+
+function encodeCellPreviewText(text) {
+    return encodeURIComponent(text || '');
+}
+
+function decodeCellPreviewText(text) {
+    try {
+        return decodeURIComponent(text || '');
+    } catch {
+        return text || '';
+    }
+}
+
+function ensureCellPreview() {
+    if (cellPreviewEl) {
+        return cellPreviewEl;
+    }
+    const preview = document.createElement('div');
+    preview.id = 'cellPreview';
+    preview.className = 'cell-preview';
+    preview.innerHTML = '<div class="cell-preview-header"><div class="cell-preview-tip">点击复制</div></div><div class="cell-preview-content"></div>';
+    preview.addEventListener('mouseenter', () => {
+        if (cellPreviewHideTimer) {
+            clearTimeout(cellPreviewHideTimer);
+            cellPreviewHideTimer = null;
+        }
+    });
+    preview.addEventListener('mouseleave', (event) => {
+        const relatedTarget = event.relatedTarget;
+        if (cellPreviewAnchorEl && relatedTarget && cellPreviewAnchorEl.contains(relatedTarget)) {
+            return;
+        }
+        scheduleHideCellPreview();
+    });
+    preview.addEventListener('click', () => {
+        const copyText = preview.dataset.copyText || '';
+        const tip = preview.querySelector('.cell-preview-tip');
+        if (!copyText) {
+            return;
+        }
+        navigator.clipboard.writeText(copyText).then(() => {
+            if (tip) {
+                tip.textContent = '已复制';
+                tip.classList.add('is-copied');
+            }
+        }).catch(() => {
+            if (tip) {
+                tip.textContent = '复制失败';
+                tip.classList.remove('is-copied');
+            }
+        });
+    });
+    document.body.appendChild(preview);
+    cellPreviewEl = preview;
+    return preview;
+}
+
+function positionCellPreview(anchorEl) {
+    const preview = ensureCellPreview();
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const gap = 0;
+    preview.style.maxWidth = `${Math.min(520, window.innerWidth - 24)}px`;
+    preview.style.left = '12px';
+    preview.style.top = '12px';
+    const previewRect = preview.getBoundingClientRect();
+    let left = anchorRect.right + gap;
+    if (left + previewRect.width > window.innerWidth - 12) {
+        left = anchorRect.left - previewRect.width - gap;
+    }
+    if (left < 12) {
+        left = Math.max(12, Math.min(anchorRect.left, window.innerWidth - previewRect.width - 12));
+    }
+    let top = anchorRect.top;
+    if (top + previewRect.height > window.innerHeight - 12) {
+        top = window.innerHeight - previewRect.height - 12;
+    }
+    if (top < 12) {
+        top = 12;
+    }
+    preview.style.left = `${left}px`;
+    preview.style.top = `${top}px`;
+}
+
+function hideCellPreview() {
+    if (cellPreviewHideTimer) {
+        clearTimeout(cellPreviewHideTimer);
+        cellPreviewHideTimer = null;
+    }
+    if (cellPreviewEl) {
+        cellPreviewEl.classList.remove('show');
+        cellPreviewEl.dataset.copyText = '';
+    }
+    cellPreviewAnchorEl = null;
+}
+
+function scheduleHideCellPreview() {
+    if (cellPreviewHideTimer) {
+        clearTimeout(cellPreviewHideTimer);
+    }
+    cellPreviewHideTimer = setTimeout(() => {
+        hideCellPreview();
+    }, 120);
+}
+
+function showCellPreview(anchorEl) {
+    const previewText = decodeCellPreviewText(anchorEl.getAttribute('data-preview-text') || '');
+    if (!previewText) {
+        hideCellPreview();
+        return;
+    }
+    if (cellPreviewHideTimer) {
+        clearTimeout(cellPreviewHideTimer);
+        cellPreviewHideTimer = null;
+    }
+    const preview = ensureCellPreview();
+    const content = preview.querySelector('.cell-preview-content');
+    const tip = preview.querySelector('.cell-preview-tip');
+    if (content) {
+        content.textContent = previewText;
+    }
+    if (tip) {
+        tip.textContent = '点击复制';
+        tip.classList.remove('is-copied');
+    }
+    preview.dataset.copyText = previewText;
+    preview.classList.add('show');
+    cellPreviewAnchorEl = anchorEl;
+    positionCellPreview(anchorEl);
+}
+
+function setupCellPreview() {
+    ensureCellPreview();
+    document.addEventListener('mouseover', (event) => {
+        const cell = event.target.closest('.data-table td[data-preview-text]');
+        if (!cell) {
+            return;
+        }
+        showCellPreview(cell);
+    });
+    document.addEventListener('mouseout', (event) => {
+        const cell = event.target.closest('.data-table td[data-preview-text]');
+        if (!cell) {
+            return;
+        }
+        const relatedTarget = event.relatedTarget;
+        if (cell.contains(relatedTarget)) {
+            return;
+        }
+        if (cellPreviewEl && relatedTarget && cellPreviewEl.contains(relatedTarget)) {
+            return;
+        }
+        scheduleHideCellPreview();
+    });
+    window.addEventListener('scroll', hideCellPreview, true);
+    window.addEventListener('resize', hideCellPreview);
+}
+
+function getCurrentPageSize() {
+    return pageSizeSteps[currentPageSizeIndex] || pageSizeSteps[pageSizeSteps.length - 1];
+}
+
+function resetPageSizeStrategy() {
+    currentPageSizeIndex = 0;
+}
+
+function advancePageSizeStrategy() {
+    if (currentPageSizeIndex < pageSizeSteps.length - 1) {
+        currentPageSizeIndex += 1;
+    }
 }
 
 // 加载记录数据（isAppend=true时追加行，否则重新渲染）
@@ -358,7 +534,7 @@ async function loadRecords(isAppend = false) {
         const reqBody = {
             api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/search`,
             http_method: 'POST',
-            query: { page_size: pageSize },
+            query: { page_size: getCurrentPageSize() },
         };
 
         // 分页token
@@ -410,6 +586,9 @@ async function loadRecords(isAppend = false) {
         } else {
             records = assignRecordSequence(items || []);
             renderTable();
+        }
+        if (items.length > 0 && hasMore) {
+            advancePageSizeStrategy();
         }
         // 构建关联记录查找表并更新DOM中的关联tag
         buildRelationLookupAndUpdate();
@@ -514,6 +693,7 @@ async function buildRelationLookupAndUpdate() {
 
 // 渲染表格
 function renderTable() {
+    hideCellPreview();
     refreshRecordSequence();
     if (!getFields(true) || getFields(true).length === 0) {
         tableContainerEl.innerHTML = '<div class="table-detail-empty">暂无字段</div>';
@@ -638,14 +818,12 @@ function buildRowHtml(record, visibleFields, colWidths) {
         const cellClassAttr = field.cellClassName ? ` class="${field.cellClassName}"` : '';
         const recordKey = escapeHtml(record.record_id || '');
         const fieldKey = escapeHtml(fieldName);
-        const cellTitle = escapeHtml(getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '');
-        const clickAttr = canFieldCopyOnClick(field)
-            ? ` onclick="window._tableDetail.handleCellClick('${recordKey}', '${fieldKey}')"`
+        const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
+        const previewAttr = previewText ? ` data-preview-text="${encodeCellPreviewText(previewText)}"` : '';
+        const clickEditAttr = canFieldOpenCellModal(field)
+            ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
-        const dblclickAttr = canFieldOpenCellModal(field)
-            ? ` ondblclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
-            : '';
-        html += `<td${cellClassAttr} title="${cellTitle}"${widthStyle}${clickAttr}${dblclickAttr}>${renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '')}</td>`;
+        html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '')}</td>`;
     }
     html += `<td class="action-col">
         <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
@@ -749,6 +927,7 @@ function sortBy(fieldName, direction) {
         currentSortOrder = direction;
     }
     nextPageToken = '';
+    resetPageSizeStrategy();
     selectedRecordIds.clear();
     loadRecords();
 }
@@ -924,6 +1103,7 @@ function onFilterValueBlur(idx, value) {
 
 function applyFilter() {
     nextPageToken = '';
+    resetPageSizeStrategy();
     selectedRecordIds.clear();
     // 更新筛选按钮状态
     const btn = document.getElementById('btnFilter');
@@ -1937,6 +2117,7 @@ function closeCellModal() {
 // 刷新
 function refreshData() {
     nextPageToken = '';
+    resetPageSizeStrategy();
     currentSortField = '';
     currentSortOrder = '';
     filterConditions = [];
