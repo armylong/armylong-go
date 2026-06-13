@@ -91,23 +91,6 @@ let cellPreviewAnchorEl = null;
 
 const VIRTUAL_FIELD_DEFINITIONS = [
     {
-        field_name: '#',
-        type: 'text',
-        _virtual: true,
-        virtual_key: 'row_index',
-        sortable: false,
-        filterable: false,
-        visibleInFieldConfig: true,
-        visibleInForm: true,
-        copyable: true,
-        openModalOnDoubleClick: false,
-        headerClassName: 'col-row-index',
-        cellClassName: 'col-row-index',
-        resolveValue(record) {
-            return record?.__virtual_row_index || '';
-        },
-    },
-    {
         field_name: 'record_id',
         type: 'text',
         _virtual: true,
@@ -154,10 +137,6 @@ function isFieldVisibleInForm(field = {}) {
 
 function canFieldUseClientFilter(field = {}) {
     return !isVirtualField(field) || field.filterable === true;
-}
-
-function canFieldCopyOnClick(field = {}) {
-    return !isVirtualField(field) || field.copyable !== false;
 }
 
 function canFieldOpenCellModal(field = {}) {
@@ -808,8 +787,9 @@ function buildRowHtml(record, visibleFields, colWidths) {
     if (!colWidths) colWidths = {};
     const recordId = escapeHtml(record.record_id || '');
     const isChecked = selectedRecordIds.has(record.record_id || '');
+    const rowIndexText = escapeHtml(String(record?.__virtual_row_index || ''));
     let html = `<tr data-record-id="${recordId}">`;
-    html += `<td class="checkbox-col"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)"></td>`;
+    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
     for (const field of visibleFields) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
@@ -1622,11 +1602,20 @@ function closeCreateModal() {
 
 // ===== 选中管理 =====
 
+function updateRowSelectionCellState(checkbox) {
+    const cell = checkbox ? checkbox.closest('.checkbox-col') : null;
+    if (!cell) {
+        return;
+    }
+    cell.classList.toggle('is-selected', Boolean(checkbox.checked));
+}
+
 function toggleSelectAll(checkbox) {
     const isChecked = checkbox.checked;
     const rowCheckboxes = document.querySelectorAll('.row-checkbox');
     rowCheckboxes.forEach(cb => {
         cb.checked = isChecked;
+        updateRowSelectionCellState(cb);
         const recordId = cb.getAttribute('data-record-id');
         if (isChecked) {
             selectedRecordIds.add(recordId);
@@ -1639,6 +1628,7 @@ function toggleSelectAll(checkbox) {
 
 function toggleRowSelection(checkbox) {
     const recordId = checkbox.getAttribute('data-record-id');
+    updateRowSelectionCellState(checkbox);
     if (checkbox.checked) {
         selectedRecordIds.add(recordId);
     } else {

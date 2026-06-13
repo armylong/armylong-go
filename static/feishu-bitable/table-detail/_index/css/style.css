@@ -406,9 +406,11 @@
     background: #fff;
 }
 
-/* checkbox列 sticky左侧 */
+/* 选择列 sticky左侧 */
 .checkbox-col {
-    width: 40px;
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
     text-align: center;
     position: sticky;
     left: 0;
@@ -422,24 +424,53 @@
     z-index: 3;
 }
 
-.data-table tr:hover td.checkbox-col {
+.data-table tr:hover td.checkbox-col,
+.data-table td.checkbox-col.is-selected,
+.data-table td.checkbox-col:focus-within {
     background: #f8f9fa;
 }
 
-.checkbox-col input[type="checkbox"] {
+.row-select-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 20px;
+}
+
+.row-index-label {
+    font-size: 12px;
+    color: #888;
+    line-height: 1;
+    transition: opacity 0.15s ease;
+}
+
+.row-checkbox-wrapper {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.row-checkbox {
     width: 16px;
     height: 16px;
     cursor: pointer;
 }
 
-/* 序号列 */
-.col-row-index {
-    width: 72px;
-    min-width: 72px;
-    max-width: 72px;
-    text-align: center;
-    font-size: 12px;
-    color: #888;
+.data-table tr:hover .checkbox-col .row-index-label,
+.data-table td.checkbox-col.is-selected .row-index-label,
+.data-table td.checkbox-col:focus-within .row-index-label {
+    opacity: 0;
+}
+
+.data-table tr:hover .checkbox-col .row-checkbox-wrapper,
+.data-table td.checkbox-col.is-selected .row-checkbox-wrapper,
+.data-table td.checkbox-col:focus-within .row-checkbox-wrapper {
+    opacity: 1;
 }
 
 /* record_id列 */
