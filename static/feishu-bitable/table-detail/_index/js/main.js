@@ -89,25 +89,7 @@ let cellPreviewEl = null;
 let cellPreviewHideTimer = null;
 let cellPreviewAnchorEl = null;
 
-const VIRTUAL_FIELD_DEFINITIONS = [
-    {
-        field_name: 'record_id',
-        type: 'text',
-        _virtual: true,
-        virtual_key: 'record_id',
-        sortable: false,
-        filterable: false,
-        visibleInFieldConfig: true,
-        visibleInForm: true,
-        copyable: true,
-        openModalOnDoubleClick: false,
-        headerClassName: 'col-record-id',
-        cellClassName: 'col-record-id',
-        resolveValue(record) {
-            return record?.record_id || '';
-        },
-    },
-];
+const VIRTUAL_FIELD_DEFINITIONS = [];
 
 function getVirtualFieldDefinitions() {
     return VIRTUAL_FIELD_DEFINITIONS.map(field => ({ ...field }));
@@ -788,8 +770,9 @@ function buildRowHtml(record, visibleFields, colWidths) {
     const recordId = escapeHtml(record.record_id || '');
     const isChecked = selectedRecordIds.has(record.record_id || '');
     const rowIndexText = escapeHtml(String(record?.__virtual_row_index || ''));
+    const recordIdPreviewAttr = record?.record_id ? ` data-preview-text="${encodeCellPreviewText(record.record_id)}"` : '';
     let html = `<tr data-record-id="${recordId}">`;
-    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
+    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
     for (const field of visibleFields) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
