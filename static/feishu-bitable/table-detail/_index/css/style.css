@@ -877,33 +877,47 @@
 
 /* 单选/多选选项按钮：无边框无背景，让内层cell-tag作为视觉主体 */
 .shared-field-option {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
     cursor: pointer;
-    transition: box-shadow 0.2s ease;
+}
+
+.shared-field-choice-input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.shared-field-option-visual {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
 }
 
 /* hover和active的视觉指示直接打在内层cell-tag上，紧贴标签 */
 .shared-field-option:hover .cell-tag,
 .shared-field-option:hover .cell-tag-user,
-.shared-field-option:hover .cell-tag-relation {
+.shared-field-option:hover .cell-tag-relation,
+.shared-field-option:hover .shared-field-option-empty {
     box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.25);
 }
 
-.shared-field-option.is-active .cell-tag,
-.shared-field-option.is-active .cell-tag-user,
-.shared-field-option.is-active .cell-tag-relation {
+.shared-field-choice-input:checked + .shared-field-option-visual .cell-tag,
+.shared-field-choice-input:checked + .shared-field-option-visual .cell-tag-user,
+.shared-field-choice-input:checked + .shared-field-option-visual .cell-tag-relation,
+.shared-field-choice-input:checked + .shared-field-option-visual.shared-field-option-empty {
     box-shadow: 0 0 0 2px #4f46e5, 0 0 0 4px rgba(79, 70, 229, 0.18);
 }
 
 .shared-field-option .cell-tag,
 .shared-field-option .cell-tag-user,
-.shared-field-option .cell-tag-relation {
+.shared-field-option .cell-tag-relation,
+.shared-field-option-empty {
     margin: 0;
     pointer-events: none;
     transition: box-shadow 0.2s ease;
@@ -913,6 +927,8 @@
     padding: 8px 12px;
     font-size: 13px;
     color: #6b7280;
+    background: #fff;
+    border: 1px solid #d1d5db;
 }
 
 .cell-empty-value {

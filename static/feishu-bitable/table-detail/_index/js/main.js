@@ -1223,12 +1223,16 @@ function buildSharedFieldWidgetHtml(field, value, options = {}) {
 
 function buildEditableFieldWidgetControlHtml(field, capabilities) {
     const options = Array.isArray(field?.property?.options) ? field.property.options : [];
+    const choiceName = `field-choice-${encodeURIComponent(field?.field_name || 'field')}`;
 
     if (capabilities.editorType === 'single-select') {
         return `
             <div class="shared-field-option-list" data-field-input>
-                <button type="button" class="shared-field-option shared-field-option-empty" data-option-value="">空</button>
-                ${options.map(option => `<button type="button" class="shared-field-option" data-option-value="${escapeHtml(option.name || '')}">${renderSharedCellValue(option.name || '', field, option.name || '')}</button>`).join('')}
+                <label class="shared-field-option">
+                    <input type="radio" class="shared-field-choice-input" data-editor-control="single-select" name="${choiceName}" data-option-value="" />
+                    <span class="shared-field-option-visual shared-field-option-empty">空</span>
+                </label>
+                ${options.map(option => `<label class="shared-field-option"><input type="radio" class="shared-field-choice-input" data-editor-control="single-select" name="${choiceName}" data-option-value="${escapeHtml(option.name || '')}" /><span class="shared-field-option-visual">${renderSharedCellValue(option.name || '', field, option.name || '')}</span></label>`).join('')}
             </div>
         `;
     }
@@ -1236,7 +1240,7 @@ function buildEditableFieldWidgetControlHtml(field, capabilities) {
     if (capabilities.editorType === 'multi-select') {
         return `
             <div class="shared-field-option-list" data-field-input>
-                ${options.map(option => `<button type="button" class="shared-field-option" data-option-value="${escapeHtml(option.name || '')}">${renderSharedCellValue(option.name || '', field, option.name || '')}</button>`).join('')}
+                ${options.map(option => `<label class="shared-field-option"><input type="checkbox" class="shared-field-choice-input" data-editor-control="multi-select" data-option-value="${escapeHtml(option.name || '')}" /><span class="shared-field-option-visual">${renderSharedCellValue(option.name || '', field, option.name || '')}</span></label>`).join('')}
             </div>
         `;
     }
@@ -1293,23 +1297,16 @@ function hydrateSharedFieldWidget(widgetEl, field, value) {
 
     if (capabilities.editorType === 'single-select') {
         const currentValue = typeof value === 'string' ? value : '';
-        widgetEl.querySelectorAll('.shared-field-option').forEach(optionEl => {
-            optionEl.classList.toggle('is-active', (optionEl.getAttribute('data-option-value') || '') === currentValue);
-            optionEl.onclick = () => {
-                widgetEl.querySelectorAll('.shared-field-option').forEach(item => item.classList.remove('is-active'));
-                optionEl.classList.add('is-active');
-            };
+        widgetEl.querySelectorAll('.shared-field-choice-input').forEach(inputEl => {
+            inputEl.checked = (inputEl.getAttribute('data-option-value') || '') === currentValue;
         });
         return;
     }
 
     if (capabilities.editorType === 'multi-select') {
         const selectedValues = Array.isArray(value) ? value.map(item => String(item)) : [];
-        widgetEl.querySelectorAll('.shared-field-option').forEach(optionEl => {
-            optionEl.classList.toggle('is-active', selectedValues.includes(optionEl.getAttribute('data-option-value') || ''));
-            optionEl.onclick = () => {
-                optionEl.classList.toggle('is-active');
-            };
+        widgetEl.querySelectorAll('.shared-field-choice-input').forEach(inputEl => {
+            inputEl.checked = selectedValues.includes(inputEl.getAttribute('data-option-value') || '');
         });
         return;
     }
@@ -1377,12 +1374,12 @@ function readSharedFieldWidgetValue(widgetEl, field, originalValue = '') {
     const capabilities = getFieldCapabilities(field || {});
 
     if (capabilities.editorType === 'single-select') {
-        const active = widgetEl.querySelector('.shared-field-option.is-active');
+        const active = widgetEl.querySelector('.shared-field-choice-input:checked');
         return active && active.getAttribute('data-option-value') ? active.getAttribute('data-option-value') : null;
     }
 
     if (capabilities.editorType === 'multi-select') {
-        return Array.from(widgetEl.querySelectorAll('.shared-field-option.is-active')).map(item => item.getAttribute('data-option-value') || '').filter(Boolean);
+        return Array.from(widgetEl.querySelectorAll('.shared-field-choice-input:checked')).map(item => item.getAttribute('data-option-value') || '').filter(Boolean);
     }
 
     if (capabilities.editorType === 'datetime') {
