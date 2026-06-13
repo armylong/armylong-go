@@ -1448,7 +1448,8 @@ function buildSharedFieldWidgetHtml(field, value, options = {}) {
     const editState = capabilities.editState || getFieldEditState(field || {});
     const canEdit = editable && editState.status === 'editable';
     const mode = canEdit ? 'editable' : 'readonly';
-    const tipHtml = editable && !canEdit
+    const shouldHideReadonlyTip = editState.reason === 'semantic_readonly';
+    const tipHtml = editable && !canEdit && !shouldHideReadonlyTip
         ? `<div class="cell-edit-tip">${escapeHtml(editState.message || '该字段当前不可编辑')}</div>`
         : '';
 
