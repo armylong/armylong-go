@@ -28,13 +28,9 @@
             <div class="modal-body">
                 <form id="addBitableForm" onsubmit="return submitAddBitable(event)">
                     <div class="form-group">
-                        <label for="bitableAppToken">App Token</label>
-                        <input type="text" id="bitableAppToken" placeholder="从飞书文档URL中获取" required>
-                        <div class="form-hint">飞书多维表格URL中 app/ 后面的部分</div>
-                    </div>
-                    <div class="form-group">
-                        <label for="bitableAlias">别名</label>
-                        <input type="text" id="bitableAlias" placeholder="给这个表格起个名字" required>
+                        <label for="bitableUrl">飞书链接</label>
+                        <input type="text" id="bitableUrl" placeholder="粘贴飞书多维表格或 Wiki 链接" required>
+                        <div class="form-hint">仅支持链接路径中包含 /base/ 或 /wiki/ 的飞书链接</div>
                     </div>
                     <div class="form-actions">
                         <button type="button" class="btn btn-secondary" onclick="closeAddBitableModal()">取消</button>

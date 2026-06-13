@@ -8,6 +8,7 @@ const FEISHU_BITABLE_API_BASE = '/feishu';
 const CACHE_AUTH = 'feishu_cache_auth';
 const CACHE_LIST = 'feishu_cache_bitable_list';
 const CACHE_TABLES = 'feishu_cache_tables';
+const CACHE_BITABLE_META = 'feishu_cache_bitable_meta';
 
 // 缓存读写
 function getCache(key) {
@@ -76,16 +77,63 @@ export function getCachedBitableList() {
     return getCache(CACHE_LIST) || [];
 }
 
+async function fetchFeishuProxy(params) {
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    if (result.code !== 0) {
+        throw new Error((result.error && result.error.message) || result.msg || '飞书接口请求失败');
+    }
+    return result.data || {};
+}
+
+function normalizeBitableMetadata(data) {
+    return data && typeof data.app === 'object' ? data.app : (data || {});
+}
+
+function updateBitableMetadataCache(appToken, meta) {
+    const token = String(appToken || '').trim();
+    if (!token) {
+        return meta || {};
+    }
+    const allMeta = getCache(CACHE_BITABLE_META) || {};
+    delete allMeta[token];
+    allMeta[token] = meta || {};
+    setCache(CACHE_BITABLE_META, allMeta);
+    return allMeta[token];
+}
+
+export function getCachedBitableMetadata(appToken) {
+    const token = String(appToken || '').trim();
+    if (!token) {
+        return null;
+    }
+    const allMeta = getCache(CACHE_BITABLE_META) || {};
+    return allMeta[token] || null;
+}
+
+export async function fetchBitableMetadata(appToken) {
+    const token = String(appToken || '').trim();
+    if (!token) {
+        throw new Error('App Token不能为空');
+    }
+
+    const data = await fetchFeishuProxy({
+        api_path: `/open-apis/bitable/v1/apps/${encodeURIComponent(token)}`,
+        http_method: 'GET',
+    });
+    const meta = normalizeBitableMetadata(data);
+    return updateBitableMetadataCache(token, meta);
+}
+
 // 获取远程数据表列表（listTables）
 // 每次调用都请求接口并更新缓存
 export async function fetchRemoteTables(appToken) {
     try {
-        const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', {
+        const data = await fetchFeishuProxy({
             api_path: `/open-apis/bitable/v1/apps/${appToken}/tables`,
             http_method: 'GET',
             query: { page_size: 100 },
         });
-        const items = result.data && Array.isArray(result.data.items) ? result.data.items : [];
+        const items = Array.isArray(data.items) ? data.items : [];
         const allTables = getCache(CACHE_TABLES) || {};
         allTables[appToken] = items;
         setCache(CACHE_TABLES, allTables);
@@ -107,4 +155,5 @@ export function clearFeishuCache() {
     sessionStorage.removeItem(CACHE_AUTH);
     sessionStorage.removeItem(CACHE_LIST);
     sessionStorage.removeItem(CACHE_TABLES);
+    sessionStorage.removeItem(CACHE_BITABLE_META);
 }

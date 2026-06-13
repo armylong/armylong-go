@@ -2,6 +2,7 @@ package feishu
 
 import (
 	feishuBiz "github.com/armylong/armylong-go/internal/business/feishu"
+	cloudfileBiz "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	"github.com/gin-gonic/gin"
 )
@@ -25,7 +26,42 @@ func (c *FeishuController) ActionFeishuProxy(ctx *gin.Context, req *feishuCs.Fei
 		ctx.Abort()
 		return
 	}
-	// 直接写原始JSON字节，不经过框架的Success包装
 	ctx.Data(200, "application/json; charset=utf-8", *feishuResp)
 	ctx.Abort()
+}
+
+func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUploadRequest) (*feishuCs.FeishuUploadResponse, error) {
+	fileHeader, err := ctx.FormFile("file")
+	if err != nil {
+		return nil, err
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	uploadReq := &cloudfileBiz.Drive2UploadRequest{
+		Type:       cloudfileBiz.Drive2UploadType(req.Type),
+		TableToken: req.TableToken,
+		FileName:   fileHeader.Filename,
+		Size:       fileHeader.Size,
+		File:       file,
+		UploadID:   req.UploadID,
+		Seq:        req.Seq,
+		BlockNum:   req.BlockNum,
+	}
+
+	uploadResp, err := cloudfileBiz.Drive2Business.Upload(ctx.Request.Context(), uploadReq)
+	if err != nil {
+		return nil, err
+	}
+
+	return &feishuCs.FeishuUploadResponse{
+		Done:      uploadResp.Done,
+		FileToken: uploadResp.FileToken,
+		Seq:       uploadResp.Seq,
+		BlockNum:  uploadResp.BlockNum,
+	}, nil
 }

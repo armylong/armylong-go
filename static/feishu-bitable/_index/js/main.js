@@ -2,11 +2,10 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from './sidebar.js';
-import { fetchFsConfig, fetchBitableList, fetchRemoteTables } from './feishu-api.js';
+import { fetchFsConfig, fetchBitableList, fetchBitableMetadata } from './feishu-api.js';
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu';
 const CALLBACK_URL = `${window.location.origin}/static/feishu-bitable/callback`;
 const FEISHU_OPEN_URL = 'https://open.feishu.cn/app';
 const FEISHU_AUTH_MESSAGE_TYPE = 'feishu_auth_result';
@@ -147,6 +146,16 @@ async function loadOverview() {
     }
 }
 
+function maybeOpenAddBitableModalFromUrl() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('open_add_bitable') !== '1') {
+        return;
+    }
+    url.searchParams.delete('open_add_bitable');
+    window.history.replaceState({}, '', url.toString());
+    showAddBitableModal();
+}
+
 async function renderOverview() {
     const container = document.getElementById('overviewContent');
     const stepFromUrl = getStepFromUrl();
@@ -178,6 +187,7 @@ async function renderOverview() {
 
     clearStepFromUrl();
     renderConfigured(container);
+    maybeOpenAddBitableModalFromUrl();
 }
 
 function renderSetup(container) {
@@ -714,9 +724,41 @@ async function deleteConfig() {
     }
 }
 
+function normalizeFeishuUrl(rawUrl) {
+    const value = String(rawUrl || '').trim();
+    if (!value) {
+        throw new Error('请输入飞书链接');
+    }
+    if (/^https?:\/\//i.test(value)) {
+        return new URL(value);
+    }
+    return new URL(`https://${value}`);
+}
+
+function parseBitableLink(rawUrl) {
+    const url = normalizeFeishuUrl(rawUrl);
+    const parts = url.pathname.split('/').filter(Boolean);
+    const typeIndex = parts.findIndex(part => part === 'base' || part === 'wiki');
+    if (typeIndex < 0 || !parts[typeIndex + 1]) {
+        throw new Error('仅支持飞书多维表格(base)或 Wiki 链接');
+    }
+    return {
+        token: parts[typeIndex + 1],
+    };
+}
+
+async function resolveFinalAppToken(rawUrl) {
+    const parsed = parseBitableLink(rawUrl);
+    const meta = await fetchBitableMetadata(parsed.token);
+    const finalAppToken = String(meta?.app_token || '').trim();
+    if (!finalAppToken) {
+        throw new Error('元数据接口未返回有效的 App Token');
+    }
+    return finalAppToken;
+}
+
 function showAddBitableModal() {
-    document.getElementById('bitableAppToken').value = '';
-    document.getElementById('bitableAlias').value = '';
+    document.getElementById('bitableUrl').value = '';
     document.getElementById('addBitableModal').classList.add('show');
 }
 
@@ -727,24 +769,23 @@ function closeAddBitableModal() {
 async function submitAddBitable(event) {
     event.preventDefault();
 
-    const appToken = document.getElementById('bitableAppToken').value.trim();
-    const alias = document.getElementById('bitableAlias').value.trim();
-
-    if (!appToken || !alias) {
-        showToast('请填写完整信息', 'error');
+    const bitableUrl = document.getElementById('bitableUrl').value.trim();
+    if (!bitableUrl) {
+        showToast('请填写飞书链接', 'error');
         return false;
     }
 
     showLoading();
     try {
+        const appToken = await resolveFinalAppToken(bitableUrl);
         await Auth.fetchApi(FEISHU_BITABLE_CONFIG_API_BASE, 'create', {
             app_token: appToken,
-            alias,
+            alias: '',
         });
         await loadOverviewData();
         closeAddBitableModal();
-        refreshSidebar();
-        renderOverview();
+        await refreshSidebar();
+        await renderOverview();
         showToast('表格添加成功', 'success');
     } catch (error) {
         console.error('添加表格失败:', error);

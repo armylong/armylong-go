@@ -54,9 +54,6 @@ func (b *fsBitableConfigBusiness) Create(ctx context.Context, req *feishuCs.Bita
 	if appToken == "" {
 		return nil, errors.New("App Token不能为空")
 	}
-	if alias == "" {
-		return nil, errors.New("别名不能为空")
-	}
 
 	uid := middlewares.GetLoginUIDFromContext(ctx)
 	existing, err := feishuModel.TbFeishuBitableConfigModel.GetByAppToken(appToken)
@@ -99,9 +96,6 @@ func (b *fsBitableConfigBusiness) Update(ctx context.Context, req *feishuCs.Bita
 	alias := strings.TrimSpace(req.Alias)
 	if appToken == "" {
 		return nil, errors.New("App Token不能为空")
-	}
-	if alias == "" {
-		return nil, errors.New("别名不能为空")
 	}
 
 	data, err := feishuModel.TbFeishuBitableConfigModel.GetById(req.Id)

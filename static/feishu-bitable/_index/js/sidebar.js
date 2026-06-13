@@ -1,5 +1,5 @@
 import { escapeHtml } from '/static/_common/ui.js';
-import { getCachedAuth, getCachedBitableList, getCachedRemoteTables, fetchFsConfig, fetchBitableList, fetchRemoteTables, clearFeishuCache } from './feishu-api.js';
+import { getCachedAuth, getCachedBitableList, getCachedBitableMetadata, getCachedRemoteTables, fetchFsConfig, fetchBitableList, fetchBitableMetadata, fetchRemoteTables, clearFeishuCache } from './feishu-api.js';
 
 // 展开状态单独缓存，不属于API数据缓存
 const CACHE_EXPANDED = 'feishu_sidebar_expanded';
@@ -119,6 +119,23 @@ function getCurrentMenuKey() {
     return '';
 }
 
+async function getSidebarBitableDisplayName(item) {
+    if (item.alias) {
+        return item.alias;
+    }
+    try {
+        const cachedMeta = getCachedBitableMetadata(item.app_token);
+        if (cachedMeta && cachedMeta.name) {
+            return cachedMeta.name;
+        }
+        const meta = await fetchBitableMetadata(item.app_token);
+        return meta.name || item.app_token;
+    } catch (error) {
+        console.error('获取多维表格元数据失败:', error);
+        return item.app_token;
+    }
+}
+
 // 渲染侧边栏
 // 优先从缓存读，缓存为空则请求接口
 export async function renderSidebar() {
@@ -161,15 +178,20 @@ export async function renderSidebar() {
         }
     }
 
+    const bitableDisplayList = await Promise.all(bitableList.map(async item => ({
+        ...item,
+        display_name: await getSidebarBitableDisplayName(item),
+    })));
+
     // 渲染DOM
-    const bitableNavHtml = bitableList.map(item => {
+    const bitableNavHtml = bitableDisplayList.map(item => {
         const isDetailActive = currentKey === 'bitable-detail' &&
             new URLSearchParams(window.location.search).get('app_token') === item.app_token;
         return `
             <div class="nav-group" data-app-token="${escapeHtml(item.app_token)}">
                 <div class="nav-group-header${isDetailActive ? ' active' : ''}" onclick="window._feishuSidebar.clickBitable('${escapeHtml(item.app_token)}')">
                     <span class="nav-icon">📊</span>
-                    <span class="nav-text">${escapeHtml(item.alias || item.app_token)}</span>
+                    <span class="nav-text">${escapeHtml(item.display_name || item.app_token)}</span>
                     <span class="nav-arrow" onclick="event.stopPropagation(); window._feishuSidebar.toggleBitable('${escapeHtml(item.app_token)}')">▶</span>
                 </div>
                 <div class="nav-group-children" id="nav-children-${escapeHtml(item.app_token)}"></div>
@@ -272,6 +294,18 @@ async function toggleBitable(appToken) {
     }).join('');
 }
 
+function showAddBitableModal() {
+    if (typeof window.showAddBitableModal === 'function') {
+        window.showAddBitableModal();
+        return;
+    }
+
+    const basePath = getBasePath();
+    const targetUrl = new URL(`${basePath}`, window.location.href);
+    targetUrl.searchParams.set('open_add_bitable', '1');
+    navigateTo(targetUrl.toString());
+}
+
 // 跳转页面（已在当前页则不跳）
 function navigateTo(href) {
     if (isCurrentUrl(href)) return;
@@ -282,5 +316,5 @@ window._feishuSidebar = {
     navigateTo,
     clickBitable,
     toggleBitable,
-    showAddBitableModal: null,
+    showAddBitableModal,
 };

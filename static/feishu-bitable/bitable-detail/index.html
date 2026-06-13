@@ -20,15 +20,15 @@
             </div>
 
             <div class="detail-body">
-                <div class="detail-card" id="detailInfoCard">
+                <div class="detail-card" id="detailMetaCard">
                     <div class="detail-card-header">
-                        <div class="detail-card-icon">📊</div>
+                        <div class="detail-card-icon">🧾</div>
                         <div>
-                            <div class="detail-card-title">多维表格信息</div>
-                            <div class="detail-card-subtitle">当前接入的多维表格基础信息</div>
+                            <div class="detail-card-title">多维表格元数据</div>
+                            <div class="detail-card-subtitle">通过元数据接口获取的实时信息</div>
                         </div>
                     </div>
-                    <div class="detail-card-body" id="detailInfoBody"></div>
+                    <div class="detail-card-body" id="detailMetaBody"></div>
                 </div>
 
                 <div class="detail-card">
@@ -41,6 +41,10 @@
                         <div class="detail-card-badge" id="tableCountBadge">-</div>
                     </div>
                     <div class="detail-card-body" id="detailTableBody"></div>
+                </div>
+
+                <div class="detail-footer-actions">
+                    <button type="button" class="detail-delete-btn" id="deleteBitableBtn" onclick="window.deleteCurrentBitable()">删除当前表格</button>
                 </div>
             </div>
         </main>

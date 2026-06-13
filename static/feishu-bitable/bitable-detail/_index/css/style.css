@@ -139,6 +139,53 @@
     word-break: break-all;
 }
 
+.detail-info-value-editable {
+    width: 100%;
+    max-width: 360px;
+}
+
+.detail-alias-editor {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.detail-alias-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #d8def0;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #1f2937;
+    background: #fff;
+}
+
+.detail-alias-input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+}
+
+.detail-alias-save-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #d8def0;
+    border-radius: 10px;
+    background: #f8faff;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.detail-alias-save-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
 .detail-info-mono {
     font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
     font-size: 13px;
@@ -237,6 +284,35 @@
     color: #888;
 }
 
+.detail-footer-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.detail-delete-btn {
+    min-width: 200px;
+    padding: 12px 18px;
+    border: 1px solid #f2c5cb;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #d14343;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.detail-delete-btn:hover {
+    background: #ffe9ec;
+    border-color: #eea6b0;
+}
+
+.detail-delete-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
 @media (max-width: 768px) {
     .detail-header {
         flex-direction: column;
@@ -259,5 +335,14 @@
 
     .detail-info-value {
         text-align: left;
+    }
+
+    .detail-footer-actions {
+        justify-content: stretch;
+    }
+
+    .detail-delete-btn {
+        width: 100%;
+        min-width: 0;
     }
 }
