@@ -3,12 +3,15 @@ import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { getCachedRemoteTables } from '../../../_index/js/feishu-api.js';
-import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField } from './cell-renderer.js';
+import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
 
+// 关联字段类型（单选关联18、双向关联21）
+const RELATION_FIELD_TYPES_LOCAL = new Set([18, 21]);
+
 // 飞书API统一请求封装
-// 对飞书代理请求做一层包装，自动处理飞书业务错误码（code !== 0）
+// 对飞书代理请求做一层包装，自动处理飞书业务码（code !== 0时弹通知并抛异常）
 async function feishuProxyApi(params) {
     const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
     if (result.code !== 0) {
@@ -17,6 +20,8 @@ async function feishuProxyApi(params) {
         const error = new Error(errMsg);
         error.feishuResult = result;
         error.detail = detail;
+        // 自动弹出飞书错误通知
+        showFeishuError('飞书接口错误', error);
         throw error;
     }
     return result;
@@ -52,10 +57,11 @@ let currentTableId = '';
 let fieldList = [];
 let records = [];
 let isLoadingRecords = false;
+let primaryFieldName = '';
 
 // 懒加载状态
 let nextPageToken = '';
-const pageSize = 50;
+const pageSize = 500;
 let totalRecords = 0;
 let hasMore = false;
 
@@ -307,6 +313,9 @@ async function loadFields() {
         });
 
         const remoteFields = result.data && Array.isArray(result.data.items) ? result.data.items : [];
+        // 记录主键字段名（is_primary为true的字段）
+        const primaryField = remoteFields.find(f => f.is_primary);
+        primaryFieldName = primaryField ? primaryField.field_name : '';
         fieldList = mergeFieldsWithVirtual(remoteFields.filter(field => field.field_name));
         updateTitle();
         await loadRecords();
@@ -402,6 +411,8 @@ async function loadRecords(isAppend = false) {
             records = assignRecordSequence(items || []);
             renderTable();
         }
+        // 构建关联记录查找表并更新DOM中的关联tag
+        buildRelationLookupAndUpdate();
     } catch (error) {
         console.error('加载记录失败:', error);
         if (!isAppend) {
@@ -417,6 +428,88 @@ async function loadRecords(isAppend = false) {
         const scrollContainer = document.querySelector('.table-scroll-container');
         checkAutoLoad(scrollContainer);
     }
+}
+
+// 构建关联记录查找表（record_id -> 主键字段值），并更新DOM中的关联tag
+async function buildRelationLookupAndUpdate() {
+    if (!primaryFieldName || records.length === 0) return;
+
+    // 从当前已加载的记录构建查找表（本表关联）
+    const lookup = {};
+    for (const record of records) {
+        if (!record || !record.record_id) continue;
+        const primaryValue = record.fields ? record.fields[primaryFieldName] : undefined;
+        if (primaryValue !== undefined && primaryValue !== null && primaryValue !== '') {
+            lookup[record.record_id] = getPlainTextFromCellValue(primaryValue, { field_name: primaryFieldName }) || String(primaryValue);
+        }
+    }
+
+    // 收集跨表关联字段的关联记录ID，按table_id分组
+    const crossTableRecordIds = {};
+    const realFields = getFields(false);
+    for (const field of realFields) {
+        if (!RELATION_FIELD_TYPES_LOCAL.has(field.type)) continue;
+        const targetTableId = field.property && field.property.table_id;
+        if (!targetTableId || targetTableId === currentTableId) continue;
+        // 从所有记录中收集该字段的关联record_id
+        for (const record of records) {
+            const cellValue = resolveFieldValueFromRecord(record, field);
+            const ids = (cellValue && cellValue.link_record_ids) || [];
+            for (const id of ids) {
+                if (!lookup[id]) {
+                    if (!crossTableRecordIds[targetTableId]) crossTableRecordIds[targetTableId] = new Set();
+                    crossTableRecordIds[targetTableId].add(id);
+                }
+            }
+        }
+    }
+
+    // 跨表查找：请求关联表的字段和记录
+    for (const [tableId, idSet] of Object.entries(crossTableRecordIds)) {
+        try {
+            // 先获取关联表的主键字段名
+            const fieldResult = await feishuProxyApi({
+                api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${tableId}/fields`,
+                http_method: 'GET',
+                query: { page_size: 100 },
+            });
+            const targetFields = fieldResult.data && Array.isArray(fieldResult.data.items) ? fieldResult.data.items : [];
+            const targetPrimaryField = targetFields.find(f => f.is_primary);
+            const targetPrimaryFieldName = targetPrimaryField ? targetPrimaryField.field_name : '';
+            if (!targetPrimaryFieldName) continue;
+
+            // 列出关联表记录，只获取主键字段以减少数据量
+            const recordResult = await feishuProxyApi({
+                api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${tableId}/records`,
+                http_method: 'GET',
+                query: { page_size: 100, field_names: JSON.stringify([targetPrimaryFieldName]) },
+            });
+            const targetRecords = recordResult.data && Array.isArray(recordResult.data.items) ? recordResult.data.items : [];
+            for (const rec of targetRecords) {
+                if (!rec.record_id || !idSet.has(rec.record_id)) continue;
+                const val = rec.fields ? rec.fields[targetPrimaryFieldName] : undefined;
+                if (val !== undefined && val !== null && val !== '') {
+                    lookup[rec.record_id] = getPlainTextFromCellValue(val, { field_name: targetPrimaryFieldName }) || String(val);
+                }
+            }
+        } catch (e) {
+            console.warn('跨表关联记录查找失败:', tableId, e);
+        }
+    }
+
+    // 合并到全局查找表
+    const existingLookup = getRelationRecordLookup();
+    const mergedLookup = { ...existingLookup, ...lookup };
+    setRelationRecordLookup(mergedLookup);
+
+    // 更新DOM中所有带data-relation-record-id的tag
+    document.querySelectorAll('.cell-tag-relation[data-relation-record-id]').forEach(tag => {
+        const recordId = tag.getAttribute('data-relation-record-id');
+        const resolvedText = mergedLookup[recordId];
+        if (resolvedText) {
+            tag.textContent = resolvedText;
+        }
+    });
 }
 
 // 渲染表格
@@ -588,7 +681,7 @@ function getLazyLoadThreshold() {
     const sampleRows = Array.from(rows).slice(-5);
     const totalHeight = sampleRows.reduce((sum, row) => sum + row.offsetHeight, 0);
     const avgHeight = totalHeight / sampleRows.length;
-    return avgHeight * 200;
+    return avgHeight * 1000;
 }
 
 // 滚动监听
@@ -1333,7 +1426,6 @@ async function saveCreate() {
         renderTable();
     } catch (error) {
         console.error('创建失败:', error);
-        showFeishuError('创建失败', error);
     } finally {
         hideLoading();
     }
@@ -1426,7 +1518,6 @@ async function deleteRow(recordId) {
         renderTable();
     } catch (error) {
         console.error('删除失败:', error);
-        showFeishuError('删除失败', error);
     } finally {
         hideLoading();
     }
@@ -1459,7 +1550,6 @@ async function batchDelete() {
         renderTable();
     } catch (error) {
         console.error('批量删除失败:', error);
-        showFeishuError('批量删除失败', error);
     } finally {
         hideLoading();
     }
@@ -1645,6 +1735,10 @@ function formatCellRawValue(value) {
     if (value === '' || value === null || value === undefined) {
         return '';
     }
+    // 空对象{}视为空值
+    if (typeof value === 'object' && Object.keys(value).length === 0) {
+        return '';
+    }
     return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
 }
 
@@ -1811,14 +1905,10 @@ function getCellEditErrorMessage(error) {
     return '更新失败：' + rawMessage;
 }
 
-// 展示单元格编辑错误，包含飞书完整返回值
+// 展示单元格编辑错误提示
 function showCellEditError(error) {
     const prefix = getCellEditErrorMessage(error);
-    if (error.detail) {
-        showFeishuError(prefix, error);
-    } else {
-        showToast(prefix, { type: 'error' });
-    }
+    showToast(prefix, { type: 'error' });
 }
 
 function isPermissionDeniedMessage(message) {

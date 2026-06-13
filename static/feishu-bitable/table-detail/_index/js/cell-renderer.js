@@ -1,5 +1,18 @@
 import { escapeHtml } from '/static/_common/ui.js';
 
+// 关联记录查找表：record_id -> 主键字段显示文本
+let relationRecordLookup = {};
+
+// 设置关联记录查找表
+export function setRelationRecordLookup(lookup) {
+    relationRecordLookup = lookup || {};
+}
+
+// 获取关联记录查找表
+export function getRelationRecordLookup() {
+    return relationRecordLookup;
+}
+
 const MAX_TEXT_LENGTH = 100;
 const RELATION_TAG_STYLE = Object.freeze({
     background: '#E8E9E9',
@@ -303,8 +316,13 @@ function normalizeArrayValue(value, meta, field) {
     }
 
     if (isRelationArray(value)) {
-        return createNormalizedResult('relation_list', value.map(item => item?.text || '').filter(Boolean).join(', '), value, {
-            items: value,
+        // 关联数组：过滤掉空项
+        const validItems = value.filter(item => item && (item.text || (Array.isArray(item.record_ids) && item.record_ids.length > 0)));
+        if (validItems.length === 0) {
+            return createNormalizedResult('empty', '', value);
+        }
+        return createNormalizedResult('relation_list', validItems.map(item => item?.text || '').filter(Boolean).join(', '), value, {
+            items: validItems,
         });
     }
 
@@ -321,6 +339,11 @@ function normalizeArrayValue(value, meta, field) {
 }
 
 function normalizeObjectValue(value, meta, field) {
+    // 空对象{}视为空值
+    if (Object.keys(value).length === 0) {
+        return createNormalizedResult('empty', '', value);
+    }
+
     if ((meta.isComputedField || meta.fieldType === FIELD_TYPES.FORMULA) && Object.prototype.hasOwnProperty.call(value, 'value')) {
         return normalizeValue(value.value, meta, field);
     }
@@ -340,11 +363,39 @@ function normalizeObjectValue(value, meta, field) {
         return createNormalizedResult('link', text, value, { href, text });
     }
 
-    if (meta.isRelationField || Array.isArray(value.link_record_ids)) {
-        const text = value.text || (Array.isArray(value.link_record_ids) ? value.link_record_ids.join(', ') : '关联记录');
+    // 关联字段：空对象{}视为空值，有值时用查找表解析主键值，未找到则显示record_id
+    if (meta.isRelationField) {
+        const recordIds = value.link_record_ids || value.record_ids || [];
+        if (recordIds.length === 0 && !value.text) {
+            return createNormalizedResult('empty', '', value);
+        }
+        // 每个record_id单独解析，找到主键值则用主键值，否则用record_id
+        const resolvedItems = recordIds.map(id => ({
+            recordId: id,
+            text: relationRecordLookup[id] || id,
+        }));
+        const text = resolvedItems.map(item => item.text).join(', ');
         return createNormalizedResult('relation', text, value, {
             text,
-            recordIds: value.link_record_ids || value.record_ids || [],
+            recordIds,
+            resolvedItems,
+        });
+    }
+
+    if (Array.isArray(value.link_record_ids)) {
+        const recordIds = value.link_record_ids || value.record_ids || [];
+        if (recordIds.length === 0 && !value.text) {
+            return createNormalizedResult('empty', '', value);
+        }
+        const resolvedItems = recordIds.map(id => ({
+            recordId: id,
+            text: relationRecordLookup[id] || id,
+        }));
+        const text = resolvedItems.map(item => item.text).join(', ');
+        return createNormalizedResult('relation', text, value, {
+            text,
+            recordIds,
+            resolvedItems,
         });
     }
 
@@ -431,9 +482,13 @@ function renderNormalizedCellValue(normalized) {
         case 'person_list':
             return normalized.items.map(item => renderPersonItem(item.name || item.id || '成员')).join('');
         case 'relation':
+            // 每个关联记录单独渲染为带data-record-id的tag，方便后续DOM更新
+            if (normalized.resolvedItems && normalized.resolvedItems.length > 0) {
+                return normalized.resolvedItems.map(item => renderRelationItem(item.text, item.recordId)).join('');
+            }
             return renderRelationItem(normalized.text);
         case 'relation_list':
-            return normalized.items.map(item => renderRelationItem(item.text || (Array.isArray(item.record_ids) ? item.record_ids.join(', ') : '关联记录'))).join('');
+            return normalized.items.map(item => renderRelationItem(item.text || (Array.isArray(item.record_ids) ? item.record_ids.join(', ') : ''))).join('');
         case 'location':
             return `<span class="cell-location">${escapeHtml(truncateText(normalized.text))}</span>`;
         case 'generic_list':
@@ -478,9 +533,10 @@ function renderPersonItem(text) {
     return `<span class="cell-tag cell-tag-user">${escapeHtml(truncateText(text))}</span>`;
 }
 
-function renderRelationItem(text) {
+function renderRelationItem(text, recordId) {
     const styleAttr = ` style="background:${RELATION_TAG_STYLE.background};border:1px solid ${RELATION_TAG_STYLE.border};color:${RELATION_TAG_STYLE.color};"`;
-    return `<span class="cell-tag cell-tag-relation"${styleAttr}>${escapeHtml(truncateText(text))}</span>`;
+    const dataAttr = recordId ? ` data-relation-record-id="${escapeHtml(recordId)}"` : '';
+    return `<span class="cell-tag cell-tag-relation"${styleAttr}${dataAttr}>${escapeHtml(truncateText(text))}</span>`;
 }
 
 function renderProgressValue(value) {
