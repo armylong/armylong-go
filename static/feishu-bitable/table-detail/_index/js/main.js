@@ -1676,6 +1676,21 @@ function serializeFieldValueForWrite(field, value) {
     if (capabilities.editorType === 'attachment') {
         return convertAttachmentItemsToWriteValue(value);
     }
+    if (capabilities.editorType === 'tel' && typeof value === 'string' && value.trim() === '') {
+        return null;
+    }
+    if (capabilities.editorType === 'url') {
+        if (typeof value === 'string') {
+            const link = value.trim();
+            return link ? { link, text: link } : null;
+        }
+        if (!value || typeof value !== 'object') {
+            return null;
+        }
+        const link = String(value.link || value.url || '').trim();
+        const text = String(value.text || value.name || link).trim();
+        return link ? { link, text: text || link } : null;
+    }
     return value;
 }
 
