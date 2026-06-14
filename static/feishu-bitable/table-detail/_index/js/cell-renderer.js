@@ -126,6 +126,7 @@ const SUPPORTED_WRITEBACK_EDITOR_TYPES = new Set([
     'tel',
     'url',
     'attachment',
+    'relation-picker',
 ]);
 
 export function renderCellValue(value, field = {}) {
@@ -307,6 +308,18 @@ function normalizeArrayValue(value, meta, field) {
     }
 
     if (meta.isRelationField) {
+        if (value.every(item => typeof item === 'string')) {
+            const resolvedItems = value.filter(Boolean).map(recordId => ({
+                recordId,
+                text: relationRecordLookup[recordId] || recordId,
+            }));
+            if (resolvedItems.length === 0) {
+                return createNormalizedResult('empty', '', value);
+            }
+            return createNormalizedResult('relation_list', resolvedItems.map(item => item.text).join(', '), value, {
+                items: resolvedItems,
+            });
+        }
         const validItems = value.filter(item => item && (item.text || (Array.isArray(item.record_ids) && item.record_ids.length > 0)));
         if (validItems.length === 0) {
             return createNormalizedResult('empty', '', value);
@@ -347,12 +360,32 @@ function normalizeArrayValue(value, meta, field) {
     }
 
     if (isRelationArray(value)) {
-        const validItems = value.filter(item => item && (item.text || (Array.isArray(item.record_ids) && item.record_ids.length > 0)));
-        if (validItems.length === 0) {
+        const resolvedItems = value.flatMap(item => {
+            if (!item) {
+                return [];
+            }
+            if (typeof item.text === 'string' && item.text) {
+                const recordIds = Array.isArray(item.record_ids) ? item.record_ids.filter(Boolean) : [];
+                return [{
+                    ...item,
+                    recordId: recordIds[0] || '',
+                    text: item.text,
+                }];
+            }
+            if (!Array.isArray(item.record_ids)) {
+                return [];
+            }
+            return item.record_ids.filter(Boolean).map(recordId => ({
+                ...item,
+                recordId,
+                text: relationRecordLookup[recordId] || recordId,
+            }));
+        });
+        if (resolvedItems.length === 0) {
             return createNormalizedResult('empty', '', value);
         }
-        return createNormalizedResult('relation_list', validItems.map(item => item?.text || '').filter(Boolean).join(', '), value, {
-            items: validItems,
+        return createNormalizedResult('relation_list', resolvedItems.map(item => item.text).filter(Boolean).join(', '), value, {
+            items: resolvedItems,
         });
     }
 
@@ -544,7 +577,7 @@ function renderNormalizedCellValue(normalized) {
             }
             return renderRelationItem(normalized.text);
         case 'relation_list':
-            return normalized.items.map(item => renderRelationItem(item.text || (Array.isArray(item.record_ids) ? item.record_ids.join(', ') : ''))).join('');
+            return normalized.items.map(item => renderRelationItem(item.text || (Array.isArray(item.record_ids) ? item.record_ids.join(', ') : ''), item.recordId || '')).join('');
         case 'location':
             return `<span class="cell-location">${escapeHtml(truncateText(normalized.text))}</span>`;
         case 'generic_list':

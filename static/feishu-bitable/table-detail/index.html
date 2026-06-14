@@ -67,6 +67,22 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="parent-record-picker-modal" id="parentRecordPickerModal">
+                    <div class="parent-record-picker-content">
+                        <div class="parent-record-picker-header">
+                            <h3>选择父记录</h3>
+                            <button class="edit-modal-close" onclick="window._tableDetail.closeParentRecordPickerModal()">&times;</button>
+                        </div>
+                        <div class="parent-record-picker-body">
+                            <iframe id="parentRecordPickerFrame" class="parent-record-picker-frame" title="选择父记录"></iframe>
+                        </div>
+                        <div class="parent-record-picker-footer">
+                            <button class="btn-cancel" onclick="window._tableDetail.closeParentRecordPickerModal()">取消</button>
+                            <button class="btn-primary" id="parentRecordPickerConfirmBtn" onclick="window._tableDetail.confirmParentRecordPicker()">确认更换</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </div>

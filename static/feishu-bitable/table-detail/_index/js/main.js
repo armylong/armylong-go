@@ -102,6 +102,23 @@ let selectedRecordIds = new Set();
 let editingRecordId = null;
 let editingRecordFields = null;
 
+let currentPickerMode = '';
+let currentPickerSelectMode = 'single';
+let isParentRecordPickerMode = false;
+let parentRecordPickerCurrentRecordId = '';
+let parentRecordPickerInitialParentRecordId = '';
+let parentRecordPickerAnchorRecordId = '';
+let selectedPickerRecordIds = new Set();
+let pendingParentRecordPickerAnchorId = '';
+let parentRecordPickerModalState = {
+    isOpen: false,
+    widgetEl: null,
+    field: null,
+    currentRecordId: '',
+    selectedRecordId: '',
+    selectedRecordText: '',
+};
+
 // 当前打开的浮层类型：'fieldConfig' | 'filter' | null
 let activePopoverType = null;
 let cellPreviewEl = null;
@@ -156,6 +173,47 @@ function resolveFieldValueFromRecord(record, field) {
         return getCellValue(record, field.field_name);
     }
     return getCellValue(record?.fields, field.field_name);
+}
+
+function isParentRelationEditableField(field = {}) {
+    return Number(field?.type || 0) === 18 && String(field?.property?.table_id || '') === currentTableId;
+}
+
+function getRelationRecordIds(value) {
+    if (!value) {
+        return [];
+    }
+    if (Array.isArray(value)) {
+        if (value.every(item => typeof item === 'string')) {
+            return value.filter(Boolean);
+        }
+        return value.flatMap(item => getRelationRecordIds(item));
+    }
+    if (typeof value === 'object') {
+        const ids = value.link_record_ids || value.record_ids || [];
+        return Array.isArray(ids) ? ids.filter(Boolean) : [];
+    }
+    return [];
+}
+
+function buildRelationFieldWriteValue(recordIds = []) {
+    return Array.from(new Set((Array.isArray(recordIds) ? recordIds : []).filter(Boolean)));
+}
+
+function getRelationDisplayTextByRecordId(recordId = '') {
+    if (!recordId) {
+        return '';
+    }
+    const lookup = getRelationRecordLookup();
+    if (lookup && lookup[recordId]) {
+        return lookup[recordId];
+    }
+    const record = records.find(item => item && item.record_id === recordId);
+    if (!record) {
+        return recordId;
+    }
+    const primaryValue = record.fields ? record.fields[primaryFieldName] : undefined;
+    return getPlainTextFromCellValue(primaryValue, { field_name: primaryFieldName }) || recordId;
 }
 
 function prepareLoadedRecords(recordsList = [], startIndex = 0) {
@@ -219,7 +277,7 @@ function getSingleLinkParentRecordId(record, relationFields, recordMap) {
     }
     for (const field of relationFields) {
         const cellValue = resolveFieldValueFromRecord(record, field);
-        const recordIds = cellValue && (cellValue.link_record_ids || cellValue.record_ids || []);
+        const recordIds = getRelationRecordIds(cellValue);
         if (!Array.isArray(recordIds) || recordIds.length === 0) {
             continue;
         }
@@ -471,6 +529,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const params = new URLSearchParams(window.location.search);
     currentAppToken = params.get('app_token') || '';
     currentTableId = params.get('table_id') || '';
+    currentPickerMode = params.get('picker_mode') || '';
+    currentPickerSelectMode = params.get('picker_select_mode') === 'multi' ? 'multi' : 'single';
+    isParentRecordPickerMode = currentPickerMode === 'parent_record';
+    parentRecordPickerCurrentRecordId = params.get('picker_record_id') || '';
+    parentRecordPickerInitialParentRecordId = params.get('picker_parent_record_id') || '';
+    parentRecordPickerAnchorRecordId = params.get('anchor_record_id') || parentRecordPickerInitialParentRecordId || parentRecordPickerCurrentRecordId || '';
+    selectedPickerRecordIds = new Set(parentRecordPickerInitialParentRecordId ? [parentRecordPickerInitialParentRecordId] : []);
+    pendingParentRecordPickerAnchorId = parentRecordPickerAnchorRecordId;
+    document.body.classList.toggle('table-picker-mode', Boolean(currentPickerMode));
 
     if (!currentAppToken || !currentTableId) {
         titleEl.textContent = '参数缺失';
@@ -491,6 +558,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.target.classList.contains('create-modal')) {
             closeCreateModal();
         }
+        if (e.target.classList.contains('parent-record-picker-modal')) {
+            closeParentRecordPickerModal();
+        }
         // 点击浮层外部关闭
         if (activePopoverType && !e.target.closest('.toolbar-popover-wrapper')) {
             closePopover();
@@ -501,8 +571,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     initDrawerResize('editDrawerResize', 'editModal');
     initDrawerResize('createDrawerResize', 'createModal');
     setupCellPreview();
+    window.addEventListener('message', handleParentRecordPickerMessage);
 
-    await renderSidebar();
+    if (!currentPickerMode) {
+        await renderSidebar();
+    }
     updateTitle();
     loadPersistedState();
     await loadFields();
@@ -930,9 +1003,11 @@ function renderTable() {
                 <h1 class="table-toolbar-title">${currentTitle}</h1>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-sm btn-batch-delete ${selectedRecordIds.size > 0 ? 'visible' : ''}" id="batchDeleteBtn" onclick="window._tableDetail.batchDelete()">
-                    删除选中 (${selectedRecordIds.size})
-                </button>
+                ${currentPickerMode ? '' : `
+                    <button class="btn-sm btn-batch-delete ${selectedRecordIds.size > 0 ? 'visible' : ''}" id="batchDeleteBtn" onclick="window._tableDetail.batchDelete()">
+                        删除选中 (${selectedRecordIds.size})
+                    </button>
+                `}
             </div>
         </div>
     `;
@@ -940,7 +1015,11 @@ function renderTable() {
     // 表头
     const colWidths = getColWidths();
     let headerHtml = '<tr>';
-    headerHtml += '<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox" onchange="window._tableDetail.toggleSelectAll(this)"></th>';
+    headerHtml += currentPickerMode
+        ? (currentPickerSelectMode === 'multi'
+            ? '<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox" onchange="window._tableDetail.toggleSelectAll(this)"></th>'
+            : '<th class="checkbox-col parent-picker-checkbox-col"></th>')
+        : '<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox" onchange="window._tableDetail.toggleSelectAll(this)"></th>';
     for (const field of visibleFields) {
         const fieldName = escapeHtml(field.field_name || '');
         const fieldType = escapeHtml(field.type || '');
@@ -962,13 +1041,15 @@ function renderTable() {
             </th>`;
         }
     }
-    headerHtml += '<th class="action-col">操作</th>';
+    if (!currentPickerMode) {
+        headerHtml += '<th class="action-col">操作</th>';
+    }
     headerHtml += '</tr>';
 
     // 表体
     let bodyHtml = '';
     if (!visibleRecords || visibleRecords.length === 0) {
-        const colSpan = visibleFields.length + 2;
+        const colSpan = visibleFields.length + (currentPickerMode ? 1 : 2);
         bodyHtml = `<tr><td colspan="${colSpan}" style="text-align:center;color:#999;">暂无数据</td></tr>`;
     } else {
         visibleRecords.forEach((record) => {
@@ -1016,6 +1097,8 @@ function renderTable() {
     }
     requestAnimationFrame(() => {
         syncTreeToggleLineHeights(visibleRecords);
+        syncParentRecordPickerAnchor();
+        notifyParentRecordPickerSelection();
     });
 }
 
@@ -1073,16 +1156,42 @@ window.addEventListener('resize', () => {
     });
 });
 
+function syncParentRecordPickerAnchor() {
+    if (!isParentRecordPickerMode || !pendingParentRecordPickerAnchorId) {
+        return;
+    }
+    const rowEl = document.querySelector(`.data-table tbody tr[data-record-id="${CSS.escape(pendingParentRecordPickerAnchorId)}"]`);
+    if (!rowEl) {
+        return;
+    }
+    rowEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+    pendingParentRecordPickerAnchorId = '';
+}
+
+function notifyParentRecordPickerSelection() {
+    if (!isParentRecordPickerMode || window.parent === window) {
+        return;
+    }
+    const selectedRecordId = Array.from(selectedPickerRecordIds)[0] || '';
+    window.parent.postMessage({
+        type: 'table-detail-parent-record-picker-selection',
+        selectedRecordId,
+        selectedRecordText: getRelationDisplayTextByRecordId(selectedRecordId),
+    }, window.location.origin);
+}
+
 // 构建单行HTML
 function buildRowHtml(record, visibleFields, colWidths) {
     if (!visibleFields) visibleFields = getVisibleFields();
     if (!colWidths) colWidths = {};
     const recordId = escapeHtml(record.record_id || '');
-    const isChecked = selectedRecordIds.has(record.record_id || '');
+    const isChecked = currentPickerMode ? selectedPickerRecordIds.has(record.record_id || '') : selectedRecordIds.has(record.record_id || '');
     const rowIndexText = escapeHtml(String(record?.__virtual_row_index || ''));
     const recordIdPreviewAttr = record?.record_id ? ` data-preview-text="${encodeCellPreviewText(record.record_id)}"` : '';
+    const inputType = currentPickerMode && currentPickerSelectMode === 'single' ? 'radio' : 'checkbox';
+    const inputNameAttr = currentPickerMode && currentPickerSelectMode === 'single' ? ' name="table-picker-row"' : '';
     let html = `<tr data-record-id="${recordId}">`;
-    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="checkbox" class="row-checkbox" data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
+    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="${inputType}" class="row-checkbox"${inputNameAttr} data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
     for (const [fieldIndex, field] of visibleFields.entries()) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
@@ -1100,7 +1209,7 @@ function buildRowHtml(record, visibleFields, colWidths) {
         const fieldKey = escapeHtml(fieldName);
         const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
         const previewAttr = previewText ? ` data-preview-text="${encodeCellPreviewText(previewText)}"` : '';
-        const clickEditAttr = canFieldOpenCellModal(field)
+        const clickEditAttr = !currentPickerMode && canFieldOpenCellModal(field)
             ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
         const cellContent = renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '');
@@ -1115,10 +1224,12 @@ function buildRowHtml(record, visibleFields, colWidths) {
             : cellContent;
         html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${contentHtml}</td>`;
     }
-    html += `<td class="action-col">
-        <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
-        <button class="btn-delete-row" onclick="window._tableDetail.deleteRow('${recordId}')" title="删除">🗑</button>
-    </td>`;
+    if (!currentPickerMode) {
+        html += `<td class="action-col">
+            <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
+            <button class="btn-delete-row" onclick="window._tableDetail.deleteRow('${recordId}')" title="删除">🗑</button>
+        </td>`;
+    }
     html += '</tr>';
     return html;
 }
@@ -1385,9 +1496,17 @@ function resolveFieldValueForFormSource(source, field) {
     return value === '' || value === null || value === undefined ? '' : value;
 }
 
+function resolveRecordIdForFormSource(source) {
+    if (source && typeof source === 'object' && !Array.isArray(source) && typeof source.record_id === 'string') {
+        return source.record_id;
+    }
+    return '';
+}
+
 function buildRecordForm(containerEl, source, includeVirtual = false) {
     const virtualFields = includeVirtual ? getFields(true).filter(isFieldVisibleInForm) : [];
     const realFields = getFields();
+    const formRecordId = resolveRecordIdForFormSource(source);
 
     let formHtml = '';
     for (const field of virtualFields) {
@@ -1397,7 +1516,7 @@ function buildRecordForm(containerEl, source, includeVirtual = false) {
         formHtml += `
             <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
                 <label class="form-label">${fieldName}</label>
-                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: false, scope: 'drawer' })}
+                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: false, scope: 'drawer', recordId: formRecordId })}
             </div>
         `;
     }
@@ -1409,7 +1528,7 @@ function buildRecordForm(containerEl, source, includeVirtual = false) {
         formHtml += `
             <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
                 <label class="form-label">${fieldName} <span style="color:#999;font-weight:normal;">(${fieldType})</span></label>
-                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: true, scope: 'drawer' })}
+                ${buildSharedFieldWidgetHtml(field, fieldValue, { editable: true, scope: 'drawer', recordId: formRecordId })}
             </div>
         `;
     }
@@ -1499,6 +1618,9 @@ function convertAttachmentItemsToWriteValue(items) {
 
 function serializeFieldValueForWrite(field, value) {
     const capabilities = getFieldCapabilities(field || {});
+    if (capabilities.editorType === 'relation-picker' && isParentRelationEditableField(field)) {
+        return buildRelationFieldWriteValue(getRelationRecordIds(value).slice(0, 1));
+    }
     if (capabilities.editorType === 'attachment') {
         return convertAttachmentItemsToWriteValue(value);
     }
@@ -1610,19 +1732,22 @@ function renderSharedCellValue(value, field, emptyText = '空') {
 }
 
 function buildSharedFieldWidgetHtml(field, value, options = {}) {
-    const { editable = false, scope = 'drawer' } = options;
+    const { editable = false, scope = 'drawer', recordId = '' } = options;
     const fieldName = escapeHtml(field?.field_name || '');
     const capabilities = getFieldCapabilities(field || {});
     const editState = capabilities.editState || getFieldEditState(field || {});
-    const canEdit = editable && editState.status === 'editable';
+    const allowParentRelationEdit = editable && Boolean(recordId) && isParentRelationEditableField(field);
+    const canEdit = capabilities.editorType === 'relation-picker'
+        ? allowParentRelationEdit
+        : (editable && editState.status === 'editable');
     const mode = canEdit ? 'editable' : 'readonly';
-    const shouldHideReadonlyTip = editState.reason === 'semantic_readonly';
+    const shouldHideReadonlyTip = editState.reason === 'semantic_readonly' || allowParentRelationEdit;
     const tipHtml = editable && !canEdit && !shouldHideReadonlyTip
         ? `<div class="cell-edit-tip">${escapeHtml(editState.message || '该字段当前不可编辑')}</div>`
         : '';
 
     return `
-        <div class="shared-field-widget shared-field-widget-${mode}" data-field-widget data-field-name="${fieldName}" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}" data-scope="${escapeHtml(scope)}" data-editable="${canEdit ? 'true' : 'false'}">
+        <div class="shared-field-widget shared-field-widget-${mode}" data-field-widget data-field-name="${fieldName}" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}" data-scope="${escapeHtml(scope)}" data-record-id="${escapeHtml(recordId)}" data-editable="${canEdit ? 'true' : 'false'}">
             ${canEdit ? buildEditableFieldWidgetControlHtml(field, capabilities) : renderSharedCellValue(value, field)}
             ${tipHtml}
         </div>
@@ -1690,6 +1815,15 @@ function buildEditableFieldWidgetControlHtml(field, capabilities) {
         `;
     }
 
+    if (capabilities.editorType === 'relation-picker' && isParentRelationEditableField(field)) {
+        return `
+            <div class="cell-edit-parent-relation" data-parent-relation-editor>
+                <div class="cell-edit-parent-relation-current" data-parent-relation-current></div>
+                <button type="button" class="cell-edit-parent-relation-trigger" data-parent-relation-trigger>选择父记录</button>
+            </div>
+        `;
+    }
+
     if (capabilities.editorType === 'attachment') {
         return `
             <div class="cell-edit-attachment" data-attachment-editor>
@@ -1702,6 +1836,50 @@ function buildEditableFieldWidgetControlHtml(field, capabilities) {
     }
 
     return `<textarea class="form-input cell-edit-textarea" data-editor-control="textarea" rows="1"></textarea>`;
+}
+
+function renderParentRelationFieldWidget(widgetEl) {
+    const currentEl = widgetEl.querySelector('[data-parent-relation-current]');
+    const triggerEl = widgetEl.querySelector('[data-parent-relation-trigger]');
+    if (!currentEl || !triggerEl) {
+        return;
+    }
+
+    const field = widgetEl._field || getFieldByName(widgetEl.getAttribute('data-field-name') || '', true) || {};
+    const relationValue = widgetEl._parentRelationValue || buildRelationFieldWriteValue([]);
+    const recordIds = getRelationRecordIds(relationValue);
+    const parentRecordId = recordIds[0] || '';
+    const displayText = getRelationDisplayTextByRecordId(parentRecordId) || parentRecordId;
+
+    currentEl.innerHTML = parentRecordId
+        ? `
+            <div class="cell-edit-parent-relation-value">${renderSharedCellValue(buildRelationFieldWriteValue([parentRecordId]), field, '')}</div>
+            <button type="button" class="cell-edit-parent-relation-clear" data-parent-relation-clear aria-label="删除父记录">×</button>
+        `
+        : '<div class="cell-edit-parent-relation-empty">未设置父记录</div>';
+
+    triggerEl.textContent = '选择父记录';
+    triggerEl.disabled = false;
+    widgetEl._parentRelationDisplayText = displayText;
+}
+
+function bindParentRelationFieldWidget(widgetEl) {
+    const triggerEl = widgetEl.querySelector('[data-parent-relation-trigger]');
+    const clearEl = widgetEl.querySelector('[data-parent-relation-clear]');
+    if (triggerEl) {
+        triggerEl.onclick = () => {
+            openParentRecordPickerModal(widgetEl);
+        };
+    }
+    if (clearEl) {
+        clearEl.onclick = () => {
+            widgetEl._parentRelationValue = buildRelationFieldWriteValue([]);
+            widgetEl._parentRelationDisplayText = '';
+            renderParentRelationFieldWidget(widgetEl);
+            bindParentRelationFieldWidget(widgetEl);
+            widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+    }
 }
 
 function renderAttachmentFieldWidget(widgetEl) {
@@ -1911,6 +2089,15 @@ function hydrateSharedFieldWidget(widgetEl, field, value) {
         return;
     }
 
+    if (capabilities.editorType === 'relation-picker' && isParentRelationEditableField(field)) {
+        const relationIds = getRelationRecordIds(value);
+        widgetEl._parentRelationValue = buildRelationFieldWriteValue(relationIds.slice(0, 1));
+        widgetEl._parentRelationDisplayText = getRelationDisplayTextByRecordId(relationIds[0] || '');
+        renderParentRelationFieldWidget(widgetEl);
+        bindParentRelationFieldWidget(widgetEl);
+        return;
+    }
+
     if (capabilities.editorType === 'attachment') {
         widgetEl._attachmentItems = cloneAttachmentItems(value);
         widgetEl._attachmentUploading = false;
@@ -1978,6 +2165,10 @@ function readSharedFieldWidgetValue(widgetEl, field, originalValue = '') {
         return { link, text: text || link };
     }
 
+    if (capabilities.editorType === 'relation-picker' && isParentRelationEditableField(field)) {
+        return widgetEl._parentRelationValue || buildRelationFieldWriteValue([]);
+    }
+
     if (capabilities.editorType === 'attachment') {
         return cloneAttachmentItems(widgetEl._attachmentItems || originalValue);
     }
@@ -1997,7 +2188,7 @@ function collectRecordFormValues(containerSelector, omitEmpty = false) {
         }
         const fieldName = widgetEl.getAttribute('data-field-name') || '';
         const field = getFieldByName(fieldName, true);
-        if (!field || !isEditableField(field)) {
+        if (!field) {
             return;
         }
         const value = readSharedFieldWidgetValue(widgetEl, field, widgetEl._originalValue);
@@ -2010,7 +2201,19 @@ function collectRecordFormValues(containerSelector, omitEmpty = false) {
 }
 
 function isFieldValueEmpty(value) {
-    return value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+    if (value === '' || value === null || value === undefined) {
+        return true;
+    }
+    if (Array.isArray(value)) {
+        return value.length === 0;
+    }
+    if (typeof value === 'object') {
+        if ('link_record_ids' in value || 'record_ids' in value) {
+            return getRelationRecordIds(value).length === 0;
+        }
+        return false;
+    }
+    return false;
 }
 
 function hasUploadingFieldWidgets(containerSelector) {
@@ -2197,6 +2400,113 @@ function closeCreateModal() {
     }, { once: true });
 }
 
+function buildParentRecordPickerUrl(currentRecordId = '', selectedParentRecordId = '') {
+    const params = new URLSearchParams();
+    params.set('app_token', currentAppToken);
+    params.set('table_id', currentTableId);
+    params.set('picker_mode', 'parent_record');
+    params.set('picker_select_mode', 'single');
+    if (currentRecordId) {
+        params.set('picker_record_id', currentRecordId);
+    }
+    if (selectedParentRecordId) {
+        params.set('picker_parent_record_id', selectedParentRecordId);
+    }
+    params.set('anchor_record_id', selectedParentRecordId || currentRecordId || '');
+    return `${window.location.pathname}?${params.toString()}`;
+}
+
+function updateParentRecordPickerConfirmState() {
+    const confirmBtn = document.getElementById('parentRecordPickerConfirmBtn');
+    if (!confirmBtn) {
+        return;
+    }
+    confirmBtn.disabled = !parentRecordPickerModalState.selectedRecordId;
+}
+
+function openParentRecordPickerModal(widgetEl) {
+    const currentRecordId = widgetEl.getAttribute('data-record-id') || '';
+    if (!currentRecordId) {
+        showToast('当前记录信息缺失');
+        return;
+    }
+
+    const fieldName = widgetEl.getAttribute('data-field-name') || '';
+    const field = getFieldByName(fieldName, true);
+    if (!field || !isParentRelationEditableField(field)) {
+        showToast('当前字段暂不支持选择父记录');
+        return;
+    }
+
+    const selectedRecordId = getRelationRecordIds(widgetEl._parentRelationValue || widgetEl._originalValue).slice(0, 1)[0] || '';
+    const modal = document.getElementById('parentRecordPickerModal');
+    const frame = document.getElementById('parentRecordPickerFrame');
+    if (!modal || !frame) {
+        return;
+    }
+
+    parentRecordPickerModalState = {
+        isOpen: true,
+        widgetEl,
+        field,
+        currentRecordId,
+        selectedRecordId,
+        selectedRecordText: getRelationDisplayTextByRecordId(selectedRecordId),
+    };
+    updateParentRecordPickerConfirmState();
+    frame.src = buildParentRecordPickerUrl(currentRecordId, selectedRecordId);
+    modal.classList.add('show');
+}
+
+function closeParentRecordPickerModal() {
+    const modal = document.getElementById('parentRecordPickerModal');
+    const frame = document.getElementById('parentRecordPickerFrame');
+    if (frame) {
+        frame.src = 'about:blank';
+    }
+    if (modal) {
+        modal.classList.remove('show');
+    }
+    parentRecordPickerModalState = {
+        isOpen: false,
+        widgetEl: null,
+        field: null,
+        currentRecordId: '',
+        selectedRecordId: '',
+        selectedRecordText: '',
+    };
+}
+
+function confirmParentRecordPicker() {
+    const { widgetEl, currentRecordId, selectedRecordId, selectedRecordText } = parentRecordPickerModalState;
+    if (!widgetEl || !selectedRecordId) {
+        return;
+    }
+    if (selectedRecordId === currentRecordId) {
+        showToast('父记录不能选择当前记录', 'warning');
+        return;
+    }
+    widgetEl._parentRelationValue = buildRelationFieldWriteValue([selectedRecordId]);
+    widgetEl._parentRelationDisplayText = selectedRecordText || getRelationDisplayTextByRecordId(selectedRecordId);
+    renderParentRelationFieldWidget(widgetEl);
+    bindParentRelationFieldWidget(widgetEl);
+    widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
+    closeParentRecordPickerModal();
+}
+
+function handleParentRecordPickerMessage(event) {
+    if (!parentRecordPickerModalState.isOpen || event.origin !== window.location.origin) {
+        return;
+    }
+    const data = event.data || {};
+    if (data.type !== 'table-detail-parent-record-picker-selection') {
+        return;
+    }
+    parentRecordPickerModalState.selectedRecordId = typeof data.selectedRecordId === 'string' ? data.selectedRecordId : '';
+    parentRecordPickerModalState.selectedRecordText = typeof data.selectedRecordText === 'string' ? data.selectedRecordText : '';
+    updateParentRecordPickerConfirmState();
+}
+
 // ===== 选中管理 =====
 
 function updateRowSelectionCellState(checkbox) {
@@ -2208,6 +2518,24 @@ function updateRowSelectionCellState(checkbox) {
 }
 
 function toggleSelectAll(checkbox) {
+    if (currentPickerMode) {
+        if (currentPickerSelectMode === 'single') {
+            checkbox.checked = false;
+            return;
+        }
+        const isChecked = checkbox.checked;
+        selectedPickerRecordIds.clear();
+        document.querySelectorAll('.row-checkbox').forEach(cb => {
+            cb.checked = isChecked;
+            updateRowSelectionCellState(cb);
+            const recordId = cb.getAttribute('data-record-id') || '';
+            if (isChecked && recordId) {
+                selectedPickerRecordIds.add(recordId);
+            }
+        });
+        notifyParentRecordPickerSelection();
+        return;
+    }
     const isChecked = checkbox.checked;
     const rowCheckboxes = document.querySelectorAll('.row-checkbox');
     rowCheckboxes.forEach(cb => {
@@ -2224,6 +2552,27 @@ function toggleSelectAll(checkbox) {
 }
 
 function toggleRowSelection(checkbox) {
+    if (currentPickerMode) {
+        const recordId = checkbox.getAttribute('data-record-id') || '';
+        if (currentPickerSelectMode === 'single') {
+            selectedPickerRecordIds = new Set(checkbox.checked && recordId ? [recordId] : []);
+            document.querySelectorAll('.row-checkbox').forEach(cb => {
+                const isCurrent = selectedPickerRecordIds.has(cb.getAttribute('data-record-id') || '');
+                cb.checked = isCurrent;
+                updateRowSelectionCellState(cb);
+            });
+        } else {
+            updateRowSelectionCellState(checkbox);
+            if (checkbox.checked && recordId) {
+                selectedPickerRecordIds.add(recordId);
+            } else {
+                selectedPickerRecordIds.delete(recordId);
+            }
+            updateSelectAllCheckbox();
+        }
+        notifyParentRecordPickerSelection();
+        return;
+    }
     const recordId = checkbox.getAttribute('data-record-id');
     updateRowSelectionCellState(checkbox);
     if (checkbox.checked) {
@@ -2236,6 +2585,9 @@ function toggleRowSelection(checkbox) {
 }
 
 function updateSelectAllCheckbox() {
+    if (currentPickerMode && currentPickerSelectMode === 'single') {
+        return;
+    }
     const rowCheckboxes = document.querySelectorAll('.row-checkbox');
     const selectAllCheckbox = document.getElementById('selectAllCheckbox');
     if (rowCheckboxes.length === 0) {
@@ -2253,7 +2605,7 @@ function updateSelectAllCheckbox() {
 
 function updateBatchDeleteBtn() {
     const btn = document.getElementById('batchDeleteBtn');
-    if (!btn) return;
+    if (!btn || currentPickerMode) return;
     if (selectedRecordIds.size > 0) {
         btn.classList.add('visible');
         btn.textContent = `删除选中 (${selectedRecordIds.size})`;
@@ -2369,6 +2721,7 @@ async function saveEdit() {
         if (idx !== -1) {
             records[idx].fields = { ...(records[idx].fields || {}), ...fields };
         }
+        records = buildTreeOrderedRecords(records);
         closeEditModal();
         renderTable();
     } catch (error) {
@@ -2380,6 +2733,7 @@ async function saveEdit() {
 }
 
 function closeEditModal() {
+    closeParentRecordPickerModal();
     const modal = document.getElementById('editModal');
     const content = modal.querySelector('.edit-modal-content');
     // 先触发滑出动画
@@ -2412,6 +2766,9 @@ let cellModalEditState = {
 };
 
 function handleCellClick(recordId, fieldName) {
+    if (currentPickerMode) {
+        return;
+    }
     if (pendingCellClickTimer) {
         clearTimeout(pendingCellClickTimer);
     }
@@ -2422,6 +2779,9 @@ function handleCellClick(recordId, fieldName) {
 }
 
 function handleCellDoubleClick(recordId, fieldName) {
+    if (currentPickerMode) {
+        return;
+    }
     if (pendingCellClickTimer) {
         clearTimeout(pendingCellClickTimer);
         pendingCellClickTimer = null;
@@ -2455,6 +2815,14 @@ function copyCellContent(recordId, fieldName) {
     });
 }
 
+function canFieldEditInCellModal(field = {}) {
+    const capabilities = getFieldCapabilities(field || {});
+    if (capabilities.editorType === 'relation-picker') {
+        return isParentRelationEditableField(field || {});
+    }
+    return isEditableField(field || {});
+}
+
 function showCellModal(recordId, fieldName) {
     const record = records.find(r => r.record_id === recordId);
     if (!record) return;
@@ -2483,7 +2851,7 @@ function showCellModal(recordId, fieldName) {
     document.getElementById('cellModalTitle').textContent = `${fieldName} (${titleType})`;
     document.getElementById('cellModal').classList.add('show');
 
-    if (isEditableField(field || {})) {
+    if (canFieldEditInCellModal(field || {})) {
         enterCellEditMode();
         return;
     }
@@ -2513,7 +2881,7 @@ function renderCellModalReadonly() {
 }
 
 function enterCellEditMode() {
-    if (!isEditableField(cellModalEditState.field || {})) {
+    if (!canFieldEditInCellModal(cellModalEditState.field || {})) {
         showToast(cellModalEditState.editState?.message || '该字段当前不可编辑', 'error');
         return;
     }
@@ -2526,7 +2894,7 @@ function enterCellEditMode() {
 }
 
 function buildCellEditorHtml() {
-    return buildSharedFieldWidgetHtml(cellModalEditState.field || {}, cellModalEditState.originalValue, { editable: true, scope: 'modal' });
+    return buildSharedFieldWidgetHtml(cellModalEditState.field || {}, cellModalEditState.originalValue, { editable: true, scope: 'modal', recordId: cellModalEditState.recordId });
 }
 
 function hydrateCellEditorValue() {
@@ -2558,7 +2926,7 @@ function cancelCellEdit() {
 }
 
 async function saveCellEdit() {
-    if (!isEditableField(cellModalEditState.field || {})) {
+    if (!canFieldEditInCellModal(cellModalEditState.field || {})) {
         return;
     }
     if (hasUploadingFieldWidgets('#cellModalBody')) {
@@ -2590,6 +2958,7 @@ async function saveCellEdit() {
         if (record) {
             record.fields[cellModalEditState.fieldName] = fieldValue;
         }
+        records = buildTreeOrderedRecords(records);
         cellModalEditState.originalValue = fieldValue;
         cellModalEditState.originalRawValue = nextRawValue;
         cellModalEditState.displayText = getPlainTextFromCellValue(fieldValue, cellModalEditState.field || {}) || nextRawValue;
@@ -2737,6 +3106,8 @@ window._tableDetail = {
     openCreateModal,
     saveCreate,
     closeCreateModal,
+    closeParentRecordPickerModal,
+    confirmParentRecordPicker,
     toggleFieldConfig,
     toggleFieldVisibility,
     toggleFilterPanel,
