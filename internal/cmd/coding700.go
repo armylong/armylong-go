@@ -27,9 +27,9 @@ const (
 	// feishuDocTableId  = `tblhLmLID4ZMBpDO` // 表1
 	// feishuDocTableId = `tblTuI7jCdQopuL6` // 表2
 	// feishuDocTableId = `tblKFV8xUJwiM2oJ` // 表3
-	// feishuDocTableId = `tblyZROCWHW0qaKI` // 表4
-	feishuDocTableId = `tblnwk23hoP1STWZ` // 表5-私库
-	feishuDocViewId  = `vewxWP7trZ`
+	feishuDocTableId = `tblyZROCWHW0qaKI` // 表4
+	// feishuDocTableId = `tblnwk23hoP1STWZ` // 表5-私库
+	feishuDocViewId = `vewxWP7trZ`
 )
 
 var promptIds = []int{1, 2, 3, 4, 5, 6, 7}
