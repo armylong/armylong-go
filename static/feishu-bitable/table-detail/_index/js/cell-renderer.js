@@ -644,13 +644,16 @@ function renderAttachmentCard(item, options = {}) {
     };
     const badgeText = badgeTextMap[item.kind] || '文件';
     const metaText = [typeText, sizeText].filter(Boolean).join(' · ');
+    const metaHtml = editable
+        ? `<span class="attachment-card-meta">${escapeHtml(metaText || '普通文件')}</span>`
+        : '';
     const removeBtn = editable
         ? `<button type="button" class="attachment-card-remove" data-attachment-remove="${index}" aria-label="删除附件">×</button>`
         : '';
     const contentHtml = `
         <span class="attachment-card-badge attachment-card-badge-${escapeHtml(item.kind)}">${escapeHtml(badgeText)}</span>
         <span class="attachment-card-name">${escapeHtml(item.name || '附件')}</span>
-        <span class="attachment-card-meta">${escapeHtml(metaText || '普通文件')}</span>
+        ${metaHtml}
         ${removeBtn}
     `;
     const className = `attachment-card attachment-card-${escapeHtml(item.kind)}${editable ? ' is-editable' : ''}`;
