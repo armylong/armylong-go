@@ -1201,8 +1201,7 @@ func Coding700GetRepoRecord(ctx context.Context, repoUidStr, repoUrl string) (re
 				Value:     []string{fmt.Sprintf("%d", repoUID)},
 			},
 		}
-	}
-	if repoUrl != "" && repoUrl != "-" {
+	} else if repoUrl != "" && repoUrl != "-" {
 		conditions = []*larkbitable.Condition{
 			{
 				FieldName: larkcore.StringPtr(`repo_url`),
