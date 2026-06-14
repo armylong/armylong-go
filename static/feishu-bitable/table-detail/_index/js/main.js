@@ -1372,14 +1372,27 @@ function applyFilter() {
 
 // ===== 添加记录 =====
 
-function buildRecordForm(containerEl, fieldValues, includeVirtual = false) {
+function resolveFieldValueForFormSource(source, field) {
+    if (!field) {
+        return '';
+    }
+    if (source && typeof source === 'object' && !Array.isArray(source) && ('fields' in source || 'record_id' in source)) {
+        const value = resolveFieldValueFromRecord(source, field);
+        return value === '' || value === null || value === undefined ? '' : value;
+    }
+    const fieldName = field.field_name || '';
+    const value = source && typeof source === 'object' ? source[fieldName] : '';
+    return value === '' || value === null || value === undefined ? '' : value;
+}
+
+function buildRecordForm(containerEl, source, includeVirtual = false) {
     const virtualFields = includeVirtual ? getFields(true).filter(isFieldVisibleInForm) : [];
     const realFields = getFields();
 
     let formHtml = '';
     for (const field of virtualFields) {
         const fieldName = escapeHtml(field.field_name || '');
-        const fieldValue = fieldValues[field.field_name] ?? '';
+        const fieldValue = resolveFieldValueForFormSource(source, field);
         const capabilities = getFieldCapabilities(field || {});
         formHtml += `
             <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
@@ -1391,7 +1404,7 @@ function buildRecordForm(containerEl, fieldValues, includeVirtual = false) {
     for (const field of realFields) {
         const fieldName = escapeHtml(field.field_name || '');
         const fieldType = escapeHtml(field.type || '');
-        const fieldValue = fieldValues[field.field_name] ?? '';
+        const fieldValue = resolveFieldValueForFormSource(source, field);
         const capabilities = getFieldCapabilities(field || {});
         formHtml += `
             <div class="form-group" data-editor-type="${escapeHtml(capabilities.editorType || 'text')}">
@@ -1408,7 +1421,7 @@ function buildRecordForm(containerEl, fieldValues, includeVirtual = false) {
         if (!field) {
             return;
         }
-        hydrateSharedFieldWidget(widgetEl, field, fieldValues[fieldName] ?? '');
+        hydrateSharedFieldWidget(widgetEl, field, resolveFieldValueForFormSource(source, field));
     });
 }
 
@@ -2315,18 +2328,13 @@ async function editRow(recordId) {
     editingRecordId = recordId;
     editingRecordFields = {};
 
-    const fieldValues = {};
     for (const field of getFields(true)) {
         const fieldName = field.field_name || '';
         const fieldType = field.type || '';
-        const cellValue = resolveFieldValueFromRecord(record, field);
-        fieldValues[fieldName] = cellValue === '' || cellValue === null || cellValue === undefined
-            ? ''
-            : cellValue;
         editingRecordFields[fieldName] = fieldType;
     }
 
-    buildRecordForm(document.getElementById('editModalBody'), fieldValues, true);
+    buildRecordForm(document.getElementById('editModalBody'), record, true);
     document.getElementById('editModalTitle').textContent = `编辑记录 ${recordId}`;
     const modal = document.getElementById('editModal');
     const content = modal.querySelector('.edit-modal-content');
