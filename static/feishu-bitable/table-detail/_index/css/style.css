@@ -1674,13 +1674,15 @@ body.table-picker-mode .table-detail-page {
     flex: 1;
     min-height: 0;
     background: #f8fafc;
+    padding: 16px 20px;
+    display: flex;
 }
 
-.parent-record-picker-frame {
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: #fff;
+.parent-record-picker-table-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .parent-record-picker-footer {

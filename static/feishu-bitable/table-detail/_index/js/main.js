@@ -102,12 +102,6 @@ let selectedRecordIds = new Set();
 let editingRecordId = null;
 let editingRecordFields = null;
 
-let currentPickerMode = '';
-let currentPickerSelectMode = 'single';
-let isParentRecordPickerMode = false;
-let parentRecordPickerCurrentRecordId = '';
-let parentRecordPickerInitialParentRecordId = '';
-let parentRecordPickerAnchorRecordId = '';
 let selectedPickerRecordIds = new Set();
 let pendingParentRecordPickerAnchorId = '';
 let parentRecordPickerModalState = {
@@ -529,15 +523,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const params = new URLSearchParams(window.location.search);
     currentAppToken = params.get('app_token') || '';
     currentTableId = params.get('table_id') || '';
-    currentPickerMode = params.get('picker_mode') || '';
-    currentPickerSelectMode = params.get('picker_select_mode') === 'multi' ? 'multi' : 'single';
-    isParentRecordPickerMode = currentPickerMode === 'parent_record';
-    parentRecordPickerCurrentRecordId = params.get('picker_record_id') || '';
-    parentRecordPickerInitialParentRecordId = params.get('picker_parent_record_id') || '';
-    parentRecordPickerAnchorRecordId = params.get('anchor_record_id') || parentRecordPickerInitialParentRecordId || parentRecordPickerCurrentRecordId || '';
-    selectedPickerRecordIds = new Set(parentRecordPickerInitialParentRecordId ? [parentRecordPickerInitialParentRecordId] : []);
-    pendingParentRecordPickerAnchorId = parentRecordPickerAnchorRecordId;
-    document.body.classList.toggle('table-picker-mode', Boolean(currentPickerMode));
+    selectedPickerRecordIds.clear();
+    pendingParentRecordPickerAnchorId = '';
 
     if (!currentAppToken || !currentTableId) {
         titleEl.textContent = '参数缺失';
@@ -571,11 +558,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initDrawerResize('editDrawerResize', 'editModal');
     initDrawerResize('createDrawerResize', 'createModal');
     setupCellPreview();
-    window.addEventListener('message', handleParentRecordPickerMessage);
-
-    if (!currentPickerMode) {
-        await renderSidebar();
-    }
+    await renderSidebar();
     updateTitle();
     loadPersistedState();
     await loadFields();
@@ -861,7 +844,7 @@ async function loadRecords(isAppend = false) {
             appendRows(items);
         } else {
             records = assignRecordSequence(items || []);
-            renderTable();
+            renderTableViews();
         }
         if (items.length > 0 && hasMore) {
             advancePageSizeStrategy();
@@ -971,20 +954,12 @@ async function buildRelationLookupAndUpdate() {
 }
 
 // 渲染表格
-function renderTable() {
-    hideCellPreview();
-    refreshRecordSequence();
-    if (!getFields(true) || getFields(true).length === 0) {
-        tableContainerEl.innerHTML = '<div class="table-detail-empty">暂无字段</div>';
-        return;
+function buildTableToolbarHtml(currentTitle, options = {}) {
+    const { showToolbar = true } = options;
+    if (!showToolbar) {
+        return '';
     }
-
-    const visibleFields = getVisibleFields();
-    const visibleRecords = getVisibleRecords(records);
-    const currentTitle = escapeHtml(titleEl.textContent || '数据表详情');
-
-    // 工具栏
-    const toolbarHtml = `
+    return `
         <div class="table-toolbar">
             <div class="table-toolbar-left">
                 <div class="toolbar-popover-wrapper">
@@ -1003,23 +978,23 @@ function renderTable() {
                 <h1 class="table-toolbar-title">${currentTitle}</h1>
             </div>
             <div class="table-toolbar-right">
-                ${currentPickerMode ? '' : `
-                    <button class="btn-sm btn-batch-delete ${selectedRecordIds.size > 0 ? 'visible' : ''}" id="batchDeleteBtn" onclick="window._tableDetail.batchDelete()">
-                        删除选中 (${selectedRecordIds.size})
-                    </button>
-                `}
+                <button class="btn-sm btn-batch-delete ${selectedRecordIds.size > 0 ? 'visible' : ''}" id="batchDeleteBtn" onclick="window._tableDetail.batchDelete()">
+                    删除选中 (${selectedRecordIds.size})
+                </button>
             </div>
         </div>
     `;
+}
 
-    // 表头
-    const colWidths = getColWidths();
+function buildTableHeaderHtml(visibleFields, colWidths, options = {}) {
+    const { pickerMode = false, pickerSelectMode = 'single', selectionScope = 'main', sortableHeaders = true } = options;
+    const selectionScopeAttr = escapeHtml(selectionScope);
     let headerHtml = '<tr>';
-    headerHtml += currentPickerMode
-        ? (currentPickerSelectMode === 'multi'
-            ? '<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox" onchange="window._tableDetail.toggleSelectAll(this)"></th>'
-            : '<th class="checkbox-col parent-picker-checkbox-col"></th>')
-        : '<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox" onchange="window._tableDetail.toggleSelectAll(this)"></th>';
+    if (pickerMode && pickerSelectMode === 'single') {
+        headerHtml += '<th class="checkbox-col parent-picker-checkbox-col"></th>';
+    } else {
+        headerHtml += `<th class="checkbox-col"><input type="checkbox" data-selection-scope="${selectionScopeAttr}" onchange="window._tableDetail.toggleSelectAll(this)"></th>`;
+    }
     for (const field of visibleFields) {
         const fieldName = escapeHtml(field.field_name || '');
         const fieldType = escapeHtml(field.type || '');
@@ -1027,84 +1002,145 @@ function renderTable() {
         const isDesc = currentSortField === field.field_name && currentSortOrder === 'DESC';
         const colKey = getFieldColumnKey(field);
         const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
-        if (isVirtualField(field) && field.sortable !== true) {
-            const headerClassAttr = field.headerClassName ? ` class="${field.headerClassName}"` : '';
+        if (!sortableHeaders || (isVirtualField(field) && field.sortable !== true)) {
+            const headerClassAttr = field.headerClassName ? ` class="${field.headerClassName}"` : (!sortableHeaders ? ' class="picker-header-cell"' : '');
             headerHtml += `<th${headerClassAttr}${widthStyle} data-col-key="${colKey}"><span class="col-resize-handle"></span>${fieldName}</th>`;
-        } else {
-            headerHtml += `<th class="sortable-header" title="${fieldName} (${fieldType})"${widthStyle} data-col-key="${colKey}">
-                <span class="column-name">${fieldName}</span>
-                <span class="sort-buttons">
-                    <span class="sort-btn ${isAsc ? 'active' : ''}" onclick="window._tableDetail.sortBy('${fieldName}', 'ASC')">▲</span>
-                    <span class="sort-btn ${isDesc ? 'active' : ''}" onclick="window._tableDetail.sortBy('${fieldName}', 'DESC')">▼</span>
-                </span>
-                <span class="col-resize-handle"></span>
-            </th>`;
+            continue;
         }
+        headerHtml += `<th class="sortable-header" title="${fieldName} (${fieldType})"${widthStyle} data-col-key="${colKey}">
+            <span class="column-name">${fieldName}</span>
+            <span class="sort-buttons">
+                <span class="sort-btn ${isAsc ? 'active' : ''}" onclick="window._tableDetail.sortBy('${fieldName}', 'ASC')">▲</span>
+                <span class="sort-btn ${isDesc ? 'active' : ''}" onclick="window._tableDetail.sortBy('${fieldName}', 'DESC')">▼</span>
+            </span>
+            <span class="col-resize-handle"></span>
+        </th>`;
     }
-    if (!currentPickerMode) {
+    if (!pickerMode) {
         headerHtml += '<th class="action-col">操作</th>';
     }
     headerHtml += '</tr>';
+    return headerHtml;
+}
 
-    // 表体
+function buildTableHtml(currentTitle, visibleFields, visibleRecords, colWidths, options = {}) {
+    const { pickerMode = false, endTipId = 'tableEndTip', scrollContainerId = 'tableScrollContainer', overlayId = 'treeLineOverlay' } = options;
+    const toolbarHtml = buildTableToolbarHtml(currentTitle, options);
+    const headerHtml = buildTableHeaderHtml(visibleFields, colWidths, options);
     let bodyHtml = '';
     if (!visibleRecords || visibleRecords.length === 0) {
-        const colSpan = visibleFields.length + (currentPickerMode ? 1 : 2);
+        const colSpan = visibleFields.length + (pickerMode ? 1 : 2);
         bodyHtml = `<tr><td colspan="${colSpan}" style="text-align:center;color:#999;">暂无数据</td></tr>`;
     } else {
         visibleRecords.forEach((record) => {
-            bodyHtml += buildRowHtml(record, visibleFields, colWidths);
+            bodyHtml += buildRowHtml(record, visibleFields, colWidths, options);
         });
     }
-
-    tableContainerEl.innerHTML = `
+    return `
         ${toolbarHtml}
-        <div class="table-scroll-container" id="tableScrollContainer">
+        <div class="table-scroll-container" id="${scrollContainerId}">
             <table class="data-table">
                 <thead>${headerHtml}</thead>
                 <tbody>${bodyHtml}</tbody>
             </table>
-            <div class="tree-line-overlay" id="treeLineOverlay" aria-hidden="true"></div>
-            <div class="table-end-tip" id="tableEndTip" style="display:${hasMore ? 'none' : 'block'}">没有更多了</div>
+            <div class="tree-line-overlay" id="${overlayId}" aria-hidden="true"></div>
+            <div class="table-end-tip" id="${endTipId}" style="display:${hasMore ? 'none' : 'block'}">没有更多了</div>
         </div>
     `;
+}
 
-    // 渲染字段配置浮层内容
+function renderTable() {
+    hideCellPreview();
+    refreshRecordSequence();
+    if (!getFields(true) || getFields(true).length === 0) {
+        tableContainerEl.innerHTML = '<div class="table-detail-empty">暂无字段</div>';
+        return;
+    }
+
+    const visibleFields = getVisibleFields();
+    const visibleRecords = getVisibleRecords(records);
+    const currentTitle = escapeHtml(titleEl.textContent || '数据表详情');
+    const colWidths = getColWidths();
+
+    tableContainerEl.innerHTML = buildTableHtml(currentTitle, visibleFields, visibleRecords, colWidths, {
+        pickerMode: false,
+        showToolbar: true,
+        sortableHeaders: true,
+        selectionScope: 'main',
+        endTipId: 'tableEndTip',
+        scrollContainerId: 'tableScrollContainer',
+        overlayId: 'treeLineOverlay',
+    });
+
     renderFieldConfigContent();
-    // 渲染筛选浮层内容
     renderFilterContent();
 
-    // 重新打开之前活跃的浮层
     if (activePopoverType) {
         const popoverId = activePopoverType === 'fieldConfig' ? 'fieldConfigPopover' : 'filterPopover';
         const popover = document.getElementById(popoverId);
         if (popover) {
             popover.style.display = 'block';
-            // 阻止浮层内部点击冒泡到document，防止浮层被关闭
             popover.addEventListener('click', e => e.stopPropagation());
         }
     }
 
-    // 初始化列宽拖拽
     initColResize();
-    const scrollContainerEl = document.getElementById('tableScrollContainer');
-    if (scrollContainerEl) {
-        scrollContainerEl.addEventListener('scroll', () => {
-            requestAnimationFrame(() => {
-                syncTreeToggleLineHeights(visibleRecords);
-            });
-        }, { passive: true });
-    }
+    bindTableScroll(tableContainerEl, visibleRecords);
     requestAnimationFrame(() => {
-        syncTreeToggleLineHeights(visibleRecords);
-        syncParentRecordPickerAnchor();
-        notifyParentRecordPickerSelection();
+        syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
     });
 }
 
-function syncTreeToggleLineHeights(visibleRecords = []) {
-    const scrollContainerEl = document.getElementById('tableScrollContainer');
-    const overlayEl = document.getElementById('treeLineOverlay');
+function renderParentRecordPickerTable() {
+    const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
+    if (!pickerContainerEl || !parentRecordPickerModalState.isOpen) {
+        return;
+    }
+    refreshRecordSequence();
+    if (!getFields(true) || getFields(true).length === 0) {
+        pickerContainerEl.innerHTML = '<div class="table-detail-empty">暂无字段</div>';
+        return;
+    }
+
+    const visibleFields = getVisibleFields();
+    const visibleRecords = getVisibleRecords(records);
+    const currentTitle = escapeHtml(titleEl.textContent || '数据表详情');
+    const colWidths = getColWidths();
+
+    pickerContainerEl.innerHTML = buildTableHtml(currentTitle, visibleFields, visibleRecords, colWidths, {
+        pickerMode: true,
+        pickerSelectMode: 'single',
+        showToolbar: false,
+        sortableHeaders: false,
+        selectionScope: 'parent-picker',
+        endTipId: 'parentPickerTableEndTip',
+        scrollContainerId: 'parentPickerTableScrollContainer',
+        overlayId: 'parentPickerTreeLineOverlay',
+    });
+
+    bindTableScroll(pickerContainerEl, visibleRecords);
+    requestAnimationFrame(() => {
+        syncTreeToggleLineHeightsForContainer(pickerContainerEl, visibleRecords);
+        syncParentRecordPickerAnchor();
+        syncParentRecordPickerSelectionState();
+    });
+}
+
+function bindTableScroll(containerEl, visibleRecords) {
+    const scrollContainerEl = containerEl ? containerEl.querySelector('.table-scroll-container') : null;
+    if (!scrollContainerEl) {
+        return;
+    }
+    scrollContainerEl.onscroll = () => {
+        requestAnimationFrame(() => {
+            syncTreeToggleLineHeightsForContainer(containerEl, visibleRecords);
+        });
+    };
+}
+
+function syncTreeToggleLineHeightsForContainer(containerEl, visibleRecords = []) {
+    const scrollContainerEl = containerEl ? containerEl.querySelector('.table-scroll-container') : null;
+    const overlayEl = containerEl ? containerEl.querySelector('.tree-line-overlay') : null;
     if (!scrollContainerEl || !overlayEl) {
         return;
     }
@@ -1115,10 +1151,10 @@ function syncTreeToggleLineHeights(visibleRecords = []) {
     }
 
     const rowMap = new Map(
-        Array.from(document.querySelectorAll('.data-table tbody tr[data-record-id]')).map(row => [row.getAttribute('data-record-id'), row])
+        Array.from(containerEl.querySelectorAll('.data-table tbody tr[data-record-id]')).map(row => [row.getAttribute('data-record-id'), row])
     );
     const gutterMap = new Map(
-        Array.from(document.querySelectorAll('.tree-toggle-gutter[data-record-id]')).map(gutter => [gutter.getAttribute('data-record-id'), gutter])
+        Array.from(containerEl.querySelectorAll('.tree-toggle-gutter[data-record-id]')).map(gutter => [gutter.getAttribute('data-record-id'), gutter])
     );
     const containerRect = scrollContainerEl.getBoundingClientRect();
 
@@ -1150,17 +1186,34 @@ function syncTreeToggleLineHeights(visibleRecords = []) {
     });
 }
 
+function syncTreeToggleLineHeights(visibleRecords = []) {
+    syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
+}
+
 window.addEventListener('resize', () => {
     requestAnimationFrame(() => {
-        syncTreeToggleLineHeights(getVisibleRecords(records));
+        const visibleRecords = getVisibleRecords(records);
+        syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
+        if (parentRecordPickerModalState.isOpen) {
+            const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
+            syncTreeToggleLineHeightsForContainer(pickerContainerEl, visibleRecords);
+        }
     });
 });
 
+function renderTableViews() {
+    renderTable();
+    if (parentRecordPickerModalState.isOpen) {
+        renderParentRecordPickerTable();
+    }
+}
+
 function syncParentRecordPickerAnchor() {
-    if (!isParentRecordPickerMode || !pendingParentRecordPickerAnchorId) {
+    if (!parentRecordPickerModalState.isOpen || !pendingParentRecordPickerAnchorId) {
         return;
     }
-    const rowEl = document.querySelector(`.data-table tbody tr[data-record-id="${CSS.escape(pendingParentRecordPickerAnchorId)}"]`);
+    const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
+    const rowEl = pickerContainerEl ? pickerContainerEl.querySelector(`.data-table tbody tr[data-record-id="${CSS.escape(pendingParentRecordPickerAnchorId)}"]`) : null;
     if (!rowEl) {
         return;
     }
@@ -1168,30 +1221,29 @@ function syncParentRecordPickerAnchor() {
     pendingParentRecordPickerAnchorId = '';
 }
 
-function notifyParentRecordPickerSelection() {
-    if (!isParentRecordPickerMode || window.parent === window) {
+function syncParentRecordPickerSelectionState() {
+    if (!parentRecordPickerModalState.isOpen) {
         return;
     }
     const selectedRecordId = Array.from(selectedPickerRecordIds)[0] || '';
-    window.parent.postMessage({
-        type: 'table-detail-parent-record-picker-selection',
-        selectedRecordId,
-        selectedRecordText: getRelationDisplayTextByRecordId(selectedRecordId),
-    }, window.location.origin);
+    parentRecordPickerModalState.selectedRecordId = selectedRecordId;
+    parentRecordPickerModalState.selectedRecordText = getRelationDisplayTextByRecordId(selectedRecordId);
+    updateParentRecordPickerConfirmState();
 }
 
-// 构建单行HTML
-function buildRowHtml(record, visibleFields, colWidths) {
+function buildRowHtml(record, visibleFields, colWidths, options = {}) {
     if (!visibleFields) visibleFields = getVisibleFields();
     if (!colWidths) colWidths = {};
+    const { pickerMode = false, pickerSelectMode = 'single', selectionScope = 'main' } = options;
     const recordId = escapeHtml(record.record_id || '');
-    const isChecked = currentPickerMode ? selectedPickerRecordIds.has(record.record_id || '') : selectedRecordIds.has(record.record_id || '');
+    const isChecked = pickerMode ? selectedPickerRecordIds.has(record.record_id || '') : selectedRecordIds.has(record.record_id || '');
     const rowIndexText = escapeHtml(String(record?.__virtual_row_index || ''));
     const recordIdPreviewAttr = record?.record_id ? ` data-preview-text="${encodeCellPreviewText(record.record_id)}"` : '';
-    const inputType = currentPickerMode && currentPickerSelectMode === 'single' ? 'radio' : 'checkbox';
-    const inputNameAttr = currentPickerMode && currentPickerSelectMode === 'single' ? ' name="table-picker-row"' : '';
+    const inputType = pickerMode && pickerSelectMode === 'single' ? 'radio' : 'checkbox';
+    const inputNameAttr = pickerMode && pickerSelectMode === 'single' ? ` name="${escapeHtml(selectionScope)}-row"` : '';
+    const selectionScopeAttr = ` data-selection-scope="${escapeHtml(selectionScope)}"`;
     let html = `<tr data-record-id="${recordId}">`;
-    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="${inputType}" class="row-checkbox"${inputNameAttr} data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
+    html += `<td class="checkbox-col${isChecked ? ' is-selected' : ''}"${recordIdPreviewAttr}><div class="row-select-cell"><span class="row-index-label">${rowIndexText}</span><label class="row-checkbox-wrapper"><input type="${inputType}" class="row-checkbox"${inputNameAttr}${selectionScopeAttr} data-record-id="${recordId}" ${isChecked ? 'checked' : ''} onchange="window._tableDetail.toggleRowSelection(this)" onclick="event.stopPropagation()"></label></div></td>`;
     for (const [fieldIndex, field] of visibleFields.entries()) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
@@ -1209,7 +1261,7 @@ function buildRowHtml(record, visibleFields, colWidths) {
         const fieldKey = escapeHtml(fieldName);
         const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
         const previewAttr = previewText ? ` data-preview-text="${encodeCellPreviewText(previewText)}"` : '';
-        const clickEditAttr = !currentPickerMode && canFieldOpenCellModal(field)
+        const clickEditAttr = !pickerMode && canFieldOpenCellModal(field)
             ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
         const cellContent = renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '');
@@ -1224,7 +1276,7 @@ function buildRowHtml(record, visibleFields, colWidths) {
             : cellContent;
         html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${contentHtml}</td>`;
     }
-    if (!currentPickerMode) {
+    if (!pickerMode) {
         html += `<td class="action-col">
             <button class="btn-edit-row" onclick="window._tableDetail.editRow('${recordId}')" title="编辑">✏️</button>
             <button class="btn-delete-row" onclick="window._tableDetail.deleteRow('${recordId}')" title="删除">🗑</button>
@@ -1239,7 +1291,7 @@ function appendRows(newRecords) {
     if (!newRecords || newRecords.length === 0) return;
     const appendedRecords = prepareLoadedRecords(newRecords, getNextSourceOrderIndex(records));
     records = buildTreeOrderedRecords(records.concat(appendedRecords));
-    renderTable();
+    renderTableViews();
 }
 
 // 更新底部状态栏
@@ -1280,7 +1332,7 @@ function toggleTreeRecord(recordId) {
         collapsedTreeRecordIds.add(recordId);
     }
     persistTreeCollapseState();
-    renderTable();
+    renderTableViews();
 }
 
 // 排序
@@ -1352,7 +1404,7 @@ function toggleFieldVisibility(fieldName) {
     }
     persistFieldVisibility();
     renderFieldConfigContent();
-    renderTable();
+    renderTableViews();
 }
 
 // 筛选浮层
@@ -2380,7 +2432,7 @@ async function saveCreate() {
             totalRecords++;
         }
         closeCreateModal();
-        renderTable();
+        renderTableViews();
     } catch (error) {
         console.error('创建失败:', error);
     } finally {
@@ -2398,22 +2450,6 @@ function closeCreateModal() {
         modal.classList.remove('show');
         content.style.transform = '';
     }, { once: true });
-}
-
-function buildParentRecordPickerUrl(currentRecordId = '', selectedParentRecordId = '') {
-    const params = new URLSearchParams();
-    params.set('app_token', currentAppToken);
-    params.set('table_id', currentTableId);
-    params.set('picker_mode', 'parent_record');
-    params.set('picker_select_mode', 'single');
-    if (currentRecordId) {
-        params.set('picker_record_id', currentRecordId);
-    }
-    if (selectedParentRecordId) {
-        params.set('picker_parent_record_id', selectedParentRecordId);
-    }
-    params.set('anchor_record_id', selectedParentRecordId || currentRecordId || '');
-    return `${window.location.pathname}?${params.toString()}`;
 }
 
 function updateParentRecordPickerConfirmState() {
@@ -2440,11 +2476,13 @@ function openParentRecordPickerModal(widgetEl) {
 
     const selectedRecordId = getRelationRecordIds(widgetEl._parentRelationValue || widgetEl._originalValue).slice(0, 1)[0] || '';
     const modal = document.getElementById('parentRecordPickerModal');
-    const frame = document.getElementById('parentRecordPickerFrame');
-    if (!modal || !frame) {
+    const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
+    if (!modal || !pickerContainerEl) {
         return;
     }
 
+    selectedPickerRecordIds = new Set(selectedRecordId ? [selectedRecordId] : []);
+    pendingParentRecordPickerAnchorId = selectedRecordId || currentRecordId;
     parentRecordPickerModalState = {
         isOpen: true,
         widgetEl,
@@ -2454,19 +2492,21 @@ function openParentRecordPickerModal(widgetEl) {
         selectedRecordText: getRelationDisplayTextByRecordId(selectedRecordId),
     };
     updateParentRecordPickerConfirmState();
-    frame.src = buildParentRecordPickerUrl(currentRecordId, selectedRecordId);
     modal.classList.add('show');
+    renderParentRecordPickerTable();
 }
 
 function closeParentRecordPickerModal() {
     const modal = document.getElementById('parentRecordPickerModal');
-    const frame = document.getElementById('parentRecordPickerFrame');
-    if (frame) {
-        frame.src = 'about:blank';
+    const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
+    if (pickerContainerEl) {
+        pickerContainerEl.innerHTML = '';
     }
     if (modal) {
         modal.classList.remove('show');
     }
+    selectedPickerRecordIds.clear();
+    pendingParentRecordPickerAnchorId = '';
     parentRecordPickerModalState = {
         isOpen: false,
         widgetEl: null,
@@ -2494,19 +2534,6 @@ function confirmParentRecordPicker() {
     closeParentRecordPickerModal();
 }
 
-function handleParentRecordPickerMessage(event) {
-    if (!parentRecordPickerModalState.isOpen || event.origin !== window.location.origin) {
-        return;
-    }
-    const data = event.data || {};
-    if (data.type !== 'table-detail-parent-record-picker-selection') {
-        return;
-    }
-    parentRecordPickerModalState.selectedRecordId = typeof data.selectedRecordId === 'string' ? data.selectedRecordId : '';
-    parentRecordPickerModalState.selectedRecordText = typeof data.selectedRecordText === 'string' ? data.selectedRecordText : '';
-    updateParentRecordPickerConfirmState();
-}
-
 // ===== 选中管理 =====
 
 function updateRowSelectionCellState(checkbox) {
@@ -2518,26 +2545,13 @@ function updateRowSelectionCellState(checkbox) {
 }
 
 function toggleSelectAll(checkbox) {
-    if (currentPickerMode) {
-        if (currentPickerSelectMode === 'single') {
-            checkbox.checked = false;
-            return;
-        }
-        const isChecked = checkbox.checked;
-        selectedPickerRecordIds.clear();
-        document.querySelectorAll('.row-checkbox').forEach(cb => {
-            cb.checked = isChecked;
-            updateRowSelectionCellState(cb);
-            const recordId = cb.getAttribute('data-record-id') || '';
-            if (isChecked && recordId) {
-                selectedPickerRecordIds.add(recordId);
-            }
-        });
-        notifyParentRecordPickerSelection();
+    const selectionScope = checkbox.getAttribute('data-selection-scope') || 'main';
+    if (selectionScope === 'parent-picker') {
+        checkbox.checked = false;
         return;
     }
     const isChecked = checkbox.checked;
-    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+    const rowCheckboxes = document.querySelectorAll(`.row-checkbox[data-selection-scope="${selectionScope}"]`);
     rowCheckboxes.forEach(cb => {
         cb.checked = isChecked;
         updateRowSelectionCellState(cb);
@@ -2552,44 +2566,31 @@ function toggleSelectAll(checkbox) {
 }
 
 function toggleRowSelection(checkbox) {
-    if (currentPickerMode) {
-        const recordId = checkbox.getAttribute('data-record-id') || '';
-        if (currentPickerSelectMode === 'single') {
-            selectedPickerRecordIds = new Set(checkbox.checked && recordId ? [recordId] : []);
-            document.querySelectorAll('.row-checkbox').forEach(cb => {
-                const isCurrent = selectedPickerRecordIds.has(cb.getAttribute('data-record-id') || '');
-                cb.checked = isCurrent;
-                updateRowSelectionCellState(cb);
-            });
-        } else {
-            updateRowSelectionCellState(checkbox);
-            if (checkbox.checked && recordId) {
-                selectedPickerRecordIds.add(recordId);
-            } else {
-                selectedPickerRecordIds.delete(recordId);
-            }
-            updateSelectAllCheckbox();
-        }
-        notifyParentRecordPickerSelection();
+    const selectionScope = checkbox.getAttribute('data-selection-scope') || 'main';
+    const recordId = checkbox.getAttribute('data-record-id') || '';
+    if (selectionScope === 'parent-picker') {
+        selectedPickerRecordIds = new Set(checkbox.checked && recordId ? [recordId] : []);
+        document.querySelectorAll('.row-checkbox[data-selection-scope="parent-picker"]').forEach(cb => {
+            const isCurrent = selectedPickerRecordIds.has(cb.getAttribute('data-record-id') || '');
+            cb.checked = isCurrent;
+            updateRowSelectionCellState(cb);
+        });
+        syncParentRecordPickerSelectionState();
         return;
     }
-    const recordId = checkbox.getAttribute('data-record-id');
     updateRowSelectionCellState(checkbox);
     if (checkbox.checked) {
         selectedRecordIds.add(recordId);
     } else {
         selectedRecordIds.delete(recordId);
     }
-    updateSelectAllCheckbox();
+    updateSelectAllCheckbox(selectionScope);
     updateBatchDeleteBtn();
 }
 
-function updateSelectAllCheckbox() {
-    if (currentPickerMode && currentPickerSelectMode === 'single') {
-        return;
-    }
-    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
-    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+function updateSelectAllCheckbox(selectionScope = 'main') {
+    const rowCheckboxes = document.querySelectorAll(`.row-checkbox[data-selection-scope="${selectionScope}"]`);
+    const selectAllCheckbox = document.querySelector(`input[type="checkbox"][data-selection-scope="${selectionScope}"]`);
     if (rowCheckboxes.length === 0) {
         if (selectAllCheckbox) selectAllCheckbox.checked = false;
         return;
@@ -2605,7 +2606,7 @@ function updateSelectAllCheckbox() {
 
 function updateBatchDeleteBtn() {
     const btn = document.getElementById('batchDeleteBtn');
-    if (!btn || currentPickerMode) return;
+    if (!btn) return;
     if (selectedRecordIds.size > 0) {
         btn.classList.add('visible');
         btn.textContent = `删除选中 (${selectedRecordIds.size})`;
@@ -2631,7 +2632,7 @@ async function deleteRow(recordId) {
         selectedRecordIds.delete(recordId);
         records = records.filter(r => r.record_id !== recordId);
         totalRecords--;
-        renderTable();
+        renderTableViews();
     } catch (error) {
         console.error('删除失败:', error);
     } finally {
@@ -2663,7 +2664,7 @@ async function batchDelete() {
         records = records.filter(r => !selectedRecordIds.has(r.record_id));
         totalRecords -= deleteCount;
         selectedRecordIds.clear();
-        renderTable();
+        renderTableViews();
     } catch (error) {
         console.error('批量删除失败:', error);
     } finally {
@@ -2723,7 +2724,7 @@ async function saveEdit() {
         }
         records = buildTreeOrderedRecords(records);
         closeEditModal();
-        renderTable();
+        renderTableViews();
     } catch (error) {
         console.error('更新失败:', error);
         showCellEditError(error);
@@ -2766,9 +2767,6 @@ let cellModalEditState = {
 };
 
 function handleCellClick(recordId, fieldName) {
-    if (currentPickerMode) {
-        return;
-    }
     if (pendingCellClickTimer) {
         clearTimeout(pendingCellClickTimer);
     }
@@ -2779,9 +2777,6 @@ function handleCellClick(recordId, fieldName) {
 }
 
 function handleCellDoubleClick(recordId, fieldName) {
-    if (currentPickerMode) {
-        return;
-    }
     if (pendingCellClickTimer) {
         clearTimeout(pendingCellClickTimer);
         pendingCellClickTimer = null;
@@ -2963,7 +2958,7 @@ async function saveCellEdit() {
         cellModalEditState.originalRawValue = nextRawValue;
         cellModalEditState.displayText = getPlainTextFromCellValue(fieldValue, cellModalEditState.field || {}) || nextRawValue;
         closeCellModal();
-        renderTable();
+        renderTableViews();
     } catch (error) {
         console.error('更新失败:', error);
         showCellEditError(error);
