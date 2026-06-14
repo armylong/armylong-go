@@ -133,6 +133,14 @@ export function renderCellValue(value, field = {}) {
     return renderNormalizedCellValue(normalized);
 }
 
+export function renderAttachmentCards(items, options = {}) {
+    const normalizedItems = normalizeAttachmentItemsForRender(items);
+    if (normalizedItems.length === 0) {
+        return '';
+    }
+    return `<span class="attachment-card-list">${normalizedItems.map((item, index) => renderAttachmentCard(item, { ...options, index })).join('')}</span>`;
+}
+
 export function getPlainTextFromCellValue(value, field = {}) {
     return normalizeCellValueForDisplay(value, field).plainText;
 }
@@ -298,14 +306,30 @@ function normalizeArrayValue(value, meta, field) {
         });
     }
 
-    if (isRichTextSegmentArray(value)) {
-        return createNormalizedResult('rich_text', value.map(item => item?.text || '').join(''), value, {
+    if (meta.isRelationField) {
+        const validItems = value.filter(item => item && (item.text || (Array.isArray(item.record_ids) && item.record_ids.length > 0)));
+        if (validItems.length === 0) {
+            return createNormalizedResult('empty', '', value);
+        }
+        return createNormalizedResult('relation_list', validItems.map(item => item?.text || '').filter(Boolean).join(', '), value, {
+            items: validItems,
+        });
+    }
+
+    if (meta.isAttachmentField) {
+        return createNormalizedResult('attachment_list', value.map(item => item?.name || '').filter(Boolean).join(', '), value, {
             items: value,
         });
     }
 
-    if (isAttachmentArray(value)) {
-        return createNormalizedResult('attachment_list', value.map(item => item?.name || '').filter(Boolean).join(', '), value, {
+    if (meta.isPersonField) {
+        return createNormalizedResult('person_list', value.map(item => item?.name || item?.id || '').filter(Boolean).join(', '), value, {
+            items: value,
+        });
+    }
+
+    if (isRichTextSegmentArray(value)) {
+        return createNormalizedResult('rich_text', value.map(item => item?.text || '').join(''), value, {
             items: value,
         });
     }
@@ -316,8 +340,13 @@ function normalizeArrayValue(value, meta, field) {
         });
     }
 
+    if (isAttachmentArray(value)) {
+        return createNormalizedResult('attachment_list', value.map(item => item?.name || '').filter(Boolean).join(', '), value, {
+            items: value,
+        });
+    }
+
     if (isRelationArray(value)) {
-        // 关联数组：过滤掉空项
         const validItems = value.filter(item => item && (item.text || (Array.isArray(item.record_ids) && item.record_ids.length > 0)));
         if (validItems.length === 0) {
             return createNormalizedResult('empty', '', value);
@@ -340,7 +369,6 @@ function normalizeArrayValue(value, meta, field) {
 }
 
 function normalizeObjectValue(value, meta, field) {
-    // 空对象{}视为空值
     if (Object.keys(value).length === 0) {
         return createNormalizedResult('empty', '', value);
     }
@@ -358,19 +386,11 @@ function normalizeObjectValue(value, meta, field) {
         return createNormalizedResult('phone', phone, value, { phone });
     }
 
-    if (meta.isLinkField || value.url || (value.link && value.text)) {
-        const href = value.link || value.url || '';
-        const text = value.text || value.name || href || '链接';
-        return createNormalizedResult('link', text, value, { href, text });
-    }
-
-    // 关联字段：空对象{}视为空值，有值时用查找表解析主键值，未找到则显示record_id
     if (meta.isRelationField) {
         const recordIds = value.link_record_ids || value.record_ids || [];
         if (recordIds.length === 0 && !value.text) {
             return createNormalizedResult('empty', '', value);
         }
-        // 每个record_id单独解析，找到主键值则用主键值，否则用record_id
         const resolvedItems = recordIds.map(id => ({
             recordId: id,
             text: relationRecordLookup[id] || id,
@@ -381,6 +401,34 @@ function normalizeObjectValue(value, meta, field) {
             recordIds,
             resolvedItems,
         });
+    }
+
+    if (meta.isAttachmentField) {
+        const text = value.name || '附件';
+        return createNormalizedResult('attachment', text, value, {
+            name: text,
+            url: value.tmp_url || value.url || '',
+            tmp_url: value.tmp_url || '',
+            type: value.type || '',
+            size: value.size || 0,
+            file_token: value.file_token || '',
+        });
+    }
+
+    if (meta.isPersonField) {
+        const text = value.name || value.id || '成员';
+        return createNormalizedResult('person', text, value, { text });
+    }
+
+    if (meta.isLocationField) {
+        const text = value.name || value.full_address || value.address || [value.pname, value.cityname, value.adname].filter(Boolean).join(' ');
+        return createNormalizedResult('location', text || '位置', value, { text: text || '位置' });
+    }
+
+    if (meta.isLinkField) {
+        const href = value.link || value.url || '';
+        const text = value.text || value.name || href || '链接';
+        return createNormalizedResult('link', text, value, { href, text });
     }
 
     if (Array.isArray(value.link_record_ids)) {
@@ -400,22 +448,32 @@ function normalizeObjectValue(value, meta, field) {
         });
     }
 
-    if (meta.isLocationField || value.full_address || value.address || value.location) {
-        const text = value.name || value.full_address || value.address || [value.pname, value.cityname, value.adname].filter(Boolean).join(' ');
-        return createNormalizedResult('location', text || '位置', value, { text: text || '位置' });
-    }
-
-    if (meta.isAttachmentField || value.file_token || (value.url && value.name) || value.tmp_url) {
+    if (value.file_token || (value.url && value.name) || value.tmp_url) {
         const text = value.name || '附件';
         return createNormalizedResult('attachment', text, value, {
             name: text,
             url: value.tmp_url || value.url || '',
+            tmp_url: value.tmp_url || '',
+            type: value.type || '',
+            size: value.size || 0,
+            file_token: value.file_token || '',
         });
     }
 
-    if (meta.isPersonField || (value.name && value.id)) {
+    if (value.name && value.id) {
         const text = value.name || value.id || '成员';
         return createNormalizedResult('person', text, value, { text });
+    }
+
+    if (value.full_address || value.address || value.location) {
+        const text = value.name || value.full_address || value.address || [value.pname, value.cityname, value.adname].filter(Boolean).join(' ');
+        return createNormalizedResult('location', text || '位置', value, { text: text || '位置' });
+    }
+
+    if (value.url || (value.link && value.text)) {
+        const href = value.link || value.url || '';
+        const text = value.text || value.name || href || '链接';
+        return createNormalizedResult('link', text, value, { href, text });
     }
 
     if (Array.isArray(value.value)) {
@@ -474,10 +532,7 @@ function renderNormalizedCellValue(normalized) {
         case 'attachment':
             return renderAttachmentItem(normalized);
         case 'attachment_list':
-            return normalized.items.map(item => renderAttachmentItem({
-                name: item.name || '附件',
-                url: item.tmp_url || item.url || '',
-            })).join('');
+            return renderAttachmentCards(normalized.items);
         case 'person':
             return renderPersonItem(normalized.text);
         case 'person_list':
@@ -522,12 +577,91 @@ function renderLinkValue(value) {
     return `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer" class="cell-link">${text}</a>`;
 }
 
-function renderAttachmentItem(item) {
-    const text = escapeHtml(truncateText(item.name || '附件'));
-    if (item.url) {
-        return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" class="cell-file">${text}</a>`;
+function normalizeAttachmentItemsForRender(items) {
+    const list = Array.isArray(items) ? items : [items];
+    return list
+        .filter(item => item && typeof item === 'object')
+        .map(item => {
+            const mimeType = String(item.type || '').trim().toLowerCase();
+            return {
+                name: item.name || '附件',
+                url: item.tmp_url || item.url || '',
+                size: Number(item.size || 0),
+                type: mimeType,
+                kind: resolveAttachmentKind(mimeType),
+            };
+        });
+}
+
+function resolveAttachmentKind(mimeType) {
+    if (mimeType.startsWith('image/')) {
+        return 'image';
     }
-    return `<span class="cell-file">${text}</span>`;
+    if (mimeType.startsWith('video/')) {
+        return 'video';
+    }
+    if (mimeType.startsWith('audio/')) {
+        return 'audio';
+    }
+    if (mimeType === 'application/zip') {
+        return 'archive';
+    }
+    if (mimeType === 'text/markdown') {
+        return 'code';
+    }
+    return 'file';
+}
+
+function formatAttachmentSize(size) {
+    const num = Number(size || 0);
+    if (!Number.isFinite(num) || num <= 0) {
+        return '';
+    }
+    if (num < 1024) {
+        return `${num} B`;
+    }
+    if (num < 1024 * 1024) {
+        return `${(num / 1024).toFixed(num >= 10 * 1024 ? 0 : 1)} KB`;
+    }
+    if (num < 1024 * 1024 * 1024) {
+        return `${(num / (1024 * 1024)).toFixed(num >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+    }
+    return `${(num / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}
+
+function renderAttachmentCard(item, options = {}) {
+    const { editable = false, index = -1 } = options;
+    const href = item.url ? normalizeLinkHref(item.url) : '';
+    const sizeText = formatAttachmentSize(item.size);
+    const typeText = item.type || '普通文件';
+    const badgeTextMap = {
+        image: '图片',
+        video: '视频',
+        audio: '音频',
+        archive: '压缩包',
+        code: '代码',
+        file: '文件',
+    };
+    const badgeText = badgeTextMap[item.kind] || '文件';
+    const metaText = [typeText, sizeText].filter(Boolean).join(' · ');
+    const removeBtn = editable
+        ? `<button type="button" class="attachment-card-remove" data-attachment-remove="${index}" aria-label="删除附件">×</button>`
+        : '';
+    const contentHtml = `
+        <span class="attachment-card-badge attachment-card-badge-${escapeHtml(item.kind)}">${escapeHtml(badgeText)}</span>
+        <span class="attachment-card-name">${escapeHtml(item.name || '附件')}</span>
+        <span class="attachment-card-meta">${escapeHtml(metaText || '普通文件')}</span>
+        ${removeBtn}
+    `;
+    const className = `attachment-card attachment-card-${escapeHtml(item.kind)}${editable ? ' is-editable' : ''}`;
+    if (href && !editable) {
+        return `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer" class="${className}">${contentHtml}</a>`;
+    }
+    return `<span class="${className}">${contentHtml}</span>`;
+}
+
+function renderAttachmentItem(item) {
+    return renderAttachmentCards([item]);
 }
 
 function renderPersonItem(text) {
@@ -829,7 +963,7 @@ function isPersonArray(value) {
 function isAttachmentArray(value) {
     return Array.isArray(value)
         && value.length > 0
-        && value.every(item => item && typeof item === 'object' && (item.file_token || item.name || item.url || item.tmp_url));
+        && value.every(item => item && typeof item === 'object' && (item.file_token || item.url || item.tmp_url || item.type || item.size));
 }
 
 function isRelationArray(value) {

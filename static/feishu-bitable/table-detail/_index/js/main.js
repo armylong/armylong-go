@@ -3,7 +3,7 @@ import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { getCachedRemoteTables } from '../../../_index/js/feishu-api.js';
-import { renderCellValue, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
+import { renderCellValue, renderAttachmentCards, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
 const FEISHU_UPLOAD_API_PATH = '/feishu/upload';
@@ -1707,13 +1707,12 @@ function renderAttachmentFieldWidget(widgetEl) {
     triggerEl.disabled = isUploading;
 
     listEl.innerHTML = items.length > 0
-        ? items.map((item, index) => `
-            <div class="cell-edit-attachment-item">
-                <div class="cell-edit-attachment-name">${escapeHtml(item.name || '附件')}</div>
-                <button type="button" class="cell-edit-attachment-remove" data-attachment-remove="${index}" ${isUploading ? 'disabled' : ''}>删除</button>
-            </div>
-        `).join('')
+        ? renderAttachmentCards(items, { editable: true })
         : '<div class="cell-edit-attachment-empty">暂无文件</div>';
+
+    listEl.querySelectorAll('[data-attachment-remove]').forEach(btn => {
+        btn.disabled = isUploading;
+    });
 
     if (widgetEl._attachmentStatusText) {
         statusEl.textContent = widgetEl._attachmentStatusText;
