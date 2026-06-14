@@ -45,6 +45,7 @@ func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUp
 	uploadReq := &cloudfileBiz.Drive2UploadRequest{
 		Type:       cloudfileBiz.Drive2UploadType(req.Type),
 		TableToken: req.TableToken,
+		ParentType: req.ParentType,
 		FileName:   fileHeader.Filename,
 		Size:       fileHeader.Size,
 		File:       file,

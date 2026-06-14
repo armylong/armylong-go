@@ -1505,6 +1505,10 @@ function isImageAttachmentFile(fileName = '') {
     return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(fileName);
 }
 
+function resolveAttachmentParentType(fileName = '') {
+    return isImageAttachmentFile(fileName) ? 'bitable_image' : 'bitable_file';
+}
+
 function buildAttachmentUploadItem(file, fileToken) {
     return {
         file_token: fileToken || '',
@@ -1517,7 +1521,7 @@ function buildAttachmentUploadItem(file, fileToken) {
 }
 
 function buildUploadPrepareBody(file, tableToken) {
-    const parentType = isImageAttachmentFile(file?.name || '') ? 'bitable_image' : 'bitable_file';
+    const parentType = resolveAttachmentParentType(file?.name || '');
     return {
         file_name: file.name,
         parent_type: parentType,
@@ -1539,6 +1543,7 @@ async function uploadAttachmentFile(file, tableToken, onProgress) {
         const formData = new FormData();
         formData.append('type', 'UploadAll');
         formData.append('table_token', tableToken);
+        formData.append('parent_type', resolveAttachmentParentType(file.name));
         formData.append('file', file, file.name);
         const data = await feishuUploadApi(formData);
         if (!data.file_token) {

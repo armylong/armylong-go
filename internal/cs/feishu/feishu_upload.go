@@ -7,6 +7,7 @@ package feishu
 type FeishuUploadRequest struct {
 	Type       string `json:"type" form:"type"`
 	TableToken string `json:"table_token" form:"table_token"`
+	ParentType string `json:"parent_type" form:"parent_type"`
 	UploadID   string `json:"upload_id" form:"upload_id"`
 	Seq        int    `json:"seq" form:"seq"`
 	BlockNum   int    `json:"block_num" form:"block_num"`

@@ -22,6 +22,7 @@ const (
 type Drive2UploadRequest struct {
 	Type       Drive2UploadType
 	TableToken string
+	ParentType string
 	FileName   string
 	Size       int64
 	File       io.Reader
@@ -64,10 +65,9 @@ func (b *drive2Business) UploadAll(ctx context.Context, req *Drive2UploadRequest
 		return nil, fmt.Errorf("文件大小超过20MB，请改用分片上传")
 	}
 
-	// 根据不同的文件类型决定ParentType: bitable_file 或 bitable_image
-	parentType := `bitable_file`
-	if strings.HasSuffix(req.FileName, ".jpg") || strings.HasSuffix(req.FileName, ".jpeg") || strings.HasSuffix(req.FileName, ".png") {
-		parentType = `bitable_image`
+	parentType := strings.TrimSpace(req.ParentType)
+	if parentType == "" {
+		parentType = `bitable_file`
 	}
 
 	client, userAccessToken := newDrive2Client()
