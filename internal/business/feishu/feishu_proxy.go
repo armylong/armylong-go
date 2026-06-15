@@ -22,7 +22,6 @@ const feishuBaseUrl = "https://open.feishu.cn"
 // 前端传api_path+http_method+参数，后端直接发起HTTP请求透传到飞书开放平台
 // 不依赖飞书SDK，纯HTTP透传
 func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
-	fmt.Println(`GetTenantAccessTokenHeader`, libraryFeishu.GetTenantAccessTokenHeader())
 
 	// 构造完整URL
 	fullUrl := feishuBaseUrl + req.ApiPath
