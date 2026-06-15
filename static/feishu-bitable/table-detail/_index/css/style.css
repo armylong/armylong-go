@@ -1195,17 +1195,23 @@ body.table-picker-mode .table-detail-page {
     display: flex;
     flex-direction: column;
     gap: 12px;
-}
-
-.cell-edit-parent-relation-current {
-    position: relative;
-    min-height: 48px;
-    padding: 10px 44px 10px 12px;
+    padding: 12px;
     border: 1px solid #dbe2ea;
     border-radius: 10px;
     background: #f8fafc;
+}
+
+.cell-edit-parent-relation-current {
+    min-height: 48px;
     display: flex;
     align-items: center;
+}
+
+.cell-edit-parent-relation-entry {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 36px 0 0;
 }
 
 .cell-edit-parent-relation-value {
@@ -1228,15 +1234,15 @@ body.table-picker-mode .table-detail-page {
 
 .cell-edit-parent-relation-clear {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 24px;
-    height: 24px;
+    top: 0;
+    right: 0;
+    width: 22px;
+    height: 22px;
     border: none;
     border-radius: 999px;
     background: #eef2f7;
     color: #5f6b7a;
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1;
     cursor: pointer;
 }
