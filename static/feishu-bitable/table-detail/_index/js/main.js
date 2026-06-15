@@ -2218,9 +2218,14 @@ function renderUserFieldWidget(widgetEl) {
     const results = cloneUserFieldItems(widgetEl._userSearchResults || []);
     const isOpen = Boolean(widgetEl._userDropdownOpen);
 
-    listEl.innerHTML = selectedItems.length > 0
-        ? renderPersonCards(selectedItems, { editable: true })
-        : `<div class="cell-edit-user-empty">${isMultiple ? '暂无人员' : '未选择人员'}</div>`;
+    // 只在人员列表真正变化时才重渲染，避免搜索时头像抖动
+    const listKey = selectedItems.map(i => i.id).join(',');
+    if (widgetEl._userListCacheKey !== listKey) {
+        widgetEl._userListCacheKey = listKey;
+        listEl.innerHTML = selectedItems.length > 0
+            ? renderPersonCards(selectedItems, { editable: true })
+            : `<div class="cell-edit-user-empty">${isMultiple ? '暂无人员' : '未选择人员'}</div>`;
+    }
 
     if (inputEl.value !== keyword) {
         inputEl.value = keyword;
