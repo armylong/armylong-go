@@ -2,8 +2,8 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
-import { getCachedRemoteTables } from '../../../_index/js/feishu-api.js';
-import { renderCellValue, renderAttachmentCards, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
+import { getCachedRemoteTables, buildFeishuProxyRequest } from '../../../_index/js/feishu-api.js';
+import { renderCellValue, renderAttachmentCards, renderPersonCards, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
 const FEISHU_UPLOAD_API_PATH = '/feishu/upload';
@@ -24,6 +24,17 @@ async function feishuProxyApi(params) {
         error.detail = detail;
         // 自动弹出飞书错误通知
         showFeishuError('飞书接口错误', error);
+        throw error;
+    }
+    return result;
+}
+
+async function feishuProxyApiSilent(params) {
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    if (result.code !== 0) {
+        const errMsg = (result.error && result.error.message) || result.msg || '飞书接口请求失败';
+        const error = new Error(errMsg);
+        error.feishuResult = result;
         throw error;
     }
     return result;
@@ -594,6 +605,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 弹窗点击背景关闭
     document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-user-editor]')) {
+            closeAllUserFieldDropdowns();
+        }
         if (e.target.classList.contains('cell-modal')) {
             closeCellModal();
         }
@@ -659,11 +673,10 @@ async function loadFields() {
     tableContainerEl.innerHTML = '<div class="table-detail-loading">加载字段中...</div>';
 
     try {
-        const result = await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/fields`,
-            http_method: 'GET',
+        const result = await feishuProxyApi(buildFeishuProxyRequest('bitableFieldList', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId },
             query: { page_size: 100 },
-        });
+        }));
 
         const remoteFields = result.data && Array.isArray(result.data.items) ? result.data.items : [];
         // 记录主键字段名（is_primary为true的字段）
@@ -929,11 +942,10 @@ async function loadRecords(isAppend = false) {
     }
 
     try {
-        const reqBody = {
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/search`,
-            http_method: 'POST',
+        const reqBody = buildFeishuProxyRequest('bitableRecordSearch', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId },
             query: { page_size: getCurrentPageSize() },
-        };
+        });
 
         // 分页token
         if (isAppend && nextPageToken) {
@@ -1044,38 +1056,52 @@ async function buildRelationLookupAndUpdate() {
         }
     }
 
-    // 跨表查找：请求关联表的字段和记录
-    for (const [tableId, idSet] of Object.entries(crossTableRecordIds)) {
+    await Promise.all(Object.entries(crossTableRecordIds).map(async ([tableId, idSet]) => {
         try {
-            // 先获取关联表的主键字段名
-            const fieldResult = await feishuProxyApi({
-                api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${tableId}/fields`,
-                http_method: 'GET',
+            const recordIds = Array.from(idSet).filter(id => !lookup[id]);
+            if (recordIds.length === 0) {
+                return;
+            }
+
+            const fieldResult = await feishuProxyApi(buildFeishuProxyRequest('bitableFieldList', {
+                pathParams: { app_token: currentAppToken, table_id: tableId },
                 query: { page_size: 100 },
-            });
+            }));
             const targetFields = fieldResult.data && Array.isArray(fieldResult.data.items) ? fieldResult.data.items : [];
             const targetPrimaryField = targetFields.find(f => f.is_primary);
             const targetPrimaryFieldName = targetPrimaryField ? targetPrimaryField.field_name : '';
-            if (!targetPrimaryFieldName) continue;
+            if (!targetPrimaryFieldName) {
+                return;
+            }
 
-            // 列出关联表记录，只获取主键字段以减少数据量
-            const recordResult = await feishuProxyApi({
-                api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${tableId}/records`,
-                http_method: 'GET',
-                query: { page_size: 100, field_names: JSON.stringify([targetPrimaryFieldName]) },
-            });
-            const targetRecords = recordResult.data && Array.isArray(recordResult.data.items) ? recordResult.data.items : [];
-            for (const rec of targetRecords) {
-                if (!rec.record_id || !idSet.has(rec.record_id)) continue;
-                const val = rec.fields ? rec.fields[targetPrimaryFieldName] : undefined;
-                if (val !== undefined && val !== null && val !== '') {
-                    lookup[rec.record_id] = getPlainTextFromCellValue(val, { field_name: targetPrimaryFieldName }) || String(val);
+            const batchRequests = [];
+            for (let start = 0; start < recordIds.length; start += 100) {
+                batchRequests.push(feishuProxyApi(buildFeishuProxyRequest('bitableRecordBatchGet', {
+                    pathParams: { app_token: currentAppToken, table_id: tableId },
+                    body: { record_ids: recordIds.slice(start, start + 100) },
+                })));
+            }
+
+            const batchResults = await Promise.allSettled(batchRequests);
+            for (const batchResult of batchResults) {
+                if (batchResult.status !== 'fulfilled') {
+                    continue;
+                }
+                const targetRecords = batchResult.value.data && Array.isArray(batchResult.value.data.items) ? batchResult.value.data.items : [];
+                for (const rec of targetRecords) {
+                    if (!rec.record_id) {
+                        continue;
+                    }
+                    const val = rec.fields ? rec.fields[targetPrimaryFieldName] : undefined;
+                    if (val !== undefined && val !== null && val !== '') {
+                        lookup[rec.record_id] = getPlainTextFromCellValue(val, { field_name: targetPrimaryFieldName }) || String(val);
+                    }
                 }
             }
         } catch (e) {
             console.warn('跨表关联记录查找失败:', tableId, e);
         }
-    }
+    }));
 
     // 合并到全局查找表
     const existingLookup = getRelationRecordLookup();
@@ -1761,8 +1787,126 @@ function convertAttachmentItemsToWriteValue(items) {
     });
 }
 
+function normalizeUserFieldItems(value) {
+    if (!value) {
+        return [];
+    }
+    const list = Array.isArray(value) ? value : [value];
+    const seenIds = new Set();
+    return list
+        .filter(item => item && typeof item === 'object')
+        .map(item => {
+            const openId = String(item.open_id || item.id || '').trim();
+            const userId = String(item.user_id || '').trim();
+            const id = openId || userId;
+            if (!id || seenIds.has(id)) {
+                return null;
+            }
+            seenIds.add(id);
+            const name = String(item.name || item.en_name || userId || id).trim() || id;
+            const avatar = item.avatar && typeof item.avatar === 'object' ? item.avatar : {};
+            return {
+                id,
+                open_id: openId || id,
+                user_id: userId,
+                name,
+                en_name: String(item.en_name || '').trim(),
+                email: String(item.email || '').trim(),
+                avatar_url: String(item.avatar_url || avatar.avatar_72 || avatar.avatar_240 || avatar.avatar_origin || '').trim(),
+            };
+        })
+        .filter(Boolean);
+}
+
+function cloneUserFieldItems(items) {
+    return normalizeUserFieldItems(items).map(item => ({ ...item }));
+}
+
+function isMultiPersonField(field = {}) {
+    return Boolean(field?.property?.multiple);
+}
+
+function buildUserFieldWriteValue(items, field = {}) {
+    const normalizedItems = cloneUserFieldItems(items);
+    const finalItems = isMultiPersonField(field) ? normalizedItems : normalizedItems.slice(0, 1);
+    return finalItems.length > 0 ? finalItems.map(item => ({ id: item.id })) : null;
+}
+
+function getUserAvatarInitial(name = '') {
+    const text = String(name || '').trim();
+    return escapeHtml(text ? text.charAt(0).toUpperCase() : '人');
+}
+
+function renderUserAvatar(user, size = 'md') {
+    const avatarUrl = String(user?.avatar_url || '').trim();
+    const className = `cell-edit-user-avatar cell-edit-user-avatar-${escapeHtml(size)}`;
+    if (avatarUrl) {
+        return `<img class="${className}" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(user?.name || '成员')}" />`;
+    }
+    return `<span class="${className} is-fallback" aria-hidden="true">${getUserAvatarInitial(user?.name || '')}</span>`;
+}
+
+async function searchFeishuUsers(keyword) {
+    const trimmedKeyword = String(keyword || '').trim();
+    if (!trimmedKeyword) {
+        return [];
+    }
+    const result = await feishuProxyApiSilent(buildFeishuProxyRequest('contactUserSearch', {
+        query: {
+            query: trimmedKeyword,
+            page_size: '20',
+        },
+    }));
+    const items = result.data && Array.isArray(result.data.users) ? result.data.users : [];
+    return normalizeUserFieldItems(items);
+}
+
+function closeUserFieldDropdown(widgetEl, options = {}) {
+    if (!widgetEl) {
+        return false;
+    }
+    const { clearKeyword = false } = options;
+    const wasOpen = Boolean(widgetEl._userDropdownOpen);
+    if (widgetEl._userSearchTimer) {
+        clearTimeout(widgetEl._userSearchTimer);
+        widgetEl._userSearchTimer = null;
+    }
+    widgetEl._userDropdownOpen = false;
+    widgetEl._userSearchLoading = false;
+    widgetEl._userSearchError = '';
+    widgetEl._userSearchResults = clearKeyword ? [] : (widgetEl._userSearchResults || []);
+    if (clearKeyword) {
+        widgetEl._userSearchKeyword = '';
+    }
+    const dropdownEl = widgetEl.querySelector('[data-user-dropdown]');
+    if (dropdownEl) {
+        dropdownEl.innerHTML = '';
+        dropdownEl.hidden = true;
+    }
+    const inputEl = widgetEl.querySelector('[data-user-search-input]');
+    if (inputEl && clearKeyword) {
+        inputEl.value = '';
+    }
+    return wasOpen;
+}
+
+function closeAllUserFieldDropdowns(options = {}) {
+    let closed = false;
+    document.querySelectorAll('[data-user-editor]').forEach(widgetEl => {
+        closed = closeUserFieldDropdown(widgetEl, options) || closed;
+    });
+    return closed;
+}
+
+function dispatchUserFieldWidgetChange(widgetEl) {
+    widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function serializeFieldValueForWrite(field, value) {
     const capabilities = getFieldCapabilities(field || {});
+    if (capabilities.editorType === 'user-picker') {
+        return buildUserFieldWriteValue(value, field);
+    }
     if (capabilities.editorType === 'relation-picker' && isParentRelationEditableField(field)) {
         return buildRelationFieldWriteValue(getRelationRecordIds(value).slice(0, 1));
     }
@@ -1848,11 +1992,9 @@ async function uploadAttachmentFile(file, tableToken, onProgress) {
     }
 
     onProgress?.(`正在预上传 ${file.name}`);
-    const prepareResult = await feishuProxyApi({
-        api_path: '/open-apis/drive/v1/media/upload_prepare',
-        http_method: 'POST',
+    const prepareResult = await feishuProxyApi(buildFeishuProxyRequest('driveMediaUploadPrepare', {
         body: buildUploadPrepareBody(file, tableToken),
-    });
+    }));
     const prepareData = prepareResult.data || {};
     const uploadId = prepareData.upload_id || '';
     const blockSize = Number(prepareData.block_size || 0);
@@ -1960,6 +2102,18 @@ function buildEditableFieldWidgetControlHtml(field, capabilities) {
         return `<input class="form-input cell-edit-input" data-editor-control="${escapeHtml(capabilities.editorType)}" type="${escapeHtml(capabilities.editorType)}" />`;
     }
 
+    if (capabilities.editorType === 'user-picker') {
+        return `
+            <div class="cell-edit-user" data-user-editor>
+                <div class="cell-edit-user-list" data-user-list></div>
+                <div class="cell-edit-user-search">
+                    <input class="form-input cell-edit-input cell-edit-user-input" data-user-search-input type="text" placeholder="搜索人员" autocomplete="off" />
+                    <div class="cell-edit-user-dropdown" data-user-dropdown hidden></div>
+                </div>
+            </div>
+        `;
+    }
+
     if (capabilities.editorType === 'url') {
         return `
             <div class="cell-edit-url-group">
@@ -2044,6 +2198,171 @@ function bindParentRelationFieldWidget(widgetEl) {
             widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
         };
     }
+}
+
+function renderUserFieldWidget(widgetEl) {
+    const field = widgetEl._field || {};
+    const listEl = widgetEl.querySelector('[data-user-list]');
+    const inputEl = widgetEl.querySelector('[data-user-search-input]');
+    const dropdownEl = widgetEl.querySelector('[data-user-dropdown]');
+    if (!listEl || !inputEl || !dropdownEl) {
+        return;
+    }
+
+    const selectedItems = cloneUserFieldItems(widgetEl._userItems || []);
+    const selectedIds = new Set(selectedItems.map(item => item.id));
+    const isMultiple = isMultiPersonField(field);
+    const keyword = String(widgetEl._userSearchKeyword || '');
+    const loading = Boolean(widgetEl._userSearchLoading);
+    const errorText = String(widgetEl._userSearchError || '');
+    const results = cloneUserFieldItems(widgetEl._userSearchResults || []);
+    const isOpen = Boolean(widgetEl._userDropdownOpen);
+
+    listEl.innerHTML = selectedItems.length > 0
+        ? renderPersonCards(selectedItems, { editable: true })
+        : `<div class="cell-edit-user-empty">${isMultiple ? '暂无人员' : '未选择人员'}</div>`;
+
+    if (inputEl.value !== keyword) {
+        inputEl.value = keyword;
+    }
+    inputEl.placeholder = isMultiple ? '搜索并添加人员' : '搜索人员';
+
+    let dropdownHtml = '';
+    if (loading) {
+        dropdownHtml = '<div class="cell-edit-user-dropdown-state">搜索中...</div>';
+    } else if (errorText) {
+        dropdownHtml = `<div class="cell-edit-user-dropdown-state is-error">${escapeHtml(errorText)}</div>`;
+    } else if (keyword.trim() && results.length === 0) {
+        dropdownHtml = '<div class="cell-edit-user-dropdown-state">未找到匹配人员</div>';
+    } else if (results.length > 0) {
+        dropdownHtml = results.map(user => {
+            const isSelected = selectedIds.has(user.id);
+            return `
+                <button type="button" class="cell-edit-user-result-item${isSelected ? ' is-selected' : ''}" data-user-result-id="${escapeHtml(user.id)}">
+                    <span class="cell-edit-user-result-main">
+                        ${renderUserAvatar(user, 'sm')}
+                        <span class="cell-edit-user-result-name">${escapeHtml(user.name || user.id || '成员')}</span>
+                    </span>
+                    <span class="cell-edit-user-result-status">${isSelected ? '已选择' : '选择'}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    dropdownEl.innerHTML = dropdownHtml;
+    dropdownEl.hidden = !(isOpen && dropdownHtml);
+}
+
+function bindUserFieldWidget(widgetEl) {
+    const inputEl = widgetEl.querySelector('[data-user-search-input]');
+    if (inputEl) {
+        inputEl.onfocus = () => {
+            closeAllUserFieldDropdowns();
+            if ((widgetEl._userSearchKeyword || '').trim()) {
+                widgetEl._userDropdownOpen = true;
+                renderUserFieldWidget(widgetEl);
+                bindUserFieldWidget(widgetEl);
+            }
+        };
+        inputEl.oninput = () => {
+            const keyword = inputEl.value;
+            widgetEl._userSearchKeyword = keyword;
+            widgetEl._userSearchError = '';
+            if (widgetEl._userSearchTimer) {
+                clearTimeout(widgetEl._userSearchTimer);
+                widgetEl._userSearchTimer = null;
+            }
+            if (!keyword.trim()) {
+                widgetEl._userSearchLoading = false;
+                widgetEl._userSearchResults = [];
+                widgetEl._userDropdownOpen = false;
+                renderUserFieldWidget(widgetEl);
+                bindUserFieldWidget(widgetEl);
+                return;
+            }
+            widgetEl._userDropdownOpen = true;
+            widgetEl._userSearchLoading = true;
+            renderUserFieldWidget(widgetEl);
+            bindUserFieldWidget(widgetEl);
+            const requestId = Number(widgetEl._userSearchRequestId || 0) + 1;
+            widgetEl._userSearchRequestId = requestId;
+            widgetEl._userSearchTimer = setTimeout(async () => {
+                try {
+                    const result = await searchFeishuUsers(keyword);
+                    if (widgetEl._userSearchRequestId !== requestId || (widgetEl._userSearchKeyword || '') !== keyword) {
+                        return;
+                    }
+                    widgetEl._userSearchResults = result;
+                    widgetEl._userSearchError = '';
+                } catch (error) {
+                    if (widgetEl._userSearchRequestId !== requestId || (widgetEl._userSearchKeyword || '') !== keyword) {
+                        return;
+                    }
+                    console.error('搜索人员失败:', error);
+                    widgetEl._userSearchResults = [];
+                    widgetEl._userSearchError = error.message || '搜索失败';
+                } finally {
+                    if (widgetEl._userSearchRequestId !== requestId || (widgetEl._userSearchKeyword || '') !== keyword) {
+                        return;
+                    }
+                    widgetEl._userSearchLoading = false;
+                    renderUserFieldWidget(widgetEl);
+                    bindUserFieldWidget(widgetEl);
+                }
+            }, 300);
+        };
+        inputEl.onkeydown = (event) => {
+            if (event.key === 'Escape' && widgetEl._userDropdownOpen) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeUserFieldDropdown(widgetEl);
+            }
+        };
+    }
+
+    widgetEl.querySelectorAll('[data-user-remove]').forEach(removeBtn => {
+        removeBtn.onclick = () => {
+            const index = Number(removeBtn.getAttribute('data-user-remove'));
+            const items = cloneUserFieldItems(widgetEl._userItems || []);
+            if (Number.isNaN(index) || index < 0 || index >= items.length) {
+                return;
+            }
+            items.splice(index, 1);
+            widgetEl._userItems = items;
+            renderUserFieldWidget(widgetEl);
+            bindUserFieldWidget(widgetEl);
+            dispatchUserFieldWidgetChange(widgetEl);
+        };
+    });
+
+    widgetEl.querySelectorAll('[data-user-result-id]').forEach(resultBtn => {
+        resultBtn.onclick = () => {
+            const userId = String(resultBtn.getAttribute('data-user-result-id') || '').trim();
+            if (!userId) {
+                return;
+            }
+            const matchedUser = cloneUserFieldItems(widgetEl._userSearchResults || []).find(item => item.id === userId);
+            if (!matchedUser) {
+                return;
+            }
+            const field = widgetEl._field || {};
+            const nextItems = isMultiPersonField(field)
+                ? (() => {
+                    const currentItems = cloneUserFieldItems(widgetEl._userItems || []);
+                    return currentItems.some(item => item.id === matchedUser.id) ? currentItems : [...currentItems, matchedUser];
+                })()
+                : [matchedUser];
+            widgetEl._userItems = nextItems;
+            widgetEl._userSearchKeyword = '';
+            widgetEl._userSearchResults = [];
+            widgetEl._userSearchError = '';
+            widgetEl._userSearchLoading = false;
+            widgetEl._userDropdownOpen = false;
+            renderUserFieldWidget(widgetEl);
+            bindUserFieldWidget(widgetEl);
+            dispatchUserFieldWidgetChange(widgetEl);
+        };
+    });
 }
 
 function renderAttachmentFieldWidget(widgetEl) {
@@ -2240,6 +2559,18 @@ function hydrateSharedFieldWidget(widgetEl, field, value) {
         return;
     }
 
+    if (capabilities.editorType === 'user-picker') {
+        widgetEl._userItems = cloneUserFieldItems(value);
+        widgetEl._userSearchKeyword = '';
+        widgetEl._userSearchResults = [];
+        widgetEl._userSearchLoading = false;
+        widgetEl._userSearchError = '';
+        widgetEl._userDropdownOpen = false;
+        renderUserFieldWidget(widgetEl);
+        bindUserFieldWidget(widgetEl);
+        return;
+    }
+
     if (capabilities.editorType === 'url') {
         const editorValue = convertFieldValueToEditorValue(field, value);
         const linkInput = widgetEl.querySelector('[data-editor-control="url-link"]');
@@ -2318,6 +2649,10 @@ function readSharedFieldWidgetValue(widgetEl, field, originalValue = '') {
     if (capabilities.editorType === 'email' || capabilities.editorType === 'tel') {
         const input = widgetEl.querySelector('.cell-edit-input');
         return convertEditorValueToFieldValue(field, input ? input.value : '', originalValue);
+    }
+
+    if (capabilities.editorType === 'user-picker') {
+        return cloneUserFieldItems(widgetEl._userItems || originalValue);
     }
 
     if (capabilities.editorType === 'url') {
@@ -2530,13 +2865,12 @@ async function saveCreate() {
 
     showLoading();
     try {
-        const result = await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records`,
-            http_method: 'POST',
+        const result = await feishuProxyApi(buildFeishuProxyRequest('bitableRecordCreate', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId },
             body: {
                 fields: requestFields,
             },
-        });
+        }));
         showToast('创建成功', 'success');
         // 接口返回新记录，push到records
         if (result.data && result.data.record) {
@@ -2736,10 +3070,9 @@ async function deleteRow(recordId) {
 
     showLoading();
     try {
-        await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${recordId}`,
-            http_method: 'DELETE',
-        });
+        await feishuProxyApi(buildFeishuProxyRequest('bitableRecordDelete', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId, record_id: recordId },
+        }));
         showToast('删除成功', 'success');
         selectedRecordIds.delete(recordId);
         records = records.filter(r => r.record_id !== recordId);
@@ -2764,13 +3097,12 @@ async function batchDelete() {
 
     showLoading();
     try {
-        await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/batch_delete`,
-            http_method: 'POST',
+        await feishuProxyApi(buildFeishuProxyRequest('bitableRecordBatchDelete', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId },
             body: {
                 records: Array.from(selectedRecordIds),
             },
-        });
+        }));
         showToast(`成功删除 ${selectedRecordIds.size} 条记录`, 'success');
         const deleteCount = selectedRecordIds.size;
         records = records.filter(r => !selectedRecordIds.has(r.record_id));
@@ -2822,13 +3154,12 @@ async function saveEdit() {
 
     showLoading();
     try {
-        await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${editingRecordId}`,
-            http_method: 'PUT',
+        await feishuProxyApi(buildFeishuProxyRequest('bitableRecordUpdate', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId, record_id: editingRecordId },
             body: {
                 fields: requestFields,
             },
-        });
+        }));
         showToast('更新成功', 'success');
         const idx = records.findIndex(r => r.record_id === editingRecordId);
         if (idx !== -1) {
@@ -3051,15 +3382,14 @@ async function saveCellEdit() {
 
     showLoading();
     try {
-        await feishuProxyApi({
-            api_path: `/open-apis/bitable/v1/apps/${currentAppToken}/tables/${currentTableId}/records/${cellModalEditState.recordId}`,
-            http_method: 'PUT',
+        await feishuProxyApi(buildFeishuProxyRequest('bitableRecordUpdate', {
+            pathParams: { app_token: currentAppToken, table_id: currentTableId, record_id: cellModalEditState.recordId },
             body: {
                 fields: {
                     [cellModalEditState.fieldName]: requestValue,
                 },
             },
-        });
+        }));
         showToast('更新成功', 'success');
         const record = records.find(r => r.record_id === cellModalEditState.recordId);
         if (record) {

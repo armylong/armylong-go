@@ -2,7 +2,7 @@ import { Auth, PERMISSION } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from './sidebar.js';
-import { fetchFsConfig, fetchBitableList, fetchBitableMetadata } from './feishu-api.js';
+import { fetchFsConfig, fetchBitableList, fetchBitableMetadata, getFeishuAuthScopeString } from './feishu-api.js';
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
@@ -354,7 +354,8 @@ function openFeishuAuth() {
         return;
     }
 
-    const authUrl = `https://accounts.feishu.cn/open-apis/authen/v1/authorize?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(CALLBACK_URL)}&scope=bitable:app%20offline_access`;
+    const scope = getFeishuAuthScopeString();
+    const authUrl = `https://accounts.feishu.cn/open-apis/authen/v1/authorize?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(CALLBACK_URL)}&scope=${encodeURIComponent(scope)}`;
     const authWindow = window.open(authUrl, 'feishuAuthWindow');
     if (!authWindow) {
         showToast('授权窗口打开失败，请检查浏览器是否拦截了弹窗', 'error');

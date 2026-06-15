@@ -1274,6 +1274,189 @@ body.table-picker-mode .table-detail-page {
     background: #e0e7ff;
 }
 
+.cell-edit-user {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    background: #f8fafc;
+    box-sizing: border-box;
+}
+
+.cell-edit-user-list {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+}
+
+.cell-edit-user-empty {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: #9ca3af;
+    font-size: 14px;
+}
+
+.person-card-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    vertical-align: top;
+    max-width: 100%;
+}
+
+.person-card {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    box-sizing: border-box;
+    vertical-align: top;
+}
+
+.person-card.is-editable {
+    padding-right: 34px;
+}
+
+.person-card-main,
+.cell-edit-user-result-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.person-card-name,
+.cell-edit-user-result-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #111827;
+    font-size: 14px;
+}
+
+.person-card-avatar,
+.cell-edit-user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    object-fit: cover;
+    background: #e0e7ff;
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cell-edit-user-avatar-sm {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+}
+
+.cell-edit-user-avatar-md {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+}
+
+.person-card-remove {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #5f6b7a;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.person-card-remove:hover {
+    background: #e0e7ef;
+}
+
+.cell-edit-user-search {
+    position: relative;
+    width: 100%;
+}
+
+.cell-edit-user-input {
+    width: 100%;
+}
+
+.cell-edit-user-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 240px;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+}
+
+.cell-edit-user-dropdown-state {
+    padding: 10px 12px;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.cell-edit-user-dropdown-state.is-error {
+    color: #dc2626;
+}
+
+.cell-edit-user-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+
+.cell-edit-user-result-item:hover {
+    background: #f8fafc;
+}
+
+.cell-edit-user-result-item.is-selected {
+    background: #eef2ff;
+}
+
+.cell-edit-user-result-status {
+    flex-shrink: 0;
+    color: #6b7280;
+    font-size: 12px;
+}
+
 .shared-field-option-list {
     display: flex;
     flex-wrap: wrap;

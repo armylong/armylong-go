@@ -10,6 +10,126 @@ const CACHE_LIST = 'feishu_cache_bitable_list';
 const CACHE_TABLES = 'feishu_cache_tables';
 const CACHE_BITABLE_META = 'feishu_cache_bitable_meta';
 
+// 飞书接口
+export const FEISHU_AUTH_BASE_SCOPES = ['bitable:app', 'offline_access'];
+
+export const FEISHU_API_CONFIG = {
+    bitableAppMeta: {  // 获取多维表格元数据 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app/get
+        method: 'GET',
+        path: '/open-apis/bitable/v1/apps/{app_token}',
+        scopes: ['bitable:app'],
+    },
+    bitableTableList: {  // 列出数据表 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table/list
+        method: 'GET',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables',
+        scopes: ['bitable:app'],
+    },
+    bitableFieldList: {  // 列出字段 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-field/list
+        method: 'GET',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/fields',
+        scopes: ['bitable:app'],
+    },
+    bitableRecordBatchGet: {  // 批量获取记录 https://open.feishu.cn/document/docs/bitable-v1/app-table-record/batch_get
+        method: 'POST',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/batch_get',
+        scopes: ['bitable:app', 'contact:user.base:readonly'],
+    },
+    bitableRecordSearch: {  // 查询记录 https://open.feishu.cn/document/docs/bitable-v1/app-table-record/search
+        method: 'POST',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/search',
+        scopes: ['bitable:app', 'contact:user.base:readonly', 'contact:user.employee_id:readonly'],
+    },
+    bitableRecordCreate: {  // 新增记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/create
+        method: 'POST',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records',
+        scopes: ['bitable:app', 'contact:user.base:readonly', 'contact:user.employee_id:readonly'],
+    },
+    bitableRecordUpdate: {  // 更新记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/update
+        method: 'PUT',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/{record_id}',
+        scopes: ['bitable:app', 'contact:user.base:readonly', 'contact:user.employee_id:readonly'],
+    },
+    bitableRecordDelete: {  // 删除记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/delete
+        method: 'DELETE',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/{record_id}',
+        scopes: ['bitable:app'],
+    },
+    bitableRecordBatchDelete: {  // 批量删除记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/batch_delete
+        method: 'POST',
+        path: '/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/batch_delete',
+        scopes: ['bitable:app'],
+    },
+    driveMediaUploadPrepare: {  // 分片上传预上传 https://open.feishu.cn/document/server-docs/docs/drive-v1/media/multipart-upload-media/upload_prepare
+        method: 'POST',
+        path: '/open-apis/drive/v1/media/upload_prepare',
+        scopes: ['bitable:app'],
+    },
+    contactUserSearch: {  // 搜索用户 https://open.feishu.cn/document/server-docs/contact-v3/user/search-users
+        method: 'GET',
+        path: '/open-apis/search/v1/user',
+        scopes: ['contact:user:search', 'contact:user.employee_id:readonly'],
+    },
+};
+
+export function buildFeishuApiPath(pathTemplate, pathParams = {}) {
+    return String(pathTemplate || '').replace(/\{([^}]+)\}/g, (_, key) => {
+        const value = pathParams[key];
+        if (value === undefined || value === null || value === '') {
+            throw new Error(`缺少路径参数: ${key}`);
+        }
+        return encodeURIComponent(String(value));
+    });
+}
+
+export function getFeishuApiConfig(apiName, pathParams = {}) {
+    const config = FEISHU_API_CONFIG[apiName];
+    if (!config) {
+        throw new Error(`未找到飞书接口配置: ${apiName}`);
+    }
+    return {
+        api_name: apiName,
+        method: String(config.method || 'GET').toUpperCase(),
+        path: buildFeishuApiPath(config.path || '', pathParams),
+        scopes: Array.isArray(config.scopes) ? [...config.scopes] : [],
+    };
+}
+
+export function buildFeishuProxyRequest(apiName, options = {}) {
+    const { pathParams = {}, query, body, header } = options;
+    const config = getFeishuApiConfig(apiName, pathParams);
+    return {
+        api_path: config.path,
+        http_method: config.method,
+        ...(query ? { query } : {}),
+        ...(body !== undefined ? { body } : {}),
+        ...(header ? { header } : {}),
+    };
+}
+
+export function getFeishuAuthScopes() {
+    const scopeSet = new Set();
+    FEISHU_AUTH_BASE_SCOPES.forEach(scope => {
+        const trimmedScope = String(scope || '').trim();
+        if (trimmedScope) {
+            scopeSet.add(trimmedScope);
+        }
+    });
+    Object.values(FEISHU_API_CONFIG).forEach(config => {
+        const scopes = Array.isArray(config?.scopes) ? config.scopes : [];
+        scopes.forEach(scope => {
+            const trimmedScope = String(scope || '').trim();
+            if (trimmedScope) {
+                scopeSet.add(trimmedScope);
+            }
+        });
+    });
+    return Array.from(scopeSet);
+}
+
+export function getFeishuAuthScopeString() {
+    return getFeishuAuthScopes().join(' ');
+}
+
 // 缓存读写
 function getCache(key) {
     try {
@@ -116,10 +236,9 @@ export async function fetchBitableMetadata(appToken) {
         throw new Error('App Token不能为空');
     }
 
-    const data = await fetchFeishuProxy({
-        api_path: `/open-apis/bitable/v1/apps/${encodeURIComponent(token)}`,
-        http_method: 'GET',
-    });
+    const data = await fetchFeishuProxy(buildFeishuProxyRequest('bitableAppMeta', {
+        pathParams: { app_token: token },
+    }));
     const meta = normalizeBitableMetadata(data);
     return updateBitableMetadataCache(token, meta);
 }
@@ -128,11 +247,10 @@ export async function fetchBitableMetadata(appToken) {
 // 每次调用都请求接口并更新缓存
 export async function fetchRemoteTables(appToken) {
     try {
-        const data = await fetchFeishuProxy({
-            api_path: `/open-apis/bitable/v1/apps/${appToken}/tables`,
-            http_method: 'GET',
+        const data = await fetchFeishuProxy(buildFeishuProxyRequest('bitableTableList', {
+            pathParams: { app_token: appToken },
             query: { page_size: 100 },
-        });
+        }));
         const items = Array.isArray(data.items) ? data.items : [];
         const allTables = getCache(CACHE_TABLES) || {};
         allTables[appToken] = items;

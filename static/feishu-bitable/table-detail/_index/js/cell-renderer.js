@@ -127,6 +127,7 @@ const SUPPORTED_WRITEBACK_EDITOR_TYPES = new Set([
     'url',
     'attachment',
     'relation-picker',
+    'user-picker',
 ]);
 
 export function renderCellValue(value, field = {}) {
@@ -140,6 +141,14 @@ export function renderAttachmentCards(items, options = {}) {
         return '';
     }
     return `<span class="attachment-card-list">${normalizedItems.map((item, index) => renderAttachmentCard(item, { ...options, index })).join('')}</span>`;
+}
+
+export function renderPersonCards(items, options = {}) {
+    const normalizedItems = normalizePersonItemsForRender(items);
+    if (normalizedItems.length === 0) {
+        return '';
+    }
+    return `<span class="person-card-list">${normalizedItems.map((item, index) => renderPersonCard(item, { ...options, index })).join('')}</span>`;
 }
 
 export function getPlainTextFromCellValue(value, field = {}) {
@@ -567,9 +576,9 @@ function renderNormalizedCellValue(normalized) {
         case 'attachment_list':
             return renderAttachmentCards(normalized.items);
         case 'person':
-            return renderPersonItem(normalized.text);
+            return renderPersonItem(normalized.value || normalized.text);
         case 'person_list':
-            return normalized.items.map(item => renderPersonItem(item.name || item.id || '成员')).join('');
+            return renderPersonCards(normalized.items);
         case 'relation':
             // 每个关联记录单独渲染为带data-record-id的tag，方便后续DOM更新
             if (normalized.resolvedItems && normalized.resolvedItems.length > 0) {
@@ -624,6 +633,32 @@ function normalizeAttachmentItemsForRender(items) {
                 kind: resolveAttachmentKind(mimeType),
             };
         });
+}
+
+function normalizePersonItemsForRender(items) {
+    const list = Array.isArray(items) ? items : [items];
+    return list
+        .map(item => {
+            if (!item) {
+                return null;
+            }
+            if (typeof item === 'string') {
+                const text = item.trim();
+                return text ? { name: text, id: text, avatarUrl: '' } : null;
+            }
+            if (typeof item !== 'object') {
+                return null;
+            }
+            const avatar = item.avatar && typeof item.avatar === 'object' ? item.avatar : {};
+            const name = String(item.name || item.en_name || item.id || '成员').trim() || '成员';
+            const id = String(item.id || item.open_id || item.user_id || name).trim() || name;
+            return {
+                name,
+                id,
+                avatarUrl: String(item.avatar_url || avatar.avatar_72 || avatar.avatar_240 || avatar.avatar_origin || '').trim(),
+            };
+        })
+        .filter(Boolean);
 }
 
 function resolveAttachmentKind(mimeType) {
@@ -700,8 +735,27 @@ function renderAttachmentItem(item) {
     return renderAttachmentCards([item]);
 }
 
-function renderPersonItem(text) {
-    return `<span class="cell-tag cell-tag-user">${escapeHtml(truncateText(text))}</span>`;
+function renderPersonCard(item, options = {}) {
+    const { editable = false, index = -1 } = options;
+    const avatarHtml = item.avatarUrl
+        ? `<img class="person-card-avatar" src="${escapeHtml(item.avatarUrl)}" alt="${escapeHtml(item.name || '成员')}" />`
+        : `<span class="person-card-avatar is-fallback" aria-hidden="true">${escapeHtml((item.name || '人').trim().charAt(0).toUpperCase() || '人')}</span>`;
+    const removeBtn = editable
+        ? `<button type="button" class="person-card-remove" data-user-remove="${index}" aria-label="删除成员">×</button>`
+        : '';
+    return `
+        <span class="person-card${editable ? ' is-editable' : ''}">
+            <span class="person-card-main">
+                ${avatarHtml}
+                <span class="person-card-name">${escapeHtml(truncateText(item.name || item.id || '成员'))}</span>
+            </span>
+            ${removeBtn}
+        </span>
+    `;
+}
+
+function renderPersonItem(item, options = {}) {
+    return renderPersonCards([item], options);
 }
 
 function renderRelationItem(text, recordId) {
