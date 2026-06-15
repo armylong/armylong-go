@@ -1170,7 +1170,7 @@ body.table-picker-mode .table-detail-page {
 .shared-field-widget-readonly {
     min-height: 43px;
     padding: 10px 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #dbe2ea;
     border-radius: 10px;
     background: #f8fafc;
 }
@@ -1208,22 +1208,30 @@ body.table-picker-mode .table-detail-page {
 }
 
 .cell-edit-parent-relation-entry {
-    position: relative;
     width: 100%;
     min-width: 0;
-    padding: 6px 36px 0 0;
+    display: flex;
+    align-items: flex-start;
+}
+
+.cell-edit-parent-relation-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-start;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .cell-edit-parent-relation-value {
+    display: inline-flex;
+    align-items: flex-start;
     min-width: 0;
-    width: 100%;
+    max-width: 100%;
 }
 
-.cell-edit-parent-relation-current .relation-tags {
-    flex-wrap: nowrap;
-}
-
-.cell-edit-parent-relation-current .relation-tag {
+.cell-edit-parent-relation-value .cell-tag,
+.cell-edit-parent-relation-value .cell-tag-relation {
+    margin: 0;
     max-width: 100%;
 }
 
@@ -1234,8 +1242,8 @@ body.table-picker-mode .table-detail-page {
 
 .cell-edit-parent-relation-clear {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: -12px;
+    right: -15px;
     width: 22px;
     height: 22px;
     border: none;
@@ -1383,6 +1391,11 @@ body.table-picker-mode .table-detail-page {
     flex-direction: column;
     gap: 10px;
     width: 100%;
+    padding: 12px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    background: #f8fafc;
+    box-sizing: border-box;
 }
 
 .cell-edit-url-row {
@@ -1411,8 +1424,8 @@ body.table-picker-mode .table-detail-page {
     width: 100%;
     min-height: 140px;
     padding: 16px;
-    border: 1px dashed #cbd5e1;
-    border-radius: 12px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
     background: #f8fafc;
     transition: border-color 0.2s ease, background-color 0.2s ease;
     box-sizing: border-box;

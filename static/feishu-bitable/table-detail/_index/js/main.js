@@ -2014,8 +2014,10 @@ function renderParentRelationFieldWidget(widgetEl) {
     currentEl.innerHTML = parentRecordId
         ? `
             <div class="cell-edit-parent-relation-entry">
-                <div class="cell-edit-parent-relation-value">${renderSharedCellValue(buildRelationFieldWriteValue([parentRecordId]), field, '')}</div>
-                <button type="button" class="cell-edit-parent-relation-clear" data-parent-relation-clear aria-label="删除父记录">×</button>
+                <div class="cell-edit-parent-relation-chip">
+                    <div class="cell-edit-parent-relation-value">${renderSharedCellValue(buildRelationFieldWriteValue([parentRecordId]), field, '')}</div>
+                    <button type="button" class="cell-edit-parent-relation-clear" data-parent-relation-clear aria-label="删除父记录">×</button>
+                </div>
             </div>
         `
         : '<div class="cell-edit-parent-relation-empty">未设置父记录</div>';
