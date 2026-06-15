@@ -511,6 +511,64 @@ function getValidConditionsKey(conditions) {
     return JSON.stringify(getValidConditions(conditions));
 }
 
+function isScrollableAxisEnabled(element, axis) {
+    if (!(element instanceof HTMLElement)) {
+        return false;
+    }
+    const style = window.getComputedStyle(element);
+    const overflow = axis === 'x' ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay';
+}
+
+function canElementConsumeWheel(element, deltaX, deltaY) {
+    if (!(element instanceof HTMLElement)) {
+        return false;
+    }
+    if (deltaY !== 0 && isScrollableAxisEnabled(element, 'y') && element.scrollHeight > element.clientHeight) {
+        const maxScrollTop = element.scrollHeight - element.clientHeight;
+        if ((deltaY < 0 && element.scrollTop > 0) || (deltaY > 0 && element.scrollTop < maxScrollTop - 1)) {
+            return true;
+        }
+    }
+    if (deltaX !== 0 && isScrollableAxisEnabled(element, 'x') && element.scrollWidth > element.clientWidth) {
+        const maxScrollLeft = element.scrollWidth - element.clientWidth;
+        if ((deltaX < 0 && element.scrollLeft > 0) || (deltaX > 0 && element.scrollLeft < maxScrollLeft - 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function shouldContainWheelWithin(rootEl, event) {
+    const target = event.target;
+    if (!(rootEl instanceof HTMLElement) || !(target instanceof HTMLElement) || !rootEl.contains(target)) {
+        return false;
+    }
+    let current = target;
+    while (current && current instanceof HTMLElement) {
+        if (canElementConsumeWheel(current, Number(event.deltaX || 0), Number(event.deltaY || 0))) {
+            return false;
+        }
+        if (current === rootEl) {
+            break;
+        }
+        current = current.parentElement;
+    }
+    return true;
+}
+
+function shouldContainOverlayWheel(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) {
+        return false;
+    }
+    const overlayRoot = target.closest('.parent-record-picker-modal.show, .edit-modal.show, .cell-modal.show');
+    if (!overlayRoot) {
+        return false;
+    }
+    return shouldContainWheelWithin(overlayRoot, event);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     if (!Auth.isAuthenticated()) {
         requireLogin(function() { location.reload(); }, { closable: false });
@@ -548,13 +606,45 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.target.classList.contains('parent-record-picker-modal')) {
             closeParentRecordPickerModal();
         }
-        // 点击浮层外部关闭
         if (activePopoverType && !e.target.closest('.toolbar-popover-wrapper')) {
             closePopover();
         }
     });
 
-    // 抽屉拖拽调宽初始化
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') {
+            return;
+        }
+        if (parentRecordPickerModalState.isOpen) {
+            e.preventDefault();
+            closeParentRecordPickerModal();
+            return;
+        }
+        const cellModal = document.getElementById('cellModal');
+        if (cellModal && cellModal.classList.contains('show')) {
+            e.preventDefault();
+            closeCellModal();
+            return;
+        }
+        const editModal = document.getElementById('editModal');
+        if (editModal && editModal.classList.contains('show')) {
+            e.preventDefault();
+            closeEditModal();
+            return;
+        }
+        const createModal = document.getElementById('createModal');
+        if (createModal && createModal.classList.contains('show')) {
+            e.preventDefault();
+            closeCreateModal();
+        }
+    });
+
+    document.addEventListener('wheel', (e) => {
+        if (shouldContainOverlayWheel(e)) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+
     initDrawerResize('editDrawerResize', 'editModal');
     initDrawerResize('createDrawerResize', 'createModal');
     setupCellPreview();
@@ -626,6 +716,11 @@ function ensureCellPreview() {
             cellPreviewHideTimer = null;
         }
     });
+    preview.addEventListener('wheel', (event) => {
+        if (shouldContainWheelWithin(preview, event)) {
+            event.preventDefault();
+        }
+    }, { passive: false });
     preview.addEventListener('mouseleave', (event) => {
         const relatedTarget = event.relatedTarget;
         if (cellPreviewAnchorEl && relatedTarget && cellPreviewAnchorEl.contains(relatedTarget)) {
@@ -671,7 +766,7 @@ function positionCellPreview(anchorEl) {
     if (left < 12) {
         left = Math.max(12, Math.min(anchorRect.left, window.innerWidth - previewRect.width - 12));
     }
-    let top = anchorRect.top;
+    let top = anchorRect.top + anchorRect.height / 2 - previewRect.height / 2;
     if (top + previewRect.height > window.innerHeight - 12) {
         top = window.innerHeight - previewRect.height - 12;
     }
@@ -703,9 +798,47 @@ function scheduleHideCellPreview() {
     }, 120);
 }
 
+function isElementContentTruncated(element) {
+    if (!(element instanceof HTMLElement)) {
+        return false;
+    }
+    if (element.clientWidth <= 0 || element.clientHeight <= 0) {
+        return false;
+    }
+    return element.scrollWidth - element.clientWidth > 1 || element.scrollHeight - element.clientHeight > 1;
+}
+
+function shouldShowCellPreview(anchorEl) {
+    if (!(anchorEl instanceof HTMLElement)) {
+        return false;
+    }
+    const candidates = [anchorEl, ...anchorEl.querySelectorAll('*')];
+    for (const candidate of candidates) {
+        if (!(candidate instanceof HTMLElement)) {
+            continue;
+        }
+        if (candidate.getClientRects().length === 0) {
+            continue;
+        }
+        const style = window.getComputedStyle(candidate);
+        const maybeClipped = candidate === anchorEl
+            || style.overflowX !== 'visible'
+            || style.overflowY !== 'visible'
+            || style.textOverflow === 'ellipsis'
+            || style.whiteSpace === 'nowrap';
+        if (!maybeClipped) {
+            continue;
+        }
+        if (isElementContentTruncated(candidate)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function showCellPreview(anchorEl) {
     const previewText = decodeCellPreviewText(anchorEl.getAttribute('data-preview-text') || '');
-    if (!previewText) {
+    if (!previewText || !shouldShowCellPreview(anchorEl)) {
         hideCellPreview();
         return;
     }
@@ -752,7 +885,13 @@ function setupCellPreview() {
         }
         scheduleHideCellPreview();
     });
-    window.addEventListener('scroll', hideCellPreview, true);
+    window.addEventListener('scroll', (event) => {
+        const target = event.target;
+        if (cellPreviewEl && target instanceof Node && cellPreviewEl.contains(target)) {
+            return;
+        }
+        hideCellPreview();
+    }, true);
     window.addEventListener('resize', hideCellPreview);
 }
 
@@ -1024,7 +1163,7 @@ function buildTableHeaderHtml(visibleFields, colWidths, options = {}) {
 }
 
 function buildTableHtml(currentTitle, visibleFields, visibleRecords, colWidths, options = {}) {
-    const { pickerMode = false, endTipId = 'tableEndTip', scrollContainerId = 'tableScrollContainer', overlayId = 'treeLineOverlay' } = options;
+    const { pickerMode = false, endTipId = 'tableEndTip', scrollContainerId = 'tableScrollContainer' } = options;
     const toolbarHtml = buildTableToolbarHtml(currentTitle, options);
     const headerHtml = buildTableHeaderHtml(visibleFields, colWidths, options);
     let bodyHtml = '';
@@ -1043,7 +1182,6 @@ function buildTableHtml(currentTitle, visibleFields, visibleRecords, colWidths, 
                 <thead>${headerHtml}</thead>
                 <tbody>${bodyHtml}</tbody>
             </table>
-            <div class="tree-line-overlay" id="${overlayId}" aria-hidden="true"></div>
             <div class="table-end-tip" id="${endTipId}" style="display:${hasMore ? 'none' : 'block'}">没有更多了</div>
         </div>
     `;
@@ -1069,7 +1207,6 @@ function renderTable() {
         selectionScope: 'main',
         endTipId: 'tableEndTip',
         scrollContainerId: 'tableScrollContainer',
-        overlayId: 'treeLineOverlay',
     });
 
     renderFieldConfigContent();
@@ -1085,10 +1222,7 @@ function renderTable() {
     }
 
     initColResize();
-    bindTableScroll(tableContainerEl, visibleRecords);
-    requestAnimationFrame(() => {
-        syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
-    });
+    bindTableScroll(tableContainerEl);
 }
 
 function renderParentRecordPickerTable() {
@@ -1115,91 +1249,42 @@ function renderParentRecordPickerTable() {
         selectionScope: 'parent-picker',
         endTipId: 'parentPickerTableEndTip',
         scrollContainerId: 'parentPickerTableScrollContainer',
-        overlayId: 'parentPickerTreeLineOverlay',
     });
 
-    bindTableScroll(pickerContainerEl, visibleRecords);
+    bindTableScroll(pickerContainerEl);
     requestAnimationFrame(() => {
-        syncTreeToggleLineHeightsForContainer(pickerContainerEl, visibleRecords);
         syncParentRecordPickerAnchor();
         syncParentRecordPickerSelectionState();
     });
 }
 
-function bindTableScroll(containerEl, visibleRecords) {
+function shouldPreventHorizontalSwipeNavigation(scrollContainerEl, event) {
+    if (!scrollContainerEl || !event) {
+        return false;
+    }
+    const maxScrollLeft = Math.max(0, scrollContainerEl.scrollWidth - scrollContainerEl.clientWidth);
+    if (maxScrollLeft <= 0) {
+        return false;
+    }
+    const deltaX = Number(event.deltaX || 0);
+    if (deltaX === 0) {
+        return false;
+    }
+    const currentLeft = scrollContainerEl.scrollLeft;
+    return (currentLeft <= 0 && deltaX < 0) || (currentLeft >= maxScrollLeft - 1 && deltaX > 0);
+}
+
+function bindTableScroll(containerEl) {
     const scrollContainerEl = containerEl ? containerEl.querySelector('.table-scroll-container') : null;
     if (!scrollContainerEl) {
         return;
     }
-    scrollContainerEl.onscroll = () => {
-        requestAnimationFrame(() => {
-            syncTreeToggleLineHeightsForContainer(containerEl, visibleRecords);
-        });
+    scrollContainerEl.onwheel = (event) => {
+        if (shouldPreventHorizontalSwipeNavigation(scrollContainerEl, event)) {
+            event.preventDefault();
+        }
     };
 }
-
-function syncTreeToggleLineHeightsForContainer(containerEl, visibleRecords = []) {
-    const scrollContainerEl = containerEl ? containerEl.querySelector('.table-scroll-container') : null;
-    const overlayEl = containerEl ? containerEl.querySelector('.tree-line-overlay') : null;
-    if (!scrollContainerEl || !overlayEl) {
-        return;
-    }
-
-    overlayEl.innerHTML = '';
-    if (!Array.isArray(visibleRecords) || visibleRecords.length === 0) {
-        return;
-    }
-
-    const rowMap = new Map(
-        Array.from(containerEl.querySelectorAll('.data-table tbody tr[data-record-id]')).map(row => [row.getAttribute('data-record-id'), row])
-    );
-    const gutterMap = new Map(
-        Array.from(containerEl.querySelectorAll('.tree-toggle-gutter[data-record-id]')).map(gutter => [gutter.getAttribute('data-record-id'), gutter])
-    );
-    const containerRect = scrollContainerEl.getBoundingClientRect();
-
-    visibleRecords.forEach((record) => {
-        if (!record || !record.record_id || !record.__tree_has_children || record.__tree_is_collapsed) {
-            return;
-        }
-
-        const gutterEl = gutterMap.get(record.record_id);
-        const lastDescendantId = record.__tree_last_visible_descendant_record_id || '';
-        const lastRowEl = rowMap.get(lastDescendantId);
-        if (!gutterEl || !lastDescendantId || !lastRowEl) {
-            return;
-        }
-
-        const gutterRect = gutterEl.getBoundingClientRect();
-        const lastRowRect = lastRowEl.getBoundingClientRect();
-        const lineHeight = Math.max(0, Math.round(lastRowRect.bottom - gutterRect.bottom));
-        if (lineHeight <= 0) {
-            return;
-        }
-
-        const lineEl = document.createElement('span');
-        lineEl.className = 'tree-overlay-line';
-        lineEl.style.left = `${Math.round(gutterRect.left - containerRect.left + gutterRect.width / 2)}px`;
-        lineEl.style.top = `${Math.round(gutterRect.bottom - containerRect.top)}px`;
-        lineEl.style.height = `${lineHeight}px`;
-        overlayEl.appendChild(lineEl);
-    });
-}
-
-function syncTreeToggleLineHeights(visibleRecords = []) {
-    syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
-}
-
-window.addEventListener('resize', () => {
-    requestAnimationFrame(() => {
-        const visibleRecords = getVisibleRecords(records);
-        syncTreeToggleLineHeightsForContainer(tableContainerEl, visibleRecords);
-        if (parentRecordPickerModalState.isOpen) {
-            const pickerContainerEl = document.getElementById('parentRecordPickerTableContainer');
-            syncTreeToggleLineHeightsForContainer(pickerContainerEl, visibleRecords);
-        }
-    });
-});
 
 function renderTableViews() {
     renderTable();
@@ -1248,7 +1333,10 @@ function buildRowHtml(record, visibleFields, colWidths, options = {}) {
         const fieldName = field.field_name || '';
         const colKey = getFieldColumnKey(field);
         const cellValue = resolveFieldValueFromRecord(record, field);
-        const widthStyle = colWidths[colKey] ? ` style="width:${colWidths[colKey]}px"` : '';
+        const widthStyle = colWidths[colKey] ? `width:${colWidths[colKey]}px;` : '';
+        const treeDepth = Number(record?.__tree_depth || 0);
+        const hasChildren = Boolean(record?.__tree_has_children);
+        const isCollapsed = Boolean(record?.__tree_is_collapsed);
         const cellClasses = [];
         if (field.cellClassName) {
             cellClasses.push(field.cellClassName);
@@ -1257,6 +1345,9 @@ function buildRowHtml(record, visibleFields, colWidths, options = {}) {
             cellClasses.push('tree-cell-td');
         }
         const cellClassAttr = cellClasses.length > 0 ? ` class="${cellClasses.join(' ')}"` : '';
+        const cellStyleAttr = fieldIndex === 0
+            ? ` style="${widthStyle}--tree-depth:${treeDepth};"`
+            : (widthStyle ? ` style="${widthStyle}"` : '');
         const recordKey = escapeHtml(record.record_id || '');
         const fieldKey = escapeHtml(fieldName);
         const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
@@ -1265,16 +1356,18 @@ function buildRowHtml(record, visibleFields, colWidths, options = {}) {
             ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
         const cellContent = renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '');
-        const treeDepth = Number(record?.__tree_depth || 0);
-        const hasChildren = Boolean(record?.__tree_has_children);
-        const isCollapsed = Boolean(record?.__tree_is_collapsed);
         const treeToggleHtml = hasChildren
-            ? `<span class="tree-toggle-gutter" data-record-id="${recordId}" style="--tree-depth:${treeDepth};"><button type="button" class="tree-toggle-btn ${isCollapsed ? 'is-collapsed' : 'is-expanded'}" onclick="window._tableDetail.toggleTreeRecord('${recordKey}'); event.stopPropagation();">${isCollapsed ? '&gt;' : '⌄'}</button></span>`
+            ? `<span class="tree-toggle-gutter" data-record-id="${recordId}" style="--tree-depth:${treeDepth};"><button type="button" class="tree-toggle-btn ${isCollapsed ? 'is-collapsed' : 'is-expanded'}" onclick="window._tableDetail.toggleTreeRecord('${recordKey}'); event.stopPropagation();">${isCollapsed ? '›' : '⌄'}</button></span>`
             : `<span class="tree-toggle-gutter is-spacer" style="--tree-depth:${treeDepth};" aria-hidden="true"></span>`;
+        const treeGuideLinesHtml = Array.from({ length: treeDepth }, (_, index) => `<span class="tree-guide-line" style="--tree-guide-index:${index};"></span>`).join('');
+        const treeTailGuideHtml = hasChildren && !isCollapsed ? `<span class="tree-guide-line tree-guide-line-tail" style="--tree-guide-index:${treeDepth};"></span>` : '';
+        const treeGuideHtml = fieldIndex === 0 && (treeDepth > 0 || hasChildren)
+            ? `<span class="tree-guide-lines" style="--tree-depth:${treeDepth};" aria-hidden="true">${treeGuideLinesHtml}${treeTailGuideHtml}</span>`
+            : '';
         const contentHtml = fieldIndex === 0
-            ? `<div class="tree-cell-content" style="--tree-depth:${treeDepth};">${treeToggleHtml}<span class="tree-cell-value">${cellContent}</span></div>`
+            ? `${treeGuideHtml}<div class="tree-cell-content" style="--tree-depth:${treeDepth};">${treeToggleHtml}<span class="tree-cell-value">${cellContent}</span></div>`
             : cellContent;
-        html += `<td${cellClassAttr}${previewAttr}${widthStyle}${clickEditAttr}>${contentHtml}</td>`;
+        html += `<td${cellClassAttr}${previewAttr}${cellStyleAttr}${clickEditAttr}>${contentHtml}</td>`;
     }
     if (!pickerMode) {
         html += `<td class="action-col">

@@ -11,6 +11,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 
 	"github.com/armylong/go-library/service/redis"
 )
@@ -58,6 +61,96 @@ func SyncEnvFromRedis() {
 
 		os.Setenv(envKey, value)
 	}
+}
+
+// 写入环境变量到系统内环境变量
+func SyncEnv4System(envKey, value string) error {
+	// 获取用户使用的shell
+	shell := os.Getenv("SHELL")
+	if shell == "" {
+		return errors.New("SHELL环境变量未设置")
+	}
+	fmt.Printf("shell: %s\n", shell)
+
+	// 获取用户家目录
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return fmt.Errorf("获取用户家目录失败: %w", err)
+	}
+	fmt.Printf("homeDir: %s\n", homeDir)
+
+	shellRcMap := map[string][]string{
+		"/bin/bash": {".bashrc", ".bash_profile", ".profile"},
+		"/bin/zsh":  {".zshrc", ".zprofile"},
+		"/bin/sh":   {".profile"},
+	}
+	shellRcFileNames := shellRcMap[shell]
+	if len(shellRcFileNames) == 0 {
+		return fmt.Errorf("不支持的shell: %s", shell)
+	}
+
+	desiredLine := fmt.Sprintf("export %s=%q", envKey, value)
+	pattern := regexp.MustCompile(fmt.Sprintf(`(?m)^\s*(export\s+)?%s=.*$`, regexp.QuoteMeta(envKey)))
+	firstExistingPath := ""
+
+	for _, configFileName := range shellRcFileNames {
+		shellRcPath := filepath.Join(homeDir, configFileName)
+		raw, readErr := os.ReadFile(shellRcPath)
+		if readErr != nil {
+			if errors.Is(readErr, os.ErrNotExist) {
+				continue
+			}
+			return fmt.Errorf("读取 shell 配置文件失败: %w", readErr)
+		}
+
+		if firstExistingPath == "" {
+			firstExistingPath = shellRcPath
+		}
+
+		content := string(raw)
+		matchedLine := pattern.FindString(content)
+		if matchedLine == "" {
+			continue
+		}
+		if strings.TrimSpace(matchedLine) == desiredLine {
+			return nil
+		}
+
+		newContent := pattern.ReplaceAllString(content, desiredLine)
+		if err := os.WriteFile(shellRcPath, []byte(newContent), 0644); err != nil {
+			return fmt.Errorf("覆盖 shell 配置文件中的环境变量失败: %w", err)
+		}
+		return nil
+	}
+
+	targetPath := firstExistingPath
+	if targetPath == "" {
+		targetPath = filepath.Join(homeDir, shellRcFileNames[0])
+	}
+
+	raw, readErr := os.ReadFile(targetPath)
+	if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+		return fmt.Errorf("读取 shell 配置文件失败: %w", readErr)
+	}
+
+	f, openErr := os.OpenFile(targetPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	if openErr != nil {
+		return fmt.Errorf("打开 shell 配置文件失败: %w", openErr)
+	}
+	defer f.Close()
+
+	prefix := ""
+	if len(raw) > 0 && raw[len(raw)-1] != '\n' {
+		prefix = "\n"
+	}
+	if len(raw) == 0 {
+		prefix = ""
+	}
+	if _, err := f.WriteString(prefix + desiredLine + "\n"); err != nil {
+		return fmt.Errorf("写入环境变量到 shell 配置文件失败: %w", err)
+	}
+
+	return nil
 }
 
 // 保存配置到Redis
