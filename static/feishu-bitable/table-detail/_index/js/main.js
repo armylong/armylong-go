@@ -3,7 +3,7 @@ import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { getCachedRemoteTables, buildFeishuProxyRequest } from '../../../_index/js/feishu-api.js';
-import { renderCellValue, renderAttachmentCards, renderPersonCards, getPlainTextFromCellValue, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
+import { renderCellValue, renderAttachmentCards, renderPersonCards, getPlainTextFromCellValue, normalizeCellValueForDisplay, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
 const FEISHU_BITABLE_API_BASE = '/feishu';
 const FEISHU_UPLOAD_API_PATH = '/feishu/upload';
@@ -1376,12 +1376,13 @@ function buildRowHtml(record, visibleFields, colWidths, options = {}) {
             : (widthStyle ? ` style="${widthStyle}"` : '');
         const recordKey = escapeHtml(record.record_id || '');
         const fieldKey = escapeHtml(fieldName);
-        const previewText = getPlainTextFromCellValue(cellValue, field) || formatCellRawValue(cellValue) || '';
+        const previewText = getCellDisplayText(cellValue, field);
         const previewAttr = previewText ? ` data-preview-text="${encodeCellPreviewText(previewText)}"` : '';
         const clickEditAttr = !pickerMode && canFieldOpenCellModal(field)
             ? ` onclick="window._tableDetail.handleCellDoubleClick('${recordKey}', '${fieldKey}')"`
             : '';
-        const cellContent = renderCellValue(cellValue, field) || escapeHtml(formatCellRawValue(cellValue) || '');
+        const renderedCellValue = renderCellValue(cellValue, field);
+        const cellContent = renderedCellValue || (previewText ? escapeHtml(formatCellRawValue(cellValue) || '') : '');
         const treeToggleHtml = hasChildren
             ? `<span class="tree-toggle-gutter" data-record-id="${recordId}" style="--tree-depth:${treeDepth};"><button type="button" class="tree-toggle-btn ${isCollapsed ? 'is-collapsed' : 'is-expanded'}" onclick="window._tableDetail.toggleTreeRecord('${recordKey}'); event.stopPropagation();">${isCollapsed ? '›' : '⌄'}</button></span>`
             : `<span class="tree-toggle-gutter is-spacer" style="--tree-depth:${treeDepth};" aria-hidden="true"></span>`;
@@ -3239,7 +3240,7 @@ function copyCellContent(recordId, fieldName) {
     }
     const field = getFieldByName(fieldName, true);
     const cellValue = resolveFieldValueFromRecord(record, field);
-    const copyText = getPlainTextFromCellValue(cellValue, field || {}) || formatCellRawValue(cellValue) || '';
+    const copyText = getCellDisplayText(cellValue, field || {});
     if (!copyText) {
         return;
     }
@@ -3276,7 +3277,7 @@ function showCellModal(recordId, fieldName) {
     const capabilities = getFieldCapabilities(field || {});
     const editState = getFieldEditState(field || {});
     const rawValue = formatCellRawValue(cellValue);
-    const displayText = getPlainTextFromCellValue(cellValue, field || {}) || rawValue;
+    const displayText = getCellDisplayText(cellValue, field || {});
 
     cellModalEditState = {
         recordId,
@@ -3315,6 +3316,14 @@ function formatCellRawValue(value) {
         return '';
     }
     return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
+}
+
+function getCellDisplayText(value, field = {}) {
+    const normalized = normalizeCellValueForDisplay(value, field || {});
+    if (normalized.kind === 'empty') {
+        return '';
+    }
+    return normalized.plainText || formatCellRawValue(value) || '';
 }
 
 function renderCellModalReadonly() {
@@ -3403,7 +3412,7 @@ async function saveCellEdit() {
         records = buildTreeOrderedRecords(records);
         cellModalEditState.originalValue = fieldValue;
         cellModalEditState.originalRawValue = nextRawValue;
-        cellModalEditState.displayText = getPlainTextFromCellValue(fieldValue, cellModalEditState.field || {}) || nextRawValue;
+        cellModalEditState.displayText = getCellDisplayText(fieldValue, cellModalEditState.field || {});
         closeCellModal();
         renderTableViews();
     } catch (error) {

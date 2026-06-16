@@ -63,6 +63,7 @@ body.table-picker-mode .table-detail-page {
 /* 工具栏 */
 .table-toolbar {
     position: relative;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
