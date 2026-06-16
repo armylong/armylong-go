@@ -699,7 +699,6 @@ function formatAttachmentSize(size) {
 
 function renderAttachmentCard(item, options = {}) {
     const { editable = false, index = -1 } = options;
-    const href = item.url ? normalizeLinkHref(item.url) : '';
     const sizeText = formatAttachmentSize(item.size);
     const typeText = item.type || '普通文件';
     const badgeTextMap = {
@@ -725,9 +724,6 @@ function renderAttachmentCard(item, options = {}) {
         ${removeBtn}
     `;
     const className = `attachment-card attachment-card-${escapeHtml(item.kind)}${editable ? ' is-editable' : ''}`;
-    if (href && !editable) {
-        return `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer" class="${className}">${contentHtml}</a>`;
-    }
     return `<span class="${className}">${contentHtml}</span>`;
 }
 
