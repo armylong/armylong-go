@@ -2,8 +2,8 @@ package long_store
 
 import (
 	"errors"
-	"os"
 
+	"github.com/armylong/armylong-go/assets"
 	longStoreCs "github.com/armylong/armylong-go/internal/cs/long_store"
 	desktopModel "github.com/armylong/armylong-go/internal/model/desktop"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
@@ -406,8 +406,9 @@ func (b *longStoreBusiness) GetUserInstalledApps(uid int64) (*longStoreCs.Deskto
 
 // 从projects.yaml读取静态项目路径
 func (b *longStoreBusiness) GetStaticPaths() (*longStoreCs.StaticPathsResponse, error) {
-	yamlPath := "./static/projects.yaml"
-	data, err := os.ReadFile(yamlPath)
+	// yamlPath := "./static/projects.yaml"
+	// data, err := os.ReadFile(yamlPath)
+	data, err := assets.FS.ReadFile("static/projects.yaml")
 	if err != nil {
 		return nil, errors.New("读取 projects.yaml 失败")
 	}

@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"io/fs"
 	"net/http"
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
@@ -22,21 +23,49 @@ import (
 	ws "github.com/armylong/armylong-go/internal/websocket"
 	"github.com/armylong/go-library/service/longgin"
 	"github.com/gin-gonic/gin"
+
+	"html/template"
+
+	"github.com/armylong/armylong-go/assets"
 )
 
 // 注册所有路由
 func RegisterRouters(engine *gin.Engine) {
 
-	engine.LoadHTMLGlob(`./templates/*.gohtml`)
+	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 静态资源 ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+	// 加载模板
+	// engine.LoadHTMLGlob(`./templates/*.gohtml`)
+	engine.SetHTMLTemplate(template.Must(template.ParseFS(assets.FS, "templates/*.gohtml")))
 
-	engine.Static("/static", "./static")
-	engine.StaticFile("/favicon.ico", "./static/favicon.svg")
+	// 加载静态文件
+	// engine.Static("/static", "./static")
+	staticFS, err := fs.Sub(assets.FS, "static")
+	if err != nil {
+		panic(err)
+	}
+	staticHandler := http.StripPrefix("/static", http.FileServer(http.FS(staticFS)))
+	engine.GET("/static/*filepath", gin.WrapH(staticHandler))
+	engine.HEAD("/static/*filepath", gin.WrapH(staticHandler))
 
-	engine.Any(`/`, homepage)
+	// 加载favicon
+	// engine.StaticFile("/favicon.ico", "./static/favicon.svg")
+	engine.GET("/favicon.ico", func(ctx *gin.Context) {
+		data, err := assets.FS.ReadFile("static/favicon.svg")
+		if err != nil {
+			ctx.Status(http.StatusNotFound)
+			return
+		}
+		ctx.Data(http.StatusOK, "image/svg+xml; charset=utf-8", data)
+	})
+	// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ 静态资源 ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
 
-	// WebSocket
+	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ WebSocket ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
 	ws.Init()
 	engine.GET("/ws", ws.HandleWebSocket)
+	// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ WebSocket ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
+
+	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 后端接口 ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+	engine.Any(`/`, homepage)
 
 	engine.NoRoute(func(ctx *gin.Context) {
 		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.CodeNotFound))
@@ -86,3 +115,5 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(superAdminGroup.Group("/sqlite_long"), &sqlite_long.SqliteLongController{})
 	longgin.RegisterJsonController(superAdminGroup.Group("/settings"), &settings.SettingsController{})
 }
+
+// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ 后端接口 ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
