@@ -223,9 +223,20 @@ func RegisterCmd(command command.BaseCommand) {
 				},
 			},
 			{
+				Name:   "new_task",
+				Usage:  "新建任务",
+				Action: cmd.SoloCoderNewTaskHandler,
+			},
+			{
 				Name:   "upload",
 				Usage:  "上传solo coder 上传至飞书表格",
 				Action: cmd.SoloCoderUploadFeishuHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "id",
+						Usage: "题目ID",
+					},
+				},
 			},
 		},
 	})

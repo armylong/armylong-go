@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"encoding/json"
 
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
+	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
@@ -17,6 +19,7 @@ import (
 )
 
 var SoloCoderWorkHome string
+var SoloCoderWorkPath string
 
 const (
 	SoloCoderFeishuDocAppToken = `HO1Kb3JQpa9e0WsHhQ0c2dpLnYb`
@@ -72,9 +75,13 @@ var SoloCoderTaskIsSatisfiedList = []string{
 
 var SoloCoderTaskGithubURL = "https://github.com/armylong/solo-coder"
 
+var SoloCoderBaseRepoURL = "git@github.com:armylong/solo-coder2.git"
+
+var projectRulesContent = "# 质检规则\n\n***每一轮的质检都要严格按照工作流的步骤执行: `%s/工作流.md` (经常会更新,每次质检都要重新查看)***"
+
 type SoloCoderTask struct {
 	TraeSessionID    string `json:"Trae Session ID"`
-	UserPrompt       string `json:"User Prompt"`
+	UserPrompt       string `json:"User Prompt,omitempty"`
 	Round            string `json:"轮次"`
 	TaskType         string `json:"任务类型"`
 	BusinessDomain   string `json:"业务领域"`
@@ -83,8 +90,9 @@ type SoloCoderTask struct {
 	IsSatisfied      string `json:"产物及过程是否满意"`
 	DissatisfyReason string `json:"不满意原因"`
 	GithubURL        string `json:"github地址"`
+	CommitID         string `json:"commit id"`
 	BranchOrFolder   string `json:"分支/文件夹"`
-	LogTrace         string `json:"日志轨迹"`
+	LogTrace         string `json:"日志轨迹,omitempty"`
 	// Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话)"`
 }
 
@@ -92,7 +100,9 @@ type SoloCoderTaskList []SoloCoderTask
 
 func init() {
 	userHomeDir, _ := os.UserHomeDir()
-	SoloCoderWorkHome = fmt.Sprintf("%s/works/solo-coder/works", userHomeDir)
+	SoloCoderWorkHome = filepath.Join(userHomeDir, "works", "solo-coder")
+	SoloCoderWorkPath = filepath.Join(SoloCoderWorkHome, "works")
+	projectRulesContent = fmt.Sprintf(projectRulesContent, SoloCoderWorkHome)
 }
 
 // solo coder会话命令（开发中）
@@ -112,65 +122,170 @@ func SoloCoderSessionHandler(c *cli.Context) error {
 	return nil
 }
 
-func SoloCoderUploadFeishuHandler(c *cli.Context) error {
-	// 循环WorkHome下所有目录, 判断是否为未上传题目目录, 判断目录中是否有: configWork.WorkDoneFileName
-	workHome := SoloCoderWorkHome
-	dirs, err := os.ReadDir(workHome)
+// 新建任务
+func SoloCoderNewTaskHandler(c *cli.Context) error {
+
+	ctx := c.Context
+
+	// 新建任务目录 ---------------------------------------------------------------------------------
+	taskId, err := workBusiness.WorkBusiness.CreateTaskDir(ctx, SoloCoderWorkPath)
 	if err != nil {
-		return fmt.Errorf("读取目录 %s 失败: %v", workHome, err)
+		return err
+	}
+	taskDir := filepath.Join(SoloCoderWorkPath, taskId)
+
+	// 新建prompt[1-7].md文件 + prompt[1-7].log文件 ---------------------------------------------------------------------------------
+	for i := 1; i <= 7; i++ {
+		promptFile := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.md", i))
+		if err := os.WriteFile(promptFile, []byte(""), 0644); err != nil {
+			return fmt.Errorf("新建prompt_%d.md文件失败: %v", i, err)
+		}
+		logFile := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.log", i))
+		if err := os.WriteFile(logFile, []byte(""), 0644); err != nil {
+			return fmt.Errorf("新建prompt_%d.log文件失败: %v", i, err)
+		}
 	}
 
-	for _, dir := range dirs {
-		if !dir.IsDir() {
-			continue
-		}
-		// 判断目录中是否有上传完成标记文件, 有则跳过
-		uploadDoneFile := filepath.Join(workHome, dir.Name(), configWork.UploadDoneFileName)
-		if _, err := os.Stat(uploadDoneFile); err == nil {
-			continue
-		}
-		// 判断目录中是否有完成标记文件, 没有则跳过
-		doneFile := filepath.Join(workHome, dir.Name(), configWork.WorkDoneFileName)
-		if _, err := os.Stat(doneFile); os.IsNotExist(err) {
-			continue
-		}
-		// 没有完成标记的目录, 如果没有工作文件的话, 忽略
-		workFile := filepath.Join(workHome, dir.Name(), configWork.WorkFileName)
-		if _, err := os.Stat(workFile); os.IsNotExist(err) {
-			continue
-		}
-		fmt.Println(dir.Name())
-		// 解析工作文件, SoloCoderTaskList
-		data, err := os.ReadFile(workFile)
-		if err != nil {
-			return fmt.Errorf("读取工作文件 %s 失败: %v", workFile, err)
-		}
-		var tasksList SoloCoderTaskList
-		if err := json.Unmarshal(data, &tasksList); err != nil {
-			return fmt.Errorf("解析工作文件 %s 失败: %v", workFile, err)
-		}
+	// 构建repo仓库 ---------------------------------------------------------------------------------
+	// 拉取base仓库代码
+	repoDir := filepath.Join(taskDir, "repo")
+	cmd := exec.Command("sh", "-c", fmt.Sprintf(
+		"git clone %s %s",
+		SoloCoderBaseRepoURL, repoDir,
+	))
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("拉取仓库失败: %v", err)
+	}
+	fmt.Printf("拉取仓库成功: %s\n", repoDir)
 
-		// 判断任务列表是否可用
-		taskReadyList, err := isTaskListValid(tasksList)
-		if err != nil {
-			return err
-		}
-		if taskReadyList == nil {
-			continue
-		}
+	// 删除.git目录
+	if err := os.RemoveAll(filepath.Join(repoDir, ".git")); err != nil {
+		return fmt.Errorf("删除.git目录失败: %v", err)
+	}
+	fmt.Printf("删除.git目录成功: %s\n", repoDir)
 
-		// 循环上传任务
-		for _, task := range taskReadyList {
-			// 上传任务到飞书
-			if err := uploadTaskToFeishu(task); err != nil {
-				return fmt.Errorf("上传任务到飞书失败: %v", err)
-			} else {
-				fmt.Printf("上传任务到飞书成功: %v\n", task.TraeSessionID)
-			}
+	// 初始化git仓库: git init && git add . && git commit -am init
+	cmd = exec.Command("sh", "-c", "git init && git add . && git commit -am init")
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git init 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("git仓库初始化 成功: %s\n", repoDir)
+
+	// 推送本地仓库到github: gh repo create [projectName] --public --source=. --push
+	newRepoName := fmt.Sprintf("solo-coder-%s", taskId)
+	cmd = exec.Command("sh", "-c", fmt.Sprintf(
+		"gh repo create %s --public --source=. --push",
+		newRepoName,
+	))
+	cmd.Dir = repoDir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("gh repo create 失败: %v, output: %s", err, string(output))
+	}
+	fmt.Printf("gh repo create 成功: %s\n", repoDir)
+
+	newRepoURL := fmt.Sprintf("https://github.com/armylong/%s", newRepoName)
+	fmt.Printf("新仓库地址: %s\n", newRepoURL)
+
+	// 新建work.json文件 ---------------------------------------------------------------------------------
+	workDataList := make([]SoloCoderTask, 5)
+	for i := 0; i < 5; i++ {
+		round := ``
+		switch i {
+		case 0:
+			round = "第一轮"
+		case 1:
+			round = "第二轮"
+		case 2:
+			round = "第三轮"
+		case 3:
+			round = "第四轮"
+		case 4:
+			round = "第五轮"
 		}
-		// 上传完成后, 写入上传完成标记文件
-		if err := os.WriteFile(uploadDoneFile, []byte("1"), 0644); err != nil {
-			return fmt.Errorf("写入上传完成标记文件 %s 失败: %v", uploadDoneFile, err)
+		workDataList[i] = SoloCoderTask{
+			TraeSessionID:    "",
+			UserPrompt:       "",
+			Round:            round,
+			TaskType:         "Feature迭代",
+			BusinessDomain:   "纯后端API服务",
+			ModifyScope:      "",
+			IsCompleted:      "",
+			IsSatisfied:      "",
+			DissatisfyReason: "",
+			GithubURL:        newRepoURL,
+			CommitID:         "",
+			BranchOrFolder:   "分支: main",
+			LogTrace:         "",
+		}
+	}
+	// 美化版json
+	jsonStr, err := json.MarshalIndent(workDataList, "", "  ")
+	if err != nil {
+		return fmt.Errorf("json.MarshalIndent 失败: %v", err)
+	}
+
+	// 新建work.json文件
+	if err := os.WriteFile(filepath.Join(taskDir, configWork.WorkFileName), jsonStr, 0644); err != nil {
+		return fmt.Errorf("新建work.json文件失败: %v", err)
+	}
+
+	// 新建.trae/rules/目录, 并新建.trae/rules/project_rules.md文件, 内容写入"项目规则"
+	if err := os.MkdirAll(filepath.Join(taskDir, ".trae/rules"), 0755); err != nil {
+		return fmt.Errorf("新建目录失败: %v, taskDir: %s", err, taskDir)
+	}
+	if err := os.WriteFile(filepath.Join(taskDir, ".trae/rules/project_rules.md"), []byte(projectRulesContent), 0644); err != nil {
+		return fmt.Errorf("写入.trae/rules/project_rules.md文件失败: %v, taskDir: %s", err, taskDir)
+	}
+	fmt.Printf(".trae/rules/project_rules.md文件写入成功: %s\n", filepath.Join(taskDir, ".trae/rules/project_rules.md"))
+
+	return nil
+}
+
+// 上传飞书
+func SoloCoderUploadFeishuHandler(c *cli.Context) error {
+	// 循环WorkHome下所有目录, 判断是否为未上传题目目录, 判断目录中是否有: configWork.WorkDoneFileName
+	id := c.String("id")
+	if id == "" {
+		return fmt.Errorf("题目ID不能为空")
+	}
+	fmt.Printf("题目ID: %s\n", id)
+
+	workHome := SoloCoderWorkHome
+
+	// 如果没有工作文件的话, 忽略
+	workFile := filepath.Join(workHome, id, configWork.WorkFileName)
+	if _, err := os.Stat(workFile); os.IsNotExist(err) {
+		return fmt.Errorf("工作文件 %s 不存在", workFile)
+	}
+	// 解析工作文件, SoloCoderTaskList
+	data, err := os.ReadFile(workFile)
+	if err != nil {
+		return fmt.Errorf("读取工作文件 %s 失败: %v", workFile, err)
+	}
+	var tasksList SoloCoderTaskList
+	if err := json.Unmarshal(data, &tasksList); err != nil {
+		return fmt.Errorf("解析工作文件 %s 失败: %v", workFile, err)
+	}
+
+	// 判断任务列表是否可用
+	taskReadyList, err := isTaskListValid(tasksList)
+	if err != nil {
+		return err
+	}
+	if taskReadyList == nil {
+		return fmt.Errorf("任务列表中没有完成的任务")
+	}
+
+	// 循环上传任务
+	for _, task := range taskReadyList {
+		// 上传任务到飞书
+		if err := uploadTaskToFeishu(task); err != nil {
+			return fmt.Errorf("上传任务到飞书失败: %v", err)
+		} else {
+			fmt.Printf("上传任务到飞书成功: %v\n", task.TraeSessionID)
 		}
 	}
 
