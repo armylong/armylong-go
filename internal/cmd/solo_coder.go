@@ -11,11 +11,13 @@ import (
 
 	"encoding/json"
 
-	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
+	feishuBiz "github.com/armylong/armylong-go/internal/business/feishu"
+	feishuDriveBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
+	"github.com/armylong/armylong-go/internal/common/config"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
+	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryUtils "github.com/armylong/go-library/utils"
-	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/urfave/cli/v2"
 )
@@ -24,9 +26,12 @@ var SoloCoderWorkHome string
 var SoloCoderWorkPath string
 
 const (
-	SoloCoderFeishuDocAppToken = `HO1Kb3JQpa9e0WsHhQ0c2dpLnYb`
-	SoloCoderFeishuDocTableId  = `tblfVRXx3qotQ4mO`
-	SoloCoderFeishuDocViewId   = `vewKdKoVia`
+	// SoloCoderFeishuDocAppToken = `HO1Kb3JQpa9e0WsHhQ0c2dpLnYb`  // 0508期
+	// SoloCoderFeishuDocTableId  = `tblfVRXx3qotQ4mO`  // 0508期
+	SoloCoderFeishuDocViewId   = `vewKdKoVia`                  // 0508期
+	SoloCoderFeishuDocAppToken = `NVLabI2piaNiVHsn6GYchYlmnRt` // 0601期
+	SoloCoderFeishuDocTableId  = `tblONK81uEWGM2jF`            // 0601期
+
 )
 
 var SoloCoderTaskRoundList = []string{
@@ -95,7 +100,7 @@ type SoloCoderTask struct {
 	CommitID         string `json:"commit id,omitempty"`
 	BranchOrFolder   string `json:"分支/文件夹,omitempty"`
 	LogTrace         string `json:"日志轨迹,omitempty"`
-	// Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话)"`
+	Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话),omitempty"`
 }
 
 func init() {
@@ -208,33 +213,12 @@ func SoloCoderNewTaskHandler(c *cli.Context) error {
 	// 新建work.json文件 ---------------------------------------------------------------------------------
 	workDataList := make([]*SoloCoderTask, 5)
 	for i := 0; i < 5; i++ {
-		// round := ``
-		// switch i {
-		// case 0:
-		// 	round = "第一轮"
-		// case 1:
-		// 	round = "第二轮"
-		// case 2:
-		// 	round = "第三轮"
-		// case 3:
-		// 	round = "第四轮"
-		// case 4:
-		// 	round = "第五轮"
-		// }
 		workDataList[i] = &SoloCoderTask{
-			TraeSessionID: "",
-			// UserPrompt:    "",
-			// Round: round,
-			// TaskType:         "Feature迭代",
-			// BusinessDomain:   "纯后端API服务",
+			TraeSessionID:    "",
 			ModifyScope:      "",
 			IsCompleted:      "",
 			IsSatisfied:      "",
 			DissatisfyReason: "",
-			// GithubURL:        newRepoURL,
-			// CommitID:         "",
-			// BranchOrFolder:   "分支: main",
-			// LogTrace:         "",
 		}
 	}
 	// 美化版json
@@ -398,31 +382,62 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 	return nil
 }
 
-// 上传飞书
-func SoloCoderUploadFeishuHandler(c *cli.Context) error {
-	// 循环WorkHome下所有目录, 判断是否为未上传题目目录, 判断目录中是否有: configWork.WorkDoneFileName
-	id := c.String("id")
-	if id == "" {
-		return fmt.Errorf("题目ID不能为空")
-	}
-	fmt.Printf("题目ID: %s\n", id)
+// 提交任务数据
+func SoloCoderUploadTaskHandler(c *cli.Context) error {
+	ctx := c.Context
+	config.SyncEnvFromRedis()
 
-	workHome := SoloCoderWorkHome
-
-	// 如果没有工作文件的话, 忽略
-	workFile := filepath.Join(workHome, id, configWork.WorkFileName)
-	if _, err := os.Stat(workFile); os.IsNotExist(err) {
-		return fmt.Errorf("工作文件 %s 不存在", workFile)
+	taskId := c.String("task_id")
+	if taskId == "" {
+		return fmt.Errorf("任务ID不能为空")
 	}
-	// 解析工作文件, SoloCoderTaskList
-	data, err := os.ReadFile(workFile)
+	fmt.Printf("任务ID: %s\n", taskId)
+	taskDir := filepath.Join(SoloCoderWorkPath, taskId)
+	workFile := filepath.Join(taskDir, configWork.WorkFileName)
+	workJsonData, err := os.ReadFile(workFile)
 	if err != nil {
-		return fmt.Errorf("读取工作文件 %s 失败: %v", workFile, err)
+		return fmt.Errorf("读取工作文件 %s 失败, 请停止工作流并通知用户:\n %v", workFile, err)
 	}
-	var taskList []SoloCoderTask
-	if err := json.Unmarshal(data, &taskList); err != nil {
-		return fmt.Errorf("解析工作文件 %s 失败: %v", workFile, err)
+	var taskList []*SoloCoderTask
+	if err := json.Unmarshal(workJsonData, &taskList); err != nil {
+		return fmt.Errorf("解析工作文件 %s 失败, 请停止工作流并通知用户:\n %v", workFile, err)
 	}
+	repoURL := fmt.Sprintf("https://github.com/armylong/solo-coder-%s", taskId)
+	for i, task := range taskList {
+		round := i + 1
+		switch i {
+		case 0:
+			task.Round = "第一轮"
+		case 1:
+			task.Round = "第二轮"
+		case 2:
+			task.Round = "第三轮"
+		case 3:
+			task.Round = "第四轮"
+		case 4:
+			task.Round = "第五轮"
+		}
+		task.TaskType = "Feature迭代"
+		task.BusinessDomain = "纯后端API服务"
+		task.GithubURL = repoURL
+		task.BranchOrFolder = "分支: main"
+
+		mdFilePath := filepath.Join(taskDir, fmt.Sprintf("round_%d.md", round))
+		mdContent, err := os.ReadFile(mdFilePath)
+		if err != nil {
+			return fmt.Errorf("读取round_%d.md文件失败, 请停止工作流并通知用户:\n: %v", round, err)
+		}
+		task.UserPrompt = string(mdContent)
+
+		logFilePath := filepath.Join(taskDir, fmt.Sprintf("round_%d.log", round))
+		logContent, err := os.ReadFile(logFilePath)
+		if err != nil {
+			return fmt.Errorf("读取round_%d.log文件失败, 请停止工作流并通知用户:\n: %v", round, err)
+		}
+		task.LogTrace = string(logContent)
+	}
+
+	fmt.Printf("---\n正在上传任务数据, 请耐心等待...\n---\n")
 
 	// 判断任务列表是否可用
 	taskReadyList, err := isTaskListValid(taskList)
@@ -433,10 +448,15 @@ func SoloCoderUploadFeishuHandler(c *cli.Context) error {
 		return fmt.Errorf("任务列表中没有完成的任务")
 	}
 
+	// 设置任务截图
+	if err := setTaskScreenshotToken(ctx, taskDir, taskReadyList); err != nil {
+		return fmt.Errorf("设置任务截图失败: %v", err)
+	}
+
 	// 循环上传任务
 	for _, task := range taskReadyList {
 		// 上传任务到飞书
-		if err := uploadTaskToFeishu(task); err != nil {
+		if err := uploadTaskToFeishu(ctx, task); err != nil {
 			return fmt.Errorf("上传任务到飞书失败: %v", err)
 		} else {
 			fmt.Printf("上传任务到飞书成功: %v\n", task.TraeSessionID)
@@ -446,8 +466,69 @@ func SoloCoderUploadFeishuHandler(c *cli.Context) error {
 	return nil
 }
 
+// 设置任务截图
+func setTaskScreenshotToken(ctx context.Context, taskDir string, taskReadyList []*SoloCoderTask) (err error) {
+	// 先找目录里修改时间最新的图片，作为最后一轮的兜底
+	files, err := os.ReadDir(taskDir)
+	if err != nil {
+		return fmt.Errorf("读取截图目录 %s 失败: %v", taskDir, err)
+	}
+	var latestScreenshotFile string
+	var latestModTime time.Time
+	for _, file := range files {
+		if file.IsDir() {
+			continue
+		}
+		if strings.HasSuffix(file.Name(), ".png") || strings.HasSuffix(file.Name(), ".jpg") {
+			info, err := file.Info()
+			if err != nil {
+				continue
+			}
+			if latestScreenshotFile == "" || info.ModTime().After(latestModTime) {
+				latestScreenshotFile = file.Name()
+				latestModTime = info.ModTime()
+			}
+		}
+	}
+
+	// 循环任务列表，按轮次匹配截图文件
+	var hasAnyScreenshot bool
+	for i, task := range taskReadyList {
+		task.Screenshots = ""
+		// 尝试匹配 round_[轮次].png 或 round_[轮次].jpg
+		roundNum := fmt.Sprintf("%d", i+1)
+		screenshotPath := ""
+		for _, ext := range []string{".png", ".jpg"} {
+			candidate := filepath.Join(taskDir, fmt.Sprintf("round_%s%s", roundNum, ext))
+			if _, err := os.Stat(candidate); err == nil {
+				screenshotPath = candidate
+				break
+			}
+		}
+
+		// 最后一轮没找到匹配的，且前面所有轮次都没有截图，用目录里最新的图片
+		isLast := i == len(taskReadyList)-1
+		if isLast && screenshotPath == "" && !hasAnyScreenshot && latestScreenshotFile != "" {
+			screenshotPath = filepath.Join(taskDir, latestScreenshotFile)
+		}
+
+		if screenshotPath == "" {
+			continue
+		}
+
+		token, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, screenshotPath, SoloCoderFeishuDocAppToken)
+		if err != nil {
+			return fmt.Errorf("上传截图文件 %s 失败: %v", screenshotPath, err)
+		}
+		task.Screenshots = token
+		hasAnyScreenshot = true
+	}
+
+	return nil
+}
+
 // 判断任务列表是否可用
-func isTaskListValid(taskList []SoloCoderTask) (taskReadyList []SoloCoderTask, err error) {
+func isTaskListValid(taskList []*SoloCoderTask) (taskReadyList []*SoloCoderTask, err error) {
 	// 任务列表长度必须为5条, 报警提示
 	if len(taskList) != 5 {
 		return nil, fmt.Errorf("任务列表长度必须为5条")
@@ -455,7 +536,7 @@ func isTaskListValid(taskList []SoloCoderTask) (taskReadyList []SoloCoderTask, e
 
 	beforeReadyYn := false
 	for _i, task := range taskList {
-		taskDataSuccess, err := isTaskDataValid(&task)
+		taskDataSuccess, err := isTaskDataValid(task)
 		if err != nil {
 			return nil, fmt.Errorf("任务第 %d 个数据校验失败: %v", _i+1, err)
 		}
@@ -551,123 +632,88 @@ func isTaskDataValid(task *SoloCoderTask) (ret bool, err error) {
 }
 
 // 上传任务
-func uploadTaskToFeishu(task SoloCoderTask) error {
+func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
+
 	// 先获取一个飞书未填写的任务行
 	var recordId string
 	// 读取是不是有已存在的
-	req1 := larkbitable.NewSearchAppTableRecordReqBuilder().
-		AppToken(SoloCoderFeishuDocAppToken).
-		TableId(SoloCoderFeishuDocTableId).
-		PageSize(1).
-		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-			ViewId(SoloCoderFeishuDocViewId).
-			Filter(&larkbitable.FilterInfo{
-				Conjunction: larkcore.StringPtr(`and`),
-				Conditions: []*larkbitable.Condition{
-					{
-						FieldName: larkcore.StringPtr(`Trae Session ID`),
-						Operator:  larkcore.StringPtr(`is`),
-						Value:     []string{task.TraeSessionID},
-					},
-				},
-			}).
-			// AutomaticFields().
-			Build()).
-		Build()
-	ctx := context.Background()
-	feishuResp1, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req1)
-	if err != nil {
-		return err
+	req1 := &feishuCs.FeishuProxyRequest{
+		ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/search", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
+		HttpMethod: "POST",
+		Query: map[string]string{
+			"page_size": "1",
+		},
+		Body: json.RawMessage(fmt.Sprintf(`{"filter":{"conjunction":"and","conditions":[{"field_name":"Trae Session ID","operator":"is","value":["%s"]}]}}`, task.TraeSessionID)),
+	}
+	feishuApiResp1, err1 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req1)
+	// 反序列化到 SDK 结构体
+	var feishuResp1 larkbitable.SearchAppTableRecordResp
+	if err1 := json.Unmarshal(*feishuApiResp1, &feishuResp1); err1 != nil {
+		return fmt.Errorf("解析飞书响应失败: %v", err1)
+	}
+	if err1 != nil {
+		return err1
 	}
 
-	if feishuResp1 != nil && feishuResp1.Data != nil && len(feishuResp1.Data.Items) > 0 {
+	if feishuResp1.Data != nil && len(feishuResp1.Data.Items) > 0 {
 		recordId = *feishuResp1.Data.Items[0].RecordId
 	}
 
 	if recordId == "" {
-		// 读取飞书多维表格中未完成的工作
-		req := larkbitable.NewSearchAppTableRecordReqBuilder().
-			AppToken(SoloCoderFeishuDocAppToken).
-			TableId(SoloCoderFeishuDocTableId).
-			PageSize(1).
-			Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-				ViewId(SoloCoderFeishuDocViewId).
-				Filter(&larkbitable.FilterInfo{
-					Conjunction: larkcore.StringPtr(`and`),
-					Conditions: []*larkbitable.Condition{
-						{
-							FieldName: larkcore.StringPtr(`Trae Session ID`),
-							Operator:  larkcore.StringPtr(`isEmpty`),
-							Value:     []string{},
-						},
-						{
-							FieldName: larkcore.StringPtr(`User Prompt`),
-							Operator:  larkcore.StringPtr(`isEmpty`),
-							Value:     []string{},
-						},
-					},
-				}).
-				// AutomaticFields().
-				Build()).
-			Build()
-
-		feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
-		if err != nil {
-			return err
+		req2 := &feishuCs.FeishuProxyRequest{
+			ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/search", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
+			HttpMethod: "POST",
+			Query: map[string]string{
+				"page_size": "1",
+			},
+			Body: json.RawMessage(`{"filter":{"conjunction":"and","conditions":[{"field_name":"Trae Session ID","operator":"isEmpty","value":[]},{"field_name":"User Prompt","operator":"isEmpty","value":[]}]}}`),
 		}
-		if feishuResp == nil || feishuResp.Data == nil {
+		feishuApiResp2, err2 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req2)
+		// 反序列化到 SDK 结构体
+		var feishuResp2 larkbitable.SearchAppTableRecordResp
+		if err := json.Unmarshal(*feishuApiResp2, &feishuResp2); err != nil {
+			return fmt.Errorf("解析飞书响应失败: %v", err)
+		}
+		if err2 != nil {
+			return err2
+		}
+		if feishuResp2.Data == nil || len(feishuResp2.Data.Items) == 0 {
 			fmt.Println("返回数据为空")
 			return fmt.Errorf("返回数据为空")
 		}
-		recordId = *feishuResp.Data.Items[0].RecordId
+		recordId = *feishuResp2.Data.Items[0].RecordId
 	}
 
 	if recordId == "" {
 		return fmt.Errorf("未找到未完成的工作行")
 	}
 
-	// 提交接口, 填写任务数据
-	data := map[string]any{
-		`Trae Session ID`: task.TraeSessionID,
-		`User Prompt`:     task.UserPrompt,
-		`轮次`:              task.Round,
-		`任务类型`:            task.TaskType,
-		`业务领域`:            task.BusinessDomain,
-		`修改范围`:            task.ModifyScope,
-		`任务是否完成`:          task.IsCompleted,
-		`产物及过程是否满意`:       task.IsSatisfied,
-		`不满意原因`:           task.DissatisfyReason,
-		`github地址`:        task.GithubURL,
-		`分支/文件夹`:          task.BranchOrFolder,
-		`日志轨迹`:            task.LogTrace,
-	}
-	// 更新飞书多维表格记录字段
-	resp, err := soloCoderUploadFeishuDoc(ctx, recordId, data)
+	// 更新记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/update
+	// task转json
+	taskJson, err := json.Marshal(task)
 	if err != nil {
-		return err
+		return fmt.Errorf("task转json失败: %v", err)
 	}
-	if resp == nil {
+	req3 := &feishuCs.FeishuProxyRequest{
+		ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/%s", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId, recordId),
+		HttpMethod: "PUT",
+		Body:       json.RawMessage(taskJson),
+	}
+	feishuApiResp3, err3 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req3)
+	if err3 != nil {
+		return err3
+	}
+	// 反序列化到 SDK 结构体
+	var feishuResp3 larkbitable.UpdateAppTableRecordResp
+	if err3 := json.Unmarshal(*feishuApiResp3, &feishuResp3); err3 != nil {
+		return fmt.Errorf("解析飞书响应失败: %v", err3)
+	}
+	if err3 != nil {
+		return err3
+	}
+	if feishuResp3.Data == nil {
 		return fmt.Errorf("更新飞书多维表格记录字段失败")
 	}
 
 	return nil
-}
-
-// 更新飞书多维表格记录字段
-func soloCoderUploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
-	// 创建请求对象
-	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
-		AppToken(SoloCoderFeishuDocAppToken).
-		TableId(SoloCoderFeishuDocTableId).
-		RecordId(recordId).
-		// UserIdType(`open_id`).
-		// IgnoreConsistencyCheck(true).
-		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
-			Fields(Fields).
-			Build()).
-		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
-
-	// fmt.Println(larkcore.Prettify(resp))
-	return
 }

@@ -239,9 +239,9 @@ func RegisterCmd(command command.BaseCommand) {
 				},
 			},
 			{
-				Name:   "upload",
-				Usage:  "上传solo coder 上传至飞书表格",
-				Action: cmd.SoloCoderUploadFeishuHandler,
+				Name:   "upload_task",
+				Usage:  "上传任务",
+				Action: cmd.SoloCoderUploadTaskHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "task_id",

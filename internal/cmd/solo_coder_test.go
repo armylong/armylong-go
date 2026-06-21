@@ -1,15 +1,17 @@
 package cmd
 
 import (
-	"context"
+	"flag"
+	"fmt"
 	"testing"
 
 	"github.com/urfave/cli/v2"
 )
 
 func TestSoloCoderSoloCoderUploadFeishuHandler(t *testing.T) {
-	cliCtx := &cli.Context{
-		Context: context.Background(),
-	}
-	SoloCoderUploadFeishuHandler(cliCtx)
+	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
+	flagSet.String("task_id", "task_0621_212734", "任务id")
+	cliCtx := cli.NewContext(nil, flagSet, nil)
+	err := SoloCoderUploadTaskHandler(cliCtx)
+	fmt.Println(err)
 }
