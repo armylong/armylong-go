@@ -299,7 +299,7 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 	forCount := 0
 	for {
 		forCount++
-		time.Sleep(time.Second * 10)
+		time.Sleep(time.Second * 3)
 		// patch
 		// 等待输出 session_id
 		workFilePath := filepath.Join(taskDir, configWork.WorkFileName)
