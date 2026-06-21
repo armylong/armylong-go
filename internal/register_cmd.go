@@ -217,8 +217,8 @@ func RegisterCmd(command command.BaseCommand) {
 				Action: cmd.SoloCoderSessionHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
-						Name:  "id",
-						Usage: "题目ID",
+						Name:  "task_id",
+						Usage: "任务ID",
 					},
 				},
 			},
@@ -228,13 +228,24 @@ func RegisterCmd(command command.BaseCommand) {
 				Action: cmd.SoloCoderNewTaskHandler,
 			},
 			{
+				Name:   "run_task",
+				Usage:  "执行任务",
+				Action: cmd.SoloCoderRunTaskHandler,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "task_id",
+						Usage: "任务ID",
+					},
+				},
+			},
+			{
 				Name:   "upload",
 				Usage:  "上传solo coder 上传至飞书表格",
 				Action: cmd.SoloCoderUploadFeishuHandler,
 				Flags: []cli.Flag{
 					&cli.StringFlag{
-						Name:  "id",
-						Usage: "题目ID",
+						Name:  "task_id",
+						Usage: "任务ID",
 					},
 				},
 			},
