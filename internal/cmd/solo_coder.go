@@ -177,15 +177,15 @@ func SoloCoderNewTaskHandler(c *cli.Context) error {
 	newRepoURL := fmt.Sprintf("https://github.com/armylong/%s", newRepoName)
 	fmt.Printf("新仓库地址: %s\n", newRepoURL)
 
-	// 新建prompt[1-5].md文件 + prompt[1-5].log文件 ---------------------------------------------------------------------------------
+	// 新建round[1-5].md文件 + round[1-5].log文件 ---------------------------------------------------------------------------------
 	for i := 1; i <= 5; i++ {
-		promptFile := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.md", i))
+		promptFile := filepath.Join(taskDir, fmt.Sprintf("round_%d.md", i))
 		if err := os.WriteFile(promptFile, []byte(""), 0644); err != nil {
-			return fmt.Errorf("新建prompt_%d.md文件失败: %v", i, err)
+			return fmt.Errorf("新建round_%d.md文件失败: %v", i, err)
 		}
-		logFile := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.log", i))
+		logFile := filepath.Join(taskDir, fmt.Sprintf("round_%d.log", i))
 		if err := os.WriteFile(logFile, []byte(""), 0644); err != nil {
-			return fmt.Errorf("新建prompt_%d.log文件失败: %v", i, err)
+			return fmt.Errorf("新建round_%d.log文件失败: %v", i, err)
 		}
 		// workField := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.json", i))
 		// workData := SoloCoderTask{
@@ -282,10 +282,10 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 	nowRound := 0
 	for i := 0; i < 5; i++ {
 		round := i + 1
-		promptFile := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.md", round))
-		promptContent, err := os.ReadFile(promptFile)
+		roundFile := filepath.Join(taskDir, fmt.Sprintf("round_%d.md", round))
+		promptContent, err := os.ReadFile(roundFile)
 		if err != nil {
-			return fmt.Errorf("读取prompt_%d.md文件失败: %v", round, err)
+			return fmt.Errorf("读取round_%d.md文件失败: %v", round, err)
 		}
 		if string(promptContent) != "" {
 			nowRound = round
@@ -296,7 +296,9 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 	fmt.Printf("当前轮次: %d\n---\n", nowRound)
 	fmt.Printf("正在作业请耐心等待...\n---\n")
 
+	forCount := 0
 	for {
+		forCount++
 		time.Sleep(time.Second * 2)
 		// patch
 		// 等待输出 session_id
@@ -314,22 +316,26 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 			fmt.Printf("正在等待输出session_id, 请耐心等待...\n")
 			continue
 		}
-		fmt.Printf("- session_id已生成: %s\n", task.TraeSessionID)
+		if forCount == 1 {
+			fmt.Printf("- session_id已生成: %s\n", task.TraeSessionID)
+		}
 
 		// 等待输出 log
-		logFilePath := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.log", nowRound))
+		logFilePath := filepath.Join(taskDir, fmt.Sprintf("round_%d.log", nowRound))
 		logContent, err := os.ReadFile(logFilePath)
 		if err != nil {
-			return fmt.Errorf("读取prompt_%d.log文件失败, 请停止工作流并通知用户:\n: %v", nowRound, err)
+			return fmt.Errorf("读取round_%d.log文件失败, 请停止工作流并通知用户:\n: %v", nowRound, err)
 		}
 		if string(logContent) == "" {
 			fmt.Printf("正在等待第%d轮作业输出log, 请耐心等待...\n", nowRound)
 			continue
 		}
-		fmt.Printf("- log文件已生成: %s\n", logFilePath)
+		if forCount == 1 {
+			fmt.Printf("- log文件已生成: %s\n", logFilePath)
+		}
 
 		// 如果不存在diff文件, 则生成diff文件
-		diffFilePath := filepath.Join(taskDir, fmt.Sprintf("prompt_%d.diff", nowRound))
+		diffFilePath := filepath.Join(taskDir, fmt.Sprintf("round_%d.diff", nowRound))
 		if _, err := os.Stat(diffFilePath); os.IsNotExist(err) {
 			cmd := exec.Command("sh", "-c", fmt.Sprintf(
 				"git add -A && git diff --cached > %s",
@@ -349,14 +355,14 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 			} else {
 				fmt.Printf("- diff文件已生成: %s\n", diffFilePath)
 			}
-		} else {
+		} else if forCount == 1 {
 			fmt.Printf("- diff文件已存在: %s\n", diffFilePath)
 		}
 
 		// 如果不存在commit_id, 则提交并输出 commit_id
 		if task.CommitID == "" {
 			cmd := exec.Command("sh", "-c", fmt.Sprintf(
-				"git commit -am round_%d",
+				"git commit -am round_%d && git push origin main",
 				nowRound,
 			))
 			cmd.Dir = repoDir
@@ -380,7 +386,7 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 				return fmt.Errorf("写入工作文件 %s 失败, 请停止工作流并通知用户\n: %v", workFilePath, err)
 			}
 			fmt.Printf("- 提交commit_id: %s\n", task.CommitID)
-		} else {
+		} else if forCount == 1 {
 			fmt.Printf("- commit_id已存在: %s\n", task.CommitID)
 		}
 
