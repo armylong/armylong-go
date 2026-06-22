@@ -20,17 +20,17 @@ const RELATION_TAG_STYLE = Object.freeze({
     color: '#4b5563',
 });
 const FEISHU_OPTION_COLOR_MAP = Object.freeze({
-    0: { background: '#E0E9FF', border: '#E0E9FF', color: '#1f3f8f' },
-    1: { background: '#FEE7CD', border: '#FEE7CD', color: '#8a4b14' },
-    2: { background: '#CAEFFC', border: '#CAEFFC', color: '#0f5f7a' },
-    3: { background: '#FBEDC2', border: '#FBEDC2', color: '#8a4b14' },
-    4: { background: '#C4F2EC', border: '#C4F2EC', color: '#0f5f57' },
-    5: { background: '#FEE3E1', border: '#FEE3E1', color: '#9f2d2a' },
-    6: { background: '#EFE5FE', border: '#EFE5FE', color: '#6d28d9' },
+    0: '#E0E9FF',
+    1: '#FEE7CD',
+    2: '#CAEFFC',
+    3: '#FBEDC2',
+    4: '#C4F2EC',
+    5: '#FEE3E1',
+    6: '#EFE5FE',
     7: null,
-    8: null,
-    9: null,
-    10: null,
+    8: '#EDD3E3',
+    9: '#E4F0A3',
+    10: '#DFE0E1',
     11: null,
     12: null,
     13: null,
@@ -42,11 +42,11 @@ const FEISHU_OPTION_COLOR_MAP = Object.freeze({
     19: null,
     20: null,
     21: null,
-    22: null,
+    22: '#FF7570',
     23: null,
     24: null,
     25: null,
-    26: { background: '#35BD4A', border: '#35BD4A', color: '#ffffff' },
+    26: '#35BD4A',
     27: null,
     28: null,
     29: null,
@@ -60,11 +60,11 @@ const FEISHU_OPTION_COLOR_MAP = Object.freeze({
     37: null,
     38: null,
     39: null,
-    40: { background: '#5083FB', border: '#5083FB', color: '#ffffff' },
+    40: '#5083FB',
     41: null,
     42: null,
-    43: null,
-    44: { background: '#BF2A27', border: '#BF2A27', color: '#ffffff' },
+    43: '#646A73',
+    44: '#BF2A27',
     45: null,
     46: null,
     47: null,
@@ -815,13 +815,14 @@ function getOptionStyleByColorIndex(colorIndex) {
     if (typeof colorIndex !== 'number') {
         return null;
     }
-    const style = FEISHU_OPTION_COLOR_MAP[colorIndex];
-    if (!style || typeof style !== 'object') {
+    const bgColor = FEISHU_OPTION_COLOR_MAP[colorIndex];
+    if (!bgColor || typeof bgColor !== 'string') {
         return null;
     }
     return {
-        ...style,
-        color: getReadableTextColor(style.background || style.border || ''),
+        background: bgColor,
+        border: bgColor,
+        color: getReadableTextColor(bgColor),
     };
 }
 
