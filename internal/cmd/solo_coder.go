@@ -88,8 +88,8 @@ var projectRulesContent = "# 质检规则\n\n***每一轮的质检都要严格�
 
 type SoloCoderTask struct {
 	TraeSessionID    string `json:"Trae Session ID"`
-	UserPrompt       string `json:"User Prompt,omitempty"`
 	Round            string `json:"轮次,omitempty"`
+	UserPrompt       string `json:"User Prompt,omitempty"`
 	TaskType         string `json:"任务类型,omitempty"`
 	BusinessDomain   string `json:"业务领域,omitempty"`
 	ModifyScope      string `json:"修改范围"`
@@ -100,7 +100,8 @@ type SoloCoderTask struct {
 	CommitID         string `json:"commit id,omitempty"`
 	BranchOrFolder   string `json:"分支/文件夹,omitempty"`
 	LogTrace         string `json:"日志轨迹,omitempty"`
-	Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话),omitempty"`
+	// Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话),omitempty"`
+	Screenshots string `json:"截图（userprompt附件/产物/运行结果/对话）,omitempty"`
 }
 
 func init() {
@@ -655,6 +656,10 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 		return err1
 	}
 
+	if feishuResp1.Code != 0 {
+		return fmt.Errorf("查询飞书多维表格记录1失败: %s", feishuResp1.CodeError)
+	}
+
 	if feishuResp1.Data != nil && len(feishuResp1.Data.Items) > 0 {
 		recordId = *feishuResp1.Data.Items[0].RecordId
 	}
@@ -677,9 +682,8 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 		if err2 != nil {
 			return err2
 		}
-		if feishuResp2.Data == nil || len(feishuResp2.Data.Items) == 0 {
-			fmt.Println("返回数据为空")
-			return fmt.Errorf("返回数据为空")
+		if feishuResp2.Code != 0 {
+			return fmt.Errorf("查询飞书多维表格记录2失败: %s", feishuResp2.CodeError)
 		}
 		recordId = *feishuResp2.Data.Items[0].RecordId
 	}
@@ -690,7 +694,29 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 
 	// 更新记录 https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table-record/update
 	// task转json
-	taskJson, err := json.Marshal(task)
+	bodyMap := map[string]map[string]any{
+		"fields": {
+			"Trae Session ID": task.TraeSessionID,
+			"轮次":              task.Round,
+			"User Prompt":     task.UserPrompt,
+			"任务类型":            task.TaskType,
+			"业务领域":            task.BusinessDomain,
+			"修改范围":            task.ModifyScope,
+			"任务是否完成":          task.IsCompleted,
+			"产物及过程是否满意":       task.IsSatisfied,
+			"不满意原因":           task.DissatisfyReason,
+			"github地址":        task.GithubURL,
+			"commit id":       task.CommitID,
+			"分支/文件夹":          task.BranchOrFolder,
+			"日志轨迹":            task.LogTrace,
+		},
+	}
+	if task.Screenshots != "" {
+		bodyMap["fields"]["截图（userprompt附件/产物/运行结果/对话）"] = []map[string]any{
+			{"file_token": task.Screenshots},
+		}
+	}
+	taskJson, err := json.Marshal(bodyMap)
 	if err != nil {
 		return fmt.Errorf("task转json失败: %v", err)
 	}
@@ -711,8 +737,9 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 	if err3 != nil {
 		return err3
 	}
-	if feishuResp3.Data == nil {
-		return fmt.Errorf("更新飞书多维表格记录字段失败")
+	if feishuResp3.Code != 0 {
+		fmt.Println(string(taskJson))
+		return fmt.Errorf("更新飞书多维表格记录字段失败: %s", feishuResp3.CodeError)
 	}
 
 	return nil
