@@ -14,7 +14,6 @@ import (
 	feishuBiz "github.com/armylong/armylong-go/internal/business/feishu"
 	feishuDriveBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	workBusiness "github.com/armylong/armylong-go/internal/business/work"
-	"github.com/armylong/armylong-go/internal/common/config"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryUtils "github.com/armylong/go-library/utils"
@@ -386,7 +385,6 @@ func SoloCoderRunTaskHandler(c *cli.Context) error {
 // 提交任务数据
 func SoloCoderUploadTaskHandler(c *cli.Context) error {
 	ctx := c.Context
-	config.SyncEnvFromRedis()
 
 	taskId := c.String("task_id")
 	if taskId == "" {
@@ -517,7 +515,7 @@ func setTaskScreenshotToken(ctx context.Context, taskDir string, taskReadyList [
 			continue
 		}
 
-		token, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, screenshotPath, SoloCoderFeishuDocAppToken)
+		token, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, screenshotPath, SoloCoderFeishuDocAppToken)
 		if err != nil {
 			return fmt.Errorf("上传截图文件 %s 失败: %v", screenshotPath, err)
 		}
@@ -646,7 +644,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 		},
 		Body: json.RawMessage(fmt.Sprintf(`{"filter":{"conjunction":"and","conditions":[{"field_name":"Trae Session ID","operator":"is","value":["%s"]}]}}`, task.TraeSessionID)),
 	}
-	feishuApiResp1, err1 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req1)
+	feishuApiResp1, err1 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, 1, req1)
 	// 反序列化到 SDK 结构体
 	var feishuResp1 larkbitable.SearchAppTableRecordResp
 	if err1 := json.Unmarshal(*feishuApiResp1, &feishuResp1); err1 != nil {
@@ -673,11 +671,11 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 			},
 			Body: json.RawMessage(`{"filter":{"conjunction":"and","conditions":[{"field_name":"Trae Session ID","operator":"isEmpty","value":[]},{"field_name":"User Prompt","operator":"isEmpty","value":[]}]}}`),
 		}
-		feishuApiResp2, err2 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req2)
+		feishuApiResp2, err2 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, 1, req2)
 		// 反序列化到 SDK 结构体
 		var feishuResp2 larkbitable.SearchAppTableRecordResp
-		if err := json.Unmarshal(*feishuApiResp2, &feishuResp2); err != nil {
-			return fmt.Errorf("解析飞书响应失败: %v", err)
+		if err2 := json.Unmarshal(*feishuApiResp2, &feishuResp2); err2 != nil {
+			return fmt.Errorf("解析飞书响应失败: %v", err2)
 		}
 		if err2 != nil {
 			return err2
@@ -725,7 +723,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 		HttpMethod: "PUT",
 		Body:       json.RawMessage(taskJson),
 	}
-	feishuApiResp3, err3 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req3)
+	feishuApiResp3, err3 := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, 1, req3)
 	if err3 != nil {
 		return err3
 	}

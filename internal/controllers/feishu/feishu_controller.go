@@ -4,6 +4,7 @@ import (
 	feishuBiz "github.com/armylong/armylong-go/internal/business/feishu"
 	cloudfileBiz "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/gin-gonic/gin"
 )
 
@@ -20,7 +21,7 @@ func (c *FeishuController) ActionFeishuProxy(ctx *gin.Context, req *feishuCs.Fei
 		ctx.Abort()
 		return
 	}
-	feishuResp, err := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, req)
+	feishuResp, err := feishuBiz.FeishuProxyBusiness.ProxyFeishu(ctx, middlewares.GetLoginUID(ctx), req)
 	if err != nil {
 		ctx.JSON(500, gin.H{"code": -1, "msg": err.Error()})
 		ctx.Abort()
@@ -54,7 +55,7 @@ func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUp
 		BlockNum:   req.BlockNum,
 	}
 
-	uploadResp, err := cloudfileBiz.Drive2Business.Upload(ctx.Request.Context(), uploadReq)
+	uploadResp, err := cloudfileBiz.Drive2Business.Upload(ctx.Request.Context(), middlewares.GetLoginUID(ctx), uploadReq)
 	if err != nil {
 		return nil, err
 	}

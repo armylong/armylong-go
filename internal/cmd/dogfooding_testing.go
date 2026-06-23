@@ -253,7 +253,7 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 		return
 	}
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, larkbitable.NewSearchAppTableRecordReqBuilder().
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(d.feishuDocAppToken).
 		TableId(d.feishuDocTableId).
 		PageSize(10).
@@ -317,7 +317,7 @@ func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.CreateBusiness.FeishuDocTableId = d.feishuDocTableId
 	workBusiness.CreateBusiness.FeishuDocViewId = d.feishuDocViewId
 
-	err := workBusiness.CreateBusiness.CreateWorks(ctx)
+	err := workBusiness.CreateBusiness.CreateWorks(ctx, 1)
 	if err != nil {
 		fmt.Println(err)
 	}

@@ -15,7 +15,7 @@ func TestDownloadWorks(t *testing.T) {
 	DownloadBusiness = &downloadBusiness{
 		WorkHome: WorkHome,
 	}
-	err := DownloadBusiness.DownloadWorks(ctx)
+	err := DownloadBusiness.DownloadWorks(ctx, 1)
 	fmt.Println(err)
 }
 

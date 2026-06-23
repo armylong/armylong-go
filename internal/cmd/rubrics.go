@@ -220,7 +220,7 @@ func RubricsDownloadHandler(c *cli.Context) error {
 			// AutomaticFields().
 			Build()).
 		Build()
-	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	resp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		return err
 	}
@@ -368,7 +368,7 @@ func RubricsUploadHandler(c *cli.Context) error {
 			// AutomaticFields().
 			Build()).
 		Build()
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		return err
 	}
@@ -540,7 +540,7 @@ func uploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any
 			Fields(Fields).
 			Build()).
 		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, 1, req)
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return

@@ -42,22 +42,22 @@ type drive2Business struct{}
 
 var Drive2Business = &drive2Business{}
 
-func (b *drive2Business) Upload(ctx context.Context, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) Upload(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("上传参数不能为空")
 	}
 
 	switch req.Type {
 	case Drive2UploadTypeAll:
-		return b.UploadAll(ctx, req)
+		return b.UploadAll(ctx, uid, req)
 	case Drive2UploadTypeMultipart:
-		return b.UploadMultipart(ctx, req)
+		return b.UploadMultipart(ctx, uid, req)
 	default:
 		return nil, fmt.Errorf("不支持的上传类型: %s", req.Type)
 	}
 }
 
-func (b *drive2Business) UploadAll(ctx context.Context, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) UploadAll(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadAllRequest(req); err != nil {
 		return nil, err
 	}
@@ -70,7 +70,7 @@ func (b *drive2Business) UploadAll(ctx context.Context, req *Drive2UploadRequest
 		parentType = `bitable_file`
 	}
 
-	client, userAccessToken := newDrive2Client()
+	client, userAccessToken := newDrive2Client(uid)
 	uploadReq := larkdrive.NewUploadAllMediaReqBuilder().
 		Body(larkdrive.NewUploadAllMediaReqBodyBuilder().
 			FileName(req.FileName).
@@ -99,12 +99,12 @@ func (b *drive2Business) UploadAll(ctx context.Context, req *Drive2UploadRequest
 	}, nil
 }
 
-func (b *drive2Business) UploadMultipart(ctx context.Context, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) UploadMultipart(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadMultipartRequest(req); err != nil {
 		return nil, err
 	}
 
-	client, userAccessToken := newDrive2Client()
+	client, userAccessToken := newDrive2Client(uid)
 	partReq := larkdrive.NewUploadPartMediaReqBuilder().
 		Body(larkdrive.NewUploadPartMediaReqBodyBuilder().
 			UploadId(req.UploadID).
@@ -195,9 +195,9 @@ func validateDrive2UploadMultipartRequest(req *Drive2UploadRequest) error {
 	return nil
 }
 
-func newDrive2Client() (*lark.Client, string) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func newDrive2Client(uid int64) (*lark.Client, string) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	return client, userAccessToken
 }

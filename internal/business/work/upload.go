@@ -21,9 +21,9 @@ type uploadBusiness struct {
 	UploadFields         []string // 上传字段列表
 	UploadRequiredFields []string // 必填上传字段
 
-	FeishuDocAppToken string                  // 飞书多维表格AppToken
-	FeishuDocTableId  string                  // 飞书多维表格TableId
-	FeishuDocViewId   string                  // 飞书多维表格ViewId
+	FeishuDocAppToken string                   // 飞书多维表格AppToken
+	FeishuDocTableId  string                   // 飞书多维表格TableId
+	FeishuDocViewId   string                   // 飞书多维表格ViewId
 	FilterConditions  []*larkbitable.Condition // 筛选条件
 }
 
@@ -41,14 +41,14 @@ func (b *uploadBusiness) initWork() error {
 }
 
 // 从飞书拉取未完成工作，将本地已完成的工作数据上传回飞书
-func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
+func (b *uploadBusiness) UploadWorks(ctx context.Context, uid int64) (err error) {
 	initErr := b.initWork()
 	if initErr != nil {
 		return initErr
 	}
 
 	// 读取飞书多维表格中未完成的工作
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, larkbitable.NewSearchAppTableRecordReqBuilder().
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, uid, larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(b.FeishuDocAppToken).
 		TableId(b.FeishuDocTableId).
 		PageSize(10).
@@ -139,7 +139,7 @@ func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
 			continue
 		}
 
-		_, err = b.uploadFeishuDoc(ctx, recordId, uploadMap)
+		_, err = b.uploadFeishuDoc(ctx, uid, recordId, uploadMap)
 		if err != nil {
 			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", uploadMap, err)
 			continue
@@ -153,7 +153,7 @@ func (b *uploadBusiness) UploadWorks(ctx context.Context) (err error) {
 }
 
 // 更新飞书多维表格记录字段
-func (b *uploadBusiness) uploadFeishuDoc(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
+func (b *uploadBusiness) uploadFeishuDoc(ctx context.Context, uid int64, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
 	// 创建请求对象
 	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
 		AppToken(b.FeishuDocAppToken).
@@ -165,7 +165,7 @@ func (b *uploadBusiness) uploadFeishuDoc(ctx context.Context, recordId string, F
 			Fields(Fields).
 			Build()).
 		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, uid, req)
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return

@@ -21,7 +21,7 @@ const feishuBaseUrl = "https://open.feishu.cn"
 // 飞书通用代理
 // 前端传api_path+http_method+参数，后端直接发起HTTP请求透传到飞书开放平台
 // 不依赖飞书SDK，纯HTTP透传
-func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
+func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
 
 	// 构造完整URL
 	fullUrl := feishuBaseUrl + req.ApiPath
@@ -35,7 +35,7 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, req *feishuCs.Fei
 
 	// 构造请求头
 	headers := map[string]string{
-		"Authorization": libraryFeishu.GetUserAccessTokenHeader(nil),
+		"Authorization": libraryFeishu.GetUserAccessTokenHeader(&libraryFeishu.GetUserAccessTokenRequest{UID: uid}),
 		"Content-Type":  "application/json; charset=utf-8",
 	}
 	// 合并自定义header

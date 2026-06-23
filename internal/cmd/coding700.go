@@ -1011,7 +1011,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 	}
 
 	if !libraryUtils.InArray(`repo.zip`, repoIgnoreFields) {
-		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
+		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传仓库文件失败: %v", err)
 		}
@@ -1026,7 +1026,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 	}
 
 	if !libraryUtils.InArray(`Dockerfile`, repoIgnoreFields) {
-		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
+		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
 		}
@@ -1135,7 +1135,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 						return nil, err
 					}
 
-					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
+					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 					if err != nil {
 						return nil, fmt.Errorf("rollout_id: %d, 上传%s文件失败: %v", rolloutId, diffFileName, err)
 					}
@@ -1226,7 +1226,7 @@ func Coding700GetRepoRecord(ctx context.Context, repoUidStr, repoUrl string) (re
 			Build()).
 		Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		return "", err
 	}
@@ -1268,7 +1268,7 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 			Build()).
 		Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		return "", err
 	}
@@ -1310,7 +1310,7 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 			Build()).
 		Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, req)
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		return "", err
 	}
@@ -1370,7 +1370,7 @@ func addFeishuRecord(ctx context.Context, Fields map[string]any) (resp *larkbita
 			Fields(Fields).
 			Build()).
 		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, req)
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, 1, req)
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return
@@ -1389,7 +1389,7 @@ func updateFeishuRecord(ctx context.Context, recordId string, Fields map[string]
 			Fields(Fields).
 			Build()).
 		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, req)
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, 1, req)
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return

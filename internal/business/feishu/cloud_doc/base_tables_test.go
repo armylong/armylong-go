@@ -40,7 +40,7 @@ func Test_baseTablesBusiness_SearchBaseTables(t *testing.T) {
 			// AutomaticFields().
 			Build()).
 		Build()
-	resp, err := BaseTablesBusiness.SearchBaseTables(ctx, req)
+	resp, err := BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func Test_baseTablesBusiness_BaseTableFieldsList(t *testing.T) {
 		PageSize(100).
 		// PageToken(`fldwJ4YrtB`).  // 分页标记 不是必填
 		Build()
-	resp, err := BaseTablesBusiness.BaseTableFieldsList(ctx, req)
+	resp, err := BaseTablesBusiness.BaseTableFieldsList(ctx, 1, req)
 	if err != nil {
 		t.Fatal(err)
 	}

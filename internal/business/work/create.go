@@ -41,7 +41,7 @@ func (b *createBusiness) initWork() error {
 }
 
 // 扫描工作目录，将质检通过的数据创建到飞书多维表格
-func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
+func (b *createBusiness) CreateWorks(ctx context.Context, uid int64) (err error) {
 	initErr := b.initWork()
 	if initErr != nil {
 		return initErr
@@ -140,7 +140,7 @@ func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
 			return errors.New("质检数据文件必填字段校验失败")
 		}
 
-		_, err = b.createFeishuDoc(ctx, uploadMap)
+		_, err = b.createFeishuDoc(ctx, uid, uploadMap)
 		if err != nil {
 			fmt.Printf("更新飞书多维表格记录字段失败: %v, err:%v\n", uploadMap, err)
 			return err
@@ -163,7 +163,7 @@ func (b *createBusiness) CreateWorks(ctx context.Context) (err error) {
 }
 
 // 创建飞书多维表格记录字段
-func (b *createBusiness) createFeishuDoc(ctx context.Context, Fields map[string]any) (resp *larkbitable.CreateAppTableRecordResp, err error) {
+func (b *createBusiness) createFeishuDoc(ctx context.Context, uid int64, Fields map[string]any) (resp *larkbitable.CreateAppTableRecordResp, err error) {
 	// 创建请求对象
 	req := larkbitable.NewCreateAppTableRecordReqBuilder().
 		AppToken(b.FeishuDocAppToken).
@@ -175,7 +175,7 @@ func (b *createBusiness) createFeishuDoc(ctx context.Context, Fields map[string]
 			Fields(Fields).
 			Build()).
 		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, req)
+	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, uid, req)
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return

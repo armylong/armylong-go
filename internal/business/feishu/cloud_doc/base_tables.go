@@ -19,9 +19,9 @@ var BaseTablesBusiness = &baseTablesBusiness{}
 // SDK 使用文档：https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/server-side-sdk/golang-sdk-guide/preparations
 // 复制该 Demo 后, 需要将 "YOUR_APP_ID", "YOUR_APP_SECRET" 替换为自己应用的 APP_ID, APP_SECRET.
 // 以下示例代码默认根据文档示例值填充，如果存在代码问题，请在 API 调试台填上相关必要参数后再复制代码使用
-func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *larkbitable.SearchAppTableRecordReq) (res *larkbitable.SearchAppTableRecordResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, uid int64, req *larkbitable.SearchAppTableRecordReq) (res *larkbitable.SearchAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	// fmt.Println("userAccessToken:", userAccessToken)
 
 	// 创建 Client
@@ -52,9 +52,9 @@ func (b *baseTablesBusiness) SearchBaseTables(ctx context.Context, req *larkbita
 	return resp, nil
 }
 
-func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbitable.UpdateAppTableRecordReq) (res *larkbitable.UpdateAppTableRecordResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, uid int64, req *larkbitable.UpdateAppTableRecordReq) (res *larkbitable.UpdateAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	// fmt.Println("userAccessToken:", userAccessToken)
 
 	// 创建 Client
@@ -85,9 +85,9 @@ func (b *baseTablesBusiness) UpdateBaseTables(ctx context.Context, req *larkbita
 	return resp, nil
 }
 
-func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, req *larkbitable.CreateAppTableRecordReq) (res *larkbitable.CreateAppTableRecordResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, uid int64, req *larkbitable.CreateAppTableRecordReq) (res *larkbitable.CreateAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	// fmt.Println("userAccessToken:", userAccessToken)
 
 	// 创建 Client
@@ -120,9 +120,9 @@ func (b *baseTablesBusiness) CreateBaseTables(ctx context.Context, req *larkbita
 
 // 删除单条记录
 // 调用飞书API删除指定数据表中的一条记录
-func (b *baseTablesBusiness) DeleteAppTableRecord(ctx context.Context, req *larkbitable.DeleteAppTableRecordReq) (res *larkbitable.DeleteAppTableRecordResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) DeleteAppTableRecord(ctx context.Context, uid int64, req *larkbitable.DeleteAppTableRecordReq) (res *larkbitable.DeleteAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	resp, err := client.Bitable.V1.AppTableRecord.Delete(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
 	if err != nil {
@@ -141,9 +141,9 @@ func (b *baseTablesBusiness) DeleteAppTableRecord(ctx context.Context, req *lark
 
 // 批量删除记录
 // 调用飞书API批量删除数据表中的多条记录，单次最多500条
-func (b *baseTablesBusiness) BatchDeleteAppTableRecord(ctx context.Context, req *larkbitable.BatchDeleteAppTableRecordReq) (res *larkbitable.BatchDeleteAppTableRecordResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) BatchDeleteAppTableRecord(ctx context.Context, uid int64, req *larkbitable.BatchDeleteAppTableRecordReq) (res *larkbitable.BatchDeleteAppTableRecordResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	resp, err := client.Bitable.V1.AppTableRecord.BatchDelete(ctx, req, larkcore.WithUserAccessToken(userAccessToken))
 	if err != nil {
@@ -163,9 +163,9 @@ func (b *baseTablesBusiness) BatchDeleteAppTableRecord(ctx context.Context, req 
 // 列出数据表
 // 调用飞书API获取指定多维表格下的所有数据表列表
 // 文档: https://open.feishu.cn/document/server-docs/docs/bitable-v1/app-table/list
-func (b *baseTablesBusiness) ListAppTables(ctx context.Context, req *larkbitable.ListAppTableReq) (res *larkbitable.ListAppTableResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
+func (b *baseTablesBusiness) ListAppTables(ctx context.Context, uid int64, req *larkbitable.ListAppTableReq) (res *larkbitable.ListAppTableResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 
@@ -189,10 +189,9 @@ func (b *baseTablesBusiness) ListAppTables(ctx context.Context, req *larkbitable
 }
 
 // 列出字段
-func (b *baseTablesBusiness) BaseTableFieldsList(ctx context.Context, req *larkbitable.ListAppTableFieldReq) (res *larkbitable.ListAppTableFieldResp, err error) {
-	fsConfig := libraryFeishu.GetFsConfig()
-	userAccessToken := libraryFeishu.GetUserAccessToken(nil)
-	// fmt.Println("userAccessToken:", userAccessToken)
+func (b *baseTablesBusiness) BaseTableFieldsList(ctx context.Context, uid int64, req *larkbitable.ListAppTableFieldReq) (res *larkbitable.ListAppTableFieldResp, err error) {
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 
 	// 发起请求

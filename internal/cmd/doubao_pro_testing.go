@@ -122,7 +122,7 @@ func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 	workBusiness.DownloadBusiness.FeishuDocViewId = d.feishuDocViewId
 	workBusiness.DownloadBusiness.FilterConditions = d.getUncompletedWorksFilter()
 
-	err := workBusiness.DownloadBusiness.DownloadWorks(ctx)
+	err := workBusiness.DownloadBusiness.DownloadWorks(ctx, 1)
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -139,7 +139,7 @@ func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
 	workBusiness.UploadBusiness.FeishuDocViewId = d.feishuDocViewId
 	workBusiness.UploadBusiness.FilterConditions = d.getUncompletedWorksFilter()
 
-	err := workBusiness.UploadBusiness.UploadWorks(ctx)
+	err := workBusiness.UploadBusiness.UploadWorks(ctx, 1)
 	if err != nil {
 		fmt.Println(err)
 	}

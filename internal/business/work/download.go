@@ -49,7 +49,7 @@ func (b *downloadBusiness) initWork() error {
 }
 
 // 从飞书拉取未完成工作，创建本地工作目录和参考文件
-func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
+func (b *downloadBusiness) DownloadWorks(ctx context.Context, uid int64) (err error) {
 
 	initErr := b.initWork()
 	if initErr != nil {
@@ -57,7 +57,7 @@ func (b *downloadBusiness) DownloadWorks(ctx context.Context) (err error) {
 	}
 
 	// 读取飞书多维表格中未完成的工作
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, larkbitable.NewSearchAppTableRecordReqBuilder().
+	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, uid, larkbitable.NewSearchAppTableRecordReqBuilder().
 		AppToken(b.FeishuDocAppToken).
 		TableId(b.FeishuDocTableId).
 		PageSize(10).
