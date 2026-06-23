@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub仓库管理</title>
+    <link rel="stylesheet" href="/static/_common/style.css">
+    <link rel="stylesheet" href="/static/_common/login-modal.css">
+    <link rel="stylesheet" href="_index/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-content active" id="page-overview">
+                <div id="overviewContent"></div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="addRepoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建仓库</h3>
+                <button class="modal-close" onclick="closeAddRepoModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addRepoForm" onsubmit="return submitAddRepo(event)">
+                    <div class="form-group">
+                        <label for="repoName">仓库名称 <span style="color:red">*</span></label>
+                        <input type="text" id="repoName" placeholder="例如: my-project" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="repoDesc">描述</label>
+                        <input type="text" id="repoDesc" placeholder="仓库描述（可选）">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="repoPrivate">
+                            私有仓库
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeAddRepoModal()">取消</button>
+                        <button type="submit" class="btn btn-primary">创建</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="_index/js/main.js"></script>
+</body>
+</html>

@@ -10,6 +10,12 @@ feishu-bitable:
   permission: user
   desc: 飞书多维表格管理后台
 
+github:
+  name_cn: GitHub API
+  type: app
+  permission: user
+  desc: GitHub管理后台
+
 long-chat:
   name_cn: 龙聊
   type: app

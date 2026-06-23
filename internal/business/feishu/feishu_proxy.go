@@ -51,17 +51,17 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *f
 	}
 
 	// 根据http_method调不同的httpx方法
-	var data []byte
+	var resp *httpx.Response
 	var err error
 	switch method {
 	case "GET":
-		data, err = httpx.GetWithHeader(fullUrl, headers)
+		resp, err = httpx.GetWithHeader(fullUrl, headers)
 	case "POST":
-		data, err = httpx.PostWithHeader(fullUrl, body, headers)
+		resp, err = httpx.PostWithHeader(fullUrl, body, headers)
 	case "PUT":
-		data, err = httpx.PutWithHeader(fullUrl, body, headers)
+		resp, err = httpx.PutWithHeader(fullUrl, body, headers)
 	case "DELETE":
-		data, err = httpx.DeleteWithHeader(fullUrl, headers)
+		resp, err = httpx.DeleteWithHeader(fullUrl, headers)
 	default:
 		return nil, fmt.Errorf("不支持的HTTP方法: %s", req.HttpMethod)
 	}
@@ -71,6 +71,6 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *f
 	}
 
 	// 透传原始响应
-	raw := feishuCs.FeishuProxyResponse(data)
+	raw := feishuCs.FeishuProxyResponse(resp.Data)
 	return &raw, nil
 }

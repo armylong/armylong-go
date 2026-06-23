@@ -143,12 +143,14 @@ export const Auth = {
             ...options
         };
         const response = await this.fetchWithAuth(url, fetchOptions);
-        return await response.json();
+        const text = await response.text();
+        const body = text ? JSON.parse(text) : {};
+        return { httpStatus: response.status, body };
     },
 
     // 调用后端API，自动处理401重试和错误码
     async fetchApi(baseUrl, action, params = {}, options = {}) {
-        let result = await this._doRequest(baseUrl, action, params, options);
+        let { httpStatus, body: result } = await this._doRequest(baseUrl, action, params, options);
 
         if (result.code === RESPONSE_CODE.UNAUTHORIZED && !options._noAuthRetry) {
             this.clearToken();
@@ -162,7 +164,9 @@ export const Auth = {
                     });
                 }
                 await _loginPromise;
-                result = await this._doRequest(baseUrl, action, params, options);
+                const retryResult = await this._doRequest(baseUrl, action, params, options);
+                httpStatus = retryResult.httpStatus;
+                result = retryResult.body;
                 if (result.code === RESPONSE_CODE.UNAUTHORIZED) {
                     this.clearToken();
                     SessionData.clear();
@@ -187,6 +191,8 @@ export const Auth = {
             throw new Error(result.message || '请求失败');
         }
 
+        // 注入HTTP状态码，业务方可通过result._httpStatus获取
+        result._httpStatus = httpStatus;
         return result;
     },
 

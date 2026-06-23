@@ -376,7 +376,7 @@ function renderCarousel(images) {
             onclick="selectCarouselStep(${index})"
         >${index + 1}</button>
     `).join('') : '';
-    const callbackBox = currentStep === 1 && carouselIndex === 4 ? `
+    const callbackBox = currentStep === 1 && carouselIndex === 3 ? `
         <div class="callback-box callback-box-inline">
             <span class="callback-url">${CALLBACK_URL}</span>
             <button class="btn-copy" onclick="copyCallbackUrl(this)">复制</button>

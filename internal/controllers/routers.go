@@ -7,6 +7,7 @@ import (
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
 	feishuController "github.com/armylong/armylong-go/internal/controllers/feishu"
+	githubController "github.com/armylong/armylong-go/internal/controllers/github"
 	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longChatController "github.com/armylong/armylong-go/internal/controllers/long_chat"
@@ -102,6 +103,8 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(adminGroup.Group("/feishu_config"), &feishuController.FeishuConfigController{})
 	longgin.RegisterJsonController(adminGroup.Group("/feishu_bitable_config"), &feishuController.FeishuBitableConfigController{})
 	longgin.RegisterJsonController(adminGroup.Group("/feishu"), &feishuController.FeishuController{})
+	longgin.RegisterJsonController(adminGroup.Group("/github_config"), &githubController.GithubConfigController{})
+	longgin.RegisterJsonController(adminGroup.Group("/github"), &githubController.GithubController{})
 	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_area"), &ppzController.BusinessAreaController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})

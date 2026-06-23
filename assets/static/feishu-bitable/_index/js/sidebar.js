@@ -199,16 +199,20 @@ export async function renderSidebar() {
         `;
     }).join('');
 
+    // 未授权时只显示概览，授权后才显示添加表格和表格列表
+    const addBitableHtml = isAuthorized ? `
+            <div class="nav-item nav-add" onclick="window._feishuSidebar.showAddBitableModal()">
+                <span class="nav-icon">➕</span>
+                <span class="nav-text">添加表格</span>
+            </div>` : '';
+
     container.innerHTML = `
         <div class="sidebar-header">
             <h1>飞书表格</h1>
             <span class="sidebar-subtitle">管理后台</span>
         </div>
         <nav class="sidebar-nav">
-            <div class="nav-item nav-add" onclick="window._feishuSidebar.showAddBitableModal()">
-                <span class="nav-icon">➕</span>
-                <span class="nav-text">添加表格</span>
-            </div>
+            ${addBitableHtml}
             <div class="nav-item${!currentKey ? ' active' : ''}" onclick="window._feishuSidebar.navigateTo('${basePath}')">
                 <span class="nav-icon">📋</span>
                 <span class="nav-text">概览</span>
