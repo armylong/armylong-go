@@ -12,6 +12,9 @@ var FsConfigBusiness = &fsConfigBusiness{}
 
 func (b *fsConfigBusiness) GetConfig(ctx context.Context, uid int64) (appId string, appSecretMasked string) {
 	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+	if fsConfig == nil {
+		return "", ""
+	}
 	return fsConfig.AppId, fsConfig.AppSecret
 }
 

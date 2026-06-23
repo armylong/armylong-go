@@ -36,8 +36,9 @@ func (c *FeishuConfigController) ActionCallback(ctx *gin.Context, req *libraryFe
 	if req.Code == "" {
 		return nil, feishuCs.ErrCodeEmpty
 	}
+
 	if req.RedirectURI == "" {
-		req.RedirectURI = libraryFeishu.RedirectURI
+		return nil, feishuCs.ErrRedirectURIEmpty
 	}
 
 	req.UID = middlewares.GetLoginUID(ctx)

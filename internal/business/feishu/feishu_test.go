@@ -15,7 +15,7 @@ func TestInitUserAccessToken(t *testing.T) {
 	code := "3Bypw9B8f9w5AcIdF8a18B2GJaEGJefA"
 	userAccessTokenHeader := feishuLibrary.GetUserAccessTokenHeader(&feishuLibrary.GetUserAccessTokenRequest{
 		Code:        code,
-		RedirectURI: feishuLibrary.RedirectURI,
+		RedirectURI: `http://localhost/static/feishu-bitable/callback`,
 	})
 	fmt.Println(userAccessTokenHeader)
 }
