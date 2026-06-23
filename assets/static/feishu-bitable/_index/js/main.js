@@ -13,17 +13,15 @@ const FEISHU_AUTH_MESSAGE_TYPE = 'feishu_auth_result';
 const STEP1_IMAGES = [
     { src: '_index/assets/images/feishu_robot_1.png', desc: '创建企业自建应用(机器人)' },
     { src: '_index/assets/images/feishu_robot_2.png', desc: '填写应用名称和描述(随意填写)' },
-    { src: '_index/assets/images/feishu_robot_3.png', desc: '添加身份验证权限(全选,目前就一个)' },
-    { src: '_index/assets/images/feishu_robot_4.png', desc: '添加云文档读写权限(全选)' },
-    { src: '_index/assets/images/feishu_robot_5.png', desc: '填写获取授权的回调地址' },
-    { src: '_index/assets/images/feishu_robot_6.png', desc: '回调添加成功后的样式' },
-    { src: '_index/assets/images/feishu_robot_7.png', desc: '点击进入发布应用入口' },
-    { src: '_index/assets/images/feishu_robot_8.png', desc: '点击保存发布应用' },
-    { src: '_index/assets/images/feishu_robot_9.png', desc: '点击确认发布' },
+    { src: '_index/assets/images/feishu_robot_3.png', desc: '添加身份验证权限(用户身份权限-全选)' },
+    { src: '_index/assets/images/feishu_robot_4.png', desc: '复制并填写获取授权的回调地址' },
+    { src: '_index/assets/images/feishu_robot_5.png', desc: '点击进入发布应用入口' },
+    { src: '_index/assets/images/feishu_robot_6.png', desc: '点击保存发布应用' },
+    { src: '_index/assets/images/feishu_robot_7.png', desc: '点击确认发布' },
 ];
 
 const STEP2_IMAGES = [
-    { src: '_index/assets/images/feishu_robot_10.png', desc: '从凭证与基础信息页面获取 App ID 和 App Secret' },
+    { src: '_index/assets/images/feishu_robot_8.png', desc: '从凭证与基础信息页面获取 App ID 和 App Secret 粘贴到此处' },
 ];
 const STEP_QUERY_KEY = 'step';
 
@@ -297,7 +295,7 @@ function renderStep3(content) {
                 </div>
                 <div class="step-actions">
                     <button class="btn btn-secondary" onclick="goToStep(2)">上一步</button>
-                    <button class="btn btn-primary" id="completeSetupBtn" onclick="completeSetup()">完成 3</button>
+                    <button class="btn btn-primary" id="completeSetupBtn" onclick="completeSetup()">完成 2</button>
                 </div>
             </div>
         `;
@@ -329,7 +327,7 @@ function clearCompleteCountdown() {
 
 function startCompleteCountdown() {
     clearCompleteCountdown();
-    let seconds = 3;
+    let seconds = 2;
     const completeBtn = document.getElementById('completeSetupBtn');
     if (!completeBtn) {
         return;
