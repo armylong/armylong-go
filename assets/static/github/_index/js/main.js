@@ -573,7 +573,15 @@ function copyText(btn, text) {
 // ========== 已配置状态 ==========
 
 async function renderConfigured(container) {
-    const repos = getCachedUserRepos();
+    let repos = [];
+    try {
+        repos = await fetchUserRepos();
+        // 缓存更新后重新渲染侧边栏
+        await renderSidebar();
+    } catch (error) {
+        console.error('加载仓库列表失败:', error);
+        repos = getCachedUserRepos();
+    }
     const repoCount = repos.length;
 
     container.innerHTML = `
