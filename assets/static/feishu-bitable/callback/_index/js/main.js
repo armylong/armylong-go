@@ -57,6 +57,7 @@ async function handleCallback() {
     }
 }
 
+// 飞书回调地址 redirect_uri==========================================
 function getRedirectURI() {
     return `${window.location.origin}/static/feishu-bitable/callback`;
 }
