@@ -3,7 +3,7 @@ module github.com/armylong/armylong-go
 go 1.25.0
 
 require (
-	github.com/armylong/go-library v1.1.0
+	github.com/armylong/go-library v1.1.1
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/larksuite/oapi-sdk-go/v3 v3.5.4
@@ -85,4 +85,4 @@ require (
 	modernc.org/sqlite v1.48.2 // indirect
 )
 
-replace github.com/armylong/go-library => /Users/zhangzelong/code/go-library
+// replace github.com/armylong/go-library => /Users/zhangzelong/code/go-library
