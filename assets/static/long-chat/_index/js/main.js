@@ -2,7 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderTabNav } from '/static/long-chat/_common/tab-nav.js';
-import { ws, WS_STATUS } from '/static/_common/ws.js';
+import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 
 const API_CHAT = '/long_chat/chat';
 const API_FRIEND = '/long_chat/friend';
@@ -38,7 +38,7 @@ function initWebSocket() {
     });
 
     if (Auth.isAuthenticated()) {
-        ws.connect();
+        ws.connect(WS_PATH.LONG_CHAT);
     }
 }
 

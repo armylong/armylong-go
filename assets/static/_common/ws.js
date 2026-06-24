@@ -14,6 +14,12 @@ export const WS_STATUS = {
     CLOSED: 'closed'
 };
 
+// WS端点路径常量
+export const WS_PATH = {
+    LONG_CHAT: '/ws/long_chat',
+    LONG_TASK: '/ws/long_task',
+};
+
 // WebSocket连接管理器
 // 提供自动重连、消息分发、心跳保活等能力
 class WsManager {
@@ -29,9 +35,10 @@ class WsManager {
     }
 
     // 建立WebSocket连接
+    // path: WS端点路径，如 '/ws/long_chat'、'/ws/long_task'
     // 自动从Auth获取token，根据页面协议选择ws/wss
     // 已连接或正在连接时重复调用不会创建新连接
-    connect() {
+    connect(path) {
         if (this._ws && (this._ws.readyState === WebSocket.CONNECTING || this._ws.readyState === WebSocket.OPEN)) {
             return;
         }
@@ -45,7 +52,7 @@ class WsManager {
         this._setStatus(WS_STATUS.CONNECTING);
 
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const url = `${protocol}//${location.host}/ws?token=${token}`;
+        const url = `${protocol}//${location.host}${path}?token=${token}`;
 
         this._ws = new WebSocket(url);
 

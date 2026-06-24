@@ -5,7 +5,7 @@
 ## 引入
 
 ```javascript
-import { ws, WS_STATUS } from '/static/_common/ws.js';
+import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 ```
 
 ## API
@@ -14,10 +14,21 @@ import { ws, WS_STATUS } from '/static/_common/ws.js';
 
 | 方法 | 说明 |
 |---|---|
-| `ws.connect()` | 建立 WebSocket 连接，自动从 `Auth.getToken()` 获取 token |
+| `ws.connect(path)` | 建立 WebSocket 连接，path 为 WS 端点路径（如 `WS_PATH.LONG_CHAT`），自动从 `Auth.getToken()` 获取 token |
 | `ws.disconnect()` | 断开连接，不自动重连 |
 | `ws.status` | 当前连接状态：`connecting` / `open` / `closed` |
 | `ws.onStatusChange(callback)` | 监听连接状态变化 |
+
+### WS 端点路径常量
+
+```javascript
+export const WS_PATH = {
+    LONG_CHAT: '/ws/long_chat',   // 龙聊
+    LONG_TASK: '/ws/long_task',   // 龙的任务
+};
+```
+
+各业务使用对应常量，不自己写字符串。
 
 ### 消息收发
 
@@ -29,45 +40,53 @@ import { ws, WS_STATUS } from '/static/_common/ws.js';
 
 ## 使用示例
 
-### 基本用法
+### 龙聊
 
 ```javascript
-import { ws, WS_STATUS } from '/static/_common/ws.js';
+import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 
-// 连接
-ws.connect();
+// 连接龙聊 WS
+ws.connect(WS_PATH.LONG_CHAT);
 
 // 接收消息
-ws.on('order_matched', (data) => {
-    console.log('订单匹配:', data);
+ws.on('long_chat', (data) => {
+    console.log('收到聊天消息:', data);
 });
-
-ws.on('trip_status_changed', (data) => {
-    console.log('行程状态变更:', data);
-});
-
-// 发送消息
-ws.send('chat', { content: '你好' });
 
 // 监听连接状态
 ws.onStatusChange((status) => {
     if (status === WS_STATUS.OPEN) {
         console.log('已连接');
-    } else if (status === WS_STATUS.CLOSED) {
-        console.log('已断开');
     }
 });
+```
+
+### 龙的任务
+
+```javascript
+import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
+
+// 连接龙的任务 WS
+ws.connect(WS_PATH.LONG_TASK);
+
+// 接收 Agent 状态
+ws.on('status', (data) => {
+    console.log('Agent 状态变更:', data);
+});
+
+// 发送命令
+ws.send('command', { action_id: 'deploy', args: ['--env', 'prod'] });
 ```
 
 ### 页面卸载时清理
 
 ```javascript
 // 注册处理器
-ws.on('chat', onChatMessage);
+ws.on('long_chat', onChatMessage);
 
 // 页面卸载时取消注册，避免内存泄漏
 window.addEventListener('beforeunload', () => {
-    ws.off('chat', onChatMessage);
+    ws.off('long_chat', onChatMessage);
 });
 ```
 
@@ -90,8 +109,8 @@ window.addEventListener('beforeunload', () => {
 
 ```json
 {
-  "type": "chat",
-  "data": { "content": "你好" }
+  "type": "消息类型",
+  "data": { ... }
 }
 ```
 

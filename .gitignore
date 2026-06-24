@@ -5,3 +5,4 @@ conf/*
 .vscode
 __debug*
 armylong-go
+.trae/

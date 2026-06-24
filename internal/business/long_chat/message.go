@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/armylong/armylong-go/internal/common/config"
 	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
 	ws "github.com/armylong/armylong-go/internal/websocket"
@@ -128,6 +129,6 @@ func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatM
 		"content":     msg.Content,
 		"created_at":  msg.CreatedAt.Format(time.RFC3339),
 	}
-	wsMsg := libWs.NewMessage(ws.TypeLongChat, pushData)
+	wsMsg := libWs.NewMessage(config.WsTypeLongChat, pushData)
 	ws.Manager.PushToGroup(chatId, wsMsg)
 }

@@ -1,0 +1,55 @@
+package websocket
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/armylong/armylong-go/internal/middlewares"
+	libWs "github.com/armylong/go-library/service/websocket"
+	"github.com/gin-gonic/gin"
+)
+
+// HandleWebSocket 处理WebSocket连接请求
+// 鉴权方式：通过query参数 ?token=xxx 传入登录token
+// 浏览器WebSocket API不支持自定义Header，只能通过URL参数传递
+func LongTaskHandleWebSocket(ctx *gin.Context) {
+	token := ctx.Query("token")
+	if token == "" {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "缺少token"})
+		return
+	}
+
+	userInfo, err := middlewares.LoadUserByToken(token)
+	if err != nil || userInfo == nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "token无效或已过期"})
+		return
+	}
+
+	conn, err := libWs.Upgrade(ctx)
+	if err != nil {
+		return
+	}
+
+	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
+	client := Manager.AddConn(userInfo.Uid, conn)
+	defer func() {
+		// RemoveConn 自动清理群组关系
+		Manager.RemoveConn(userInfo.Uid, client)
+		_ = client.Close()
+	}()
+
+	fmt.Printf("ws connected: uid=%d\n", userInfo.Uid)
+
+	// 读取循环：保持连接，检测断开
+	// SetReadDeadline 实现被动心跳检测，60秒无消息则断开
+	for {
+		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+		_, _, err := conn.ReadMessage()
+		if err != nil {
+			break
+		}
+	}
+
+	fmt.Printf("ws disconnected: uid=%d\n", userInfo.Uid)
+}

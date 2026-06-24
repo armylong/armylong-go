@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
-	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	"github.com/armylong/armylong-go/internal/middlewares"
+	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )

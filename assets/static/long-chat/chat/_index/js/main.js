@@ -1,6 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { ws, WS_STATUS } from '/static/_common/ws.js';
+import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 
 const API_MESSAGE = '/long_chat/message';
 
@@ -38,7 +38,7 @@ function initWebSocket() {
     ws.on('long_chat', onNewMessage);
 
     if (!ws.status || ws.status === WS_STATUS.CLOSED) {
-        ws.connect();
+        ws.connect(WS_PATH.LONG_CHAT);
     }
 }
 

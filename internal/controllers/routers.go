@@ -7,8 +7,8 @@ import (
 
 	apiCatcherController "github.com/armylong/armylong-go/internal/controllers/api_catcher"
 	feishuController "github.com/armylong/armylong-go/internal/controllers/feishu"
-	githubController "github.com/armylong/armylong-go/internal/controllers/github"
 	gaodeController "github.com/armylong/armylong-go/internal/controllers/gaode"
+	githubController "github.com/armylong/armylong-go/internal/controllers/github"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longChatController "github.com/armylong/armylong-go/internal/controllers/long_chat"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
@@ -63,6 +63,8 @@ func RegisterRouters(engine *gin.Engine) {
 	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ WebSocket ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
 	ws.Init()
 	engine.GET("/ws", ws.HandleWebSocket)
+	engine.GET("/ws/long_chat", ws.LongChatHandleWebSocket)
+	engine.GET("/ws/long_task", ws.LongTaskHandleWebSocket)
 	// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ WebSocket ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
 
 	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 后端接口 ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
