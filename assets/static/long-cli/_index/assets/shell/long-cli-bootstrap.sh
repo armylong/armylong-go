@@ -1,0 +1,245 @@
+#!/bin/bash
+set -euo pipefail
+
+# ========== 配置（按需修改） ==========
+DOWNLOAD_BASE="http://localhost/static/long-cli/_index/assets/shell"
+WS_SERVER="localhost"
+# ======================================
+
+INSTALL_DIR="$HOME/.long-cli"
+BINARY_PATH="$INSTALL_DIR/long-cli"
+BOOTSTRAP_PATH="$INSTALL_DIR/long-cli-bootstrap.sh"
+TOKEN=""
+DAEMON_MODE=false
+AUTOSTART=false
+SERVICE_ID="com.long-cli"
+
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --server=*)    WS_SERVER="${1#*=}"; shift ;;
+            --token=*)     TOKEN="${1#*=}"; shift ;;
+            --daemon)      DAEMON_MODE=true; shift ;;
+            --autostart)   AUTOSTART=true; shift ;;
+            *) shift ;;
+        esac
+    done
+}
+
+detect_platform() {
+    local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+    local ARCH=$(uname -m)
+
+    case $ARCH in
+        x86_64|amd64)  ARCH="amd64" ;;
+        aarch64|arm64) ARCH="arm64" ;;
+        *) log "不支持的架构: $ARCH"; exit 1 ;;
+    esac
+
+    case $OS in
+        darwin|linux) ;;
+        *) log "不支持的系统: $OS"; exit 1 ;;
+    esac
+
+    echo "${OS}-${ARCH}"
+}
+
+download_agent() {
+    local PLATFORM=$(detect_platform)
+    local DOWNLOAD_URL="${DOWNLOAD_BASE}/long-cli-${PLATFORM}"
+    local TEMP_PATH="${INSTALL_DIR}/.long-cli.tmp"
+
+    log "正在下载 Agent (${PLATFORM})..."
+    curl -fsSL --connect-timeout 10 --max-time 300 "$DOWNLOAD_URL" -o "$TEMP_PATH" || {
+        rm -f "$TEMP_PATH"
+        return 1
+    }
+
+    chmod +x "$TEMP_PATH"
+    mv "$TEMP_PATH" "$BINARY_PATH"
+    log "下载完成"
+}
+
+# 下载自身到本地（用于系统服务自启）
+download_bootstrap() {
+    local DOWNLOAD_URL="${DOWNLOAD_BASE}/long-cli-bootstrap.sh"
+    log "正在下载 Bootstrap..."
+    curl -fsSL --connect-timeout 10 --max-time 60 "$DOWNLOAD_URL" -o "$BOOTSTRAP_PATH" || {
+        rm -f "$BOOTSTRAP_PATH"
+        return 1
+    }
+    chmod +x "$BOOTSTRAP_PATH"
+    log "Bootstrap 下载完成"
+}
+
+# 注册 macOS launchd 自启服务，成功返回0，失败返回1
+setup_launchd() {
+    local PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_ID}.plist"
+    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/long-cli-bootstrap.sh
+
+    cat > "$PLIST_PATH" << EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>${SERVICE_ID}</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>${BINARY_ABS}</string>
+        <string>--server=${WS_SERVER}</string>
+        <string>--daemon</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>${HOME}</string>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LANG</key>
+        <string>en_US.UTF-8</string>
+        <key>TERM</key>
+        <string>xterm-256color</string>
+    </dict>
+    <key>WorkingDirectory</key>
+    <string>${HOME}</string>
+    <key>StandardOutPath</key>
+    <string>${INSTALL_DIR}/long-cli.log</string>
+    <key>StandardErrorPath</key>
+    <string>${INSTALL_DIR}/long-cli.log</string>
+</dict>
+</plist>
+EOF
+
+    # 卸载旧服务（如果存在）
+    launchctl unload "$PLIST_PATH" 2>/dev/null || true
+    # 加载新服务
+    if launchctl load "$PLIST_PATH" 2>/dev/null; then
+        log "macOS 自启服务已注册"
+        return 0
+    else
+        log "macOS 自启服务注册失败"
+        rm -f "$PLIST_PATH"
+        return 1
+    fi
+}
+
+# 注册 Linux systemd 用户级自启服务，成功返回0，失败返回1
+setup_systemd() {
+    local SYSTEMD_DIR="$HOME/.config/systemd/user"
+    local SERVICE_PATH="${SYSTEMD_DIR}/${SERVICE_ID}.service"
+    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/long-cli-bootstrap.sh
+
+    mkdir -p "$SYSTEMD_DIR"
+
+    cat > "$SERVICE_PATH" << EOF
+[Unit]
+Description=龙的CLI Agent
+
+[Service]
+ExecStart=/bin/bash ${BINARY_ABS} --server=${WS_SERVER} --daemon
+Environment=HOME=${HOME}
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=LANG=en_US.UTF-8
+Environment=TERM=xterm-256color
+WorkingDirectory=${HOME}
+Restart=always
+RestartSec=5
+StandardOutput=append:${INSTALL_DIR}/long-cli.log
+StandardError=append:${INSTALL_DIR}/long-cli.log
+
+[Install]
+WantedBy=default.target
+EOF
+
+    if systemctl --user daemon-reload 2>/dev/null \
+        && systemctl --user enable "${SERVICE_ID}.service" 2>/dev/null \
+        && systemctl --user start "${SERVICE_ID}.service" 2>/dev/null; then
+        log "Linux 自启服务已注册"
+        return 0
+    else
+        log "Linux 自启服务注册失败"
+        rm -f "$SERVICE_PATH"
+        return 1
+    fi
+}
+
+# 注册系统自启服务
+setup_autostart() {
+    local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+    case $OS in
+        darwin) setup_launchd ;;
+        linux)  setup_systemd ;;
+    esac
+}
+
+main() {
+    parse_args "$@"
+    mkdir -p "$INSTALL_DIR"
+
+    # 首次下载 Agent
+    if [ ! -f "$BINARY_PATH" ]; then
+        download_agent || { log "下载失败，退出"; exit 1; }
+    fi
+
+    # Token 持久化：传入 --token 时保存到本地文件，启动 Agent 时从文件读取
+    local TOKEN_PATH="$INSTALL_DIR/token"
+    if [ -n "$TOKEN" ]; then
+        echo -n "$TOKEN" > "$TOKEN_PATH"
+        chmod 600 "$TOKEN_PATH"
+    fi
+    if [ -z "$TOKEN" ] && [ -f "$TOKEN_PATH" ]; then
+        TOKEN=$(cat "$TOKEN_PATH")
+    fi
+
+    # 首次安装且启用自启：下载 Bootstrap + 注册自启（成功则退出，由系统服务接管；失败则继续守护循环作为兜底）
+    # daemon 模式（系统服务启动）或 --no-autostart：跳过自启注册，直接进入守护循环
+    if [ "$DAEMON_MODE" = false ] && [ "$AUTOSTART" = true ]; then
+        if [ ! -f "$BOOTSTRAP_PATH" ]; then
+            download_bootstrap || log "Bootstrap 下载失败，跳过自启注册"
+        fi
+
+        if [ -f "$BOOTSTRAP_PATH" ]; then
+            if setup_autostart; then
+                log "自启服务已启动，当前脚本退出"
+                exit 0
+            else
+                log "自启注册失败，以守护模式运行（用户可手动执行命令作为兜底）"
+            fi
+        fi
+    fi
+
+    # 构建 Agent 参数
+    local AGENT_ARGS="-server=${WS_SERVER}"
+    [ -n "$TOKEN" ] && AGENT_ARGS="${AGENT_ARGS} -token=${TOKEN}"
+
+    # 守护循环
+    local UPDATE_RETRIES=0
+    while true; do
+        local EXIT_CODE=0
+        "$BINARY_PATH" $AGENT_ARGS || EXIT_CODE=$?
+        case $EXIT_CODE in
+            0)  log "Agent 正常退出"; break ;;
+            42) UPDATE_RETRIES=$((UPDATE_RETRIES + 1))
+                if [ $UPDATE_RETRIES -ge 3 ]; then
+                    log "连续3次更新后仍需更新，新版本可能尚未部署，1分钟后重试"
+                    sleep 60
+                    UPDATE_RETRIES=0
+                fi
+                log "Agent 需要更新，正在下载新版本..."
+                download_agent || log "下载失败，用旧版本重启"
+                continue ;;
+            43) log "Agent 需要重启"; continue ;;
+            *)  log "Agent 异常退出 (code=${EXIT_CODE})，5秒后重试"; sleep 5; continue ;;
+        esac
+    done
+}
+
+main "$@"
