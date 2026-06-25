@@ -111,6 +111,13 @@ class LongCli {
         this._resizeObserver = new ResizeObserver(() => {
             if (this._fitAddon) {
                 this._fitAddon.fit();
+                // 同步pty窗口大小
+                if (this._term && this._status === STATUS.ONLINE) {
+                    this._sendWs('long_cli_web_resize', {
+                        cols: this._term.cols,
+                        rows: this._term.rows
+                    });
+                }
             }
         });
         this._resizeObserver.observe(termContainer);

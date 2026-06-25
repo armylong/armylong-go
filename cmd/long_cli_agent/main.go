@@ -30,6 +30,7 @@ func main() {
 	// 注册消息处理函数
 	agent.RegisterHandler(config.WsTypeLongCliCommand, agent.handleCommand)
 	agent.RegisterHandler(config.WsTypeLongCliShellInput, agent.handleShellInput)
+	agent.RegisterHandler(config.WsTypeLongCliResize, agent.handleResize)
 	agent.RegisterHandler(config.WsTypeLongCliUpdate, agent.handleUpdate)
 
 	agent.Run()

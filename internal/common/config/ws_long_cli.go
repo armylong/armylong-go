@@ -7,6 +7,7 @@ package config
 const (
 	WsTypeLongCliCommand    = "long_cli_command"     // 一次性执行命令，返回output+result（含退出码）
 	WsTypeLongCliShellInput = "long_cli_shell_input" // 终端原始按键输入，写入pty
+	WsTypeLongCliResize     = "long_cli_resize"      // 终端窗口大小变更
 	WsTypeLongCliUpdate     = "long_cli_update"      // 通知Agent更新
 )
 

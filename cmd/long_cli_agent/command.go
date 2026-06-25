@@ -39,6 +39,12 @@ type shellInputData struct {
 	Input string `json:"input"` // 原始按键输入，直接写入pty
 }
 
+// long_cli_resize 的 data 结构
+type resizeData struct {
+	Cols uint16 `json:"cols"` // 列数
+	Rows uint16 `json:"rows"` // 行数
+}
+
 // 处理命令执行（一次性模式，返回退出码）
 func (a *Agent) handleCommand(data json.RawMessage) {
 	var cmd commandData
@@ -127,5 +133,22 @@ func (a *Agent) handleShellInput(data json.RawMessage) {
 
 	if err := a.shell.WriteInput(input.Input); err != nil {
 		fmt.Printf("[agent] shell写入失败: %v\n", err)
+	}
+}
+
+// 处理终端窗口大小变更
+func (a *Agent) handleResize(data json.RawMessage) {
+	var resize resizeData
+	if json.Unmarshal(data, &resize) != nil {
+		fmt.Printf("[agent] 无效的resize数据: %s\n", string(data))
+		return
+	}
+
+	if a.shell == nil {
+		return
+	}
+
+	if err := a.shell.Resize(resize.Cols, resize.Rows); err != nil {
+		fmt.Printf("[agent] resize失败: %v\n", err)
 	}
 }

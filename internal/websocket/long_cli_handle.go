@@ -114,6 +114,14 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 			}
 
+		case "long_cli_web_resize":
+			// 前端终端窗口大小变更，转发给Agent
+			agentManager := GetManager("long_cli_agent")
+			if agentManager != nil {
+				wsMsg := libWs.NewMessage(config.WsTypeLongCliResize, msg.Data)
+				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+			}
+
 		case "ping":
 			// 心跳，忽略
 

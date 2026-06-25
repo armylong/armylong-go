@@ -45,12 +45,21 @@ func (s *Shell) start() error {
 	shell := getDefaultShell()
 	s.cmd = exec.Command(shell, "-i")
 
+	// 设置终端环境变量，vim等程序依赖TERM确定终端能力
+	s.cmd.Env = append(os.Environ(), "TERM=xterm-256color")
+
 	// 用 pty 启动，shell 会认为自己连着真正的终端
 	ptmx, err := pty.Start(s.cmd)
 	if err != nil {
 		return fmt.Errorf("启动pty失败: %w", err)
 	}
 	s.ptmx = ptmx
+
+	// 设置初始窗口大小
+	pty.Setsize(ptmx, &pty.Winsize{
+		Cols: 80,
+		Rows: 24,
+	})
 
 	// 读取 pty 原始输出，以base64编码回调
 	go s.readOutput()
@@ -89,6 +98,21 @@ func (s *Shell) WriteInput(input string) error {
 
 	_, err := io.WriteString(s.ptmx, input)
 	return err
+}
+
+// Resize 调整pty窗口大小，前端resize时调用
+func (s *Shell) Resize(cols, rows uint16) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.ptmx == nil {
+		return fmt.Errorf("shell未启动")
+	}
+
+	return pty.Setsize(s.ptmx, &pty.Winsize{
+		Cols: cols,
+		Rows: rows,
+	})
 }
 
 // Close 关闭 shell 进程
