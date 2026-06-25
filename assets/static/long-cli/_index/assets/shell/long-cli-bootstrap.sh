@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ========== 配置（按需修改） ==========
-DOWNLOAD_BASE="http://localhost/static/long-cli/_index/assets/shell"
-WS_SERVER="localhost"
+DOWNLOAD_BASE="http://192.168.1.14/static/long-cli/_index/assets/shell"
+WS_SERVER="192.168.1.14"
 # ======================================
 
 INSTALL_DIR="$HOME/.long-cli"
