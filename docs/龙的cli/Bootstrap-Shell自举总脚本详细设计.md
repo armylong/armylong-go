@@ -22,12 +22,12 @@ curl -fsSL https://xxx/api/bootstrap | bash -s -- [参数]
        └── 有 → 检查版本，过期则更新
        │
        ▼
-  启动 Agent
+  启动 Agent（透传 --server 和 --token）
        │
        ▼
   监听退出码
        ├── 0  → 正常退出，脚本结束
-       ├── 42 → 下载新版本，重新启动
+       ├── 42 → 下载新版本，重新启动（不带 --token，Agent 从本地文件读取）
        ├── 43 → 直接重新启动
        └── 其他 → 等待后重新启动
 ```
@@ -39,13 +39,16 @@ curl -fsSL https://xxx/api/bootstrap | bash -s -- [参数]
 | 参数 | 必填 | 说明 |
 |------|------|------|
 | --server | 是 | 服务端地址，如 `wss://xxx.com` |
-| --token | 是 | 认证 Token，由 Web 端生成 |
+| --token | 否 | 认证 Token，首次安装时由 Web 页面生成的命令带上；不传则 Agent 从本地文件读取或走浏览器授权 |
 | --install-dir | 否 | 安装目录，默认 `~/.armylong` |
 
 示例：
 
 ```bash
+# 首次安装：Web 页面生成的命令，带 token
 curl -fsSL https://xxx/api/bootstrap | bash -s -- --server=wss://xxx.com --token=abc123
+
+# 后续 Bootstrap 重启 Agent 时不带 token，Agent 从本地文件读取
 ```
 
 ## 平台检测
@@ -78,12 +81,12 @@ detect_platform() {
 ```bash
 download_agent() {
     local PLATFORM=$(detect_platform)
-    local DOWNLOAD_URL="${SERVER_URL}/api/agent/download?platform=${PLATFORM}&token=${TOKEN}"
+    local DOWNLOAD_URL="${SERVER_URL}/api/long_cli/download?platform=${PLATFORM}"
 
     echo "正在下载 Agent (${PLATFORM})..."
 
     # 下载到临时文件，成功后再替换
-    local TEMP_PATH="${INSTALL_DIR}/.agent.tmp"
+    local TEMP_PATH="${INSTALL_DIR}/.armylong.tmp"
     curl -fsSL --connect-timeout 10 --max-time 300 "$DOWNLOAD_URL" -o "$TEMP_PATH"
 
     if [ $? -ne 0 ]; then
@@ -115,7 +118,7 @@ check_update() {
     fi
 
     # 查询远程最新版本
-    local REMOTE_VERSION=$(curl -fsSL "${SERVER_URL}/api/agent/version" 2>/dev/null)
+    local REMOTE_VERSION=$(curl -fsSL "${SERVER_URL}/api/long_cli/version" 2>/dev/null)
 
     # 查询本地版本
     local LOCAL_VERSION=$("$BINARY_PATH" version 2>/dev/null)
@@ -134,19 +137,21 @@ check_update() {
 ```bash
 main() {
     parse_args "$@"
+    mkdir -p "$INSTALL_DIR"
 
-    # 首次下载
-    if ! check_update; then
-        download_agent
-        if [ $? -ne 0 ]; then
-            echo "下载失败，退出"
-            exit 1
-        fi
+    if [ ! -f "$BINARY_PATH" ] || check_update; then
+        download_agent || { log "下载失败，退出"; exit 1; }
+    fi
+
+    # 构建 Agent 启动参数
+    local AGENT_ARGS="agent --server=$SERVER_URL"
+    if [ -n "$TOKEN" ]; then
+        AGENT_ARGS="$AGENT_ARGS --token=$TOKEN"
     fi
 
     # 守护循环
     while true; do
-        "$BINARY_PATH" agent --server="$SERVER_URL" --token="$TOKEN"
+        "$BINARY_PATH" $AGENT_ARGS
         EXIT_CODE=$?
 
         case $EXIT_CODE in
@@ -161,6 +166,8 @@ main() {
                     echo "更新下载失败，5秒后用旧版本重启..."
                     sleep 5
                 fi
+                # 更新后重启不带 --token，Agent 从本地文件读取
+                AGENT_ARGS="agent --server=$SERVER_URL"
                 continue
                 ;;
             43)
@@ -192,7 +199,7 @@ log() {
 | Exit Code | 含义 | Bootstrap 行为 |
 |-----------|------|----------------|
 | 0 | 正常退出 | 退出循环，脚本结束 |
-| 42 | 需要更新 | 下载新版本，重新启动 Agent |
+| 42 | 需要更新 | 下载新版本，重新启动 Agent（不带 --token，Agent 从本地文件读取） |
 | 43 | 需要重启（不更新） | 直接重新启动 Agent |
 | 其他 | 异常退出 | 等待 5s 后重新启动 Agent |
 
@@ -202,6 +209,7 @@ log() {
 - 下载使用 HTTPS
 - 先下载到临时文件，验证成功后再替换，防止二进制损坏
 - Agent 二进制执行前确认有执行权限（`chmod +x`）
+- 下载接口不需要 token 鉴权（二进制是公开的，token 只用于 WS 连接鉴权）
 
 ## 错误处理
 
@@ -249,12 +257,18 @@ main() {
         download_agent || { log "下载失败，退出"; exit 1; }
     fi
 
+    # 构建 Agent 启动参数
+    local AGENT_ARGS="agent --server=$SERVER_URL"
+    if [ -n "$TOKEN" ]; then
+        AGENT_ARGS="$AGENT_ARGS --token=$TOKEN"
+    fi
+
     while true; do
-        "$BINARY_PATH" agent --server="$SERVER_URL" --token="$TOKEN"
+        "$BINARY_PATH" $AGENT_ARGS
         EXIT_CODE=$?
         case $EXIT_CODE in
             0)  log "Agent 正常退出"; break ;;
-            42) log "Agent 需要更新，正在下载..."; download_agent; continue ;;
+            42) log "Agent 需要更新，正在下载..."; download_agent; AGENT_ARGS="agent --server=$SERVER_URL"; continue ;;
             43) log "Agent 需要重启"; continue ;;
             *)  log "Agent 异常退出 (code=$EXIT_CODE)，5秒后重试"; sleep 5; continue ;;
         esac

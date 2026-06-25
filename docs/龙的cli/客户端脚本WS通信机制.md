@@ -10,7 +10,7 @@ Agent 启动
    │     └── 没有 → 走浏览器授权流程
    │
    ▼
-WS 连接: ws://xxx/ws?token=xxx
+WS 连接: ws://xxx/ws/long_cli_agent?token=xxx
    │
    ├── 连接成功 → 进入消息循环
    └── 401 → token 无效 → 走浏览器授权流程

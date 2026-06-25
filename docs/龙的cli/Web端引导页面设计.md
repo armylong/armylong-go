@@ -2,7 +2,9 @@
 
 ## 定位
 
-Web 端引导页面是用户进入任务详情后看到的页面，核心作用是引导用户安装并启动 Agent，以及展示 Agent 状态和操作按钮。
+Web 端引导页面是用户进入后看到的页面，核心作用是引导用户安装并启动 Agent，以及展示 Agent 状态和操作按钮。
+
+龙的 cli 是通用远程命令执行能力，操作按钮配置由上层业务（如龙的任务）定义，cli 本身不关心。
 
 ## 页面状态
 
@@ -27,9 +29,6 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 
 ```
 ┌──────────────────────────────────────────────┐
-│  任务名称：部署生产环境                          │
-│  任务描述：将项目部署到生产服务器                  │
-│                                              │
 │  ─── 安装 Agent ───                           │
 │                                              │
 │  在终端中执行以下命令：                          │
@@ -59,8 +58,6 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 
 ```
 ┌──────────────────────────────────────────────┐
-│  任务名称：部署生产环境                          │
-│                                              │
 │  ─── Agent 状态 ───                           │
 │                                              │
 │  🔄 Agent 正在连接...                          │
@@ -75,8 +72,8 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 
 ### 交互
 
-- 自动轮询或监听 WS，Agent 上线后自动切换到状态三
-- 展示从 Agent register 消息中获取的系统信息
+- 监听 WS，Agent 上线后自动切换到状态三
+- 展示从 Agent long_cli_register 消息中获取的系统信息
 
 ## 状态三：Agent 在线
 
@@ -84,8 +81,6 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 
 ```
 ┌──────────────────────────────────────────────┐
-│  任务名称：部署生产环境                          │
-│                                              │
 │  ─── Agent 状态 ───                           │
 │                                              │
 │  🟢 Agent 在线                                │
@@ -95,15 +90,14 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 │                                              │
 │  ─── 操作 ───                                 │
 │                                              │
-│  [部署到生产]  [健康检查]  [重启服务]            │
+│  [操作A]  [操作B]  [操作C]                     │
 │                                              │
 │  ─── 输出 ───                                 │
 │                                              │
 │  ┌────────────────────────────────────────┐  │
-│  │ $ deploy --env prod                    │  │
-│  │ Building project...                    │  │
-│  │ Running tests...                       │  │
-│  │ Deploy success! ✓                      │  │
+│  │ $ command_a                            │  │
+│  │ Running...                             │  │
+│  │ Done! ✓                                │  │
 │  └────────────────────────────────────────┘  │
 │                                              │
 │  [清空输出]                                    │
@@ -112,29 +106,29 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 
 ### 操作按钮
 
-按钮配置来自服务端下发的任务数据：
+按钮配置由上层业务定义，cli 只负责透传：
 
 ```json
 {
   "actions": [
     {
-      "id": "deploy",
-      "label": "部署到生产",
+      "id": "action_a",
+      "label": "操作A",
       "confirm": true,
-      "confirm_message": "确认部署到生产环境？",
+      "confirm_message": "确认执行操作A？",
       "style": "primary"
     },
     {
-      "id": "check",
-      "label": "健康检查",
+      "id": "action_b",
+      "label": "操作B",
       "confirm": false,
       "style": "default"
     },
     {
-      "id": "restart",
-      "label": "重启服务",
+      "id": "action_c",
+      "label": "操作C",
       "confirm": true,
-      "confirm_message": "确认重启服务？",
+      "confirm_message": "确认执行操作C？",
       "style": "danger"
     }
   ]
@@ -152,22 +146,22 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
        否                  确认
        │                     │
        ▼◀────────────────────┘
-  通过 WS 发送 command 消息
+  HTTP POST /api/long_cli/command
        │
        ▼
   按钮变为 loading 状态
        │
        ▼
-  收到 output 消息 → 实时追加到输出区
+  收到 long_cli_output → 实时追加到输出区
        │
        ▼
-  收到 result 消息 → 按钮恢复，显示执行结果
+  收到 long_cli_result → 按钮恢复，显示执行结果
 ```
 
 ### 输出区
 
 - 终端风格，等宽字体，深色背景
-- 实时追加 output 消息的内容
+- 实时追加 long_cli_output 消息的内容
 - stdout 和 stderr 用不同颜色区分
 - 自动滚动到底部
 - 支持清空
@@ -189,15 +183,15 @@ Web 端引导页面是用户进入任务详情后看到的页面，核心作用�
 ```javascript
 import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 
-ws.connect(WS_PATH.LONG_TASK);
+ws.connect(WS_PATH.LONG_CLI_WEB);
 ```
 
 ### WS 端点
 
 | 端点 | 用途 |
 |------|------|
-| `/ws/long_chat` | 龙聊 |
-| `/ws/long_task` | 龙的任务（Agent + 前端共用） |
+| `/ws/long_cli_agent` | Agent 连接 |
+| `/ws/long_cli_web` | 前端连接 |
 
 ### 消息格式
 
@@ -214,25 +208,22 @@ ws.connect(WS_PATH.LONG_TASK);
 
 | type | 处理 |
 |------|------|
-| status | 更新 Agent 状态（在线/离线/更新中） |
-| output | 追加到输出区 |
-| result | 显示执行结果，恢复按钮状态 |
+| `long_cli_status` | 更新 Agent 状态（在线/离线/更新中） |
+| `long_cli_output` | 追加到输出区 |
+| `long_cli_result` | 显示执行结果，恢复按钮状态 |
 
-### 前端发送的消息
+### 前端不通过 WS 发送消息
 
-| type | 触发 |
-|------|------|
-| command | 用户点击操作按钮 |
+发命令走 HTTP POST `/api/long_cli/command`，前端 WS 只收推送。
 
 ## 页面数据流
 
 ```
 服务端
   │
-  ├── REST API ──▶ 页面加载时获取任务信息（名称、描述、操作按钮配置）
+  ├── REST API ──▶ 页面加载时获取操作按钮配置（由上层业务提供）
   │
-  └── WS /ws/long_task ──▶ 实时推送 Agent 状态变更、命令输出、执行结果
-                            ◀── 用户点击按钮发送 command 消息
+  └── WS /ws/long_cli_web ──▶ 实时推送 Agent 状态变更、命令输出、执行结果
 ```
 
 ## 待讨论

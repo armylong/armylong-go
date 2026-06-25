@@ -41,9 +41,10 @@ func GetManager(name string) *libWs.ConnManager {
 
 // Init 初始化WebSocket连接管理器，应在服务启动时调用
 func Init() {
-	Register("default", &groupResolver{})           // 全局WebSocket连接管理器
-	Register("long_chat", &longChatGroupResolver{}) // 龙聊连接管理器 群组查询走 tb_long_chat_member
-	Register("long_task", &longTaskGroupResolver{}) // 龙任务连接管理器
+	Register("default", &groupResolver{})               // 全局WebSocket连接管理器
+	Register("long_chat", &longChatGroupResolver{})     // 龙聊连接管理器 群组查询走 tb_long_chat_member
+	Register("long_cli_web", &longCliGroupResolver{})   // 龙cli连接管理器-前端
+	Register("long_cli_agent", &longCliGroupResolver{}) // 龙cli连接管理器-Agent端
 }
 
 // HandleWebSocket 处理WebSocket连接请求
