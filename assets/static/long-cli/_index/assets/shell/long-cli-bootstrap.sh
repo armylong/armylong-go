@@ -1,9 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# ========== 配置（按需修改） ==========
-DOWNLOAD_BASE="http://192.168.1.14/static/long-cli/_index/assets/shell"
-WS_SERVER="192.168.1.14"
+# ========== 由命令行参数server指定服务器地址 默认localhost ==========
+WS_SERVER="localhost"
 # ======================================
 
 INSTALL_DIR="$HOME/.long-cli"
@@ -26,6 +25,8 @@ parse_args() {
             *) shift ;;
         esac
     done
+    # 根据服务器地址推导下载地址
+    DOWNLOAD_BASE="http://${WS_SERVER}/static/long-cli/_index/assets/shell"
 }
 
 detect_platform() {

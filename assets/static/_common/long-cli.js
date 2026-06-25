@@ -329,14 +329,28 @@ class LongCli {
 
         copyBtn.addEventListener('click', () => {
             const cmd = this._buildInstallCmd(false);
-            navigator.clipboard.writeText(cmd).then(() => {
+            const onCopied = () => {
                 copyBtn.textContent = '已复制';
                 copyBtn.classList.add('copied');
                 setTimeout(() => {
                     copyBtn.textContent = '复制';
                     copyBtn.classList.remove('copied');
                 }, 2000);
-            });
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cmd).then(onCopied);
+            } else {
+                // HTTP 非安全上下文 fallback
+                const ta = document.createElement('textarea');
+                ta.value = cmd;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                onCopied();
+            }
         });
     }
 
@@ -348,7 +362,8 @@ class LongCli {
         const autostart = checkbox ? checkbox.checked : true;
         const autostartArg = autostart ? ' --autostart' : '';
         const baseUrl = location.origin;
-        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s --${autostartArg} --token=${displayToken}`;
+        const server = location.host;
+        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --server=${server}${autostartArg} --token=${displayToken}`;
     }
 
     // 更新安装命令显示
