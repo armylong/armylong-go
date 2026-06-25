@@ -11,6 +11,7 @@ import (
 	githubController "github.com/armylong/armylong-go/internal/controllers/github"
 	"github.com/armylong/armylong-go/internal/controllers/index"
 	longChatController "github.com/armylong/armylong-go/internal/controllers/long_chat"
+	longCliController "github.com/armylong/armylong-go/internal/controllers/long_cli"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
@@ -99,6 +100,7 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(publicGroup.Group("/long_chat/message"), &longChatController.MessageController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_chat/friend"), &longChatController.FriendController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_chat/member"), &longChatController.MemberController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_cli"), &longCliController.LongCliController{})
 
 	// ==================== 管理员及以上 ====================
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
