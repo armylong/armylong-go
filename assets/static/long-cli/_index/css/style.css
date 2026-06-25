@@ -1,0 +1,27 @@
+/* 龙的CLI - 独立页面样式 */
+
+.page-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 0;
+}
+
+.page-header {
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.page-header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cli-container {
+    flex: 1;
+    padding: 16px;
+    overflow: hidden;
+}

@@ -103,6 +103,7 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 
 // LongCliHandleAgentWebSocket 处理Agent端WebSocket连接请求
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
+// 连接即注册：os/arch/version 通过query参数传入，连接成功自动注册并通知前端
 func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 	token := ctx.Query("token")
 	if token == "" {
@@ -121,6 +122,28 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		return
 	}
 
+	// 从query参数读取Agent信息，连接即注册
+	agentInfo := &AgentInfo{
+		Os:      ctx.Query("os"),
+		Arch:    ctx.Query("arch"),
+		Version: ctx.Query("version"),
+	}
+	SetAgent(userInfo.Uid, agentInfo)
+	fmt.Printf("[long_cli_agent] connected: uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, agentInfo.Os, agentInfo.Arch, agentInfo.Version)
+
+	// 推送 long_cli_status(online) 给前端
+	webManager := GetManager("long_cli_web")
+	if webManager != nil {
+		statusData := map[string]any{
+			"status":  "online",
+			"os":      agentInfo.Os,
+			"arch":    agentInfo.Arch,
+			"version": agentInfo.Version,
+		}
+		wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+	}
+
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
 	manager := GetManager("long_cli_agent")
 	if manager == nil {
@@ -132,8 +155,6 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		manager.RemoveConn(userInfo.Uid, client)
 		_ = client.Close()
 	}()
-
-	fmt.Printf("[long_cli_agent] connected: uid=%d\n", userInfo.Uid)
 
 	// 读取循环：解析消息，按 type 路由
 	for {
@@ -155,29 +176,6 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 		// 按 type 路由
 		switch msg.Type {
-		case config.WsTypeLongCliRegister:
-			// Agent上线注册，上报系统信息+版本号
-			var regData AgentInfo
-			if json.Unmarshal(msg.Data, &regData) != nil {
-				fmt.Printf("[long_cli_agent] invalid register data from uid=%d\n", userInfo.Uid)
-				continue
-			}
-			SetAgent(userInfo.Uid, &regData)
-			fmt.Printf("[long_cli_agent] register from uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, regData.Os, regData.Arch, regData.Version)
-
-			// 推送 long_cli_status(online) 给前端
-			webManager := GetManager("long_cli_web")
-			if webManager != nil {
-				statusData := map[string]any{
-					"status":  "online",
-					"os":      regData.Os,
-					"arch":    regData.Arch,
-					"version": regData.Version,
-				}
-				wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
-				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-			}
-
 		case config.WsTypeLongCliOutput:
 			// 命令执行实时输出，转发给前端
 			fmt.Printf("[long_cli_agent] output from uid=%d\n", userInfo.Uid)
@@ -205,7 +203,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
 	RemoveAgent(userInfo.Uid)
-	webManager := GetManager("long_cli_web")
+	webManager = GetManager("long_cli_web")
 	if webManager != nil {
 		statusData := map[string]any{
 			"status": "offline",

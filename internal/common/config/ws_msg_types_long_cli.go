@@ -11,9 +11,8 @@ const (
 
 // Agent → 服务端
 const (
-	WsTypeLongCliRegister = "long_cli_register" // Agent上线注册，上报系统信息+版本号
-	WsTypeLongCliOutput   = "long_cli_output"   // 命令执行实时输出
-	WsTypeLongCliResult   = "long_cli_result"   // 命令执行结果（exit_code + 完整输出）
+	WsTypeLongCliOutput = "long_cli_output" // 命令执行实时输出
+	WsTypeLongCliResult = "long_cli_result" // 命令执行结果（exit_code + 完整输出）
 )
 
 // 服务端 → 前端
