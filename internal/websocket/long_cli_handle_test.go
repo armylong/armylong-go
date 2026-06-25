@@ -32,5 +32,5 @@ package websocket
 // # 不带token（Agent从本地文件读取或走浏览器授权）
 // curl -fsSL http://localhost/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash
 
-// 清空环境
+// 删除自启动
 // launchctl unload ~/Library/LaunchAgents/com.long-cli.plist && rm -f ~/Library/LaunchAgents/com.long-cli.plist && rm -rf ~/.long-cli
