@@ -22,6 +22,12 @@ long-chat:
   permission: user
   desc: 简化版微信即时通讯
 
+long-cli:
+  name_cn: 龙的CLI
+  type: app
+  permission: user
+  desc: 远程命令执行终端
+
 long-doc:
   name_cn: Markdown知识库
   type: app

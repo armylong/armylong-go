@@ -17,7 +17,8 @@ export const WS_STATUS = {
 // WS端点路径常量
 export const WS_PATH = {
     LONG_CHAT: '/ws/long_chat',
-    LONG_TASK: '/ws/long_task',
+    LONG_CLI_WEB: '/ws/long_cli_web',
+    LONG_CLI_AGENT: '/ws/long_cli_agent',
 };
 
 // WebSocket连接管理器
