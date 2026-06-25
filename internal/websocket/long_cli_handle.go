@@ -53,9 +53,9 @@ func (r *longCliGroupResolver) GetGroups(uid int64) []string {
 	return nil
 }
 
-// HandleWebSocket 处理WebSocket连接请求
+// LongCliHandleWebSocket 处理前端WebSocket连接请求
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
-// 浏览器WebSocket API不支持自定义Header，只能通过URL参数传递
+// 前端WS既收又发：收Agent输出/状态，发终端按键输入
 func LongCliHandleWebSocket(ctx *gin.Context) {
 	token := ctx.Query("token")
 	if token == "" {
@@ -86,19 +86,43 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	fmt.Printf("ws connected: uid=%d\n", userInfo.Uid)
+	fmt.Printf("[long_cli_web] connected: uid=%d\n", userInfo.Uid)
 
-	// 读取循环：保持连接，检测断开
-	// SetReadDeadline 实现被动心跳检测，60秒无消息则断开
+	// 读取循环：解析前端消息，按type路由
 	for {
 		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		_, _, err := conn.ReadMessage()
+		_, msgBytes, err := conn.ReadMessage()
 		if err != nil {
 			break
 		}
+
+		var msg struct {
+			Type string          `json:"type"`
+			Data json.RawMessage `json:"data"`
+		}
+		if json.Unmarshal(msgBytes, &msg) != nil {
+			continue
+		}
+
+		switch msg.Type {
+		case config.WsTypeLongCliWebInput:
+			// 前端终端按键输入，转发给Agent
+			agentManager := GetManager("long_cli_agent")
+			if agentManager != nil {
+				// 转发时改用 long_cli_shell_input 类型
+				wsMsg := libWs.NewMessage(config.WsTypeLongCliShellInput, msg.Data)
+				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+			}
+
+		case "ping":
+			// 心跳，忽略
+
+		default:
+			fmt.Printf("[long_cli_web] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)
+		}
 	}
 
-	fmt.Printf("ws disconnected: uid=%d\n", userInfo.Uid)
+	fmt.Printf("[long_cli_web] disconnected: uid=%d\n", userInfo.Uid)
 }
 
 // LongCliHandleAgentWebSocket 处理Agent端WebSocket连接请求
@@ -144,6 +168,25 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}
 
+	// 连接时自动对比版本，落后则推更新
+	if agentInfo.Version != "" && agentInfo.Version != config.LongCliLatestVersion() {
+		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, config.LongCliLatestVersion())
+		agentManager := GetManager("long_cli_agent")
+		if agentManager != nil {
+			wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
+			agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+		}
+
+		// 推送 updating 状态给前端
+		if webManager != nil {
+			statusData := map[string]any{
+				"status": "updating",
+			}
+			statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+			webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
+		}
+	}
+
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
 	manager := GetManager("long_cli_agent")
 	if manager == nil {
@@ -177,8 +220,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		// 按 type 路由
 		switch msg.Type {
 		case config.WsTypeLongCliOutput:
-			// 命令执行实时输出，转发给前端
-			fmt.Printf("[long_cli_agent] output from uid=%d\n", userInfo.Uid)
+			// 终端原始输出，转发给前端
 			webManager := GetManager("long_cli_web")
 			if webManager != nil {
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliOutput, msg.Data)
@@ -186,13 +228,15 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			}
 
 		case config.WsTypeLongCliResult:
-			// 命令执行结果，转发给前端
-			fmt.Printf("[long_cli_agent] result from uid=%d\n", userInfo.Uid)
+			// 一次性命令执行结果，转发给前端
 			webManager := GetManager("long_cli_web")
 			if webManager != nil {
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliResult, msg.Data)
 				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 			}
+
+		case "ping":
+			// Agent心跳，忽略即可（收到消息后SetReadDeadline已在循环顶部重置）
 
 		default:
 			fmt.Printf("[long_cli_agent] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)

@@ -1,5 +1,9 @@
 /* 龙的CLI - 独立页面样式 */
 
+html, body {
+    overscroll-behavior: none;
+}
+
 .page-container {
     display: flex;
     flex-direction: column;

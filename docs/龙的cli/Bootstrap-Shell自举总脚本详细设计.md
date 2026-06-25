@@ -22,12 +22,12 @@ curl -fsSL https://xxx/api/bootstrap | bash -s -- [参数]
        └── 有 → 检查版本，过期则更新
        │
        ▼
-  启动 Agent（透传 --server 和 --token）
+  启动 Agent（透传 -server 和 -token）
        │
        ▼
   监听退出码
        ├── 0  → 正常退出，脚本结束
-       ├── 42 → 下载新版本，重新启动（不带 --token，Agent 从本地文件读取）
+       ├── 42 → 下载新版本，重新启动（不带 -token，Agent 从本地文件读取）
        ├── 43 → 直接重新启动
        └── 其他 → 等待后重新启动
 ```
@@ -38,7 +38,7 @@ curl -fsSL https://xxx/api/bootstrap | bash -s -- [参数]
 
 | 参数 | 必填 | 说明 |
 |------|------|------|
-| --server | 是 | 服务端地址，如 `wss://xxx.com` |
+| --server | 是 | 服务端地址，如 `wss://xxx.com`（Bootstrap Shell 参数用双横线） |
 | --token | 否 | 认证 Token，首次安装时由 Web 页面生成的命令带上；不传则 Agent 从本地文件读取或走浏览器授权 |
 | --install-dir | 否 | 安装目录，默认 `~/.armylong` |
 
@@ -144,9 +144,9 @@ main() {
     fi
 
     # 构建 Agent 启动参数
-    local AGENT_ARGS="agent --server=$SERVER_URL"
+    local AGENT_ARGS="-server=$SERVER_URL"
     if [ -n "$TOKEN" ]; then
-        AGENT_ARGS="$AGENT_ARGS --token=$TOKEN"
+        AGENT_ARGS="$AGENT_ARGS -token=$TOKEN"
     fi
 
     # 守护循环
@@ -166,8 +166,8 @@ main() {
                     echo "更新下载失败，5秒后用旧版本重启..."
                     sleep 5
                 fi
-                # 更新后重启不带 --token，Agent 从本地文件读取
-                AGENT_ARGS="agent --server=$SERVER_URL"
+                # 更新后重启不带 -token，Agent 从本地文件读取
+                AGENT_ARGS="-server=$SERVER_URL"
                 continue
                 ;;
             43)
@@ -199,7 +199,7 @@ log() {
 | Exit Code | 含义 | Bootstrap 行为 |
 |-----------|------|----------------|
 | 0 | 正常退出 | 退出循环，脚本结束 |
-| 42 | 需要更新 | 下载新版本，重新启动 Agent（不带 --token，Agent 从本地文件读取） |
+| 42 | 需要更新 | 下载新版本，重新启动 Agent（不带 -token，Agent 从本地文件读取） |
 | 43 | 需要重启（不更新） | 直接重新启动 Agent |
 | 其他 | 异常退出 | 等待 5s 后重新启动 Agent |
 
@@ -228,7 +228,7 @@ log() {
 set -euo pipefail
 
 INSTALL_DIR="$HOME/.armylong"
-BINARY_PATH="$INSTALL_DIR/armylong"
+BINARY_PATH="$INSTALL_DIR/long-cli"
 SERVER_URL=""
 TOKEN=""
 
@@ -258,9 +258,9 @@ main() {
     fi
 
     # 构建 Agent 启动参数
-    local AGENT_ARGS="agent --server=$SERVER_URL"
+    local AGENT_ARGS="-server=$SERVER_URL"
     if [ -n "$TOKEN" ]; then
-        AGENT_ARGS="$AGENT_ARGS --token=$TOKEN"
+        AGENT_ARGS="$AGENT_ARGS -token=$TOKEN"
     fi
 
     while true; do
@@ -268,7 +268,7 @@ main() {
         EXIT_CODE=$?
         case $EXIT_CODE in
             0)  log "Agent 正常退出"; break ;;
-            42) log "Agent 需要更新，正在下载..."; download_agent; AGENT_ARGS="agent --server=$SERVER_URL"; continue ;;
+            42) log "Agent 需要更新，正在下载..."; download_agent; AGENT_ARGS="-server=$SERVER_URL"; continue ;;
             43) log "Agent 需要重启"; continue ;;
             *)  log "Agent 异常退出 (code=$EXIT_CODE)，5秒后重试"; sleep 5; continue ;;
         esac

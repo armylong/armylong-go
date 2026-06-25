@@ -2,233 +2,198 @@
 
 ## 定位
 
-Web 端引导页面是用户进入后看到的页面，核心作用是引导用户安装并启动 Agent，以及展示 Agent 状态和操作按钮。
+Web 端引导页面是用户进入后看到的页面，核心作用是引导用户安装并启动 Agent，以及通过 xterm.js 终端与 Agent 交互。
 
 龙的 cli 是通用远程命令执行能力，操作按钮配置由上层业务（如龙的任务）定义，cli 本身不关心。
 
-## 页面状态
-
-引导页面有三种状态，根据 Agent 是否在线自动切换：
+## 页面布局
 
 ```
 ┌─────────────────────────────────────────────────┐
-│  状态一：Agent 离线                               │
-│  展示安装命令，引导用户执行                         │
+│  ─── 状态栏 ───                                  │
+│  🟢 在线  darwin/arm64  v0.0.1                   │
 ├─────────────────────────────────────────────────┤
-│  状态二：Agent 连接中                              │
-│  展示连接动画，等待 Agent 上线                      │
-├─────────────────────────────────────────────────┤
-│  状态三：Agent 在线                                │
-│  展示操作按钮，可下发命令                           │
+│                                                  │
+│  ┌────────────────────────────────────────────┐ │
+│  │                                            │ │
+│  │  xterm.js 终端                             │ │
+│  │  $ ls -l                                   │ │
+│  │  total 0                                    │ │
+│  │  drwxr-xr-x  2 user  staff  64 Jun 25 ... │ │
+│  │  $ _                                       │ │
+│  │                                            │ │
+│  └────────────────────────────────────────────┘ │
+│                                                  │
 └─────────────────────────────────────────────────┘
 ```
 
-## 状态一：Agent 离线
+页面由两部分组成：
+1. **状态栏**：显示 Agent 在线/离线/更新中状态，以及系统信息
+2. **xterm.js 终端**：真实终端体验，支持 Tab 补齐、Ctrl+C、方向键历史、颜色渲染
 
-### 页面内容
+## 状态栏
 
-```
-┌──────────────────────────────────────────────┐
-│  ─── 安装 Agent ───                           │
-│                                              │
-│  在终端中执行以下命令：                          │
-│  ┌────────────────────────────────────────┐  │
-│  │ curl -fsSL https://xxx/api/bootstrap  │  │
-│  │ | bash -s -- --server=wss://xxx.com   │  │
-│  │ --token=abc123                        │  │
-│  └────────────────────────────────────────┘  │
-│                              [复制命令]        │
-│                                              │
-│  💡 执行后 Agent 会自动连接，页面将自动刷新       │
-│                                              │
-│  ─── 系统要求 ───                              │
-│  macOS / Linux                               │
-│  需要安装 curl                                 │
-└──────────────────────────────────────────────┘
-```
+状态栏始终显示在终端上方，包含：
 
-### 交互
+| 元素 | 说明 |
+|------|------|
+| 状态指示灯 | 圆点，颜色表示状态 |
+| 状态文字 | 在线 / 离线 / 更新中 |
+| Agent 信息 | os/arch + 版本号（仅在线时显示） |
 
-- **复制命令按钮**：点击后复制完整命令到剪贴板，按钮变为"已复制 ✓"，2s 后恢复
-- **Token 说明**：命令中的 Token 绑定当前用户，首次连接快速，后续 token 过期时 Agent 会自动调起浏览器重新授权
+### 状态样式
 
-## 状态二：Agent 连接中
+| 状态 | 指示灯颜色 | 文字 | 说明 |
+|------|-----------|------|------|
+| 在线 | 🟢 绿色（带发光） | 在线 | Agent 已连接，可交互 |
+| 离线 | ⚫ 灰色 | 离线 | Agent 未连接 |
+| 更新中 | 🟡 黄色（闪烁） | 更新中 | Agent 正在更新 |
 
-### 页面内容
+## xterm.js 终端
 
-```
-┌──────────────────────────────────────────────┐
-│  ─── Agent 状态 ───                           │
-│                                              │
-│  🔄 Agent 正在连接...                          │
-│                                              │
-│  主机名：macbook-pro                           │
-│  系统：darwin/arm64                            │
-│  版本：1.2.0                                  │
-│                                              │
-│  等待 Agent 就绪后即可操作                      │
-└──────────────────────────────────────────────┘
-```
+### 功能
 
-### 交互
+- 真实终端体验，接近本地终端
+- 支持 Tab 补齐、Ctrl+C 中断、方向键历史
+- 支持颜色渲染（ANSI 转义序列）
+- 自适应容器大小（FitAddon）
+- 光标闪烁
 
-- 监听 WS，Agent 上线后自动切换到状态三
-- 展示从 Agent long_cli_register 消息中获取的系统信息
+### 配置
 
-## 状态三：Agent 在线
-
-### 页面内容
-
-```
-┌──────────────────────────────────────────────┐
-│  ─── Agent 状态 ───                           │
-│                                              │
-│  🟢 Agent 在线                                │
-│  主机名：macbook-pro                           │
-│  系统：darwin/arm64                            │
-│  版本：1.2.0                                  │
-│                                              │
-│  ─── 操作 ───                                 │
-│                                              │
-│  [操作A]  [操作B]  [操作C]                     │
-│                                              │
-│  ─── 输出 ───                                 │
-│                                              │
-│  ┌────────────────────────────────────────┐  │
-│  │ $ command_a                            │  │
-│  │ Running...                             │  │
-│  │ Done! ✓                                │  │
-│  └────────────────────────────────────────┘  │
-│                                              │
-│  [清空输出]                                    │
-└──────────────────────────────────────────────┘
-```
-
-### 操作按钮
-
-按钮配置由上层业务定义，cli 只负责透传：
-
-```json
-{
-  "actions": [
-    {
-      "id": "action_a",
-      "label": "操作A",
-      "confirm": true,
-      "confirm_message": "确认执行操作A？",
-      "style": "primary"
+```javascript
+this._term = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    fontFamily: "'Menlo', 'Monaco', 'Courier New', monospace",
+    theme: {
+        background: '#1e1e2e',
+        foreground: '#d4d4d4',
+        cursor: '#d4d4d4',
+        // ... Catppuccin Mocha 配色
     },
-    {
-      "id": "action_b",
-      "label": "操作B",
-      "confirm": false,
-      "style": "default"
-    },
-    {
-      "id": "action_c",
-      "label": "操作C",
-      "confirm": true,
-      "confirm_message": "确认执行操作C？",
-      "style": "danger"
-    }
-  ]
-}
+    allowProposedApi: true
+});
 ```
 
-### 点击操作按钮的流程
+### 交互流程
 
 ```
-用户点击按钮
+用户在 xterm.js 按键
        │
-       ▼
-  confirm=true? ──是──▶ 弹出确认框
-       │                     │
-       否                  确认
-       │                     │
-       ▼◀────────────────────┘
-  HTTP POST /api/long_cli/command
+       ▼ xterm.js onData 回调
+WS 发送 long_cli_web_input({input: 按键})
        │
-       ▼
-  按钮变为 loading 状态
+       ▼ 服务端转发为 long_cli_shell_input 给 Agent
+Agent 写入 pty
        │
-       ▼
-  收到 long_cli_output → 实时追加到输出区
+       ▼ pty 输出（base64编码）
+WS 发送 long_cli_output({content: base64编码的输出})
        │
-       ▼
-  收到 long_cli_result → 按钮恢复，显示执行结果
+       ▼ 服务端转发给前端
+前端 base64 解码 → xterm.js write() 渲染
 ```
 
-### 输出区
+### CDN 依赖
 
-- 终端风格，等宽字体，深色背景
-- 实时追加 long_cli_output 消息的内容
-- stdout 和 stderr 用不同颜色区分
-- 自动滚动到底部
-- 支持清空
-
-## Agent 状态指示
-
-| 状态 | 图标 | 颜色 | 说明 |
-|------|------|------|------|
-| 离线 | ⚫ | 灰色 | Agent 未连接 |
-| 连接中 | 🔄 | 蓝色 | Agent 正在建立连接 |
-| 在线 | 🟢 | 绿色 | Agent 已连接，可操作 |
-| 执行中 | 🟡 | 黄色 | Agent 正在执行命令 |
-| 更新中 | 🔵 | 蓝色 | Agent 正在更新 |
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+```
 
 ## WS 通信
 
 ### 前端连接 WS
 
 ```javascript
-import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
-
-ws.connect(WS_PATH.LONG_CLI_WEB);
+const url = `${protocol}//${location.host}/ws/long_cli_web?token=${token}`;
+this._ws = new WebSocket(url);
 ```
 
 ### WS 端点
 
 | 端点 | 用途 |
 |------|------|
+| `/ws/long_cli_web` | 前端连接（既收又发） |
 | `/ws/long_cli_agent` | Agent 连接 |
-| `/ws/long_cli_web` | 前端连接 |
 
-### 消息格式
+### 前端发送的消息
 
-统一 `{type, data}` 格式：
-
-```json
-{
-  "type": "消息类型",
-  "data": { ... }
-}
-```
+| type | 说明 |
+|------|------|
+| `long_cli_web_input` | 终端按键输入，服务端转发为 `long_cli_shell_input` 给 Agent |
+| `ping` | 心跳 |
 
 ### 前端监听的消息
 
 | type | 处理 |
 |------|------|
-| `long_cli_status` | 更新 Agent 状态（在线/离线/更新中） |
-| `long_cli_output` | 追加到输出区 |
-| `long_cli_result` | 显示执行结果，恢复按钮状态 |
+| `long_cli_status` | 更新状态栏（在线/离线/更新中），含 os/arch/version；收到 online 时自动发空字符串触发 Agent 启动 shell |
+| `long_cli_output` | base64 解码后写入 xterm.js（终端原始输出） |
+| `long_cli_result` | 在终端末尾显示退出码（一次性命令模式） |
 
-### 前端不通过 WS 发送消息
+## HTTP 接口
 
-发命令走 HTTP POST `/api/long_cli/command`，前端 WS 只收推送。
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/long_cli/getAgentStatus` | POST | 查询 Agent 在线状态（页面加载时调用一次） |
+
+> 注意：下发命令和更新通知已改为 WS 透传，不再需要 HTTP 接口。
 
 ## 页面数据流
 
 ```
 服务端
   │
-  ├── REST API ──▶ 页面加载时获取操作按钮配置（由上层业务提供）
+  ├── HTTP API ──▶ 页面加载时查询 Agent 状态（初始状态）
   │
-  └── WS /ws/long_cli_web ──▶ 实时推送 Agent 状态变更、命令输出、执行结果
+  └── WS /ws/long_cli_web ──▶ 实时推送 Agent 状态变更、终端输出、执行结果
+                    ◀──────── 前端发送终端按键输入
 ```
+
+## 组件化设计
+
+龙的 cli 前端是可复用组件，既可以嵌入其他页面，也有独立页面：
+
+- **公共组件**：`/static/_common/long-cli.js` + `long-cli.css`
+- **独立页面**：`/static/long-cli/index.html`
+
+使用方式：
+
+```javascript
+// 嵌入其他页面
+import { longCli } from '/static/_common/long-cli.js';
+longCli.init(document.getElementById('cliContainer'));
+
+// 销毁
+longCli.destroy();
+```
+
+## Agent 状态指示
+
+| 状态 | 图标 | 颜色 | 说明 |
+|------|------|------|------|
+| 离线 | ⚫ | 灰色 | Agent 未连接 |
+| 在线 | 🟢 | 绿色（带发光） | Agent 已连接，可交互 |
+| 更新中 | 🟡 | 黄色（闪烁） | Agent 正在更新 |
+
+## 自动重连
+
+前端 WS 断开后自动重连，使用指数退避策略：
+
+```javascript
+const delay = Math.min(
+    RECONNECT_BASE_DELAY * Math.pow(2, this._reconnectAttempts),
+    RECONNECT_MAX_DELAY  // 30s
+);
+```
+
+重连成功后自动恢复终端交互。
 
 ## 待讨论
 
-- [ ] 输出区是否需要持久化（刷新页面后还能看到历史输出）？
-- [ ] 是否支持同时执行多个命令？
-- [ ] Agent 离线后页面是否自动回到状态一？
+- [ ] 终端输出是否需要持久化（刷新页面后还能看到历史输出）？
+- [ ] 是否支持同时连接多个 Agent？
+- [ ] Agent 离线后是否显示安装引导？
 - [ ] 是否需要展示 Agent 的资源占用（CPU/内存）？

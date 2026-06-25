@@ -27,3 +27,6 @@ package websocket
 // 编译时通过 -ldflags 注入，未注入时默认 "dev"
 // var version = "dev"
 // fmt.Println("版本:", version)
+
+// 手动启动long-cli
+// ./long-cli -token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
