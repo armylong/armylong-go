@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/armylong/armylong-go/internal/common/config"
@@ -11,6 +12,38 @@ import (
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
+
+// AgentInfo 记录在线Agent的信息
+type AgentInfo struct {
+	Os      string `json:"os"`
+	Arch    string `json:"arch"`
+	Version string `json:"version"`
+}
+
+// agentRegistry 在线Agent注册表，uid -> AgentInfo
+var agentRegistry = map[int64]*AgentInfo{}
+var agentRegistryLock sync.RWMutex
+
+// SetAgent 记录Agent信息
+func SetAgent(uid int64, info *AgentInfo) {
+	agentRegistryLock.Lock()
+	defer agentRegistryLock.Unlock()
+	agentRegistry[uid] = info
+}
+
+// GetAgent 查询Agent信息
+func GetAgent(uid int64) *AgentInfo {
+	agentRegistryLock.RLock()
+	defer agentRegistryLock.RUnlock()
+	return agentRegistry[uid]
+}
+
+// RemoveAgent 移除Agent信息
+func RemoveAgent(uid int64) {
+	agentRegistryLock.Lock()
+	defer agentRegistryLock.Unlock()
+	delete(agentRegistry, uid)
+}
 
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type longCliGroupResolver struct{}
@@ -124,8 +157,26 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		switch msg.Type {
 		case config.WsTypeLongCliRegister:
 			// Agent上线注册，上报系统信息+版本号
-			fmt.Printf("[long_cli_agent] register from uid=%d, data=%s\n", userInfo.Uid, string(msg.Data))
-			// TODO: 记录Agent信息，推送 long_cli_status 给前端
+			var regData AgentInfo
+			if json.Unmarshal(msg.Data, &regData) != nil {
+				fmt.Printf("[long_cli_agent] invalid register data from uid=%d\n", userInfo.Uid)
+				continue
+			}
+			SetAgent(userInfo.Uid, &regData)
+			fmt.Printf("[long_cli_agent] register from uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, regData.Os, regData.Arch, regData.Version)
+
+			// 推送 long_cli_status(online) 给前端
+			webManager := GetManager("long_cli_web")
+			if webManager != nil {
+				statusData := map[string]any{
+					"status":  "online",
+					"os":      regData.Os,
+					"arch":    regData.Arch,
+					"version": regData.Version,
+				}
+				wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+			}
 
 		case config.WsTypeLongCliOutput:
 			// 命令执行实时输出，转发给前端
@@ -151,4 +202,15 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 	}
 
 	fmt.Printf("[long_cli_agent] disconnected: uid=%d\n", userInfo.Uid)
+
+	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
+	RemoveAgent(userInfo.Uid)
+	webManager := GetManager("long_cli_web")
+	if webManager != nil {
+		statusData := map[string]any{
+			"status": "offline",
+		}
+		wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+	}
 }
