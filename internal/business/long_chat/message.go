@@ -109,7 +109,8 @@ func (b *messageBusiness) buildLastMsg(msg *chatModel.TbLongChatMessage) string 
 
 // pushToMembers 通过WebSocket推送消息给在线成员，统一走 PushToGroup 频道推送
 func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatModel.TbLongChatMessage) {
-	if ws.Manager == nil {
+	manager := ws.GetManager("long_chat")
+	if manager == nil {
 		return
 	}
 
@@ -130,5 +131,5 @@ func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatM
 		"created_at":  msg.CreatedAt.Format(time.RFC3339),
 	}
 	wsMsg := libWs.NewMessage(config.WsTypeLongChat, pushData)
-	ws.Manager.PushToGroup(chatId, wsMsg)
+	manager.PushToGroup(chatId, wsMsg)
 }

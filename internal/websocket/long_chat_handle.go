@@ -6,9 +6,22 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/middlewares"
+	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
+
+// groupResolver 群组关系解析器，实现 GroupResolver 接口
+type longChatGroupResolver struct{}
+
+// GetGroups 查询用户参与的所有聊天ID（单聊+群聊），统一走 PushToGroup 频道推送
+func (r *longChatGroupResolver) GetGroups(uid int64) []string {
+	chatIds, err := chatModel.TbLongChatMemberModel.ListChatIdsByUid(uid)
+	if err != nil {
+		return nil
+	}
+	return chatIds
+}
 
 // HandleWebSocket 处理WebSocket连接请求
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
@@ -32,10 +45,14 @@ func LongChatHandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	client := Manager.AddConn(userInfo.Uid, conn)
+	manager := GetManager("long_chat")
+	if manager == nil {
+		return
+	}
+	client := manager.AddConn(userInfo.Uid, conn)
 	defer func() {
 		// RemoveConn 自动清理群组关系
-		Manager.RemoveConn(userInfo.Uid, client)
+		manager.RemoveConn(userInfo.Uid, client)
 		_ = client.Close()
 	}()
 

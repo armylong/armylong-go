@@ -8,30 +8,42 @@ import (
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
 	"github.com/armylong/armylong-go/internal/middlewares"
-	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
-
-// Manager 全局WebSocket连接管理器
-var Manager *libWs.ConnManager
 
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type groupResolver struct{}
 
 // GetGroups 查询用户参与的所有聊天ID（单聊+群聊），统一走 PushToGroup 频道推送
 func (r *groupResolver) GetGroups(uid int64) []string {
-	chatIds, err := chatModel.TbLongChatMemberModel.ListChatIdsByUid(uid)
-	if err != nil {
-		return nil
+	return nil
+}
+
+// managers 按业务名注册的连接管理器
+var managers = map[string]*libWs.ConnManager{}
+
+// Register 注册一个业务的连接管理器
+func Register(name string, resolver libWs.GroupResolver) {
+	var channel = "armylong:ws"
+	if name != "" && name != "default" {
+		channel = fmt.Sprintf("%s:%s", channel, name)
 	}
-	return chatIds
+	m := libWs.NewConnManager(webcache.RedisClient.Client, channel, resolver)
+	m.Subscribe(context.Background())
+	managers[name] = m
+}
+
+// GetManager 获取指定业务的连接管理器
+func GetManager(name string) *libWs.ConnManager {
+	return managers[name]
 }
 
 // Init 初始化WebSocket连接管理器，应在服务启动时调用
 func Init() {
-	Manager = libWs.NewConnManager(webcache.RedisClient.Client, "armylong:ws", &groupResolver{})
-	Manager.Subscribe(context.Background())
+	Register("default", &groupResolver{})           // 全局WebSocket连接管理器
+	Register("long_chat", &longChatGroupResolver{}) // 龙聊连接管理器 群组查询走 tb_long_chat_member
+	Register("long_task", &longTaskGroupResolver{}) // 龙任务连接管理器
 }
 
 // HandleWebSocket 处理WebSocket连接请求
@@ -56,10 +68,14 @@ func HandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	client := Manager.AddConn(userInfo.Uid, conn)
+	manager := GetManager("default")
+	if manager == nil {
+		return
+	}
+	client := manager.AddConn(userInfo.Uid, conn)
 	defer func() {
 		// RemoveConn 自动清理群组关系
-		Manager.RemoveConn(userInfo.Uid, client)
+		manager.RemoveConn(userInfo.Uid, client)
 		_ = client.Close()
 	}()
 
