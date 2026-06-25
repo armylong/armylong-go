@@ -63,20 +63,19 @@
     display: none;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
-    flex-shrink: 0;
+    padding: 8px 16px;
+    background: #252536;
+    border-bottom: 1px solid #3d3d5c;
 }
 
 .cli-install-cmd {
     color: #a6e3a1;
     font-size: 11px;
     font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
-    background: #1e1e2e;
     padding: 3px 8px;
     border-radius: 4px;
-    max-width: 500px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 1;
+    overflow-x: auto;
     white-space: nowrap;
 }
 

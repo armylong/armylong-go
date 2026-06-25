@@ -304,14 +304,14 @@ class LongCli {
                     '<span class="cli-status-dot" id="cliStatusDot"></span>' +
                     '<span class="cli-status-text" id="cliStatusText">离线</span>' +
                     '<span class="cli-agent-info" id="cliAgentInfo"></span>' +
-                    '<div class="cli-install-bar" id="cliInstallBar">' +
-                        '<code class="cli-install-cmd" id="cliInstallCmd"></code>' +
-                        '<label class="cli-autostart-label">' +
-                            '<input type="checkbox" id="cliAutostartCheck" checked>' +
-                            '<span>自启动</span>' +
-                        '</label>' +
-                        '<button class="cli-copy-btn" id="cliCopyBtn">复制</button>' +
-                    '</div>' +
+                '</div>' +
+                '<div class="cli-install-bar" id="cliInstallBar">' +
+                    '<button class="cli-copy-btn" id="cliCopyBtn">复制</button>' +
+                    '<label class="cli-autostart-label">' +
+                        '<input type="checkbox" id="cliAutostartCheck" checked>' +
+                        '<span>自启动</span>' +
+                    '</label>' +
+                    '<code class="cli-install-cmd" id="cliInstallCmd"></code>' +
                 '</div>' +
                 '<div class="cli-terminal" id="cliTerminal"></div>' +
             '</div>';
@@ -378,7 +378,7 @@ class LongCli {
                 if (installBar) installBar.style.display = 'none';
                 break;
             case STATUS.OFFLINE:
-                text.textContent = '离线';
+                text.textContent = '离线 · 在系统终端中执行以下命令连接SHELL';
                 info.textContent = '';
                 if (installBar) {
                     installBar.style.display = 'flex';
