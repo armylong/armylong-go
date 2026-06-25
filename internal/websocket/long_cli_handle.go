@@ -168,25 +168,6 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}
 
-	// 连接时自动对比版本，落后则推更新
-	if agentInfo.Version != "" && agentInfo.Version != config.LongCliLatestVersion() {
-		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, config.LongCliLatestVersion())
-		agentManager := GetManager("long_cli_agent")
-		if agentManager != nil {
-			wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
-			agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-		}
-
-		// 推送 updating 状态给前端
-		if webManager != nil {
-			statusData := map[string]any{
-				"status": "updating",
-			}
-			statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
-			webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
-		}
-	}
-
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
 	manager := GetManager("long_cli_agent")
 	if manager == nil {
@@ -198,6 +179,22 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		manager.RemoveConn(userInfo.Uid, client)
 		_ = client.Close()
 	}()
+
+	// 连接即注册后，自动对比版本，落后则推更新（必须在AddConn之后，否则消息推不出去）
+	if agentInfo.Version != "" && agentInfo.Version != config.LongCliLatestVersion() {
+		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, config.LongCliLatestVersion())
+		wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
+		manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+
+		// 推送 updating 状态给前端
+		if webManager != nil {
+			statusData := map[string]any{
+				"status": "updating",
+			}
+			statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+			webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
+		}
+	}
 
 	// 读取循环：解析消息，按 type 路由
 	for {

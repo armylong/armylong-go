@@ -56,7 +56,7 @@ Agent 没有本地 token 或 token 失效时，通过浏览器授权获取 token
 3. 用户在浏览器登录
 4. 登录成功，服务端 302 跳转到 http://localhost:{port}/callback?token=xxx
 5. Agent 本地 HTTP 服务收到 token
-6. Agent 保存 token 到本地文件（~/.armylong/token）
+6. Agent 保存 token 到本地文件（~/.long-cli/token）
 7. 用 token 连接 WS
 ```
 

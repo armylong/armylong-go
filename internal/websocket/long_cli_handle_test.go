@@ -21,12 +21,16 @@ package websocket
 // 前端通知Agent更新
 // curl -H "Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI" -X POST http://localhost/long_cli/sendUpdate
 
-// version从哪取
-// go build -ldflags "-X main.version=$(git describe --tags)" -o agent
-// package main
-// 编译时通过 -ldflags 注入，未注入时默认 "dev"
-// var version = "dev"
-// fmt.Println("版本:", version)
-
 // 手动启动long-cli
 // ./long-cli -token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
+
+// 自动
+// # 带token（首次安装）
+// 不自启 curl -fsSL http://localhost/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
+// 自启动 curl -fsSL http://localhost/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --autostart --token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
+
+// # 不带token（Agent从本地文件读取或走浏览器授权）
+// curl -fsSL http://localhost/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash
+
+// 清空环境
+// launchctl unload ~/Library/LaunchAgents/com.long-cli.plist && rm -f ~/Library/LaunchAgents/com.long-cli.plist && rm -rf ~/.long-cli
