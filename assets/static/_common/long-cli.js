@@ -304,11 +304,59 @@ class LongCli {
                     '<span class="cli-status-dot" id="cliStatusDot"></span>' +
                     '<span class="cli-status-text" id="cliStatusText">离线</span>' +
                     '<span class="cli-agent-info" id="cliAgentInfo"></span>' +
+                    '<div class="cli-install-bar" id="cliInstallBar">' +
+                        '<code class="cli-install-cmd" id="cliInstallCmd"></code>' +
+                        '<label class="cli-autostart-label">' +
+                            '<input type="checkbox" id="cliAutostartCheck" checked>' +
+                            '<span>自启动</span>' +
+                        '</label>' +
+                        '<button class="cli-copy-btn" id="cliCopyBtn">复制</button>' +
+                    '</div>' +
                 '</div>' +
                 '<div class="cli-terminal" id="cliTerminal"></div>' +
             '</div>';
 
+        this._setupInstallBar();
         this._updateStatusBar();
+    }
+
+    // 设置安装命令栏事件
+    _setupInstallBar() {
+        const checkbox = this._container.querySelector('#cliAutostartCheck');
+        const copyBtn = this._container.querySelector('#cliCopyBtn');
+
+        checkbox.addEventListener('change', () => this._updateInstallCmd());
+
+        copyBtn.addEventListener('click', () => {
+            const cmd = this._buildInstallCmd(false);
+            navigator.clipboard.writeText(cmd).then(() => {
+                copyBtn.textContent = '已复制';
+                copyBtn.classList.add('copied');
+                setTimeout(() => {
+                    copyBtn.textContent = '复制';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        });
+    }
+
+    // 构建安装命令，masked=true 显示***，masked=false 用真实token（用于复制）
+    _buildInstallCmd(masked = true) {
+        const token = Auth.getToken() || '';
+        const displayToken = masked ? '***' : token;
+        const checkbox = this._container.querySelector('#cliAutostartCheck');
+        const autostart = checkbox ? checkbox.checked : true;
+        const autostartArg = autostart ? ' --autostart' : '';
+        const baseUrl = location.origin;
+        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s --${autostartArg} --token=${displayToken}`;
+    }
+
+    // 更新安装命令显示
+    _updateInstallCmd() {
+        const cmdEl = this._container.querySelector('#cliInstallCmd');
+        if (cmdEl) {
+            cmdEl.textContent = this._buildInstallCmd(true);
+        }
     }
 
     _updateStatusBar() {
@@ -317,6 +365,7 @@ class LongCli {
         const dot = this._container.querySelector('#cliStatusDot');
         const text = this._container.querySelector('#cliStatusText');
         const info = this._container.querySelector('#cliAgentInfo');
+        const installBar = this._container.querySelector('#cliInstallBar');
 
         if (!dot) return;
 
@@ -326,14 +375,20 @@ class LongCli {
             case STATUS.ONLINE:
                 text.textContent = '在线';
                 info.textContent = (this._agentInfo?.os || '') + '/' + (this._agentInfo?.arch || '') + '  v' + (this._agentInfo?.version || '');
+                if (installBar) installBar.style.display = 'none';
                 break;
             case STATUS.OFFLINE:
                 text.textContent = '离线';
                 info.textContent = '';
+                if (installBar) {
+                    installBar.style.display = 'flex';
+                    this._updateInstallCmd();
+                }
                 break;
             case STATUS.UPDATING:
                 text.textContent = '更新中';
                 info.textContent = '';
+                if (installBar) installBar.style.display = 'none';
                 break;
         }
     }

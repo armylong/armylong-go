@@ -152,8 +152,8 @@ Environment=TERM=xterm-256color
 WorkingDirectory=${HOME}
 Restart=always
 RestartSec=5
-StandardOutput=append:${INSTALL_DIR}/long-cli.log
-StandardError=append:${INSTALL_DIR}/long-cli.log
+StandardOutput=file:${INSTALL_DIR}/long-cli.log
+StandardError=file:${INSTALL_DIR}/long-cli.log
 
 [Install]
 WantedBy=default.target

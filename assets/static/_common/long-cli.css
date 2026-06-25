@@ -58,6 +58,65 @@
     margin-left: 4px;
 }
 
+/* 安装命令栏（离线时显示） */
+.cli-install-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.cli-install-cmd {
+    color: #a6e3a1;
+    font-size: 11px;
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    background: #1e1e2e;
+    padding: 3px 8px;
+    border-radius: 4px;
+    max-width: 500px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cli-autostart-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #ccc;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.cli-autostart-label input[type="checkbox"] {
+    accent-color: #89b4fa;
+    cursor: pointer;
+}
+
+.cli-copy-btn {
+    padding: 2px 10px;
+    font-size: 12px;
+    color: #e0e0e0;
+    background: #3d3d5c;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.cli-copy-btn:hover {
+    background: #4d4d6c;
+}
+
+.cli-copy-btn.copied {
+    background: #10b981;
+    color: #fff;
+}
+
 /* xterm.js 终端容器 */
 .cli-terminal {
     flex: 1;
