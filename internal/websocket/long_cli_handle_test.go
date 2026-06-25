@@ -1,0 +1,11 @@
+package websocket
+
+// npm install -g wscat
+// 连接(带token认证) wscat -c "ws://localhost/ws/long_cli_agent?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI"
+// 然后发送：
+// 注册客户端 {"type":"long_cli_register","data":{"os":"darwin","arch":"arm64","version":"1.0.0"}}
+// 输出内容 {"type":"long_cli_output","data":{"content":"hello"}}
+// 执行结果 {"type":"long_cli_result","data":{"exit_code":0,"output":"done"}}
+
+// 想看web接收的话
+// 连接(带token认证) wscat -c "ws://localhost/ws/long_cli_web?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI"
