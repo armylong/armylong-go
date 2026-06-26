@@ -113,7 +113,7 @@ export const Auth = {
             if (window.history.length > 1) {
                 window.history.back();
             } else {
-                window.location.href = '/';
+                window.close();
             }
             return false;
         }
