@@ -32,8 +32,8 @@ export const PERMISSION_ACCESS_MSG = {
 
 // 响应错误码
 export const RESPONSE_CODE = {
-    UNAUTHORIZED: -401,
-    FORBIDDEN: -403
+    UNAUTHORIZED: -401, // 未登录
+    FORBIDDEN: -403 // 无访问权限
 };
 
 // 认证与鉴权工具
