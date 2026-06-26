@@ -108,6 +108,8 @@ setup_launchd() {
         <string>en_US.UTF-8</string>
         <key>TERM</key>
         <string>xterm-256color</string>
+        <key>SHELL</key>
+        <string>${SHELL}</string>
     </dict>
     <key>WorkingDirectory</key>
     <string>${HOME}</string>
@@ -150,6 +152,7 @@ Environment=HOME=${HOME}
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 Environment=LANG=en_US.UTF-8
 Environment=TERM=xterm-256color
+Environment=SHELL=${SHELL}
 WorkingDirectory=${HOME}
 Restart=always
 RestartSec=5

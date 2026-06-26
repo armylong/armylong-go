@@ -34,3 +34,4 @@ package websocket
 
 // 删除自启动
 // launchctl unload ~/Library/LaunchAgents/com.long-cli.plist && rm -f ~/Library/LaunchAgents/com.long-cli.plist && rm -rf ~/.long-cli
+// systemctl --user disable long-cli && systemctl --user stop long-cli && rm -f ~/.config/systemd/user/long-cli.service && rm -rf ~/.long-cli
