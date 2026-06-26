@@ -22,7 +22,7 @@ package websocket
 // curl -H "Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI" -X POST http://localhost/long_cli/sendUpdate
 
 // 手动启动long-cli
-// ./long-cli -token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
+// ./long-cli agent -token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsIm5hbWUiOiLpmL_nsbPpvpkiLCJkZXZpY2VfdHlwZSI6IndlYiIsInVzZXJfcGVybWlzc2lvbiI6MiwiaXNzIjoiYXJteWxvbmciLCJleHAiOjE3ODI4MzE5NTUsImlhdCI6MTc4MjIyNzE1NX0.dYvGsmF7Q3SbWrraU6gM-KcM3c4q4eBlEVnyr1JSObI
 
 // 自动
 // # 带token（首次安装）
@@ -34,4 +34,7 @@ package websocket
 
 // 删除自启动
 // launchctl unload ~/Library/LaunchAgents/com.long-cli.plist && rm -f ~/Library/LaunchAgents/com.long-cli.plist && rm -rf ~/.long-cli
-// systemctl --user disable long-cli && systemctl --user stop long-cli && rm -f ~/.config/systemd/user/long-cli.service && rm -rf ~/.long-cli
+// systemctl --user disable com.long-cli && systemctl --user stop com.long-cli && rm -f ~/.config/systemd/user/com.long-cli.service && systemctl --user daemon-reload && rm -rf ~/.long-cli
+
+// 删除环境变量
+// rm -f /usr/local/bin/long-cli && PROFILE="" && case $SHELL in */zsh) PROFILE="$HOME/.zshrc" ;; */bash) PROFILE="$HOME/.bashrc" ;; *) PROFILE="$HOME/.profile" ;; esac && sed -i.bak '/# long-cli/d; /\.long-cli/d' "$PROFILE" && rm -f "${PROFILE}.bak"

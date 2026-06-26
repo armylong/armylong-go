@@ -1,8 +1,10 @@
-package main
+package long_cli
 
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"runtime"
 	"sync"
 	"time"
 
@@ -18,16 +20,16 @@ const (
 	heartbeatInterval  = 30 * time.Second // 心跳间隔
 )
 
-// WS消息结构
+// wsMessage WS消息结构
 type wsMessage struct {
 	Type string          `json:"type"`
 	Data json.RawMessage `json:"data"`
 }
 
-// 消息处理函数
+// messageHandler 消息处理函数
 type messageHandler func(data json.RawMessage)
 
-// Agent 客户端
+// Agent 龙的CLI Agent客户端
 type Agent struct {
 	server   string
 	token    string
@@ -43,7 +45,18 @@ type Agent struct {
 	reconnectAttempts int
 }
 
-// 注册消息处理函数
+// NewAgent 创建Agent实例
+func NewAgent(server, token string) *Agent {
+	return &Agent{
+		server:  server,
+		token:   token,
+		os:      runtime.GOOS,
+		arch:    runtime.GOARCH,
+		version: config.LongCliLatestVersion(),
+	}
+}
+
+// RegisterHandler 注册消息处理函数
 func (a *Agent) RegisterHandler(msgType string, handler messageHandler) {
 	if a.handlers == nil {
 		a.handlers = make(map[string]messageHandler)
@@ -51,8 +64,14 @@ func (a *Agent) RegisterHandler(msgType string, handler messageHandler) {
 	a.handlers[msgType] = handler
 }
 
-// 启动Agent，包含自动重连
+// Run 启动Agent，包含自动重连
 func (a *Agent) Run() {
+	// 注册消息处理函数
+	a.RegisterHandler(config.WsTypeLongCliCommand, a.handleCommand)
+	a.RegisterHandler(config.WsTypeLongCliShellInput, a.handleShellInput)
+	a.RegisterHandler(config.WsTypeLongCliResize, a.handleResize)
+	a.RegisterHandler(config.WsTypeLongCliUpdate, a.handleUpdate)
+
 	for {
 		err := a.connectAndServe()
 		if err != nil {
@@ -67,7 +86,7 @@ func (a *Agent) Run() {
 	}
 }
 
-// 连接并服务，返回断开原因
+// connectAndServe 连接并服务，返回断开原因
 func (a *Agent) connectAndServe() error {
 	url := fmt.Sprintf("ws://%s/ws/long_cli_agent?token=%s&os=%s&arch=%s&version=%s",
 		a.server, a.token, a.os, a.arch, a.version)
@@ -126,7 +145,7 @@ func (a *Agent) connectAndServe() error {
 	}
 }
 
-// 计算指数退避延迟：1s, 2s, 4s, 8s, 16s, 30s, 30s...
+// reconnectDelay 计算指数退避延迟：1s, 2s, 4s, 8s, 16s, 30s, 30s...
 func (a *Agent) reconnectDelay() time.Duration {
 	delay := reconnectBaseDelay
 	for i := 0; i < a.reconnectAttempts; i++ {
@@ -154,7 +173,7 @@ func (a *Agent) startHeartbeat(done <-chan struct{}) {
 	}
 }
 
-// 处理更新通知
+// handleUpdate 处理更新通知
 func (a *Agent) handleUpdate(_ json.RawMessage) {
 	fmt.Println("[agent] 收到更新通知，退出码42")
 	a.mu.Lock()
@@ -162,10 +181,10 @@ func (a *Agent) handleUpdate(_ json.RawMessage) {
 		a.conn.Close()
 	}
 	a.mu.Unlock()
-	osExit(ExitCodeUpdate)
+	os.Exit(ExitCodeUpdate)
 }
 
-// 启动持久shell
+// startShell 启动持久shell
 func (a *Agent) startShell() {
 	if a.shell != nil {
 		a.shell.Close()
@@ -189,7 +208,7 @@ func (a *Agent) startShell() {
 	fmt.Println("[agent] shell已启动")
 }
 
-// 发送WS消息（线程安全）
+// send 发送WS消息（线程安全）
 func (a *Agent) send(msgType string, data json.RawMessage) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -208,7 +227,7 @@ func (a *Agent) send(msgType string, data json.RawMessage) {
 	a.conn.WriteMessage(websocket.TextMessage, msgBytes)
 }
 
-// 发送实时输出（一次性命令模式，带msg_id）
+// sendOutput 发送实时输出（一次性命令模式，带msg_id）
 func (a *Agent) sendOutput(msgID string, content string) {
 	data, _ := json.Marshal(map[string]string{
 		"msg_id":  msgID,
@@ -217,7 +236,7 @@ func (a *Agent) sendOutput(msgID string, content string) {
 	a.send(config.WsTypeLongCliOutput, data)
 }
 
-// 发送实时输出（终端模式，base64编码的原始字节）
+// sendShellOutput 发送实时输出（终端模式，base64编码的原始字节）
 func (a *Agent) sendShellOutput(content string) {
 	data, _ := json.Marshal(map[string]string{
 		"content": content,
@@ -225,7 +244,7 @@ func (a *Agent) sendShellOutput(content string) {
 	a.send(config.WsTypeLongCliOutput, data)
 }
 
-// 发送执行结果
+// sendResult 发送执行结果
 func (a *Agent) sendResult(msgID string, exitCode int, output string) {
 	data, _ := json.Marshal(map[string]any{
 		"msg_id":    msgID,
@@ -233,4 +252,15 @@ func (a *Agent) sendResult(msgID string, exitCode int, output string) {
 		"output":    output,
 	})
 	a.send(config.WsTypeLongCliResult, data)
+}
+
+// RunAgent 启动Agent的入口函数
+func RunAgent(server, token string) {
+	if token == "" {
+		fmt.Println("缺少token参数，用法: long-cli agent --server localhost --token xxx")
+		os.Exit(1)
+	}
+
+	agent := NewAgent(server, token)
+	agent.Run()
 }

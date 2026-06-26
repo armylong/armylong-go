@@ -91,6 +91,7 @@ setup_launchd() {
     <array>
         <string>/bin/bash</string>
         <string>${BINARY_ABS}</string>
+        <string>agent</string>
         <string>--server=${WS_SERVER}</string>
         <string>--daemon</string>
     </array>
@@ -147,7 +148,7 @@ setup_systemd() {
 Description=龙的CLI Agent
 
 [Service]
-ExecStart=/bin/bash ${BINARY_ABS} --server=${WS_SERVER} --daemon
+ExecStart=/bin/bash ${BINARY_ABS} agent --server=${WS_SERVER} --daemon
 Environment=HOME=${HOME}
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 Environment=LANG=en_US.UTF-8
@@ -175,6 +176,31 @@ EOF
     fi
 }
 
+# 注册 long-cli 到 PATH：优先软链，失败则追加到 shell profile
+setup_path() {
+    # 优先尝试软链到 /usr/local/bin
+    if ln -sf "$BINARY_PATH" /usr/local/bin/long-cli 2>/dev/null; then
+        log "已创建软链 /usr/local/bin/long-cli"
+        return
+    fi
+
+    # 软链失败，追加到 shell profile
+    local PROFILE=""
+    case $SHELL in
+        */zsh)  PROFILE="$HOME/.zshrc" ;;
+        */bash) PROFILE="$HOME/.bashrc" ;;
+        *)      PROFILE="$HOME/.profile" ;;
+    esac
+
+    # 检查是否已存在，避免重复追加
+    if ! grep -q '\.long-cli' "$PROFILE" 2>/dev/null; then
+        echo '' >> "$PROFILE"
+        echo '# long-cli' >> "$PROFILE"
+        echo 'export PATH="$HOME/.long-cli:$PATH"' >> "$PROFILE"
+        log "已追加 PATH 到 $PROFILE（新终端生效）"
+    fi
+}
+
 # 注册系统自启服务
 setup_autostart() {
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -192,6 +218,9 @@ main() {
     if [ ! -f "$BINARY_PATH" ]; then
         download_agent || { log "下载失败，退出"; exit 1; }
     fi
+
+    # 注册 long-cli 到 PATH：优先软链，失败则追加到 shell profile
+    setup_path
 
     # Token 持久化：传入 --token 时保存到本地文件，启动 Agent 时从文件读取
     local TOKEN_PATH="$INSTALL_DIR/token"
@@ -221,7 +250,7 @@ main() {
     fi
 
     # 构建 Agent 参数
-    local AGENT_ARGS="-server=${WS_SERVER}"
+    local AGENT_ARGS="agent -server=${WS_SERVER}"
     [ -n "$TOKEN" ] && AGENT_ARGS="${AGENT_ARGS} -token=${TOKEN}"
 
     # 守护循环

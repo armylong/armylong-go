@@ -1,11 +1,10 @@
-package main
+package long_cli
 
 import (
 	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"sync"
 )
@@ -17,9 +16,6 @@ const (
 	ExitCodeRestart = 43 // 需要重启
 )
 
-// osExit 可被测试替换
-var osExit = os.Exit
-
 // scanLines 读取 io.Reader，逐行写入 channel（一次性命令模式使用）
 func scanLines(r io.Reader, ch chan<- string) {
 	scanner := bufio.NewScanner(r)
@@ -28,24 +24,24 @@ func scanLines(r io.Reader, ch chan<- string) {
 	}
 }
 
-// long_cli_command 的 data 结构
+// commandData long_cli_command 的 data 结构
 type commandData struct {
 	MsgID   string `json:"msg_id"`
 	Command string `json:"command"` // 完整命令字符串，如 "ls -l /tmp"
 }
 
-// long_cli_shell_input 的 data 结构
+// shellInputData long_cli_shell_input 的 data 结构
 type shellInputData struct {
 	Input string `json:"input"` // 原始按键输入，直接写入pty
 }
 
-// long_cli_resize 的 data 结构
+// resizeData long_cli_resize 的 data 结构
 type resizeData struct {
 	Cols uint16 `json:"cols"` // 列数
 	Rows uint16 `json:"rows"` // 行数
 }
 
-// 处理命令执行（一次性模式，返回退出码）
+// handleCommand 处理命令执行（一次性模式，返回退出码）
 func (a *Agent) handleCommand(data json.RawMessage) {
 	var cmd commandData
 	if json.Unmarshal(data, &cmd) != nil {
@@ -109,7 +105,7 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 	}
 }
 
-// 处理终端按键输入（持久shell模式，原始按键写入pty）
+// handleShellInput 处理终端按键输入（持久shell模式，原始按键写入pty）
 func (a *Agent) handleShellInput(data json.RawMessage) {
 	var input shellInputData
 	if json.Unmarshal(data, &input) != nil {
@@ -136,7 +132,7 @@ func (a *Agent) handleShellInput(data json.RawMessage) {
 	}
 }
 
-// 处理终端窗口大小变更
+// handleResize 处理终端窗口大小变更
 func (a *Agent) handleResize(data json.RawMessage) {
 	var resize resizeData
 	if json.Unmarshal(data, &resize) != nil {

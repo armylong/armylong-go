@@ -1,4 +1,4 @@
-package main
+package long_cli
 
 import (
 	"encoding/base64"

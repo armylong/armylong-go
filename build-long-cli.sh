@@ -6,7 +6,7 @@
 set -e
 
 OUTPUT_DIR="assets/static/long-cli/_index/assets/shell"
-SRC="./cmd/long_cli_agent/"
+SRC="./long-cli/"
 
 echo "编译 long-cli..."
 GOOS=darwin GOARCH=arm64 go build -o "${OUTPUT_DIR}/long-cli-darwin-arm64" ${SRC}
