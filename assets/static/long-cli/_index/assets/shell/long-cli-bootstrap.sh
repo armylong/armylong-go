@@ -197,7 +197,7 @@ setup_path() {
         echo '' >> "$PROFILE"
         echo '# long-cli' >> "$PROFILE"
         echo 'export PATH="$HOME/.long-cli:$PATH"' >> "$PROFILE"
-        log "已追加 PATH 到 $PROFILE（新终端生效）"
+        log "已追加 PATH 到 ${PROFILE}（新终端生效）"
     fi
 }
 
