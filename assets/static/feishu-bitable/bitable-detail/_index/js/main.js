@@ -1,4 +1,4 @@
-import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 import { showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from '../../../_index/js/sidebar.js';
@@ -21,10 +21,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         requireLogin(function() { location.reload(); }, { closable: false });
         return;
     }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
-        return;
-    }
-
     currentAppToken = new URLSearchParams(window.location.search).get('app_token') || '';
     if (!currentAppToken) {
         renderError('缺少参数', 'URL中未找到 app_token 参数，请从管理页进入。');

@@ -1,4 +1,4 @@
-import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 
@@ -15,9 +15,6 @@ const backBtnEl = document.getElementById('backToManageBtn');
 document.addEventListener('DOMContentLoaded', () => {
     if (!Auth.isAuthenticated()) {
         requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
         return;
     }
     handleCallback();

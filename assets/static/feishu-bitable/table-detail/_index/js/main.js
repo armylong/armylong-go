@@ -1,4 +1,4 @@
-import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
@@ -585,10 +585,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         requireLogin(function() { location.reload(); }, { closable: false });
         return;
     }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
-        return;
-    }
-
     const params = new URLSearchParams(window.location.search);
     currentAppToken = params.get('app_token') || '';
     currentTableId = params.get('table_id') || '';

@@ -1,4 +1,4 @@
-import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from './sidebar.js';
@@ -35,9 +35,6 @@ document.addEventListener('DOMContentLoaded', () => {
     currentStep = getStepFromUrl();
     if (!Auth.isAuthenticated()) {
         requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
         return;
     }
     bindFeishuAuthMessage();

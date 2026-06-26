@@ -69,19 +69,28 @@ func RegisterRouters(engine *gin.Engine) {
 	engine.GET("/ws/long_cli_agent", ws.LongCliHandleAgentWebSocket)
 	// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ WebSocket ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
 
-	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 后端接口 ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 后端接口(应用商店可以升级权限<但是不能降级权限>) ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
 	engine.Any(`/`, homepage)
 
 	engine.NoRoute(func(ctx *gin.Context) {
 		ctx.JSON(http.StatusNotFound, longgin.ErrorWithContext(ctx, errors.New("not found"), longgin.CodeNotFound))
 	})
 
-	// ==================== 无需登录 ====================
-	authGroup := engine.Group("/auth")
-	longgin.RegisterJsonController(authGroup, &userController.AuthController{})
+	// ==================== 仅超级管理员 ====================
+	superAdminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireSuperAdmin)
 
-	apiCatcherRoot := engine.Group("/api_catcher")
-	longgin.RegisterJsonController(apiCatcherRoot, &apiCatcherController.ApiCatcherController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/monitor"), &monitorController.MonitorController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/sqlite_long"), &sqlite_long.SqliteLongController{})
+	longgin.RegisterJsonController(superAdminGroup.Group("/settings"), &settings.SettingsController{})
+
+	// ==================== 管理员及以上 ====================
+	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
+
+	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
+	longgin.RegisterJsonController(adminGroup.Group("/business_area"), &ppzController.BusinessAreaController{})
+	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})
+	longgin.RegisterJsonController(adminGroup.Group("/business_area_ext"), &ppzController.BusinessAreaControllerExt{})
+	longgin.RegisterJsonController(adminGroup.Group("/user_management"), &userController.UserManagementController{})
 
 	// ==================== 登录即可访问 ====================
 	publicGroup := engine.Group("", middlewares.Middleware)
@@ -101,27 +110,19 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(publicGroup.Group("/long_chat/friend"), &longChatController.FriendController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_chat/member"), &longChatController.MemberController{})
 	longgin.RegisterJsonController(publicGroup.Group("/long_cli"), &longCliController.LongCliController{})
+	longgin.RegisterJsonController(publicGroup.Group("/feishu_config"), &feishuController.FeishuConfigController{})
+	longgin.RegisterJsonController(publicGroup.Group("/feishu_bitable_config"), &feishuController.FeishuBitableConfigController{})
+	longgin.RegisterJsonController(publicGroup.Group("/feishu"), &feishuController.FeishuController{})
+	longgin.RegisterJsonController(publicGroup.Group("/github_config"), &githubController.GithubConfigController{})
+	longgin.RegisterJsonController(publicGroup.Group("/github"), &githubController.GithubController{})
 
-	// ==================== 管理员及以上 ====================
-	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
+	// ==================== 无需登录 ====================
+	authGroup := engine.Group("/auth")
+	longgin.RegisterJsonController(authGroup, &userController.AuthController{})
 
-	longgin.RegisterJsonController(adminGroup.Group("/feishu_config"), &feishuController.FeishuConfigController{})
-	longgin.RegisterJsonController(adminGroup.Group("/feishu_bitable_config"), &feishuController.FeishuBitableConfigController{})
-	longgin.RegisterJsonController(adminGroup.Group("/feishu"), &feishuController.FeishuController{})
-	longgin.RegisterJsonController(adminGroup.Group("/github_config"), &githubController.GithubConfigController{})
-	longgin.RegisterJsonController(adminGroup.Group("/github"), &githubController.GithubController{})
-	longgin.RegisterJsonController(adminGroup.Group("/ppz_admin"), &ppzController.PpzAdminController{})
-	longgin.RegisterJsonController(adminGroup.Group("/business_area"), &ppzController.BusinessAreaController{})
-	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})
-	longgin.RegisterJsonController(adminGroup.Group("/business_area_ext"), &ppzController.BusinessAreaControllerExt{})
-	longgin.RegisterJsonController(adminGroup.Group("/user_management"), &userController.UserManagementController{})
+	apiCatcherRoot := engine.Group("/api_catcher")
+	longgin.RegisterJsonController(apiCatcherRoot, &apiCatcherController.ApiCatcherController{})
 
-	// ==================== 仅超级管理员 ====================
-	superAdminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireSuperAdmin)
-
-	longgin.RegisterJsonController(superAdminGroup.Group("/monitor"), &monitorController.MonitorController{})
-	longgin.RegisterJsonController(superAdminGroup.Group("/sqlite_long"), &sqlite_long.SqliteLongController{})
-	longgin.RegisterJsonController(superAdminGroup.Group("/settings"), &settings.SettingsController{})
 }
 
 // ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ 后端接口 ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑

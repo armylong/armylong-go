@@ -13,9 +13,6 @@ document.addEventListener('DOMContentLoaded', () => {
         requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) {
-        return;
-    }
     loadStats();
     loadUserList(1);
 });

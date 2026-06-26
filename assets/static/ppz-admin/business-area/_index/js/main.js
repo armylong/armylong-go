@@ -1,4 +1,4 @@
-import { Auth, PERMISSION } from '/static/_common/auth.js';
+import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { renderSidebar } from '/static/_common/sidebar.js';
 import { requireLogin } from '/static/_common/login-modal.js';
@@ -15,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
         requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
-    if (!Auth.requirePermission(PERMISSION.ADMIN)) return;
     renderSidebar();
     loadAreaList(1);
 });
