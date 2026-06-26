@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 import { renderTabNav } from '/static/long-chat/_common/tab-nav.js';
 import { ws, WS_STATUS, WS_PATH } from '/static/_common/ws.js';
 
@@ -171,8 +170,9 @@ function setupEventListeners() {
     });
 
     // 添加按钮
-    document.getElementById('btnAdd').addEventListener('click', () => {
+    document.getElementById('btnAdd').addEventListener('click', async () => {
         if (!Auth.isAuthenticated()) {
+            const { requireLogin } = await import('/static/_common/login-modal.js');
             requireLogin(() => { document.getElementById('addModal').classList.add('show'); });
             return;
         }
@@ -201,8 +201,9 @@ function setupEventListeners() {
     });
 
     // 搜索弹窗
-    document.getElementById('btnSearch').addEventListener('click', () => {
+    document.getElementById('btnSearch').addEventListener('click', async () => {
         if (!Auth.isAuthenticated()) {
+            const { requireLogin } = await import('/static/_common/login-modal.js');
             requireLogin(() => { document.getElementById('searchModal').classList.add('show'); });
             return;
         }

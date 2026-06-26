@@ -1,6 +1,5 @@
 import { Auth, PERMISSION, PERMISSION_NAMES } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/user_management';
 let currentPage = 1;
@@ -9,10 +8,6 @@ let totalUsers = 0;
 const myPermission = Auth.getUserPermission();
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     loadStats();
     loadUserList(1);
 });

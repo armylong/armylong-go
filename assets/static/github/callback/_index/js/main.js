@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/github_config';
 const GITHUB_AUTH_MESSAGE_TYPE = 'github_auth_result';
@@ -13,10 +12,6 @@ const descEl = document.getElementById('callbackDesc');
 const backBtnEl = document.getElementById('backToManageBtn');
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
     handleCallback();
 });
 

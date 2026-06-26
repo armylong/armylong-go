@@ -2,7 +2,6 @@ import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { getUrlParam } from '/static/ppz-m/_index/js/utils.js';
 import { LicensePlateKeyboard } from '/static/ppz-m/_common/license-plate-keyboard.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 let isEditMode = false;
 let currentAuditId = null;
@@ -12,7 +11,6 @@ let licensePlateKeyboard = null;
 // 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 

@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/sqlite_long';
 let currentTable = '';
@@ -18,10 +17,6 @@ let editingRowData = null;
 let inlineEditingCell = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     initEventListeners();
     loadOverview();
     loadTableList();

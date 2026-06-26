@@ -4,12 +4,6 @@ const API_BASE = 'http://localhost/yangfen';
 
 // 初始化页面
 async function init() {
-    if (!Auth.getToken()) {
-        alert('请先登录');
-        window.close();
-        return;
-    }
-
     const user = await Auth.getUserInfo();
     if (user && user.uid) {
         document.getElementById('uidDisplay').textContent = user.uid;

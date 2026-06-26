@@ -1,7 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { renderSidebar } from '/static/_common/sidebar.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/business_area';
 let currentPage = 1;
@@ -11,10 +10,6 @@ let currentStatusFilter = 0;
 let currentKeyword = '';
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     renderSidebar();
     loadAreaList(1);
 });

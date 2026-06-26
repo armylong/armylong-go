@@ -1,7 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { renderSidebar } from '/static/_common/sidebar.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const ROUTE_API_BASE = '/business_route';
 const AREA_API_BASE = '/business_area_ext';
@@ -14,10 +13,6 @@ let editingRouteId = 0;
 let activeAreas = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     renderSidebar();
     loadRouteList(1);
 });

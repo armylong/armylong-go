@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/monitor';
 const REFRESH_INTERVAL = 10000;
@@ -1204,10 +1203,6 @@ function startAutoRefresh() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     initCharts();
     refreshCurrentPage();
     startAutoRefresh();

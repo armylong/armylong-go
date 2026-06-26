@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { getCachedRemoteTables, buildFeishuProxyRequest } from '../../../_index/js/feishu-api.js';
 import { renderCellValue, renderAttachmentCards, renderPersonCards, getPlainTextFromCellValue, normalizeCellValueForDisplay, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
@@ -581,10 +580,6 @@ function shouldContainOverlayWheel(event) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
     const params = new URLSearchParams(window.location.search);
     currentAppToken = params.get('app_token') || '';
     currentTableId = params.get('table_id') || '';

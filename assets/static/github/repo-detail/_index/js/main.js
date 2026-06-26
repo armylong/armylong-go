@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from '/static/github/_index/js/sidebar.js';
 import { fetchRepoDetail, fetchRepoContent, fetchRepoLanguages, getCachedAuth, fetchGhConfig, deleteRepo } from '/static/github/_index/js/github-api.js';
 
@@ -12,10 +11,6 @@ let currentRepo = null;
 let currentLanguages = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
     loadRepoDetail();
 });
 

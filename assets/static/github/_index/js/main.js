@@ -1,6 +1,5 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 import { renderSidebar, refreshSidebar } from './sidebar.js';
 import { fetchGhConfig, getCachedAuth, getCachedUserRepos, fetchUserRepos, clearGithubCache, createRepo } from './github-api.js';
 
@@ -27,10 +26,6 @@ let completeCountdownTimer = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     currentStep = getStepFromUrl();
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: false });
-        return;
-    }
     bindGithubAuthMessage();
     bindImagePreviewKeyboard();
     window._githubSidebar.showAddRepoModal = showAddRepoModal;

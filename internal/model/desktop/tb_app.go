@@ -107,6 +107,16 @@ func (m *tbAppModel) GetByAppName(appName string) (*TbApp, error) {
 	return &app, nil
 }
 
+// 根据URL路径获取应用
+func (m *tbAppModel) GetByUrl(url string) (*TbApp, error) {
+	var app TbApp
+	err := sqlite.DB.FindOne(m.TableName(), &app, "url = ?", url)
+	if err != nil {
+		return nil, err
+	}
+	return &app, nil
+}
+
 func (m *tbAppModel) ListByPermission(userPermission int) ([]*TbApp, error) {
 	var apps []*TbApp
 	var err error

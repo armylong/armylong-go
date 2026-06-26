@@ -1,7 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { getReviewStatusConfig } from '/static/ppz-m/_index/js/utils.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 let myCars = [];
 let currentCarouselIndex = 0;
@@ -10,7 +9,6 @@ let carouselInterval = null;
 // 初始化页面
 function initPage() {
     if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
     loadMyCars();
@@ -19,7 +17,6 @@ function initPage() {
 // 加载我的车辆列表
 async function loadMyCars() {
     if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
     

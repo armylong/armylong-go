@@ -182,7 +182,7 @@ export const Auth = {
             if (window.history.length > 1) {
                 window.history.back();
             } else {
-                window.location.href = '/';
+                window.close();
             }
             throw new Error(result.message || '无访问权限');
         }
@@ -213,5 +213,48 @@ export const Auth = {
         } catch (e) {
             return null;
         }
+    },
+
+    // 从当前URL提取应用标识，如 /static/feishu-bitable/ → feishu-bitable
+    _getAppUrlFromPath() {
+        const match = window.location.pathname.match(/^\/static\/([^/]+)/);
+        return match ? match[1] : '';
+    },
+
+    // 动态加载登录弹窗CSS
+    _ensureLoginModalCss() {
+        if (!document.querySelector('link[href="/static/_common/login-modal.css"]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = '/static/_common/login-modal.css';
+            document.head.appendChild(link);
+        }
+    },
+
+    // 校验当前用户是否有权限访问当前应用
+    // 后端返回-403时，fetchApi会自动弹窗提示并回退/关闭页面
+    async requireAppPermission() {
+        const appUrl = this._getAppUrlFromPath();
+        if (!appUrl) return true;
+        try {
+            await this.fetchApi('/session_data', 'checkAppPermission', { url: appUrl });
+            return true;
+        } catch (e) {
+            return false;
+        }
     }
 };
+
+// 自动鉴权：引用auth.js即自动执行
+// 未登录 → 弹登录框，登录后刷新页面
+// 已登录 → 校验app权限，权限不足则提示并关闭页面
+(function() {
+    if (!Auth.isAuthenticated()) {
+        Auth._ensureLoginModalCss();
+        import('/static/_common/login-modal.js').then(function(mod) {
+            mod.requireLogin(function() { location.reload(); }, { closable: false });
+        });
+    } else {
+        Auth.requireAppPermission();
+    }
+})();

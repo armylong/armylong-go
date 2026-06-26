@@ -1,7 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showLoading, hideLoading, showToast, escapeHtml } from '/static/_common/ui.js';
 import { renderSidebar } from '/static/_common/sidebar.js';
-import { requireLogin } from '/static/_common/login-modal.js';
 
 const API_BASE = '/ppz_admin';
 let currentAuditPage = 1;
@@ -16,10 +15,6 @@ let currentFilters = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
-        return;
-    }
     renderSidebar();
     loadOverview();
     loadAuditList(1);

@@ -2,7 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 import { renderTabNav, checkIsDriver } from '/static/ppz-m/_common/tab-nav.js';
-import { logout as commonLogout, requireLogin } from '/static/_common/login-modal.js';
+import { logout as commonLogout } from '/static/_common/login-modal.js';
 
 let currentUser = null;
 let isCertifiedDriver = false;
@@ -13,7 +13,6 @@ async function initPage() {
 
     if (!Auth.isAuthenticated()) {
         renderTabNav('profile', false);
-        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 
@@ -32,7 +31,6 @@ function setupEventListeners() {
 // 加载用户信息
 async function loadUserInfo() {
     if (!Auth.isAuthenticated()) {
-        requireLogin(function() { location.reload(); }, { closable: true });
         return;
     }
 
