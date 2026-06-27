@@ -370,7 +370,7 @@ class LongCli {
         const autostartArg = autostart ? ' --autostart' : '';
         const baseUrl = location.origin;
         const server = location.host;
-        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --server=${server}${autostartArg} --token=${displayToken}`;
+        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --server=${server} --cdn=${baseUrl}/static/long-cli/_index/assets/shell${autostartArg} --token=${displayToken}`;
     }
 
     // 更新安装命令显示

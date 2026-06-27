@@ -22,14 +22,18 @@ parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
             --server=*)    WS_SERVER="${1#*=}"; shift ;;
+            --cdn=*)       CDN_BASE="${1#*=}"; shift ;;
             --token=*)     TOKEN="${1#*=}"; shift ;;
             --daemon)      DAEMON_MODE=true; shift ;;
             --autostart)   AUTOSTART=true; shift ;;
             *) shift ;;
         esac
     done
-    # 根据服务器地址推导下载地址
-    DOWNLOAD_BASE="http://${WS_SERVER}/static/long-cli/_index/assets/shell"
+    # 不传cdn时，用server拼接
+    if [ -z "$CDN_BASE" ]; then
+        CDN_BASE="http://${WS_SERVER}/static/long-cli/_index/assets/shell"
+    fi
+    DOWNLOAD_BASE="$CDN_BASE"
 }
 
 detect_platform() {
@@ -96,6 +100,7 @@ setup_launchd() {
         <string>${BINARY_ABS}</string>
         <string>agent</string>
         <string>--server=${WS_SERVER}</string>
+        <string>--cdn=${CDN_BASE}</string>
         <string>--daemon</string>
     </array>
     <key>RunAtLoad</key>
@@ -151,7 +156,7 @@ setup_systemd() {
 Description=龙的CLI Agent
 
 [Service]
-ExecStart=/bin/bash ${BINARY_ABS} agent --server=${WS_SERVER} --daemon
+ExecStart=/bin/bash ${BINARY_ABS} agent --server=${WS_SERVER} --cdn=${CDN_BASE} --daemon
 Environment=HOME=${HOME}
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 Environment=LANG=en_US.UTF-8
@@ -238,9 +243,7 @@ main() {
     # 首次安装且启用自启：下载 Bootstrap + 注册自启（成功则退出，由系统服务接管；失败则继续守护循环作为兜底）
     # daemon 模式（系统服务启动）或 --no-autostart：跳过自启注册，直接进入守护循环
     if [ "$DAEMON_MODE" = false ] && [ "$AUTOSTART" = true ]; then
-        if [ ! -f "$BOOTSTRAP_PATH" ]; then
-            download_bootstrap || log "Bootstrap 下载失败，跳过自启注册"
-        fi
+        download_bootstrap || log "Bootstrap 下载失败，跳过自启注册"
 
         if [ -f "$BOOTSTRAP_PATH" ]; then
             if setup_autostart; then
