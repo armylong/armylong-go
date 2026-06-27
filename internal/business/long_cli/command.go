@@ -7,6 +7,7 @@ import (
 	"io"
 	"os/exec"
 	"sync"
+	"time"
 )
 
 // 退出码约定
@@ -45,14 +46,15 @@ type resizeData struct {
 func (a *Agent) handleCommand(data json.RawMessage) {
 	var cmd commandData
 	if json.Unmarshal(data, &cmd) != nil {
-		fmt.Printf("[agent] 无效的命令数据: %s\n", string(data))
+		fmt.Printf("%s: [agent] 无效的命令数据: %s\n", time.Now().Format(time.DateTime), string(data))
 		return
 	}
 
-	fmt.Printf("[agent] 执行命令: %s (msg_id=%s)\n", cmd.Command, cmd.MsgID)
+	fmt.Printf("%s: [agent] 执行命令: %s (msg_id=%s)\n", time.Now().Format(time.DateTime), cmd.Command, cmd.MsgID)
 
 	// 通过shell执行，支持alias、管道、重定向等
 	cmdExec := exec.Command("bash", "-c", cmd.Command)
+	fmt.Printf("%s: [agent] 执行命令: %s\n", time.Now().Format(time.DateTime), cmd.Command)
 
 	// 获取输出管道
 	stdout, _ := cmdExec.StdoutPipe()
@@ -61,6 +63,7 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 	if err := cmdExec.Start(); err != nil {
 		// 启动失败，发送结果
 		a.sendResult(cmd.MsgID, 1, err.Error())
+		fmt.Printf("%s: [agent] 启动失败: %v\n", time.Now().Format(time.DateTime), err)
 		return
 	}
 
@@ -127,8 +130,9 @@ func (a *Agent) handleShellInput(data json.RawMessage) {
 		input.Input = "\r"
 	}
 
+	// 写入shell输入
 	if err := a.shell.WriteInput(input.Input); err != nil {
-		fmt.Printf("[agent] shell写入失败: %v\n", err)
+		fmt.Printf("%s: [agent] shell写入失败: %v\n", time.Now().Format(time.DateTime), err)
 	}
 }
 
@@ -136,7 +140,7 @@ func (a *Agent) handleShellInput(data json.RawMessage) {
 func (a *Agent) handleResize(data json.RawMessage) {
 	var resize resizeData
 	if json.Unmarshal(data, &resize) != nil {
-		fmt.Printf("[agent] 无效的resize数据: %s\n", string(data))
+		fmt.Printf("%s: [agent] 无效的resize数据: %s\n", time.Now().Format(time.DateTime), string(data))
 		return
 	}
 

@@ -77,10 +77,9 @@ func getAgentBinaryMD5(osName, arch string) string {
 
 // AgentInfo 记录在线Agent的信息
 type AgentInfo struct {
-	Os              string    `json:"os"`
-	Arch            string    `json:"arch"`
-	Version         string    `json:"version"`
-	LastCheckUpdate time.Time `json:"-"` // 上次检查更新的时间
+	Os      string `json:"os"`
+	Arch    string `json:"arch"`
+	Version string `json:"version"`
 }
 
 // agentRegistry 在线Agent注册表，uid -> AgentInfo
@@ -219,10 +218,9 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 	// 从query参数读取Agent信息，连接即注册
 	agentInfo := &AgentInfo{
-		Os:              ctx.Query("os"),
-		Arch:            ctx.Query("arch"),
-		Version:         ctx.Query("version"),
-		LastCheckUpdate: time.Now(),
+		Os:      ctx.Query("os"),
+		Arch:    ctx.Query("arch"),
+		Version: ctx.Query("version"),
 	}
 	SetAgent(userInfo.Uid, agentInfo)
 	fmt.Printf("[long_cli_agent] connected: uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, agentInfo.Os, agentInfo.Arch, agentInfo.Version)
@@ -252,25 +250,25 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	// 连接即注册后，自动对比MD5，不一致则推更新（必须在AddConn之后，否则消息推不出去）
-	latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
-	if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
-		wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
-		manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-
-		// 推送 updating 状态给前端
-		if webManager != nil {
-			statusData := map[string]any{
-				"status": "updating",
-			}
-			statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
-			webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
-		}
-	}
-
 	// 读取循环：解析消息，按 type 路由
 	for {
+		// 检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
+		latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
+		if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
+			fmt.Printf("[long_cli_agent] 发现版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
+			wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
+			manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+
+			// 推送 updating 状态给前端
+			if webManager != nil {
+				statusData := map[string]any{
+					"status": "updating",
+				}
+				statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+				webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
+			}
+		}
+
 		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 		_, msgBytes, err := conn.ReadMessage()
 		if err != nil {
@@ -306,25 +304,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			}
 
 		case "ping":
-			// Agent心跳，检查是否需要更新
-			if time.Since(agentInfo.LastCheckUpdate) >= updateCheckInterval {
-				agentInfo.LastCheckUpdate = time.Now()
-				latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
-				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-					fmt.Printf("[long_cli_agent] 定时检查发现版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
-					wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
-					manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-
-					// 推送 updating 状态给前端
-					if webManager != nil {
-						statusData := map[string]any{
-							"status": "updating",
-						}
-						statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
-						webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
-					}
-				}
-			}
+			// Agent心跳，保活
 
 		default:
 			fmt.Printf("[long_cli_agent] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)
