@@ -261,12 +261,18 @@ main() {
 
     # 守护循环
     local UPDATE_RETRIES=0
+    local AGENT_START_TIME=0
     while true; do
+        AGENT_START_TIME=$(date +%s)
         local EXIT_CODE=0
         "$BINARY_PATH" $AGENT_ARGS || EXIT_CODE=$?
         case $EXIT_CODE in
             0)  log "Agent 正常退出"; break ;;
-            42) UPDATE_RETRIES=$((UPDATE_RETRIES + 1))
+            42) # 运行超过30秒说明上次更新已成功，重置计数器
+                if [ $(($(date +%s) - AGENT_START_TIME)) -gt 30 ]; then
+                    UPDATE_RETRIES=0
+                fi
+                UPDATE_RETRIES=$((UPDATE_RETRIES + 1))
                 if [ $UPDATE_RETRIES -ge 3 ]; then
                     log "连续3次更新后仍需更新，新版本可能尚未部署，1分钟后重试"
                     sleep 60
