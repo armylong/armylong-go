@@ -28,4 +28,4 @@ const (
 )
 
 // LongCliCDNBaseURL Agent二进制CDN基础路径
-var LongCliCDNBaseURL = "http://192.168.1.22/static/long-cli/_index/assets/shell/"
+var LongCliCDNBaseURL = "http://localhost/static/long-cli/_index/assets/shell/"
