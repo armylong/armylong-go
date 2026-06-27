@@ -190,7 +190,7 @@ func (a *Agent) startHeartbeat(done <-chan struct{}) {
 			return
 		case <-ticker.C:
 			a.send("ping", nil)
-			fmt.Printf("[%s] [agent] 发送心跳\n", time.Now().Format(time.DateTime))
+			// fmt.Printf("[%s] [agent] 发送心跳\n", time.Now().Format(time.DateTime))
 		}
 	}
 }
