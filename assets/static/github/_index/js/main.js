@@ -254,6 +254,7 @@ function renderStep3(content) {
 
     content.innerHTML = `
         <div class="step-content-title">授权GitHub访问权限</div>
+        <div style="color: red; font-size: 13px; margin-top: 4px;">github网络在国内受限, 如果打不开授权页面, 请稍等10分钟后重试</div>
         <div class="step-content-desc">${reason}</div>
         <div class="auth-link-box">
             <button class="btn-auth" type="button" onclick="openGithubAuth()">🔑 前往授权</button>
