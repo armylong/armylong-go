@@ -9,7 +9,7 @@ HTTP_PORT=${1:-80}
 set -e
 
 # kill[SIGTERM]等待优雅退出, 切记不能kill -9[SIGKILL]
-cd /Users/zhangzelong/code/armylong-go \
+cd /Users/zhangzelong/code/armylong-go/ \
 && GOOS=linux GOARCH=amd64 go build -o /tmp/app \
 && ssh ubt "lsof -ti:$HTTP_PORT | xargs --no-run-if-empty kill 2>/dev/null; sleep 2" \
 && scp /tmp/app ubt:~ \
