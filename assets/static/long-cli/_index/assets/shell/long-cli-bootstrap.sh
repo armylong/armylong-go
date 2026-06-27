@@ -16,7 +16,7 @@ DAEMON_MODE=false
 AUTOSTART=false
 SERVICE_ID="com.long-cli"
 
-log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [bootstrap] $1"; }
 
 parse_args() {
     while [[ $# -gt 0 ]]; do

@@ -62,14 +62,14 @@ func NewAgent(server, token string) *Agent {
 func calcSelfMD5() string {
 	exePath, err := os.Executable()
 	if err != nil {
-		fmt.Printf("%s: [agent] 获取自身路径失败: %v\n", time.Now().Format(time.DateTime), err)
+		fmt.Printf("[%s] [agent] 获取自身路径失败: %v\n", time.Now().Format(time.DateTime), err)
 		return ""
 	}
 
 	data, err := os.ReadFile(exePath)
 	// 为读取自身二进制失败日志添加时间戳格式化
 	if err != nil {
-		fmt.Printf("%s: [agent] 读取自身二进制失败: %v\n", time.Now().Format(time.DateTime), err)
+		fmt.Printf("[%s] [agent] 读取自身二进制失败: %v\n", time.Now().Format(time.DateTime), err)
 		return ""
 	}
 
@@ -96,7 +96,7 @@ func (a *Agent) Run() {
 	for {
 		err := a.connectAndServe()
 		if err != nil {
-			fmt.Printf("%s: [agent] 连接断开: %v\n", time.Now().Format(time.DateTime), err)
+			fmt.Printf("[%s] [agent] 连接断开: %v\n", time.Now().Format(time.DateTime), err)
 		}
 
 		// 指数退避重连
@@ -112,7 +112,7 @@ func (a *Agent) connectAndServe() error {
 	url := fmt.Sprintf("ws://%s/ws/long_cli_agent?token=%s&os=%s&arch=%s&version=%s",
 		a.server, a.token, a.os, a.arch, a.version)
 
-	fmt.Printf("%s: [agent] 连接 %s (os=%s arch=%s version=%s)\n", time.Now().Format(time.DateTime), a.server, a.os, a.arch, a.version)
+	fmt.Printf("[%s] [agent] 连接 %s (os=%s arch=%s version=%s)\n", time.Now().Format(time.DateTime), a.server, a.os, a.arch, a.version)
 
 	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
 	if err != nil {
@@ -125,7 +125,7 @@ func (a *Agent) connectAndServe() error {
 
 	// 连接成功，重置重连计数
 	a.reconnectAttempts = 0
-	fmt.Printf("%s: [agent] 已连接，等待命令...\n", time.Now().Format(time.DateTime))
+	fmt.Printf("[%s] [agent] 已连接，等待命令...\n", time.Now().Format(time.DateTime))
 
 	// 启动心跳
 	done := make(chan struct{})
@@ -161,7 +161,7 @@ func (a *Agent) connectAndServe() error {
 		if handler, ok := a.handlers[msg.Type]; ok {
 			handler(msg.Data)
 		} else {
-			fmt.Printf("%s: [agent] 未知消息类型: %s\n", time.Now().Format(time.DateTime), msg.Type)
+			fmt.Printf("[%s] [agent] 未知消息类型: %s\n", time.Now().Format(time.DateTime), msg.Type)
 		}
 	}
 }
@@ -190,14 +190,14 @@ func (a *Agent) startHeartbeat(done <-chan struct{}) {
 			return
 		case <-ticker.C:
 			a.send("ping", nil)
-			fmt.Printf("%s: [agent] 发送心跳\n", time.Now().Format(time.DateTime))
+			fmt.Printf("[%s] [agent] 发送心跳\n", time.Now().Format(time.DateTime))
 		}
 	}
 }
 
 // handleUpdate 处理更新通知
 func (a *Agent) handleUpdate(_ json.RawMessage) {
-	fmt.Printf("%s: [agent] 收到更新通知，退出码42\n", time.Now().Format(time.DateTime))
+	fmt.Printf("[%s] [agent] 收到更新通知，退出码42\n", time.Now().Format(time.DateTime))
 	a.mu.Lock()
 	if a.conn != nil {
 		a.conn.Close()
@@ -218,16 +218,16 @@ func (a *Agent) startShell() {
 		},
 		func() {
 			// shell退出，重启
-			fmt.Printf("%s: [agent] shell已退出，正在重启...\n", time.Now().Format(time.DateTime))
+			fmt.Printf("[%s] [agent] shell已退出，正在重启...\n", time.Now().Format(time.DateTime))
 			a.startShell()
 		},
 	)
 	if err != nil {
-		fmt.Printf("%s: [agent] 启动shell失败: %v\n", time.Now().Format(time.DateTime), err)
+		fmt.Printf("[%s] [agent] 启动shell失败: %v\n", time.Now().Format(time.DateTime), err)
 		return
 	}
 	a.shell = shell
-	fmt.Printf("%s: [agent] shell已启动\n", time.Now().Format(time.DateTime))
+	fmt.Printf("[%s] [agent] shell已启动\n", time.Now().Format(time.DateTime))
 }
 
 // send 发送WS消息（线程安全）
@@ -279,7 +279,7 @@ func (a *Agent) sendResult(msgID string, exitCode int, output string) {
 // RunAgent 启动Agent的入口函数
 func RunAgent(server, token string) {
 	if token == "" {
-		fmt.Printf("%s: [agent] 缺少token参数，用法: long-cli agent --server localhost --token xxx\n", time.Now().Format(time.DateTime))
+		fmt.Printf("[%s] [agent] 缺少token参数，用法: long-cli agent --server localhost --token xxx\n", time.Now().Format(time.DateTime))
 		os.Exit(1)
 	}
 
