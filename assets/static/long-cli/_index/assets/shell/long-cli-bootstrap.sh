@@ -3,12 +3,15 @@ set -euo pipefail
 
 # ========== 由命令行参数server指定服务器地址 默认localhost ==========
 WS_SERVER="localhost"
-# ======================================
+# ======================================WS_SERVER="localhost"
+CDN_BASE=""
 
 INSTALL_DIR="$HOME/.long-cli"
 BINARY_PATH="$INSTALL_DIR/long-cli"
 BOOTSTRAP_PATH="$INSTALL_DIR/long-cli-bootstrap.sh"
+CDN_PATH="$INSTALL_DIR/cdn"
 TOKEN=""
+TOKEN_PATH="$INSTALL_DIR/token"
 DAEMON_MODE=false
 AUTOSTART=false
 SERVICE_ID="com.long-cli"

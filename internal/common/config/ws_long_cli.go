@@ -27,5 +27,5 @@ const (
 	WsTypeLongCliWebInput = "long_cli_web_input" // 前端终端按键输入，服务端转发给Agent
 )
 
-// LongCliCDNBaseURL Agent二进制CDN基础路径，切CDN时改这里
-var LongCliCDNBaseURL = "http://localhost/static/long-cli/_index/assets/shell/"
+// LongCliCDNBaseURL Agent二进制CDN基础路径
+var LongCliCDNBaseURL = "http://192.168.1.22/static/long-cli/_index/assets/shell/"
