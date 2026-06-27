@@ -3,7 +3,9 @@ package websocket
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,11 +15,72 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// 更新检查间隔
+const updateCheckInterval = 5 * time.Minute
+
+// agentBinaryMD5Cache 缓存各平台二进制的MD5，避免每次请求都算
+var agentBinaryMD5Cache = map[string]md5CacheEntry{}
+var agentBinaryMD5CacheLock sync.RWMutex
+
+// md5CacheEntry MD5缓存条目
+type md5CacheEntry struct {
+	md5     string
+	modTime time.Time // 文件修改时间，用于判断缓存是否过期
+}
+
+// getAgentBinaryMD5 从CDN获取指定平台Agent二进制的MD5（带缓存）
+func getAgentBinaryMD5(osName, arch string) string {
+	key := osName + "-" + arch
+
+	// 检查缓存，5分钟内直接返回
+	agentBinaryMD5CacheLock.RLock()
+	cache, ok := agentBinaryMD5Cache[key]
+	agentBinaryMD5CacheLock.RUnlock()
+
+	if ok && time.Since(cache.modTime) < updateCheckInterval {
+		return cache.md5
+	}
+
+	// 从CDN读取 .md5 文件
+	url := config.LongCliCDNBaseURL + "long-cli-" + key + ".md5"
+	resp, err := http.Get(url)
+	if err != nil {
+		fmt.Printf("[long_cli_agent] 获取MD5失败: %v\n", err)
+		if ok {
+			return cache.md5 // 请求失败时返回旧缓存
+		}
+		return ""
+	}
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Printf("[long_cli_agent] 读取MD5失败: %v\n", err)
+		if ok {
+			return cache.md5
+		}
+		return ""
+	}
+
+	md5Str := strings.TrimSpace(string(data))
+
+	// 更新缓存
+	agentBinaryMD5CacheLock.Lock()
+	agentBinaryMD5Cache[key] = md5CacheEntry{
+		md5:     md5Str,
+		modTime: time.Now(),
+	}
+	agentBinaryMD5CacheLock.Unlock()
+
+	return md5Str
+}
+
 // AgentInfo 记录在线Agent的信息
 type AgentInfo struct {
-	Os      string `json:"os"`
-	Arch    string `json:"arch"`
-	Version string `json:"version"`
+	Os              string    `json:"os"`
+	Arch            string    `json:"arch"`
+	Version         string    `json:"version"`
+	LastCheckUpdate time.Time `json:"-"` // 上次检查更新的时间
 }
 
 // agentRegistry 在线Agent注册表，uid -> AgentInfo
@@ -156,9 +219,10 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 	// 从query参数读取Agent信息，连接即注册
 	agentInfo := &AgentInfo{
-		Os:      ctx.Query("os"),
-		Arch:    ctx.Query("arch"),
-		Version: ctx.Query("version"),
+		Os:              ctx.Query("os"),
+		Arch:            ctx.Query("arch"),
+		Version:         ctx.Query("version"),
+		LastCheckUpdate: time.Now(),
 	}
 	SetAgent(userInfo.Uid, agentInfo)
 	fmt.Printf("[long_cli_agent] connected: uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, agentInfo.Os, agentInfo.Arch, agentInfo.Version)
@@ -188,9 +252,10 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	// 连接即注册后，自动对比版本，落后则推更新（必须在AddConn之后，否则消息推不出去）
-	if agentInfo.Version != "" && agentInfo.Version != config.LongCliLatestVersion() {
-		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, config.LongCliLatestVersion())
+	// 连接即注册后，自动对比MD5，不一致则推更新（必须在AddConn之后，否则消息推不出去）
+	latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
+	if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
+		fmt.Printf("[long_cli_agent] 版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
 		wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
 		manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 
@@ -241,7 +306,25 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			}
 
 		case "ping":
-			// Agent心跳，忽略即可（收到消息后SetReadDeadline已在循环顶部重置）
+			// Agent心跳，检查是否需要更新
+			if time.Since(agentInfo.LastCheckUpdate) >= updateCheckInterval {
+				agentInfo.LastCheckUpdate = time.Now()
+				latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
+				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
+					fmt.Printf("[long_cli_agent] 定时检查发现版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
+					wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
+					manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+
+					// 推送 updating 状态给前端
+					if webManager != nil {
+						statusData := map[string]any{
+							"status": "updating",
+						}
+						statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+						webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
+					}
+				}
+			}
 
 		default:
 			fmt.Printf("[long_cli_agent] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)

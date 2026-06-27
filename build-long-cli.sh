@@ -13,5 +13,13 @@ GOOS=darwin GOARCH=arm64 go build -o "${OUTPUT_DIR}/long-cli-darwin-arm64" ${SRC
 GOOS=darwin GOARCH=amd64 go build -o "${OUTPUT_DIR}/long-cli-darwin-amd64" ${SRC}
 GOOS=linux  GOARCH=arm64 go build -o "${OUTPUT_DIR}/long-cli-linux-arm64"  ${SRC}
 GOOS=linux  GOARCH=amd64 go build -o "${OUTPUT_DIR}/long-cli-linux-amd64"  ${SRC}
-echo "完成 ✓"
 ls -lh "${OUTPUT_DIR}"/long-cli-*
+
+# 生成各平台二进制的MD5文件
+echo "生成MD5..."
+for f in "${OUTPUT_DIR}"/long-cli-*; do
+    md5 -q "$f" > "$f.md5"
+    echo "  $(basename $f) -> $(cat $f.md5)"
+done
+
+echo "完成 ✓"

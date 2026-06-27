@@ -27,18 +27,5 @@ const (
 	WsTypeLongCliWebInput = "long_cli_web_input" // 前端终端按键输入，服务端转发给Agent
 )
 
-// LongCliVersion 版本记录结构体
-type LongCliVersion struct {
-	Version string // 版本号
-	Desc    string // 版本描述
-}
-
-// longCliVersions 版本历史，新增版本往头部添加，[0]为最新版本
-var longCliVersions = []LongCliVersion{
-	{"0.0.1", "初始版本，基础命令执行"},
-}
-
-// LongCliLatestVersion 获取最新版本号
-func LongCliLatestVersion() string {
-	return longCliVersions[0].Version
-}
+// LongCliCDNBaseURL Agent二进制CDN基础路径，切CDN时改这里
+var LongCliCDNBaseURL = "http://localhost/static/long-cli/_index/assets/shell/"

@@ -1,6 +1,8 @@
 package long_cli
 
 import (
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -52,8 +54,26 @@ func NewAgent(server, token string) *Agent {
 		token:   token,
 		os:      runtime.GOOS,
 		arch:    runtime.GOARCH,
-		version: config.LongCliLatestVersion(),
+		version: calcSelfMD5(),
 	}
+}
+
+// calcSelfMD5 计算自身二进制文件的MD5，用于版本对比
+func calcSelfMD5() string {
+	exePath, err := os.Executable()
+	if err != nil {
+		fmt.Printf("[agent] 获取自身路径失败: %v\n", err)
+		return ""
+	}
+
+	data, err := os.ReadFile(exePath)
+	if err != nil {
+		fmt.Printf("[agent] 读取自身二进制失败: %v\n", err)
+		return ""
+	}
+
+	hash := md5.Sum(data)
+	return hex.EncodeToString(hash[:])
 }
 
 // RegisterHandler 注册消息处理函数
