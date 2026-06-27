@@ -30,6 +30,7 @@ func Register(name string, resolver libWs.GroupResolver) {
 		channel = fmt.Sprintf("%s:%s", channel, name)
 	}
 	m := libWs.NewConnManager(webcache.RedisClient.Client, channel, resolver)
+	m.SetName(name)
 	m.Subscribe(context.Background())
 	managers[name] = m
 }

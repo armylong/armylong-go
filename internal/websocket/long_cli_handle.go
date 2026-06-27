@@ -29,7 +29,7 @@ type md5CacheEntry struct {
 }
 
 // getAgentBinaryMD5 从CDN获取指定平台Agent二进制的MD5（带缓存）
-func getAgentBinaryMD5(osName, arch string) string {
+func getAgentBinaryMD5(channel, osName, arch string) string {
 	key := osName + "-" + arch
 
 	// 检查缓存，5分钟内直接返回
@@ -45,7 +45,7 @@ func getAgentBinaryMD5(osName, arch string) string {
 	url := config.LongCliCDNBaseURL + "long-cli-" + key + ".md5"
 	resp, err := http.Get(url)
 	if err != nil {
-		fmt.Printf("[long_cli_agent] 获取MD5失败: %v\n", err)
+		libWs.WsLog(channel, fmt.Sprintf("获取MD5失败: %v", err))
 		if ok {
 			return cache.md5 // 请求失败时返回旧缓存
 		}
@@ -55,7 +55,7 @@ func getAgentBinaryMD5(osName, arch string) string {
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Printf("[long_cli_agent] 读取MD5失败: %v\n", err)
+		libWs.WsLog(channel, fmt.Sprintf("读取MD5失败: %v", err))
 		if ok {
 			return cache.md5
 		}
@@ -148,8 +148,6 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	fmt.Printf("[long_cli_web] connected: uid=%d\n", userInfo.Uid)
-
 	// 读取循环：解析前端消息，按type路由
 	for {
 		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
@@ -188,11 +186,9 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 			// 心跳，忽略
 
 		default:
-			fmt.Printf("[long_cli_web] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)
+			libWs.WsLog(manager.Name(), fmt.Sprintf("unknown type=%s from uid=%d", msg.Type, userInfo.Uid))
 		}
 	}
-
-	fmt.Printf("[long_cli_web] disconnected: uid=%d\n", userInfo.Uid)
 }
 
 // LongCliHandleAgentWebSocket 处理Agent端WebSocket连接请求
@@ -223,8 +219,6 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		Version: ctx.Query("version"),
 	}
 	SetAgent(userInfo.Uid, agentInfo)
-	fmt.Printf("[long_cli_agent] connected: uid=%d, os=%s, arch=%s, version=%s\n", userInfo.Uid, agentInfo.Os, agentInfo.Arch, agentInfo.Version)
-
 	// 推送 long_cli_status(online) 给前端
 	webManager := GetManager("long_cli_web")
 	if webManager != nil {
@@ -253,9 +247,9 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 	// 读取循环：解析消息，按 type 路由
 	for {
 		// 检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
-		latestMD5 := getAgentBinaryMD5(agentInfo.Os, agentInfo.Arch)
+		latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
 		if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-			fmt.Printf("[long_cli_agent] 发现版本落后: agent=%s, latest=%s, 推送更新\n", agentInfo.Version, latestMD5)
+			libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: agent=%s, latest=%s, 推送更新", agentInfo.Version, latestMD5))
 			wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
 			manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 
@@ -281,7 +275,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			Data json.RawMessage `json:"data"`
 		}
 		if json.Unmarshal(msgBytes, &msg) != nil {
-			fmt.Printf("[long_cli_agent] invalid message from uid=%d\n", userInfo.Uid)
+			libWs.WsLog(manager.Name(), fmt.Sprintf("invalid message from uid=%d", userInfo.Uid))
 			continue
 		}
 
@@ -307,11 +301,9 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			// Agent心跳，保活
 
 		default:
-			fmt.Printf("[long_cli_agent] unknown type=%s from uid=%d\n", msg.Type, userInfo.Uid)
+			libWs.WsLog(manager.Name(), fmt.Sprintf("unknown type=%s from uid=%d", msg.Type, userInfo.Uid))
 		}
 	}
-
-	fmt.Printf("[long_cli_agent] disconnected: uid=%d\n", userInfo.Uid)
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
 	RemoveAgent(userInfo.Uid)
