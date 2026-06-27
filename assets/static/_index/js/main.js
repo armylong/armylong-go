@@ -80,8 +80,8 @@ function render() {
     app.innerHTML = `
         <div class="statusbar">
             <div class="statusbar-left">
-                <div class="apple-logo">🍎</div>
-                <div class="site-name">阿米龙</div>
+                <div class="apple-logo"><img src="/static/_index/assets/icons/apple-logo.png" alt="logo"></div>
+                <div class="site-name">${state.user?.name || ''}</div>
             </div>
             <div class="statusbar-right">
                 <div class="datetime" id="datetime"></div>
