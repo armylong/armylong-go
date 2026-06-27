@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	userBiz "github.com/armylong/armylong-go/internal/business/user"
-	"github.com/armylong/armylong-go/internal/middlewares"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
 	"github.com/gin-gonic/gin"
 )
@@ -54,10 +54,9 @@ func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetU
 
 	return &userCs.GetUserInfoResponse{
 		Uid:       u.Uid,
-		Account:   u.Account,
+		Phone:     u.Phone,
 		Name:      u.Name,
 		Email:     u.Email,
-		Phone:     u.Phone,
 		Status:    u.Status,
 		CreatedAt: u.CreatedAt,
 		UpdatedAt: u.UpdatedAt,
@@ -94,12 +93,11 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 	u.ClearPassword()
 
 	return &userCs.UpdateUserInfoResponse{
-		Uid:     u.Uid,
-		Account: u.Account,
-		Name:    u.Name,
-		Email:   u.Email,
-		Phone:   u.Phone,
-		Status:  u.Status,
+		Uid:    u.Uid,
+		Phone:  u.Phone,
+		Name:   u.Name,
+		Email:  u.Email,
+		Status: u.Status,
 	}, nil
 }
 
@@ -138,7 +136,7 @@ func (c *UserManagementController) ActionKickoff(ctx context.Context, req *userB
 
 // 修改密码
 func (c *UserManagementController) ActionUpdatePassword(ctx context.Context, req *userBiz.UpdatePasswordRequest) error {
-	return userBiz.UserBusiness.UpdatePassword(ctx, req)
+	return userBiz.UserBusiness.UpdatePassword(ctx, req, false)
 }
 
 // 设置管理员

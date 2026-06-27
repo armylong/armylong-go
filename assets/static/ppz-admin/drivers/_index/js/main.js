@@ -97,7 +97,7 @@ function renderDriverTable(drivers) {
         return `
             <tr>
                 <td>${driver.uid}</td>
-                <td>${escapeHtml(driver.account)}</td>
+                <td>${escapeHtml(driver.phone)}</td>
                 <td>${escapeHtml(driver.name)}</td>
                 <td>
                     <span class="status-badge ${isBanned ? 'status-banned' : 'status-active'}">
@@ -112,7 +112,7 @@ function renderDriverTable(drivers) {
                     <div class="action-buttons">
                         ${isBanned 
                             ? `<button class="btn btn-success btn-sm" onclick="unbanDriver(${driver.uid})">解封</button>`
-                            : `<button class="btn btn-danger btn-sm" onclick="openBanModal(${driver.uid}, '${escapeHtml(driver.account)}', '${escapeHtml(driver.name)}')">封禁</button>`
+                            : `<button class="btn btn-danger btn-sm" onclick="openBanModal(${driver.uid}, '${escapeHtml(driver.phone)}', '${escapeHtml(driver.name)}')">封禁</button>`
                         }
                     </div>
                 </td>
@@ -185,7 +185,7 @@ function refreshDriverList() {
     loadDriverList(currentDriverPage);
 }
 
-function openBanModal(uid, account, name) {
+function openBanModal(uid, phone, name) {
     document.getElementById('banUid').value = uid;
     document.getElementById('banReason').value = '';
     document.getElementById('banDriverInfo').innerHTML = `
@@ -194,8 +194,8 @@ function openBanModal(uid, account, name) {
             <span class="driver-value">${uid}</span>
         </div>
         <div class="driver-row">
-            <span class="driver-label">账号:</span>
-            <span class="driver-value">${escapeHtml(account)}</span>
+            <span class="driver-label">手机号:</span>
+            <span class="driver-value">${escapeHtml(phone)}</span>
         </div>
         <div class="driver-row">
             <span class="driver-label">姓名:</span>

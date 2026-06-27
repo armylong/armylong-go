@@ -97,9 +97,7 @@ function renderUserTable(users) {
         return `
         <tr>
             <td>${user.uid}</td>
-            <td>${escapeHtml(user.account)}</td>
             <td>${escapeHtml(user.name)}</td>
-            <td>${escapeHtml(user.email || '-')}</td>
             <td>${escapeHtml(user.phone || '-')}</td>
             <td>
                 <span class="status-badge ${user.status === 1 ? 'status-active' : 'status-disabled'}">

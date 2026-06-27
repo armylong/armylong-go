@@ -3,7 +3,8 @@ import { state, APP_MAP, APP_ID_MAP, initAppMap } from './state.js';
 import { setRenderDockCallback, openAppWindow, bringWindowToFront } from './window-manager.js';
 import { initWindowListeners } from './window-manager.js';
 import { renderDock, bindDockEvents, loadDockPosition, saveDockPosition } from './dock.js';
-import { handleMenuAction, showAboutModal, closeAboutModal, toggleAppleMenu, setReloadCallback, showLoginModal } from './menu-modal.js';
+import { handleMenuAction, showAboutModal, closeAboutModal, toggleAppleMenu, setReloadCallback, showLoginModal, handleLogout } from './menu-modal.js';
+import { showToast } from '/static/_common/ui.js';
 
 // 加载桌面系统数据
 async function loadDesktopOs() {
@@ -89,26 +90,7 @@ function render() {
         </div>
 
         <div class="apple-menu" id="appleMenu">
-            <div class="menu-item" data-action="about">
-                <span class="menu-item-icon"></span>
-                <span class="menu-item-text">关于阿米龙</span>
-            </div>
-            <div class="menu-divider"></div>
-            <div class="user-section" id="userSection">
-                ${renderUserSection()}
-            </div>
-            <div class="menu-divider"></div>
-            <div class="menu-item" data-action="settings">
-                <span class="menu-item-icon">⚙️</span>
-                <span class="menu-item-text">系统设置</span>
-            </div>
-            ${state.user ? `
-            <div class="menu-divider"></div>
-            <div class="menu-item" data-action="logout">
-                <span class="menu-item-icon">🚪</span>
-                <span class="menu-item-text">退出登录</span>
-            </div>
-            ` : ''}
+            ${renderUserPanel()}
         </div>
 
         <div class="desktop" id="desktop"></div>
@@ -119,11 +101,11 @@ function render() {
         <div class="dock-drop-zone" id="dockDropZone"></div>
 
         <div class="context-menu" id="contextMenu">
-            <div class="menu-item" data-action="about-app">
-                <span class="menu-item-text">关于</span>
-            </div>
             <div class="menu-item" data-action="open-new-tab">
                 <span class="menu-item-text">在新标签打开</span>
+            </div>
+            <div class="menu-item" data-action="about-app">
+                <span class="menu-item-text">关于</span>
             </div>
             <div class="menu-divider" id="uninstallDivider" style="display: none;"></div>
             <div class="menu-item" data-action="uninstall" id="uninstallMenuItem" style="display: none;">
@@ -140,35 +122,81 @@ function render() {
                 <button class="about-modal-btn" onclick="closeAboutModal()">确定</button>
             </div>
         </div>
+
+        <div class="edit-name-modal" id="editNameModal">
+            <div class="edit-name-modal-content">
+                <div class="edit-name-modal-title">修改昵称</div>
+                <input type="text" id="editNameInput" class="edit-name-input" placeholder="请输入新昵称" maxlength="20">
+                <div class="edit-name-modal-actions">
+                    <button class="modal-btn modal-btn-cancel" onclick="closeEditNameModal()">取消</button>
+                    <button class="modal-btn modal-btn-primary" onclick="submitEditName()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="change-password-modal" id="changePasswordModal">
+            <div class="change-password-modal-content">
+                <div class="change-password-modal-title">修改密码</div>
+                <input type="password" id="oldPasswordInput" class="change-password-input" placeholder="旧密码">
+                <input type="password" id="newPasswordInput" class="change-password-input" placeholder="新密码（至少6位）">
+                <input type="password" id="confirmPasswordInput" class="change-password-input" placeholder="确认新密码">
+                <div class="change-password-modal-actions">
+                    <button class="modal-btn modal-btn-cancel" onclick="closeChangePasswordModal()">取消</button>
+                    <button class="modal-btn modal-btn-primary" onclick="submitChangePassword()">确定</button>
+                </div>
+            </div>
+        </div>
     `;
     renderDesktop();
     renderDock();
 }
 
-// 渲染用户区域
-function renderUserSection() {
+// 渲染用户下拉面板
+function renderUserPanel() {
     if (state.user) {
         let adminBadge = '';
         if (Auth.isSuperAdmin()) {
-            adminBadge = `<span style="color: #ff6b6b; font-size: 12px;">${PERMISSION_NAMES[PERMISSION.SUPER_ADMIN]}</span>`;
+            adminBadge = `<span class="admin-badge super">${PERMISSION_NAMES[PERMISSION.SUPER_ADMIN]}</span>`;
         } else if (Auth.isAdmin()) {
-            adminBadge = `<span style="color: #4ecdc4; font-size: 12px;">${PERMISSION_NAMES[PERMISSION.ADMIN]}</span>`;
+            adminBadge = `<span class="admin-badge admin">${PERMISSION_NAMES[PERMISSION.ADMIN]}</span>`;
         }
         return `
-            <div class="user-avatar">👤</div>
-            <div class="user-info">
-                <div class="user-name">${state.user.name || '用户'} ${adminBadge}</div>
-                <div class="user-account">${state.user.account || ''}</div>
+            <div class="user-panel-header">
+                <div class="user-panel-avatar">👤</div>
+                <div class="user-panel-info">
+                    <div class="user-panel-name">${state.user.name || '用户'} ${adminBadge}</div>
+                    <div class="user-panel-phone">${state.user.phone || ''}</div>
+                </div>
+            </div>
+            <div class="user-panel-divider"></div>
+            <div class="user-panel-item" data-action="edit-name">
+                <span class="user-panel-item-icon">✏️</span>
+                <span class="user-panel-item-text">修改昵称</span>
+            </div>
+            <div class="user-panel-item" data-action="change-password">
+                <span class="user-panel-item-icon">🔒</span>
+                <span class="user-panel-item-text">修改密码</span>
+            </div>
+            <div class="user-panel-divider"></div>
+            <div class="user-panel-item user-panel-item-danger" data-action="logout">
+                <span class="user-panel-item-icon">🚪</span>
+                <span class="user-panel-item-text">退出登录</span>
             </div>
         `;
     } else {
         return `
-            <div class="user-avatar">👤</div>
-            <div class="user-info">
-                <div class="user-name">未登录</div>
-                <div class="user-account">点击登录使用更多功能</div>
+            <div class="user-panel-header">
+                <div class="user-panel-avatar">👤</div>
+                <div class="user-panel-info">
+                    <div class="user-panel-name">未登录</div>
+                    <div class="user-panel-phone">点击登录使用更多功能</div>
+                </div>
             </div>
-            <button class="user-login-btn" data-action="login">登录</button>
+            <div class="user-panel-divider"></div>
+            <div class="user-panel-item" data-action="login">
+                <span class="user-panel-item-icon">🔑</span>
+                <span class="user-panel-item-text">登录</span>
+            </div>
         `;
     }
 }
@@ -242,10 +270,102 @@ function handleGlobalClick(e) {
     if (e.target.closest('.menu-item')) {
         handleMenuAction(e.target.closest('.menu-item').dataset.action);
     }
-    if (e.target.closest('.user-login-btn')) {
-        showLoginModal();
+    if (e.target.closest('.user-panel-item')) {
+        handleUserPanelAction(e.target.closest('.user-panel-item').dataset.action);
+        appleMenu.classList.remove('show');
     }
-    if (e.target.closest('.login-tab')) {
+}
+
+// 用户面板操作处理
+async function handleUserPanelAction(action) {
+    switch (action) {
+        case 'login':
+            showLoginModal();
+            break;
+        case 'logout':
+            await handleLogout();
+            break;
+        case 'edit-name':
+            showEditNameModal();
+            break;
+        case 'change-password':
+            showChangePasswordModal();
+            break;
+    }
+}
+
+// 修改昵称弹窗
+function showEditNameModal() {
+    const modal = document.getElementById('editNameModal');
+    const input = document.getElementById('editNameInput');
+    input.value = state.user?.name || '';
+    modal.classList.add('show');
+    setTimeout(() => input.focus(), 100);
+}
+
+function closeEditNameModal() {
+    document.getElementById('editNameModal').classList.remove('show');
+}
+
+async function submitEditName() {
+    const name = document.getElementById('editNameInput').value.trim();
+    if (!name) {
+        showToast('昵称不能为空', { type: 'error' });
+        return;
+    }
+    try {
+        await Auth.fetchApi('/user', 'updateUserInfo', { name });
+        state.user.name = name;
+        document.getElementById('appleMenu').innerHTML = renderUserPanel();
+        document.querySelector('.site-name').textContent = name;
+        closeEditNameModal();
+        showToast('昵称修改成功', { type: 'success' });
+    } catch (e) {
+        showToast(e.message || '修改失败', { type: 'error' });
+    }
+}
+
+// 修改密码弹窗
+function showChangePasswordModal() {
+    const modal = document.getElementById('changePasswordModal');
+    modal.classList.add('show');
+    setTimeout(() => document.getElementById('oldPasswordInput').focus(), 100);
+}
+
+function closeChangePasswordModal() {
+    document.getElementById('changePasswordModal').classList.remove('show');
+    document.getElementById('oldPasswordInput').value = '';
+    document.getElementById('newPasswordInput').value = '';
+    document.getElementById('confirmPasswordInput').value = '';
+}
+
+async function submitChangePassword() {
+    const oldPassword = document.getElementById('oldPasswordInput').value;
+    const newPassword = document.getElementById('newPasswordInput').value;
+    const confirmPassword = document.getElementById('confirmPasswordInput').value;
+    if (!oldPassword || !newPassword || !confirmPassword) {
+        showToast('请填写完整信息', { type: 'error' });
+        return;
+    }
+    if (newPassword.length < 6) {
+        showToast('新密码长度至少6位', { type: 'error' });
+        return;
+    }
+    if (newPassword !== confirmPassword) {
+        showToast('两次输入的新密码不一致', { type: 'error' });
+        return;
+    }
+    try {
+        await Auth.fetchApi('/user', 'changePassword', {
+            old_password: oldPassword,
+            new_password: newPassword,
+            confirm_password: confirmPassword
+        });
+        closeChangePasswordModal();
+        showToast('密码修改成功，请重新登录', { type: 'success' });
+        setTimeout(() => handleLogout(), 1500);
+    } catch (e) {
+        showToast(e.message || '修改失败', { type: 'error' });
     }
 }
 
@@ -572,5 +692,9 @@ async function init() {
 }
 
 window.closeAboutModal = closeAboutModal;
+window.closeEditNameModal = closeEditNameModal;
+window.submitEditName = submitEditName;
+window.closeChangePasswordModal = closeChangePasswordModal;
+window.submitChangePassword = submitChangePassword;
 
 init();

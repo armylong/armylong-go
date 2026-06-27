@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/armylong/armylong-go/internal/middlewares"
@@ -9,10 +10,17 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 手机号正则
+var phoneRegex = regexp.MustCompile(`^1[3-9]\d{9}$`)
+
 // 登录
 func Login(req *LoginRequest) (*LoginResponse, error) {
-	if req.Account == "" || req.Password == "" {
-		return nil, errors.New("账号和密码不能为空")
+	if req.Phone == "" || req.Password == "" {
+		return nil, errors.New("手机号和密码不能为空")
+	}
+
+	if !phoneRegex.MatchString(req.Phone) {
+		return nil, errors.New("手机号格式不正确")
 	}
 
 	deviceType := req.DeviceType
@@ -20,9 +28,9 @@ func Login(req *LoginRequest) (*LoginResponse, error) {
 		deviceType = "pc"
 	}
 
-	u, err := user.TbUserModel.GetByAccount(req.Account)
+	u, err := user.TbUserModel.GetByPhone(req.Phone)
 	if err != nil || u == nil {
-		return nil, errors.New("账号不存在")
+		return nil, errors.New("手机号不存在")
 	}
 
 	if u.Status != 1 {

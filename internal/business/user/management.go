@@ -86,10 +86,9 @@ func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*Use
 		u.ClearPassword()
 		userList[i] = &UserInfo{
 			Uid:        u.Uid,
-			Account:    u.Account,
+			Phone:      u.Phone,
 			Name:       u.Name,
 			Email:      u.Email,
-			Phone:      u.Phone,
 			Status:     u.Status,
 			Permission: adminPermMap[u.Uid],
 		}
@@ -151,13 +150,16 @@ func (b *userBusiness) KickoffUser(ctx context.Context, req *KickoffRequest) err
 }
 
 // 修改密码（管理后台用）
-func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRequest) error {
+func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRequest, isForce bool) error {
 	if req.Uid == 0 {
 		return errors.New("用户ID不能为空")
 	}
 
-	if err := checkPermission(ctx, req.Uid); err != nil {
-		return err
+	if !isForce {
+		// 检查操作权限（只能操作比自己权限低的用户）
+		if err := checkPermission(ctx, req.Uid); err != nil {
+			return err
+		}
 	}
 
 	if req.NewPassword == "" {

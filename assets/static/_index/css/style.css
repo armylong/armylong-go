@@ -82,27 +82,26 @@ body {
 
 .apple-menu {
     position: fixed;
-    top: 25px;
-    left: 10px;
-    background: var(--menu-bg);
+    top: 32px;
+    left: 8px;
+    background: rgba(246, 246, 246, 0.98);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-radius: 6px;
-    border: 1px solid var(--menu-border);
-    box-shadow: var(--menu-shadow);
-    min-width: 200px;
-    padding: 5px 0;
-    z-index: 1001;
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    min-width: 220px;
+    padding: 8px 0;
+    z-index: 10001;
     opacity: 0;
-    transform: translateY(-10px);
-    pointer-events: none;
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: all 0.2s ease;
 }
 
 .apple-menu.show {
     opacity: 1;
+    visibility: visible;
     transform: translateY(0);
-    pointer-events: auto;
 }
 
 .menu-item {
@@ -237,12 +236,13 @@ body {
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--dock-border);
     border-radius: 16px;
-    padding: 4px 8px;
+    padding: 6px 12px;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     z-index: 999;
     transition: all var(--transition-smooth);
+    min-height: 84px;
 }
 
 .dock-position-bottom {
@@ -251,6 +251,7 @@ body {
     transform: translateX(-50%);
     flex-direction: row;
     align-items: flex-end;
+    min-width: 330px;
 }
 
 .dock-position-top {
@@ -259,6 +260,7 @@ body {
     transform: translateX(-50%);
     flex-direction: row;
     align-items: flex-start;
+    min-width: 330px;
 }
 
 .dock-position-left {
@@ -267,6 +269,7 @@ body {
     transform: translateY(-50%);
     flex-direction: column;
     align-items: flex-start;
+    min-height: 330px;
 }
 
 .dock-position-right {
@@ -275,11 +278,12 @@ body {
     transform: translateY(-50%);
     flex-direction: column;
     align-items: flex-end;
+    min-height: 330px;
 }
 
 .dock-handle {
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
     cursor: grab;
     display: flex;
     align-items: center;
@@ -291,7 +295,7 @@ body {
 
 .dock-handle::before {
     content: '⋮⋮';
-    font-size: 12px;
+    font-size: 18px;
     color: rgba(255, 255, 255, 0.5);
     font-weight: bold;
 }
@@ -326,8 +330,8 @@ body {
 }
 
 .dock-icon {
-    width: 48px;
-    height: 48px;
+    width: 72px;
+    height: 72px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -338,21 +342,21 @@ body {
 }
 
 .dock-icon-image {
-    width: 44px;
-    height: 44px;
+    width: 66px;
+    height: 66px;
     background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
-    border-radius: 10px;
+    border-radius: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
+    font-size: 39px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     transition: transform var(--transition-smooth);
 }
 
 .dock-icon:hover {
-    transform: translateY(-8px) scale(1.3);
-    margin: 0 8px;
+    transform: translateY(-12px) scale(1.95);
+    margin: 0 12px;
 }
 
 .dock-icon:hover .dock-icon-image {
@@ -493,61 +497,190 @@ body {
     animation: iconBounce 0.5s ease infinite;
 }
 
-.user-section {
-    padding: 12px 16px;
+.user-panel-header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    padding: 10px 14px;
 }
 
-.user-avatar {
-    width: 40px;
-    height: 40px;
+.user-panel-avatar {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
     flex-shrink: 0;
 }
 
-.user-info {
+.user-panel-info {
     flex: 1;
     min-width: 0;
 }
 
-.user-name {
+.user-panel-name {
     font-size: 14px;
     font-weight: 600;
-    color: var(--menu-text);
+    color: #1d1d1f;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.user-account {
+.user-panel-phone {
     font-size: 12px;
-    color: var(--menu-text-secondary);
+    color: #86868b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.user-login-btn {
-    background: #007aff;
-    color: white;
-    border: none;
-    padding: 6px 16px;
-    border-radius: 6px;
+.admin-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.admin-badge.super {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+}
+
+.admin-badge.admin {
+    color: #4ecdc4;
+    background: rgba(78, 205, 196, 0.1);
+}
+
+.user-panel-divider {
+    height: 1px;
+    background: rgba(0, 0, 0, 0.08);
+    margin: 4px 0;
+}
+
+.user-panel-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.user-panel-item:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.user-panel-item-icon {
+    font-size: 14px;
+    width: 20px;
+    text-align: center;
+}
+
+.user-panel-item-text {
     font-size: 13px;
+    color: #1d1d1f;
+}
+
+.user-panel-item-danger .user-panel-item-text {
+    color: #ff3b30;
+}
+
+.edit-name-modal,
+.change-password-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10002;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+}
+
+.edit-name-modal.show,
+.change-password-modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.edit-name-modal-content,
+.change-password-modal-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    min-width: 320px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.edit-name-modal-title,
+.change-password-modal-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1d1d1f;
+    margin-bottom: 16px;
+}
+
+.edit-name-input,
+.change-password-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d2d2d7;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+.edit-name-input:focus,
+.change-password-input:focus {
+    border-color: #007aff;
+}
+
+.edit-name-modal-actions,
+.change-password-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.modal-btn {
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: background var(--transition-fast);
-    white-space: nowrap;
+    border: none;
+    transition: all 0.15s ease;
 }
 
-.user-login-btn:hover {
+.modal-btn-cancel {
+    background: #f5f5f7;
+    color: #1d1d1f;
+}
+
+.modal-btn-cancel:hover {
+    background: #e8e8ed;
+}
+
+.modal-btn-primary {
+    background: #007aff;
+    color: #fff;
+}
+
+.modal-btn-primary:hover {
     background: #0056b3;
 }
 

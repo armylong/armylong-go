@@ -121,7 +121,7 @@ type DriverListRequest struct {
 // 司机信息
 type DriverInfo struct {
 	Uid              int64            `json:"uid"`                // 用户ID
-	Account          string           `json:"account"`            // 账号
+	Phone            string           `json:"phone"`              // 手机号
 	Name             string           `json:"name"`               // 姓名
 	Status           int              `json:"status"`             // 状态: 1-正常 2-已封禁
 	BanReason        string           `json:"ban_reason"`         // 封禁原因
@@ -187,21 +187,19 @@ type CarAuditOverviewStatsResponse struct {
 
 // 车辆审核列表-请求
 type CarAuditListRequest struct {
-	Page        int    `json:"page" form:"page"`                   // 页码，从1开始
-	PageSize    int    `json:"page_size" form:"page_size"`         // 每页条数
-	AuditStatus int    `json:"audit_status" form:"audit_status"`   // 审核状态: 0-全部 1-待审核 2-已通过 3-已驳回
-	Uid         int64  `json:"uid" form:"uid"`                     // 用户ID筛选
-	Account     string `json:"account" form:"account"`             // 账号筛选
-	Name        string `json:"name" form:"name"`                   // 姓名筛选
-	Phone       string `json:"phone" form:"phone"`                 // 手机号筛选
+	Page        int    `json:"page" form:"page"`                 // 页码，从1开始
+	PageSize    int    `json:"page_size" form:"page_size"`       // 每页条数
+	AuditStatus int    `json:"audit_status" form:"audit_status"` // 审核状态: 0-全部 1-待审核 2-已通过 3-已驳回
+	Uid         int64  `json:"uid" form:"uid"`                   // 用户ID筛选
+	Name        string `json:"name" form:"name"`                 // 姓名筛选
+	Phone       string `json:"phone" form:"phone"`               // 手机号筛选
 }
 
 // 审核列表中的司机项
 type CarAuditDriverItem struct {
 	Uid              int64           `json:"uid"`                // 用户ID
-	Account          string          `json:"account"`            // 账号
-	Name             string          `json:"name"`               // 姓名
 	Phone            string          `json:"phone"`              // 手机号
+	Name             string          `json:"name"`               // 姓名
 	PendingCarCount  int             `json:"pending_car_count"`  // 待审核车辆数
 	ApprovedCarCount int             `json:"approved_car_count"` // 已通过车辆数
 	RejectedCarCount int             `json:"rejected_car_count"` // 已驳回车辆数
@@ -257,7 +255,7 @@ type RecentAddressItem struct {
 type AddressPickerDataResponse struct {
 	RecentStart []*RecentAddressItem `json:"recent_start"` // 最近出发地
 	RecentDest  []*RecentAddressItem `json:"recent_dest"`  // 最近目的地
-	SavedList   []*AddressListItem  `json:"saved_list"`   // 收藏地址
+	SavedList   []*AddressListItem   `json:"saved_list"`   // 收藏地址
 }
 
 // 创建订单-请求
@@ -289,16 +287,16 @@ type GetMatchingOrdersRequest struct{}
 
 // 订单简要信息
 type OrderBriefItem struct {
-	OrderId        int64                  `json:"order_id"`          // 订单ID
+	OrderId        int64                    `json:"order_id"`         // 订单ID
 	StartGaodeData *ppzModel.OrderGaodeData `json:"start_gaode_data"` // 出发地
 	DestGaodeData  *ppzModel.OrderGaodeData `json:"dest_gaode_data"`  // 目的地
-	DepartTime     string                 `json:"depart_time"`       // 出发时间
-	TimeType       int                    `json:"time_type"`         // 时间类型
-	TimeFlex       int                    `json:"time_flex"`         // 时间弹性
-	PassengerCount int                    `json:"passenger_count"`   // 乘客数
-	IsCharter      int                    `json:"is_charter"`        // 是否包车
-	OrderStatus    int                    `json:"order_status"`      // 订单状态
-	CreatedAt      time.Time              `json:"created_at"`
+	DepartTime     string                   `json:"depart_time"`      // 出发时间
+	TimeType       int                      `json:"time_type"`        // 时间类型
+	TimeFlex       int                      `json:"time_flex"`        // 时间弹性
+	PassengerCount int                      `json:"passenger_count"`  // 乘客数
+	IsCharter      int                      `json:"is_charter"`       // 是否包车
+	OrderStatus    int                      `json:"order_status"`     // 订单状态
+	CreatedAt      time.Time                `json:"created_at"`
 }
 
 // 匹配中订单-响应
@@ -311,22 +309,22 @@ type GetMyTripsRequest struct{}
 
 // 行程中的订单项
 type TripOrderItem struct {
-	OrderId        int64                  `json:"order_id"`          // 订单ID
+	OrderId        int64                    `json:"order_id"`         // 订单ID
 	StartGaodeData *ppzModel.OrderGaodeData `json:"start_gaode_data"` // 出发地
 	DestGaodeData  *ppzModel.OrderGaodeData `json:"dest_gaode_data"`  // 目的地
-	DepartTime     string                 `json:"depart_time"`       // 出发时间
-	TimeType       int                    `json:"time_type"`         // 时间类型
-	TimeFlex       int                    `json:"time_flex"`         // 时间弹性
-	PassengerCount int                    `json:"passenger_count"`   // 乘客数
-	IsCharter      int                    `json:"is_charter"`        // 是否包车
-	OrderStatus    int                    `json:"order_status"`      // 订单状态
+	DepartTime     string                   `json:"depart_time"`      // 出发时间
+	TimeType       int                      `json:"time_type"`        // 时间类型
+	TimeFlex       int                      `json:"time_flex"`        // 时间弹性
+	PassengerCount int                      `json:"passenger_count"`  // 乘客数
+	IsCharter      int                      `json:"is_charter"`       // 是否包车
+	OrderStatus    int                      `json:"order_status"`     // 订单状态
 }
 
 // 行程项
 type TripItem struct {
-	TripId   int64            `json:"trip_id"`   // 行程ID
-	Status   int              `json:"status"`    // 行程状态
-	Orders   []*TripOrderItem `json:"orders"`    // 行程下的订单
+	TripId int64            `json:"trip_id"` // 行程ID
+	Status int              `json:"status"`  // 行程状态
+	Orders []*TripOrderItem `json:"orders"`  // 行程下的订单
 }
 
 // 我的行程-响应

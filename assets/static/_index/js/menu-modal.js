@@ -104,11 +104,5 @@ export function showLoginModal() {
 
 // 退出登录
 export async function handleLogout() {
-    await commonLogout(function() {
-        state.user = null;
-        state.uid = null;
-        state.desktopApps = [];
-        state.dockApps = [];
-        reload();
-    });
+    await commonLogout();
 }

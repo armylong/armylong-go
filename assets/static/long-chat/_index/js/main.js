@@ -255,12 +255,12 @@ function renderSearchResults(list) {
     }
 
     container.innerHTML = list.map(user => {
-        const avatarText = getAvatarText(user.name || user.account);
+        const avatarText = getAvatarText(user.name || user.phone);
         return '<div class="search-result-item" data-uid="' + user.uid + '">' +
             '<div class="search-result-avatar">' + avatarText + '</div>' +
             '<div class="search-result-info">' +
-                '<div class="search-result-name">' + escapeHtml(user.name || user.account) + '</div>' +
-                '<div class="search-result-account">账号: ' + escapeHtml(user.account || '') + '</div>' +
+                '<div class="search-result-name">' + escapeHtml(user.name || user.phone) + '</div>' +
+                '<div class="search-result-phone">手机号: ' + escapeHtml(user.phone || '') + '</div>' +
             '</div>' +
             '<div class="search-result-action">' +
                 '<button class="btn btn-primary btn-sm" data-action="chat" data-uid="' + user.uid + '">发消息</button>' +

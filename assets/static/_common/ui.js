@@ -10,20 +10,6 @@ export function hideLoading() {
     if (el) el.classList.remove('show');
 }
 
-let toastTimer = null;
-let toastRemaining = 0;
-let toastStartTime = 0;
-let toastPauseOnHover = true;
-
-function startToastTimer() {
-    toastStartTime = Date.now();
-    toastTimer = setTimeout(() => {
-        const toast = document.getElementById('toast');
-        if (toast) toast.classList.remove('show');
-        toastTimer = null;
-    }, toastRemaining);
-}
-
 /**
  * 显示 Toast 提示
  * @param {string} message - 提示消息内容
@@ -57,21 +43,25 @@ export function showToast(message, options = {}) {
         opacity
     } = options;
 
-    const toast = document.getElementById('toast');
-    if (!toast) {
-        alert(message);
-        return;
-    }
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    if (!closable) toast.classList.add('toast-no-close');
 
-    if (toastTimer) {
-        clearTimeout(toastTimer);
-        toastTimer = null;
-    }
+    // 计算堆叠位置：新toast在已有toast下方
+    const existingToasts = document.querySelectorAll('.toast.show');
+    let topOffset = 24;
+    existingToasts.forEach(t => {
+        topOffset += t.offsetHeight + 8;
+    });
+    toast.style.top = topOffset + 'px';
 
-    toast.innerHTML = '';
     const msgSpan = document.createElement('span');
     msgSpan.textContent = message;
     toast.appendChild(msgSpan);
+
+    let toastTimer = null;
+    let toastRemaining = duration;
+    let toastStartTime = 0;
 
     if (closable) {
         const closeBtn = document.createElement('button');
@@ -83,38 +73,46 @@ export function showToast(message, options = {}) {
                 clearTimeout(toastTimer);
                 toastTimer = null;
             }
+            setTimeout(() => toast.remove(), 300);
         });
         toast.appendChild(closeBtn);
     }
 
-    toastPauseOnHover = pauseOnHover;
-
-    toast.onmouseenter = () => {
-        if (!toastPauseOnHover) return;
-        if (toastTimer) {
-            clearTimeout(toastTimer);
+    function startTimer() {
+        toastStartTime = Date.now();
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('show');
             toastTimer = null;
-            toastRemaining -= (Date.now() - toastStartTime);
-        }
-    };
+            setTimeout(() => toast.remove(), 300);
+        }, toastRemaining);
+    }
 
-    toast.onmouseleave = () => {
-        if (!toastPauseOnHover) return;
-        if (toast.classList.contains('show') && toastRemaining > 0) {
-            startToastTimer();
-        }
-    };
+    if (pauseOnHover) {
+        toast.onmouseenter = () => {
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+                toastRemaining -= (Date.now() - toastStartTime);
+            }
+        };
 
-    toast.className = `toast ${type} show`;
-    if (!closable) toast.classList.add('toast-no-close');
+        toast.onmouseleave = () => {
+            if (toast.classList.contains('show') && toastRemaining > 0) {
+                startTimer();
+            }
+        };
+    }
 
     toast.style.width = width ? (typeof width === 'number' ? width + 'px' : width) : '';
     toast.style.maxHeight = height ? (typeof height === 'number' ? height + 'px' : height) : '';
     toast.style.overflow = height ? 'hidden' : '';
     toast.style.opacity = opacity !== undefined ? String(opacity) : '';
-    toastRemaining = duration;
+
+    document.body.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+
     if (duration > 0) {
-        startToastTimer();
+        startTimer();
     }
 }
 

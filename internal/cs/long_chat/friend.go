@@ -88,7 +88,7 @@ type SearchRequest struct {
 // 搜索用户结果项
 type SearchItem struct {
 	Uid      int64  `json:"uid"`       // 用户uid
-	Account  string `json:"account"`   // 账号
+	Phone    string `json:"phone"`     // 手机号
 	Name     string `json:"name"`      // 昵称
 	IsFriend bool   `json:"is_friend"` // 是否已是好友
 }

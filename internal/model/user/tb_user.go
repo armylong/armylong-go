@@ -9,11 +9,10 @@ import (
 // 用户
 type TbUser struct {
 	Uid       int64     `json:"uid" db:"pk"` // 主键ID
-	Account   string    `json:"account"`     // 账号
-	Password  string    `json:"password"`    // 密码
 	Name      string    `json:"name"`        // 用户名
-	Email     string    `json:"email"`       // 邮箱
 	Phone     string    `json:"phone"`       // 手机号
+	Password  string    `json:"password"`    // 密码
+	Email     string    `json:"email"`       // 邮箱
 	Status    int       `json:"status"`      // 状态: 1-正常 0-禁用
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -41,11 +40,10 @@ func (m *tbUserModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_user (
 		uid INTEGER PRIMARY KEY AUTOINCREMENT,
-		account TEXT NOT NULL UNIQUE,
-		password TEXT NOT NULL,
 		name TEXT NOT NULL,
+		phone TEXT NOT NULL UNIQUE,
+		password TEXT NOT NULL,
 		email TEXT,
-		phone TEXT,
 		status INTEGER DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -84,10 +82,10 @@ func (m *tbUserModel) GetByEmail(email string) (*TbUser, error) {
 	return &user, nil
 }
 
-// 按账号查
-func (m *tbUserModel) GetByAccount(account string) (*TbUser, error) {
+// 按手机号查
+func (m *tbUserModel) GetByPhone(phone string) (*TbUser, error) {
 	var user TbUser
-	err := sqlite.DB.FindOne(m.TableName(), &user, "account = ?", account)
+	err := sqlite.DB.FindOne(m.TableName(), &user, "phone = ?", phone)
 	if err != nil {
 		return nil, err
 	}
@@ -117,13 +115,13 @@ func (m *tbUserModel) Count() (int64, error) {
 	return sqlite.DB.CountAll(m.TableName())
 }
 
-// 搜索用户（按账号、昵称或手机号模糊搜索）
+// 搜索用户（按昵称或手机号模糊搜索）
 func (m *tbUserModel) Search(keyword string, limit int) ([]*TbUser, error) {
 	var users []*TbUser
 	pattern := "%" + keyword + "%"
 	err := sqlite.DB.Find(m.TableName(), &users,
-		"(account LIKE ? OR name LIKE ? OR phone LIKE ?) AND status = 1 ORDER BY uid DESC LIMIT ?",
-		pattern, pattern, pattern, limit,
+		"(name LIKE ? OR phone LIKE ?) AND status = 1 ORDER BY uid DESC LIMIT ?",
+		pattern, pattern, limit,
 	)
 	return users, err
 }

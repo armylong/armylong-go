@@ -99,9 +99,8 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 		userInfo, err := user.TbUserModel.GetByUid(uid)
 		if err != nil || userInfo == nil {
 			userInfo = &user.TbUser{
-				Uid:     uid,
-				Account: "未知",
-				Name:    "未知",
+				Uid:  uid,
+				Name: "未知",
 			}
 		}
 
@@ -123,7 +122,7 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 
 		driverList = append(driverList, &ppzCs.DriverInfo{
 			Uid:              uid,
-			Account:          userInfo.Account,
+			Phone:            userInfo.Phone,
 			Name:             userInfo.Name,
 			Status:           driverStatus,
 			BanReason:        banReason,
@@ -355,7 +354,7 @@ func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAudit
 			continue
 		}
 
-		if req.Account != "" && !contains(userInfo.Account, req.Account) {
+		if req.Phone != "" && !contains(userInfo.Phone, req.Phone) {
 			continue
 		}
 		if req.Name != "" && !contains(userInfo.Name, req.Name) {
@@ -419,9 +418,8 @@ func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAudit
 
 		driverList = append(driverList, &ppzCs.CarAuditDriverItem{
 			Uid:              uid,
-			Account:          userInfo.Account,
-			Name:             userInfo.Name,
 			Phone:            userInfo.Phone,
+			Name:             userInfo.Name,
 			PendingCarCount:  pendingCount,
 			ApprovedCarCount: approvedCount,
 			RejectedCarCount: rejectedCount,

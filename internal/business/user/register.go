@@ -12,13 +12,17 @@ import (
 
 // 注册
 func Register(req *RegisterRequest) (*LoginResponse, error) {
-	if req.Account == "" || req.Password == "" {
-		return nil, errors.New("账号和密码不能为空")
+	if req.Phone == "" || req.Password == "" {
+		return nil, errors.New("手机号和密码不能为空")
 	}
 
-	existingUser, _ := user.TbUserModel.GetByAccount(req.Account)
+	if !phoneRegex.MatchString(req.Phone) {
+		return nil, errors.New("手机号格式不正确")
+	}
+
+	existingUser, _ := user.TbUserModel.GetByPhone(req.Phone)
 	if existingUser != nil {
-		return nil, errors.New("账号已存在")
+		return nil, errors.New("手机号已存在")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -27,11 +31,9 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 	}
 
 	u := &user.TbUser{
-		Account:  req.Account,
-		Password: string(hashedPassword),
-		Name:     req.Name,
-		Email:    req.Email,
 		Phone:    req.Phone,
+		Password: string(hashedPassword),
+		Name:     req.Phone,
 		Status:   1,
 	}
 
@@ -40,7 +42,7 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 		return nil, errors.New("创建用户失败: " + err.Error())
 	}
 
-	createdUser, _ := user.TbUserModel.GetByAccount(req.Account)
+	createdUser, _ := user.TbUserModel.GetByPhone(req.Phone)
 
 	// 初始化桌面应用
 	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)

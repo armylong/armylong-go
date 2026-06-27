@@ -13,7 +13,7 @@ func RegisterCmd(command command.BaseCommand) {
 		Name:      "super",
 		Usage:     "创建超级管理员",
 		Action:    cmd.CreateSuperHandler,
-		ArgsUsage: "<账号> <密码>",
+		ArgsUsage: "<手机号> <密码>",
 	})
 
 	command.AddCliCommand(&cli.Command{

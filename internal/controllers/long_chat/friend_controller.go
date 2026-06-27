@@ -4,8 +4,8 @@ import (
 	"context"
 
 	longChatBiz "github.com/armylong/armylong-go/internal/business/long_chat"
-	"github.com/armylong/armylong-go/internal/middlewares"
 	longChatCs "github.com/armylong/armylong-go/internal/cs/long_chat"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
@@ -114,7 +114,7 @@ func (c *FriendController) ActionSearch(ctx context.Context, req *longChatCs.Sea
 	for _, item := range items {
 		list = append(list, &longChatCs.SearchItem{
 			Uid:      item.Uid,
-			Account:  item.Account,
+			Phone:    item.Phone,
 			Name:     item.Name,
 			IsFriend: item.IsFriend,
 		})

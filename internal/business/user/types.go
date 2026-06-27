@@ -6,18 +6,15 @@ import (
 
 // 登录-请求
 type LoginRequest struct {
-	Account    string `json:"account" form:"account"`         // 账号
+	Phone      string `json:"phone" form:"phone"`             // 手机号
 	Password   string `json:"password" form:"password"`       // 密码
 	DeviceType string `json:"device_type" form:"device_type"` // 设备类型
 }
 
 // 注册-请求
 type RegisterRequest struct {
-	Account  string `json:"account" form:"account"`   // 账号
-	Password string `json:"password" form:"password"` // 密码
-	Name     string `json:"name" form:"name"`         // 用户名
-	Email    string `json:"email" form:"email"`       // 邮箱
 	Phone    string `json:"phone" form:"phone"`       // 手机号
+	Password string `json:"password" form:"password"` // 密码
 }
 
 // 登录-响应
@@ -28,14 +25,14 @@ type LoginResponse struct {
 
 // 踢下线-请求
 type KickoffRequest struct {
-	Uid        int64  `json:"uid" form:"uid"`                   // 用户ID
+	Uid        int64  `json:"uid" form:"uid"`                 // 用户ID
 	DeviceType string `json:"device_type" form:"device_type"` // 设备类型(空=全部)
 }
 
 // 修改密码-请求
 type ChangePasswordRequest struct {
-	OldPassword     string `json:"old_password" form:"old_password"`           // 旧密码
-	NewPassword     string `json:"new_password" form:"new_password"`           // 新密码
+	OldPassword     string `json:"old_password" form:"old_password"`         // 旧密码
+	NewPassword     string `json:"new_password" form:"new_password"`         // 新密码
 	ConfirmPassword string `json:"confirm_password" form:"confirm_password"` // 确认密码
 }
 
@@ -57,10 +54,9 @@ type UserListRequest struct {
 // 用户信息(管理列表用)
 type UserInfo struct {
 	Uid        int64  `json:"uid"`        // 用户ID
-	Account    string `json:"account"`    // 账号
+	Phone      string `json:"phone"`      // 手机号
 	Name       string `json:"name"`       // 用户名
 	Email      string `json:"email"`      // 邮箱
-	Phone      string `json:"phone"`      // 手机号
 	Status     int    `json:"status"`     // 状态
 	Permission int    `json:"permission"` // 权限等级
 }
@@ -81,12 +77,12 @@ type UpdateStatusRequest struct {
 
 // 修改密码(管理员)-请求
 type UpdatePasswordRequest struct {
-	Uid         int64  `json:"uid" form:"uid"`                       // 用户ID
+	Uid         int64  `json:"uid" form:"uid"`                   // 用户ID
 	NewPassword string `json:"new_password" form:"new_password"` // 新密码
 }
 
 // 设置管理员-请求
 type UpdateAdminRequest struct {
-	Uid     int64 `json:"uid" form:"uid"`             // 用户ID
+	Uid     int64 `json:"uid" form:"uid"`           // 用户ID
 	IsAdmin bool  `json:"is_admin" form:"is_admin"` // 是否管理员
 }

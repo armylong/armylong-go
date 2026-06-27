@@ -156,7 +156,7 @@ func (b *friendBusiness) SearchUser(uid int64, keyword string) ([]*SearchUserIte
 		u.ClearPassword()
 		list = append(list, &SearchUserItem{
 			Uid:      u.Uid,
-			Account:  u.Account,
+			Phone:    u.Phone,
 			Name:     u.Name,
 			IsFriend: isFriend,
 		})
@@ -167,7 +167,7 @@ func (b *friendBusiness) SearchUser(uid int64, keyword string) ([]*SearchUserIte
 // SearchUserItem 搜索用户结果项
 type SearchUserItem struct {
 	Uid      int64  `json:"uid"`
-	Account  string `json:"account"`
+	Phone    string `json:"phone"`
 	Name     string `json:"name"`
 	IsFriend bool   `json:"is_friend"`
 }

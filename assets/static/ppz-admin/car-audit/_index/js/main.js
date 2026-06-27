@@ -9,7 +9,6 @@ let totalAudits = 0;
 let currentTab = 'pending';
 let currentFilters = {
     uid: 0,
-    account: '',
     name: '',
     phone: ''
 };
@@ -91,7 +90,6 @@ function switchTab(tab) {
 function applyFilters() {
     currentFilters = {
         uid: parseInt(document.getElementById('filterUid').value) || 0,
-        account: document.getElementById('filterAccount').value.trim(),
         name: document.getElementById('filterName').value.trim(),
         phone: document.getElementById('filterPhone').value.trim()
     };
@@ -101,13 +99,11 @@ function applyFilters() {
 // 重置筛选条件
 function resetFilters() {
     document.getElementById('filterUid').value = '';
-    document.getElementById('filterAccount').value = '';
     document.getElementById('filterName').value = '';
     document.getElementById('filterPhone').value = '';
     
     currentFilters = {
         uid: 0,
-        account: '',
         name: '',
         phone: ''
     };
@@ -124,7 +120,6 @@ async function loadAuditList(page) {
             page_size: auditPageSize,
             audit_status: getTabAuditStatus(currentTab),
             uid: currentFilters.uid,
-            account: currentFilters.account,
             name: currentFilters.name,
             phone: currentFilters.phone
         });
@@ -202,9 +197,8 @@ function renderAuditList(drivers) {
                                 <span class="driver-name">${escapeHtml(driver.name)}</span>
                                 <span class="driver-uid">UID: ${driver.uid}</span>
                             </div>
-                            <div class="driver-account">
-                                <span>账号: ${escapeHtml(driver.account)}</span>
-                                <span>手机: ${escapeHtml(driver.phone) || '-'}</span>
+                            <div class="driver-phone">
+                                <span>手机号: ${escapeHtml(driver.phone) || '-'}</span>
                             </div>
                         </div>
                     </div>

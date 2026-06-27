@@ -6,76 +6,65 @@ import (
 	userBusiness "github.com/armylong/armylong-go/internal/business/user"
 	"github.com/armylong/armylong-go/internal/model/user"
 
+	userBiz "github.com/armylong/armylong-go/internal/business/user"
 	"github.com/urfave/cli/v2"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // 创建超级管理员
 func CreateSuperHandler(c *cli.Context) error {
-	account := c.Args().Get(0)
+
+	ctx := c.Context
+
+	phone := c.Args().Get(0)
 	password := c.Args().Get(1)
-	if account == "" || password == "" {
-		return fmt.Errorf("用法: create-super <账号> <密码>")
+	if phone == "" || password == "" {
+		return fmt.Errorf("用法: create-super <手机号> <密码>")
 	}
 
-	count, err := user.TbAdminUserModel.CountSuperAdmins()
-	if err != nil {
-		return fmt.Errorf("检查超管数量失败: %v", err)
-	}
-
-	existing, _ := user.TbUserModel.GetByAccount(account)
-	if count > 0 {
-		permission := user.TbAdminUserModel.GetUserPermission(existing.Uid)
-		if permission == user.UserPermissionSuperAdmin {
-			// 修改密码
-			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-			if err != nil {
-				return fmt.Errorf("密码加密失败: %v", err)
-			}
-			existing.Password = string(hashedPassword)
-			err = user.TbUserModel.Update(existing)
-			if err != nil {
-				return fmt.Errorf("更新密码失败: %v", err)
-			}
-			userBusiness.Kickoff(existing.Uid, "")
-			fmt.Printf("用户 %s(%d) 密码已更新\n", existing.Name, existing.Uid)
-			return nil
-		} else {
-			return fmt.Errorf("已存在超级管理员，不允许重复创建。如需修改，请先取消现有超管权限")
+	// 创建用户或更新密码
+	superUser, _ := user.TbUserModel.GetByPhone(phone)
+	if superUser == nil {
+		registerResp, err := userBiz.Register(&userBiz.RegisterRequest{
+			Phone:    phone,
+			Password: password,
+		})
+		if err != nil {
+			return fmt.Errorf("注册用户失败: %v", err)
+		}
+		superUser = registerResp.User
+	} else {
+		err := userBiz.UserBusiness.UpdatePassword(ctx, &userBusiness.UpdatePasswordRequest{
+			Uid:         superUser.Uid,
+			NewPassword: password,
+		}, true)
+		if err != nil {
+			return fmt.Errorf("更新密码失败: %v", err)
 		}
 	}
 
-	if existing != nil {
-		err := user.TbAdminUserModel.SetPermission(existing.Uid, user.UserPermissionSuperAdmin)
+	// 设置为超级管理员
+	permission := user.TbAdminUserModel.GetUserPermission(superUser.Uid)
+	if permission == user.UserPermissionSuperAdmin {
+		return fmt.Errorf("用户 %s 已是超级管理员", phone)
+	} else {
+		err := user.TbAdminUserModel.SetPermission(superUser.Uid, user.UserPermissionSuperAdmin)
 		if err != nil {
 			return fmt.Errorf("设置权限失败: %v", err)
 		}
-		fmt.Printf("用户 %s(%d) 已提升为超级管理员\n", existing.Name, existing.Uid)
-		return nil
 	}
 
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("密码加密失败: %v", err)
+	// 将其他超级管理员降级为普通用户(只允许有一个超级管理员)
+	// 检查是否有其他超级管理员
+	supers, _ := user.TbAdminUserModel.ListSuperAdmins()
+	for _, super := range supers {
+		if super.Uid != superUser.Uid {
+			err := user.TbAdminUserModel.SetPermission(super.Uid, user.UserPermissionNormal)
+			if err != nil {
+				return fmt.Errorf("降级其他超级管理员 uid:%d 失败: %v", super.Uid, err)
+			}
+		}
 	}
 
-	u := &user.TbUser{
-		Account:  account,
-		Password: string(hashedPassword),
-		Name:     account,
-		Status:   1,
-	}
-	_, err = user.TbUserModel.Create(u)
-	if err != nil {
-		return fmt.Errorf("创建用户失败: %v", err)
-	}
-
-	created, _ := user.TbUserModel.GetByAccount(account)
-	err = user.TbAdminUserModel.SetPermission(created.Uid, user.UserPermissionSuperAdmin)
-	if err != nil {
-		return fmt.Errorf("设置权限失败: %v", err)
-	}
-
-	fmt.Printf("超级管理员创建成功: %s(%d)\n", created.Name, created.Uid)
+	fmt.Printf("超级管理员创建成功: %s(%d)\n", superUser.Name, superUser.Uid)
 	return nil
 }

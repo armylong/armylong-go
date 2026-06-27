@@ -68,7 +68,7 @@ function updateUserInfoDisplay() {
     if (editAvatarText) editAvatarText.textContent = firstChar;
 
     if (userName) {
-        userName.innerHTML = (currentUser.name || currentUser.account);
+        userName.innerHTML = (currentUser.name || currentUser.phone);
 
         if (isCertifiedDriver) {
             userName.innerHTML += ' <span class="driver-tag">认证司机</span>';
@@ -79,15 +79,10 @@ function updateUserInfoDisplay() {
         userPhone.textContent = currentUser.phone || '未绑定手机号';
     }
 
-    const infoAccount = document.getElementById('infoAccount');
     const infoName = document.getElementById('infoName');
     const infoPhone = document.getElementById('infoPhone');
-    const infoEmail = document.getElementById('infoEmail');
-
-    if (infoAccount) infoAccount.textContent = currentUser.account || '-';
     if (infoName) infoName.textContent = currentUser.name || '点击编辑';
     if (infoPhone) infoPhone.textContent = currentUser.phone || '未绑定';
-    if (infoEmail) infoEmail.textContent = currentUser.email || '未绑定';
 }
 
 function showUserInfoPage() {
@@ -120,10 +115,7 @@ async function logout() {
         return;
     }
     showLoading();
-    await commonLogout(function() {
-        hideLoading();
-        location.reload();
-    });
+    await commonLogout();
 }
 
 // 编辑用户字段
@@ -136,8 +128,7 @@ function editField(fieldName) {
 
     const fieldLabels = {
         name: '昵称',
-        phone: '手机号',
-        email: '邮箱'
+        phone: '手机号'
     };
 
     const currentValue = currentUser ? currentUser[fieldName] || '' : '';
