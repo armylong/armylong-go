@@ -6,7 +6,7 @@ WS_SERVER="localhost"
 # ======================================WS_SERVER="localhost"
 CDN_BASE=""
 
-INSTALL_DIR="$HOME/.long-cli"
+INSTALL_DIR="$HOME/.armylong"
 BINARY_PATH="$INSTALL_DIR/long-cli"
 BOOTSTRAP_PATH="$INSTALL_DIR/long-cli-bootstrap.sh"
 CDN_PATH="$INSTALL_DIR/cdn"
@@ -201,10 +201,10 @@ setup_path() {
     esac
 
     # 检查是否已存在，避免重复追加
-    if ! grep -q '\.long-cli' "$PROFILE" 2>/dev/null; then
+    if ! grep -q "$INSTALL_DIR" "$PROFILE" 2>/dev/null; then
         echo '' >> "$PROFILE"
         echo '# long-cli' >> "$PROFILE"
-        echo 'export PATH="$HOME/.long-cli:$PATH"' >> "$PROFILE"
+        echo "export PATH=\"${INSTALL_DIR}:\$PATH\"" >> "$PROFILE"
         log "已追加 PATH 到 ${PROFILE}（新终端生效）"
     fi
 }
