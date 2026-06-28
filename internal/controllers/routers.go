@@ -81,7 +81,6 @@ func RegisterRouters(engine *gin.Engine) {
 
 	longgin.RegisterJsonController(superAdminGroup.Group("/monitor"), &monitorController.MonitorController{})
 	longgin.RegisterJsonController(superAdminGroup.Group("/sqlite_long"), &sqlite_long.SqliteLongController{})
-	longgin.RegisterJsonController(superAdminGroup.Group("/settings"), &settings.SettingsController{})
 
 	// ==================== 管理员及以上 ====================
 	adminGroup := engine.Group("", middlewares.Middleware, middlewares.RequireAdmin)
@@ -97,6 +96,7 @@ func RegisterRouters(engine *gin.Engine) {
 
 	longgin.RegisterJsonController(publicGroup.Group("/session_data"), &sessionDataController.SessionDataController{})
 	longgin.RegisterJsonController(publicGroup.Group("/user"), &userController.UserController{})
+	longgin.RegisterJsonController(publicGroup.Group("/settings"), &settings.SettingsController{})
 	longgin.RegisterJsonController(publicGroup.Group("/user/demo"), &userController.DemoController{})
 	longgin.RegisterJsonController(publicGroup.Group("/yangfen"), &yangfen.YangfenController{})
 	longgin.RegisterJsonController(publicGroup.Group("/index"), &index.IndexController{})

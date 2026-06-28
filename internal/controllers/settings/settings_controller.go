@@ -11,11 +11,6 @@ import (
 // 设置控制器
 type SettingsController struct{}
 
-// 已弃用，请使用set-desktop-app和set-dock-app
-func (c *SettingsController) ActionUpdate(ctx *gin.Context, req *settings.UpdateSettingsRequest) error {
-	return errors.New("该接口已弃用，请使用新接口: /settings/set-desktop-app, /settings/set-dock-app")
-}
-
 // 设置桌面应用位置
 func (c *SettingsController) ActionSetDesktopApp(ctx *gin.Context, req *settings.SetDesktopAppRequest) error {
 	if req.Uid <= 0 {
