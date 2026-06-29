@@ -4,12 +4,18 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/armylong/armylong-go/internal/common/webcache"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
+)
+
+const (
+	// 发送或接收角色
+	MsgRoleWeb    = "web"
+	MsgRoleAgent  = "agent"
+	MsgRoleServer = "server"
 )
 
 const (
@@ -88,17 +94,11 @@ func HandleWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	fmt.Printf("ws connected: uid=%d\n", userInfo.Uid)
-
 	// 读取循环：保持连接，检测断开
-	// SetReadDeadline 实现被动心跳检测，60秒无消息则断开
 	for {
-		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		_, _, err := conn.ReadMessage()
-		if err != nil {
+		msg := manager.ReadMessage(conn)
+		if msg == nil {
 			break
 		}
 	}
-
-	fmt.Printf("ws disconnected: uid=%d\n", userInfo.Uid)
 }

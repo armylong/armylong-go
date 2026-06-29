@@ -42,7 +42,8 @@ function initWebSocket() {
 }
 
 // 收到新消息推送
-function onNewMessage(data) {
+function onNewMessage(msg) {
+    const data = msg.data;
     if (!data || !data.chat_id) return;
 
     // 更新列表中对应聊天的最后消息和未读数

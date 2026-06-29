@@ -1,7 +1,8 @@
 package config
 
-// WebSocket推送消息类型常量
-// 业务层通过 libWs.NewMessage(TypeXxx, data) 构造消息，调用 ws.GetManager(connLongCli).PushToUsers(uids, msg) 推送
+// WebSocket消息类型常量
+// 路由方式：根据 msg.To 字段路由，不再按 msg.Type 逐个判断
+// 业务层通过 libWs.NewMessage(from, to, TypeXxx, data) 构造消息
 
 // 服务端 → Agent
 const (
@@ -11,7 +12,7 @@ const (
 	WsTypeLongCliUpdate     = "long_cli_update"      // 通知Agent更新
 )
 
-// Agent → 服务端
+// Agent → 前端
 const (
 	WsTypeLongCliOutput = "long_cli_output" // 终端原始输出（pty输出流）
 	WsTypeLongCliResult = "long_cli_result" // 一次性命令执行结果（exit_code + 完整输出）
@@ -20,11 +21,6 @@ const (
 // 服务端 → 前端
 const (
 	WsTypeLongCliStatus = "long_cli_status" // Agent状态变更（在线/离线/更新中）
-)
-
-// 前端 → 服务端
-const (
-	WsTypeLongCliWebInput = "long_cli_web_input" // 前端终端按键输入，服务端转发给Agent
 )
 
 // LongCliCDNBaseURL Agent二进制CDN基础路径

@@ -24,8 +24,10 @@ const (
 
 // wsMessage WS消息结构
 type wsMessage struct {
-	Type string          `json:"type"`
-	Data json.RawMessage `json:"data"`
+	From string          `json:"from"` // 发送者
+	To   string          `json:"to"`   // 接收者
+	Type string          `json:"type"` // 消息类型
+	Data json.RawMessage `json:"data"` // 消息数据
 }
 
 // messageHandler 消息处理函数
@@ -189,7 +191,7 @@ func (a *Agent) startHeartbeat(done <-chan struct{}) {
 		case <-done:
 			return
 		case <-ticker.C:
-			a.send("ping", nil)
+			a.sendTo("server", "ping", nil)
 			// fmt.Printf("[%s] [agent] 发送心跳\n", time.Now().Format(time.DateTime))
 		}
 	}
@@ -232,6 +234,11 @@ func (a *Agent) startShell() {
 
 // send 发送WS消息（线程安全）
 func (a *Agent) send(msgType string, data json.RawMessage) {
+	a.sendTo("web", msgType, data)
+}
+
+// sendTo 发送WS消息到指定目标（线程安全）
+func (a *Agent) sendTo(to string, msgType string, data json.RawMessage) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
@@ -240,6 +247,8 @@ func (a *Agent) send(msgType string, data json.RawMessage) {
 	}
 
 	msg := wsMessage{
+		From: "agent",
+		To:   to,
 		Type: msgType,
 		Data: data,
 	}

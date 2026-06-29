@@ -1,7 +1,7 @@
 package config
 
-// WebSocket推送消息类型常量
-// 业务层通过 libWs.NewMessage(TypeXxx, data) 构造消息，调用 ws.GetManager([ws.Register注册的业务名]).PushToUsers(uids, msg) 推送
+// WebSocket消息类型常量
+// 业务层通过 libWs.NewMessage(from, to, TypeXxx, data) 构造消息
 
 // 拼拼坐
 const (

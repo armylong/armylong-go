@@ -43,7 +43,8 @@ function initWebSocket() {
 }
 
 // 收到新消息
-function onNewMessage(data) {
+function onNewMessage(msg) {
+    const data = msg.data;
     if (!data || data.chat_id !== chatId) return;
 
     // 自己发的消息：找到临时消息，去掉发送中状态

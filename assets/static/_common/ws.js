@@ -64,12 +64,12 @@ class WsManager {
             this._startHeartbeat();
         };
 
-        // 收到消息：按type分发到对应处理器，传入data字段
+        // 收到消息：按type分发到对应处理器，传入完整消息对象
         this._ws.onmessage = (event) => {
             try {
                 const msg = JSON.parse(event.data);
                 if (msg.type && this._handlers[msg.type]) {
-                    this._handlers[msg.type].forEach(handler => handler(msg.data));
+                    this._handlers[msg.type].forEach(handler => handler(msg));
                 }
             } catch (e) {}
         };
@@ -123,12 +123,14 @@ class WsManager {
     }
 
     // 发送消息
+    // msg: 消息对象 { to, type, data }，from 自动填充为 'web'
     // 返回true表示发送成功，false表示连接未就绪
-    send(type, data) {
+    send(msg) {
         if (!this._ws || this._ws.readyState !== WebSocket.OPEN) {
             return false;
         }
-        this._ws.send(JSON.stringify({ type, data }));
+        msg.from = 'web';
+        this._ws.send(JSON.stringify(msg));
         return true;
     }
 
@@ -177,7 +179,7 @@ class WsManager {
     _startHeartbeat() {
         this._stopHeartbeat();
         this._heartbeatTimer = setInterval(() => {
-            this.send('ping', {});
+            this.send({ to: 'server', type: 'ping', data: {} });
         }, HEARTBEAT_INTERVAL);
     }
 

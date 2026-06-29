@@ -1,7 +1,6 @@
 package websocket
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -118,7 +117,7 @@ func (r *longCliGroupResolver) GetGroups(uid int64) []string {
 // LongCliHandleWebSocket 处理前端WebSocket连接请求
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
 // 前端WS既收又发：收Agent输出/状态，发终端按键输入
-func LongCliHandleWebSocket(ctx *gin.Context) {
+func LongCliHandleWeb(ctx *gin.Context) {
 	token := ctx.Query("token")
 	if token == "" {
 		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "缺少token"})
@@ -148,45 +147,28 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	// 读取循环：解析前端消息，按type路由
+	// 读取循环：根据 msg.To 路由
 	for {
-		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		_, msgBytes, err := conn.ReadMessage()
-		if err != nil {
+		msg := manager.ReadMessage(conn)
+		if msg == nil {
 			break
 		}
 
-		var msg struct {
-			Type string          `json:"type"`
-			Data json.RawMessage `json:"data"`
-		}
-		if json.Unmarshal(msgBytes, &msg) != nil {
-			continue
-		}
-
-		switch msg.Type {
-		case config.WsTypeLongCliWebInput:
-			// 前端终端按键输入，转发给Agent
+		switch msg.To {
+		case MsgRoleAgent:
+			// 前端发给Agent的消息，直接转发
 			agentManager := GetManager(ConnLongCliAgent)
 			if agentManager != nil {
-				// 转发时改用 long_cli_shell_input 类型
-				wsMsg := libWs.NewMessage(config.WsTypeLongCliShellInput, msg.Data)
+				wsMsg := libWs.NewMessage(msg.From, msg.To, msg.Type, msg.Data)
 				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 			}
 
-		case "long_cli_web_resize":
-			// 前端终端窗口大小变更，转发给Agent
-			agentManager := GetManager(ConnLongCliAgent)
-			if agentManager != nil {
-				wsMsg := libWs.NewMessage(config.WsTypeLongCliResize, msg.Data)
-				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+		case MsgRoleServer:
+			// 发给服务端的消息（如心跳）
+			switch msg.Type {
+			case libWs.WsTypePing:
+				// 心跳，忽略
 			}
-
-		case "ping":
-			// 心跳，忽略
-
-		default:
-			libWs.WsLog(manager.Name(), fmt.Sprintf("unknown type=%s from uid=%d", msg.Type, userInfo.Uid))
 		}
 	}
 }
@@ -194,7 +176,7 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 // LongCliHandleAgentWebSocket 处理Agent端WebSocket连接请求
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
 // 连接即注册：os/arch/version 通过query参数传入，连接成功自动注册并通知前端
-func LongCliHandleAgentWebSocket(ctx *gin.Context) {
+func LongCliHandleAgent(ctx *gin.Context) {
 	token := ctx.Query("token")
 	if token == "" {
 		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "缺少token"})
@@ -228,7 +210,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 			"arch":    agentInfo.Arch,
 			"version": agentInfo.Version,
 		}
-		wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}
 
@@ -244,13 +226,13 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
-	// 读取循环：解析消息，按 type 路由
+	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
 		// 检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
 		latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
 		if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
 			libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: agent=%s, latest=%s, 推送更新", agentInfo.Version, latestMD5))
-			wsMsg := libWs.NewMessage(config.WsTypeLongCliUpdate, nil)
+			wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleAgent, config.WsTypeLongCliUpdate, nil)
 			manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 
 			// 推送 updating 状态给前端
@@ -258,50 +240,33 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 				statusData := map[string]any{
 					"status": "updating",
 				}
-				statusMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+				statusMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
 				webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
 			}
 		}
 
-		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		_, msgBytes, err := conn.ReadMessage()
-		if err != nil {
+		// 读取消息
+		msg := manager.ReadMessage(conn)
+		if msg == nil {
 			break
 		}
 
-		// 解析消息 type 字段
-		var msg struct {
-			Type string          `json:"type"`
-			Data json.RawMessage `json:"data"`
-		}
-		if json.Unmarshal(msgBytes, &msg) != nil {
-			libWs.WsLog(manager.Name(), fmt.Sprintf("invalid message from uid=%d", userInfo.Uid))
-			continue
-		}
-
-		// 按 type 路由
-		switch msg.Type {
-		case config.WsTypeLongCliOutput:
-			// 终端原始输出，转发给前端
+		// 根据 msg.To 路由
+		switch msg.To {
+		case MsgRoleWeb:
+			// Agent发给前端的消息，直接转发
 			webManager := GetManager(ConnLongCliWeb)
 			if webManager != nil {
-				wsMsg := libWs.NewMessage(config.WsTypeLongCliOutput, msg.Data)
+				wsMsg := libWs.NewMessage(msg.From, msg.To, msg.Type, msg.Data)
 				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 			}
 
-		case config.WsTypeLongCliResult:
-			// 一次性命令执行结果，转发给前端
-			webManager := GetManager(ConnLongCliWeb)
-			if webManager != nil {
-				wsMsg := libWs.NewMessage(config.WsTypeLongCliResult, msg.Data)
-				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+		case MsgRoleServer:
+			// 发给服务端的消息（如心跳）
+			switch msg.Type {
+			case libWs.WsTypePing:
+				// Agent心跳，保活
 			}
-
-		case "ping":
-			// Agent心跳，保活
-
-		default:
-			libWs.WsLog(manager.Name(), fmt.Sprintf("unknown type=%s from uid=%d", msg.Type, userInfo.Uid))
 		}
 	}
 
@@ -312,7 +277,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		statusData := map[string]any{
 			"status": "offline",
 		}
-		wsMsg := libWs.NewMessage(config.WsTypeLongCliStatus, statusData)
+		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}
 }

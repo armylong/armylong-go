@@ -65,8 +65,8 @@ func RegisterRouters(engine *gin.Engine) {
 	ws.Init()
 	engine.GET("/ws", ws.HandleWebSocket)
 	engine.GET("/ws/long_chat", ws.LongChatHandleWebSocket)
-	engine.GET("/ws/long_cli_web", ws.LongCliHandleWebSocket)
-	engine.GET("/ws/long_cli_agent", ws.LongCliHandleAgentWebSocket)
+	engine.GET("/ws/long_cli_web", ws.LongCliHandleWeb)
+	engine.GET("/ws/long_cli_agent", ws.LongCliHandleAgent)
 	// ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ WebSocket ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
 
 	// ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ 后端接口(应用商店可以升级权限<但是不能降级权限>) ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓

@@ -130,6 +130,6 @@ func (b *messageBusiness) pushToMembers(chatId string, fromUid int64, msg *chatM
 		"content":     msg.Content,
 		"created_at":  msg.CreatedAt.Format(time.RFC3339),
 	}
-	wsMsg := libWs.NewMessage(config.WsTypeLongChat, pushData)
+	wsMsg := libWs.NewMessage(msg.FromUid, msg.ChatId, config.WsTypeLongChat, pushData)
 	manager.PushToGroup(chatId, wsMsg)
 }

@@ -113,10 +113,10 @@ class LongCli {
                 this._fitAddon.fit();
                 // 同步pty窗口大小
                 if (this._term && this._status === STATUS.ONLINE) {
-                    this._sendWs('long_cli_web_resize', {
+                    this._sendWs({ to: 'agent', type: 'long_cli_resize', data: {
                         cols: this._term.cols,
                         rows: this._term.rows
-                    });
+                    } });
                 }
             }
         });
@@ -227,7 +227,7 @@ class LongCli {
     _startHeartbeat() {
         this._stopHeartbeat();
         this._heartbeatTimer = setInterval(() => {
-            this._sendWs('ping', {});
+            this._sendWs({ to: 'server', type: 'ping', data: {} });
         }, HEARTBEAT_INTERVAL);
     }
 
@@ -259,16 +259,18 @@ class LongCli {
         this._reconnectAttempts = 0;
     }
 
-    _sendWs(type, data) {
+    // 发送WS消息，msg: { to, type, data }，from 自动填充为 'web'
+    _sendWs(msg) {
         if (!this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
-        this._ws.send(JSON.stringify({ type, data }));
+        msg.from = 'web';
+        this._ws.send(JSON.stringify(msg));
         return true;
     }
 
     // 发送终端按键输入给Agent
     _sendInput(input) {
         if (this._status !== STATUS.ONLINE) return;
-        this._sendWs('long_cli_web_input', { input: input });
+        this._sendWs({ to: 'agent', type: 'long_cli_shell_input', data: { input: input } });
     }
 
     // ========== HTTP API ==========
