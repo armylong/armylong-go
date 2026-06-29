@@ -400,7 +400,7 @@ class LongCli {
                 if (installBar) installBar.style.display = 'none';
                 break;
             case STATUS.OFFLINE:
-                text.textContent = '离线 · 在系统终端中执行以下命令连接SHELL';
+                text.textContent = '离线 · 在系统终端中执行以下命令连接SHELL (允许查找本地网络中的设备)';
                 info.textContent = '';
                 if (installBar) {
                     installBar.style.display = 'flex';

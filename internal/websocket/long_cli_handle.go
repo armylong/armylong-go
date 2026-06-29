@@ -137,7 +137,7 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager("long_cli_web")
+	manager := GetManager(ConnLongCliWeb)
 	if manager == nil {
 		return
 	}
@@ -167,7 +167,7 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 		switch msg.Type {
 		case config.WsTypeLongCliWebInput:
 			// 前端终端按键输入，转发给Agent
-			agentManager := GetManager("long_cli_agent")
+			agentManager := GetManager(ConnLongCliAgent)
 			if agentManager != nil {
 				// 转发时改用 long_cli_shell_input 类型
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliShellInput, msg.Data)
@@ -176,7 +176,7 @@ func LongCliHandleWebSocket(ctx *gin.Context) {
 
 		case "long_cli_web_resize":
 			// 前端终端窗口大小变更，转发给Agent
-			agentManager := GetManager("long_cli_agent")
+			agentManager := GetManager(ConnLongCliAgent)
 			if agentManager != nil {
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliResize, msg.Data)
 				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
@@ -220,7 +220,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 	}
 	SetAgent(userInfo.Uid, agentInfo)
 	// 推送 long_cli_status(online) 给前端
-	webManager := GetManager("long_cli_web")
+	webManager := GetManager(ConnLongCliWeb)
 	if webManager != nil {
 		statusData := map[string]any{
 			"status":  "online",
@@ -233,7 +233,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager("long_cli_agent")
+	manager := GetManager(ConnLongCliAgent)
 	if manager == nil {
 		return
 	}
@@ -283,7 +283,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 		switch msg.Type {
 		case config.WsTypeLongCliOutput:
 			// 终端原始输出，转发给前端
-			webManager := GetManager("long_cli_web")
+			webManager := GetManager(ConnLongCliWeb)
 			if webManager != nil {
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliOutput, msg.Data)
 				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
@@ -291,7 +291,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 		case config.WsTypeLongCliResult:
 			// 一次性命令执行结果，转发给前端
-			webManager := GetManager("long_cli_web")
+			webManager := GetManager(ConnLongCliWeb)
 			if webManager != nil {
 				wsMsg := libWs.NewMessage(config.WsTypeLongCliResult, msg.Data)
 				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
@@ -307,7 +307,7 @@ func LongCliHandleAgentWebSocket(ctx *gin.Context) {
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
 	RemoveAgent(userInfo.Uid)
-	webManager = GetManager("long_cli_web")
+	webManager = GetManager(ConnLongCliWeb)
 	if webManager != nil {
 		statusData := map[string]any{
 			"status": "offline",

@@ -12,6 +12,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const (
+	ConnDefault      = "default"
+	ConnLongChat     = "long_chat"
+	ConnLongCliWeb   = "long_cli_web"
+	ConnLongCliAgent = "long_cli_agent"
+)
+
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type groupResolver struct{}
 
@@ -26,7 +33,7 @@ var managers = map[string]*libWs.ConnManager{}
 // Register 注册一个业务的连接管理器
 func Register(name string, resolver libWs.GroupResolver) {
 	var channel = "armylong:ws"
-	if name != "" && name != "default" {
+	if name != "" && name != ConnDefault {
 		channel = fmt.Sprintf("%s:%s", channel, name)
 	}
 	m := libWs.NewConnManager(webcache.RedisClient.Client, channel, resolver)
@@ -42,10 +49,10 @@ func GetManager(name string) *libWs.ConnManager {
 
 // Init 初始化WebSocket连接管理器，应在服务启动时调用
 func Init() {
-	Register("default", &groupResolver{})               // 全局WebSocket连接管理器
-	Register("long_chat", &longChatGroupResolver{})     // 龙聊连接管理器 群组查询走 tb_long_chat_member
-	Register("long_cli_web", &longCliGroupResolver{})   // 龙cli连接管理器-前端
-	Register("long_cli_agent", &longCliGroupResolver{}) // 龙cli连接管理器-Agent端
+	Register(ConnDefault, &groupResolver{})             // 全局WebSocket连接管理器
+	Register(ConnLongChat, &longChatGroupResolver{})    // 龙聊连接管理器 群组查询走 tb_long_chat_member
+	Register(ConnLongCliWeb, &longCliGroupResolver{})   // 龙cli连接管理器-前端
+	Register(ConnLongCliAgent, &longCliGroupResolver{}) // 龙cli连接管理器-Agent端
 }
 
 // HandleWebSocket 处理WebSocket连接请求
@@ -70,7 +77,7 @@ func HandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager("default")
+	manager := GetManager(ConnDefault)
 	if manager == nil {
 		return
 	}

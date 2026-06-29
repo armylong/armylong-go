@@ -1,7 +1,7 @@
 package config
 
 // WebSocket推送消息类型常量
-// 业务层通过 libWs.NewMessage(TypeXxx, data) 构造消息，调用 ws.GetManager("long_cli").PushToUsers(uids, msg) 推送
+// 业务层通过 libWs.NewMessage(TypeXxx, data) 构造消息，调用 ws.GetManager(connLongCli).PushToUsers(uids, msg) 推送
 
 // 服务端 → Agent
 const (

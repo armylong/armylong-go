@@ -45,7 +45,7 @@ func LongChatHandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager("long_chat")
+	manager := GetManager(ConnLongChat)
 	if manager == nil {
 		return
 	}
