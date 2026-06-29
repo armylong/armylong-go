@@ -6,12 +6,12 @@ WS_SERVER="localhost"
 # ======================================WS_SERVER="localhost"
 CDN_BASE=""
 
-INSTALL_DIR="$HOME/.armylong"
+INSTALL_DIR="$HOME/.armylong/long-cli"
 BINARY_PATH="$INSTALL_DIR/long-cli"
-BOOTSTRAP_PATH="$INSTALL_DIR/long-cli-bootstrap.sh"
-CDN_PATH="$INSTALL_DIR/cdn"
+BOOTSTRAP_FILENAME="long-cli-bootstrap.sh"
+BOOTSTRAP_PATH="$INSTALL_DIR/$BOOTSTRAP_FILENAME"
 TOKEN=""
-TOKEN_PATH="$INSTALL_DIR/token"
+TOKEN_PATH="$INSTALL_DIR/.token"
 DAEMON_MODE=false
 AUTOSTART=false
 SERVICE_ID="com.long-cli"
@@ -70,22 +70,23 @@ download_agent() {
     log "下载完成"
 }
 
-# 下载自身到本地（用于系统服务自启）
+# 下载 Bootstrap 到指定路径（默认 BOOTSTRAP_PATH）
 download_bootstrap() {
-    local DOWNLOAD_URL="${DOWNLOAD_BASE}/long-cli-bootstrap.sh"
+    local OUTPUT_PATH="${1:-$BOOTSTRAP_PATH}"
+    local DOWNLOAD_URL="${DOWNLOAD_BASE}/$BOOTSTRAP_FILENAME"
     log "正在下载 Bootstrap..."
-    curl -fsSL --connect-timeout 10 --max-time 60 "$DOWNLOAD_URL" -o "$BOOTSTRAP_PATH" || {
-        rm -f "$BOOTSTRAP_PATH"
+    curl -fsSL --connect-timeout 10 --max-time 60 "$DOWNLOAD_URL" -o "$OUTPUT_PATH" || {
+        rm -f "$OUTPUT_PATH"
         return 1
     }
-    chmod +x "$BOOTSTRAP_PATH"
+    chmod +x "$OUTPUT_PATH"
     log "Bootstrap 下载完成"
 }
 
 # 注册 macOS launchd 自启服务，成功返回0，失败返回1
 setup_launchd() {
     local PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_ID}.plist"
-    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/long-cli-bootstrap.sh
+    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/$BOOTSTRAP_FILENAME
 
     cat > "$PLIST_PATH" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -147,7 +148,7 @@ EOF
 setup_systemd() {
     local SYSTEMD_DIR="$HOME/.config/systemd/user"
     local SERVICE_PATH="${SYSTEMD_DIR}/${SERVICE_ID}.service"
-    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/long-cli-bootstrap.sh
+    local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/$BOOTSTRAP_FILENAME
 
     mkdir -p "$SYSTEMD_DIR"
 
@@ -231,7 +232,6 @@ main() {
     setup_path
 
     # Token 持久化：传入 --token 时保存到本地文件，启动 Agent 时从文件读取
-    local TOKEN_PATH="$INSTALL_DIR/token"
     if [ -n "$TOKEN" ]; then
         echo -n "$TOKEN" > "$TOKEN_PATH"
         chmod 600 "$TOKEN_PATH"
@@ -280,6 +280,22 @@ main() {
                 fi
                 log "Agent 需要更新，正在下载新版本..."
                 download_agent || log "下载失败，用旧版本重启"
+                # daemon 模式下检查 bootstrap 是否也需要更新
+                if [ -f "$BOOTSTRAP_PATH" ] && [ "$DAEMON_MODE" = true ]; then
+                    local TEMP_BOOTSTRAP="${INSTALL_DIR}/.bootstrap.tmp"
+                    if download_bootstrap "$TEMP_BOOTSTRAP"; then
+                        if ! diff -q "$TEMP_BOOTSTRAP" "$BOOTSTRAP_PATH" > /dev/null 2>&1; then
+                            mv "$TEMP_BOOTSTRAP" "$BOOTSTRAP_PATH"
+                            log "Bootstrap 已更新，服务已重启..."
+                            exit 0
+                        else
+                            rm -f "$TEMP_BOOTSTRAP"
+                            log "Bootstrap 无变化，无需重启服务"
+                        fi
+                    else
+                        rm -f "$TEMP_BOOTSTRAP"
+                    fi
+                fi
                 continue ;;
             43) log "Agent 需要重启"; continue ;;
             *)  log "Agent 异常退出 (code=${EXIT_CODE})，5秒后重试"; sleep 5; continue ;;
