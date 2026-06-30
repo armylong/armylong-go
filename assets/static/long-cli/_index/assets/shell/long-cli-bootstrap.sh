@@ -10,11 +10,13 @@ INSTALL_DIR="$HOME/.armylong/long-cli"
 BINARY_PATH="$INSTALL_DIR/long-cli"
 BOOTSTRAP_FILENAME="long-cli-bootstrap.sh"
 BOOTSTRAP_PATH="$INSTALL_DIR/$BOOTSTRAP_FILENAME"
-TOKEN=""
+PID_FILE="$INSTALL_DIR/.bootstrap.pid"
 TOKEN_PATH="$INSTALL_DIR/.token"
+TOKEN=""
 DAEMON_MODE=false
 AUTOSTART=false
 SERVICE_ID="com.long-cli"
+
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [bootstrap] $1"; }
 
@@ -222,6 +224,16 @@ setup_autostart() {
 main() {
     parse_args "$@"
     mkdir -p "$INSTALL_DIR"
+
+    # 防重复启动：检测 PID 文件，已有实例在运行则退出
+    if [ -f "$PID_FILE" ]; then
+        OLD_PID=$(cat "$PID_FILE")
+        if kill -0 "$OLD_PID" 2>/dev/null; then
+            log "已有实例运行 (PID=$OLD_PID)，退出"
+            exit 0
+        fi
+    fi
+    echo $$ > "$PID_FILE"
 
     # 首次下载 Agent
     if [ ! -f "$BINARY_PATH" ]; then

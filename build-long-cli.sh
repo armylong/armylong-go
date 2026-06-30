@@ -24,3 +24,5 @@ for f in "${OUTPUT_DIR}"/long-cli-darwin-* "${OUTPUT_DIR}"/long-cli-linux-*; do
 done
 
 echo "完成 ✓"
+
+./deploy.sh

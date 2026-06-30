@@ -16,7 +16,7 @@ import (
 
 // 重连参数
 const (
-	reconnectBaseDelay = 1 * time.Second  // 指数退避起始延迟
+	reconnectBaseDelay = 4 * time.Second  // 指数退避起始延迟
 	reconnectMaxDelay  = 30 * time.Second // 指数退避上限
 	writeTimeout       = 10 * time.Second // 写超时
 	heartbeatInterval  = 30 * time.Second // 心跳间隔
@@ -103,7 +103,7 @@ func (a *Agent) Run() {
 
 		// 指数退避重连
 		delay := a.reconnectDelay()
-		fmt.Printf("%s: [agent] %v 后重连...\n", time.Now().Format(time.DateTime), delay)
+		fmt.Printf("[%s] [agent] %v 后重连...\n", time.Now().Format(time.DateTime), delay)
 		time.Sleep(delay)
 		a.reconnectAttempts++
 	}
