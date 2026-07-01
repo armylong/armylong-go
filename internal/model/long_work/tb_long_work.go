@@ -18,7 +18,10 @@ type WorkDisplayField struct {
 // 工作显示字段配置列表
 type WorkDisplayFields []WorkDisplayField
 
-func (d WorkDisplayFields) Value() (driver.Value, error) {
+func (d *WorkDisplayFields) Value() (driver.Value, error) {
+	if d == nil {
+		return nil, nil // 返回 nil，数据库存 NULL
+	}
 	return json.Marshal(d)
 }
 
@@ -52,7 +55,10 @@ type IncentiveItem struct {
 // 激励策略列表
 type IncentivePolicy []IncentiveItem
 
-func (p IncentivePolicy) Value() (driver.Value, error) {
+func (p *IncentivePolicy) Value() (driver.Value, error) {
+	if p == nil {
+		return nil, nil // 返回 nil，数据库存 NULL
+	}
 	return json.Marshal(p)
 }
 

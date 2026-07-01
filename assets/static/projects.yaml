@@ -1,3 +1,9 @@
+long-work:
+  name_cn: 工作管理
+  type: app
+  permission: user
+  desc: 工作管理与任务分配
+
 api-catcher:
   name_cn: API抓包工具
   type: app
