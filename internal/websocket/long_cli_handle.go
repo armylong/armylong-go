@@ -191,6 +191,15 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		return
 	}
 
+	// 从query参数读取Agent信息，连接即注册
+	agentInfo := &AgentInfo{
+		Os:        ctx.Query("os"),
+		MachineId: ctx.Query("machine_id"),
+		Arch:      ctx.Query("arch"),
+		Version:   ctx.Query("version"),
+	}
+	SetAgent(userInfo.Uid, agentInfo)
+
 	conn, err := libWs.Upgrade(ctx)
 	if err != nil {
 		return
@@ -207,15 +216,6 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		manager.RemoveConn(userInfo.Uid, client)
 		_ = client.Close()
 	}()
-
-	// 从query参数读取Agent信息，连接即注册
-	agentInfo := &AgentInfo{
-		Os:        ctx.Query("os"),
-		MachineId: ctx.Query("machine_id"),
-		Arch:      ctx.Query("arch"),
-		Version:   ctx.Query("version"),
-	}
-	SetAgent(userInfo.Uid, agentInfo)
 
 	// 推送 long_cli_status(online) 给前端
 	webManager := GetManager(ConnLongCliWeb)

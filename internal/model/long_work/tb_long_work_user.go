@@ -1,6 +1,7 @@
 package long_work
 
 import (
+	"database/sql"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -64,6 +65,9 @@ func (m *tbLongWorkUserModel) GetByUid(uid int64) (*TbLongWorkUser, error) {
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil // 用户不存在，不是错误
+		}
 		return nil, err
 	}
 	return &user, nil
@@ -114,6 +118,9 @@ func (m *tbLongWorkUserModel) IsBanned(uid int64) (bool, error) {
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return false, nil // 用户不存在，不是错误
+		}
 		return false, err
 	}
 	return user.Status == UserStatusBanned, nil

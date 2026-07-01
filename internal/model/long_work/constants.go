@@ -6,10 +6,10 @@ const (
 	UserStatusBanned = 2 // 封禁
 )
 
-// 设备平台
+// 设备操作系统
 const (
-	PlatformDarwin = "darwin" // macOS
-	PlatformLinux  = "linux"  // Linux
+	OsDarwin = "darwin" // macOS
+	OsLinux  = "linux"  // Linux
 )
 
 // 工作状态

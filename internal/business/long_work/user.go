@@ -12,20 +12,20 @@ type userBusiness struct{}
 var UserBusiness = &userBusiness{}
 
 // 注册设备和用户总入口
-func (b *userBusiness) RegisterMachine(uid int64, platform string, machineId string) error {
+func (b *userBusiness) RegisterMachine(uid int64, os string, machineId string) error {
 
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}
-	if platform == "" {
-		return fmt.Errorf("平台不能为空")
+	if os == "" {
+		return fmt.Errorf("操作系统不能为空")
 	}
 	if machineId == "" {
 		return fmt.Errorf("设备id不能为空")
 	}
 
 	// 查询uid或设备有没有被封禁
-	banned, err := b.IsBanned(uid, platform, machineId)
+	banned, err := b.IsBanned(uid, os, machineId)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,8 @@ func (b *userBusiness) RegisterMachine(uid int64, platform string, machineId str
 	}
 	if workUser == nil {
 		workUser = &lwModel.TbLongWorkUser{
-			Uid: uid,
+			Uid:    uid,
+			Status: lwModel.UserStatusNormal,
 		}
 	}
 	if err := lwModel.TbLongWorkUserModel.Upsert(workUser); err != nil {
@@ -51,7 +52,7 @@ func (b *userBusiness) RegisterMachine(uid int64, platform string, machineId str
 	// 注册设备
 	if err := lwModel.TbLongWorkUserMachineModel.Upsert(&lwModel.TbLongWorkUserMachine{
 		Uid:       uid,
-		Platform:  platform,
+		Os:        os,
 		MachineId: machineId,
 	}); err != nil {
 		return err
@@ -94,7 +95,7 @@ func (b *userBusiness) Unban(uid int64) error {
 }
 
 // 查询用户是否被封禁
-func (b *userBusiness) IsBanned(uid int64, platform string, machineId string) (banned bool, err error) {
+func (b *userBusiness) IsBanned(uid int64, os string, machineId string) (banned bool, err error) {
 
 	if uid <= 0 {
 		return banned, fmt.Errorf("用户id不能为空")
@@ -107,7 +108,7 @@ func (b *userBusiness) IsBanned(uid int64, platform string, machineId string) (b
 	}
 
 	// 查询当前设备是否被封禁(其实就是查设备对应的所有uid有没有被封禁的<当前设备可能被好几个uid使用>)
-	machines, err := lwModel.TbLongWorkUserMachineModel.GetByMachine(platform, machineId)
+	machines, err := lwModel.TbLongWorkUserMachineModel.GetByOsMachine(os, machineId)
 	if err != nil {
 		return banned, err
 	}
