@@ -27,7 +27,7 @@ type shellInputData struct {
 	Input string `json:"input"` // 原始按键输入，直接写入pty
 }
 
-// resizeData long_cli_shell_resize 的 data 结构
+// resizeData long_cli_resize 的 data 结构
 type resizeData struct {
 	Cols uint16 `json:"cols"` // 列数
 	Rows uint16 `json:"rows"` // 行数

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	"github.com/armylong/armylong-go/internal/common/config"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	libWs "github.com/armylong/go-library/service/websocket"
@@ -195,6 +196,18 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		return
 	}
 
+	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
+	manager := GetManager(ConnLongCliAgent)
+	if manager == nil {
+		return
+	}
+	client := manager.AddConn(userInfo.Uid, conn)
+	defer func() {
+		// RemoveConn 自动清理群组关系
+		manager.RemoveConn(userInfo.Uid, client)
+		_ = client.Close()
+	}()
+
 	// 从query参数读取Agent信息，连接即注册
 	agentInfo := &AgentInfo{
 		Os:        ctx.Query("os"),
@@ -216,19 +229,14 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		}
 		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-	}
 
-	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager(ConnLongCliAgent)
-	if manager == nil {
-		return
+		// 异步调用龙的工作系统注册设备
+		go func() {
+			if err := longWorkBiz.UserBusiness.RegisterMachine(userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
+				libWs.WsLog(manager.Name(), fmt.Sprintf("龙的工作系统: 设备注册失败: %v", err))
+			}
+		}()
 	}
-	client := manager.AddConn(userInfo.Uid, conn)
-	defer func() {
-		// RemoveConn 自动清理群组关系
-		manager.RemoveConn(userInfo.Uid, client)
-		_ = client.Close()
-	}()
 
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
