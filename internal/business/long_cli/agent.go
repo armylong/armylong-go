@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/armylong/armylong-go/internal/common/config"
+	"github.com/denisbrodbeck/machineid"
 	"github.com/gorilla/websocket"
 )
 
@@ -35,15 +36,16 @@ type messageHandler func(data json.RawMessage)
 
 // Agent 龙的CLI Agent客户端
 type Agent struct {
-	server   string
-	token    string
-	os       string
-	arch     string
-	version  string
-	conn     *websocket.Conn
-	mu       sync.Mutex
-	handlers map[string]messageHandler
-	shell    *Shell
+	server     string
+	token      string
+	os         string
+	machine_id string
+	arch       string
+	version    string
+	conn       *websocket.Conn
+	mu         sync.Mutex
+	handlers   map[string]messageHandler
+	shell      *Shell
 
 	// 重连状态
 	reconnectAttempts int
@@ -51,12 +53,18 @@ type Agent struct {
 
 // NewAgent 创建Agent实例
 func NewAgent(server, token string) *Agent {
+	machineId, err := machineid.ID()
+	if err != nil {
+		fmt.Printf("[%s] [agent] 获取机器ID失败请启计算机后重试: %v\n", time.Now().Format(time.DateTime), err)
+		return nil
+	}
 	return &Agent{
-		server:  server,
-		token:   token,
-		os:      runtime.GOOS,
-		arch:    runtime.GOARCH,
-		version: calcSelfMD5(),
+		server:     server,
+		token:      token,
+		os:         runtime.GOOS,
+		machine_id: machineId,
+		arch:       runtime.GOARCH,
+		version:    calcSelfMD5(),
 	}
 }
 
@@ -92,7 +100,7 @@ func (a *Agent) Run() {
 	// 注册消息处理函数
 	a.RegisterHandler(config.WsTypeLongCliCommand, a.handleCommand)
 	a.RegisterHandler(config.WsTypeLongCliShellInput, a.handleShellInput)
-	a.RegisterHandler(config.WsTypeLongCliResize, a.handleResize)
+	a.RegisterHandler(config.WsTypeLongCliShellResize, a.handleResize)
 	a.RegisterHandler(config.WsTypeLongCliUpdate, a.handleUpdate)
 
 	for {
@@ -111,10 +119,10 @@ func (a *Agent) Run() {
 
 // connectAndServe 连接并服务，返回断开原因
 func (a *Agent) connectAndServe() error {
-	url := fmt.Sprintf("ws://%s/ws/long_cli_agent?token=%s&os=%s&arch=%s&version=%s",
-		a.server, a.token, a.os, a.arch, a.version)
+	url := fmt.Sprintf("ws://%s/ws/long_cli_agent?token=%s&os=%s&machine_id=%s&arch=%s&version=%s",
+		a.server, a.token, a.os, a.machine_id, a.arch, a.version)
 
-	fmt.Printf("[%s] [agent] 连接 %s (os=%s arch=%s version=%s)\n", time.Now().Format(time.DateTime), a.server, a.os, a.arch, a.version)
+	fmt.Printf("[%s] [agent] 连接 %s (os=%s machine_id=%s, arch=%s version=%s)\n", time.Now().Format(time.DateTime), a.server, a.os, a.machine_id, a.arch, a.version)
 
 	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
 	if err != nil {
@@ -264,7 +272,7 @@ func (a *Agent) sendOutput(msgID string, content string) {
 		"msg_id":  msgID,
 		"content": content,
 	})
-	a.send(config.WsTypeLongCliOutput, data)
+	a.send(config.WsTypeLongCliCommandResult, data)
 }
 
 // sendShellOutput 发送实时输出（终端模式，base64编码的原始字节）
@@ -272,7 +280,7 @@ func (a *Agent) sendShellOutput(content string) {
 	data, _ := json.Marshal(map[string]string{
 		"content": content,
 	})
-	a.send(config.WsTypeLongCliOutput, data)
+	a.send(config.WsTypeLongCliShellOutput, data)
 }
 
 // sendResult 发送执行结果
@@ -282,7 +290,7 @@ func (a *Agent) sendResult(msgID string, exitCode int, output string) {
 		"exit_code": exitCode,
 		"output":    output,
 	})
-	a.send(config.WsTypeLongCliResult, data)
+	a.send(config.WsTypeLongCliCommandResult, data)
 }
 
 // RunAgent 启动Agent的入口函数

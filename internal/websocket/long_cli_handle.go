@@ -76,9 +76,10 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 
 // AgentInfo 记录在线Agent的信息
 type AgentInfo struct {
-	Os      string `json:"os"`
-	Arch    string `json:"arch"`
-	Version string `json:"version"`
+	Os        string `json:"os"`
+	Arch      string `json:"arch"`
+	MachineId string `json:"machineId"`
+	Version   string `json:"version"`
 }
 
 // agentRegistry 在线Agent注册表，uid -> AgentInfo
@@ -196,19 +197,22 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 	// 从query参数读取Agent信息，连接即注册
 	agentInfo := &AgentInfo{
-		Os:      ctx.Query("os"),
-		Arch:    ctx.Query("arch"),
-		Version: ctx.Query("version"),
+		Os:        ctx.Query("os"),
+		MachineId: ctx.Query("machine_id"),
+		Arch:      ctx.Query("arch"),
+		Version:   ctx.Query("version"),
 	}
 	SetAgent(userInfo.Uid, agentInfo)
+
 	// 推送 long_cli_status(online) 给前端
 	webManager := GetManager(ConnLongCliWeb)
 	if webManager != nil {
 		statusData := map[string]any{
-			"status":  "online",
-			"os":      agentInfo.Os,
-			"arch":    agentInfo.Arch,
-			"version": agentInfo.Version,
+			"status":     "online",
+			"os":         agentInfo.Os,
+			"machine_id": agentInfo.MachineId,
+			"arch":       agentInfo.Arch,
+			"version":    agentInfo.Version,
 		}
 		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)

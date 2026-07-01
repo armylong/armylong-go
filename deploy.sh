@@ -15,4 +15,4 @@ cd /Users/zhangzelong/code/armylong-go \
 && rm /tmp/app \
 && ssh mac14 "lsof -ti:$HTTP_PORT | xargs kill 2>/dev/null; sleep 2" \
 && ssh mac14 "nohup env HTTP_PORT=$HTTP_PORT ~/app > ~/app.log 2>&1 &" \
-# && ssh mac14 "tail -f ~/app.log"
+&& ssh mac14 "tail -f ~/app.log"

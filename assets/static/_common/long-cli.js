@@ -113,7 +113,7 @@ class LongCli {
                 this._fitAddon.fit();
                 // 同步pty窗口大小
                 if (this._term && this._status === STATUS.ONLINE) {
-                    this._sendWs({ to: 'agent', type: 'long_cli_resize', data: {
+                    this._sendWs({ to: 'agent', type: 'long_cli_shell_resize', data: {
                         cols: this._term.cols,
                         rows: this._term.rows
                     } });
@@ -179,10 +179,10 @@ class LongCli {
             case 'long_cli_status':
                 this._onStatusMessage(msg.data);
                 break;
-            case 'long_cli_output':
+            case 'long_cli_shell_output':
                 this._onOutputMessage(msg.data);
                 break;
-            case 'long_cli_result':
+            case 'long_cli_command_result':
                 this._onResultMessage(msg.data);
                 break;
         }

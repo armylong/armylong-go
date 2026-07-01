@@ -2,11 +2,13 @@ package long_cli
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"sync"
+	"time"
 
 	"github.com/creack/pty"
 )
@@ -18,6 +20,17 @@ type Shell struct {
 	mu       sync.Mutex
 	onOutput func(content string) // 输出回调（base64编码的原始字节）
 	onExit   func()               // shell退出回调
+}
+
+// shellInputData long_cli_shell_input 的 data 结构
+type shellInputData struct {
+	Input string `json:"input"` // 原始按键输入，直接写入pty
+}
+
+// resizeData long_cli_shell_resize 的 data 结构
+type resizeData struct {
+	Cols uint16 `json:"cols"` // 列数
+	Rows uint16 `json:"rows"` // 行数
 }
 
 // getDefaultShell 获取用户默认shell，兜底 /bin/bash
@@ -128,5 +141,50 @@ func (s *Shell) Close() {
 		s.cmd.Process.Kill()
 		s.cmd.Wait()
 		s.cmd = nil
+	}
+}
+
+// handleShellInput 处理终端按键输入（持久shell模式，原始按键写入pty）
+func (a *Agent) handleShellInput(data json.RawMessage) {
+	var input shellInputData
+	if json.Unmarshal(data, &input) != nil {
+		fmt.Printf("[agent] 无效的shell输入数据: %s\n", string(data))
+		return
+	}
+
+	// 延迟启动shell：收到第一条输入时才启动，确保前端已准备好接收prompt
+	if a.shell == nil {
+		a.startShell()
+		// 空输入仅作为触发信号，不写入pty
+		if input.Input == "" {
+			return
+		}
+	}
+
+	// shell已运行时，空输入发送回车触发新prompt显示（页面刷新场景）
+	if input.Input == "" {
+		input.Input = "\r"
+	}
+
+	// 写入shell输入
+	if err := a.shell.WriteInput(input.Input); err != nil {
+		fmt.Printf("%s: [agent] shell写入失败: %v\n", time.Now().Format(time.DateTime), err)
+	}
+}
+
+// handleResize 处理终端窗口大小变更
+func (a *Agent) handleResize(data json.RawMessage) {
+	var resize resizeData
+	if json.Unmarshal(data, &resize) != nil {
+		fmt.Printf("%s: [agent] 无效的resize数据: %s\n", time.Now().Format(time.DateTime), string(data))
+		return
+	}
+
+	if a.shell == nil {
+		return
+	}
+
+	if err := a.shell.Resize(resize.Cols, resize.Rows); err != nil {
+		fmt.Printf("[agent] resize失败: %v\n", err)
 	}
 }
