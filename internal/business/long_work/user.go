@@ -127,5 +127,32 @@ func (b *userBusiness) IsBanned(uid int64, platform string, machineId string) (b
 	}
 
 	return banned, nil
+}
 
+// 查询用户信息
+func (b *userBusiness) GetWorkUser(uid int64) (*lwModel.TbLongWorkUser, error) {
+	if uid <= 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+	workUserMap, err := b.GetWorkUsers([]int64{uid})
+	if err != nil {
+		return nil, err
+	}
+	return workUserMap[uid], nil
+}
+
+// 批量查询用户信息
+func (b *userBusiness) GetWorkUsers(uids []int64) (map[int64]*lwModel.TbLongWorkUser, error) {
+	if len(uids) == 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+	users, err := lwModel.TbLongWorkUserModel.GetByUids(uids)
+	if err != nil {
+		return nil, err
+	}
+	userMap := make(map[int64]*lwModel.TbLongWorkUser)
+	for _, user := range users {
+		userMap[user.Uid] = user
+	}
+	return userMap, nil
 }
