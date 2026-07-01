@@ -14,6 +14,7 @@ import (
 	longCliController "github.com/armylong/armylong-go/internal/controllers/long_cli"
 	longDocController "github.com/armylong/armylong-go/internal/controllers/long_doc"
 	longStoreController "github.com/armylong/armylong-go/internal/controllers/long_store"
+	longWorkController "github.com/armylong/armylong-go/internal/controllers/long_work"
 	monitorController "github.com/armylong/armylong-go/internal/controllers/monitor"
 	ppzController "github.com/armylong/armylong-go/internal/controllers/ppz"
 	sessionDataController "github.com/armylong/armylong-go/internal/controllers/session_data"
@@ -115,6 +116,7 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(publicGroup.Group("/feishu"), &feishuController.FeishuController{})
 	longgin.RegisterJsonController(publicGroup.Group("/github_config"), &githubController.GithubConfigController{})
 	longgin.RegisterJsonController(publicGroup.Group("/github"), &githubController.GithubController{})
+	longgin.RegisterJsonController(publicGroup.Group("/long_work"), &longWorkController.WorkController{})
 
 	// ==================== 无需登录 ====================
 	authGroup := engine.Group("/auth")
