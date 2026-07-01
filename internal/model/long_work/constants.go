@@ -2,8 +2,8 @@ package long_work
 
 // 用户状态
 const (
-	UserStatusNormal = 0 // 正常
-	UserStatusBanned = 1 // 封禁
+	UserStatusNormal = 1 // 正常
+	UserStatusBanned = 2 // 封禁
 )
 
 // 设备平台

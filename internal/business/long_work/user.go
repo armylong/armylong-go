@@ -1,0 +1,131 @@
+package long_work
+
+import (
+	"fmt"
+
+	lwModel "github.com/armylong/armylong-go/internal/model/long_work"
+)
+
+// 工作系统用户管理
+type userBusiness struct{}
+
+var UserBusiness = &userBusiness{}
+
+// 注册设备和用户总入口
+func (b *userBusiness) RegisterMachine(uid int64, platform string, machineId string) error {
+
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	if platform == "" {
+		return fmt.Errorf("平台不能为空")
+	}
+	if machineId == "" {
+		return fmt.Errorf("设备id不能为空")
+	}
+
+	// 查询uid或设备有没有被封禁
+	banned, err := b.IsBanned(uid, platform, machineId)
+	if err != nil {
+		return err
+	}
+
+	if banned {
+		return fmt.Errorf("用户已被封禁, 请联系管理员")
+	}
+
+	// 创建或更新用户
+	workUser, err := lwModel.TbLongWorkUserModel.GetByUid(uid)
+	if err != nil {
+		return err
+	}
+	if workUser == nil {
+		workUser = &lwModel.TbLongWorkUser{
+			Uid: uid,
+		}
+	}
+	if err := lwModel.TbLongWorkUserModel.Upsert(workUser); err != nil {
+		return fmt.Errorf("保存用户失败: %w", err)
+	}
+
+	// 注册设备
+	if err := lwModel.TbLongWorkUserMachineModel.Upsert(&lwModel.TbLongWorkUserMachine{
+		Uid:       uid,
+		Platform:  platform,
+		MachineId: machineId,
+	}); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// 更新工作系统用户
+func (b *userBusiness) UpdateWorkUser(user *lwModel.TbLongWorkUser) error {
+	if user.Uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	workUser, err := lwModel.TbLongWorkUserModel.GetByUid(user.Uid)
+	if err != nil {
+		return err
+	}
+	if workUser == nil {
+		return fmt.Errorf("用户不存在")
+	}
+	if workUser.Status == lwModel.UserStatusBanned {
+		return fmt.Errorf("用户已被封禁, 请联系管理员")
+	}
+
+	user.Status = workUser.Status
+	if err := lwModel.TbLongWorkUserModel.Update(user); err != nil {
+		return fmt.Errorf("保存用户失败: %w", err)
+	}
+	return nil
+}
+
+// 封禁用户
+func (b *userBusiness) Ban(uid int64) error {
+	return lwModel.TbLongWorkUserModel.Ban(uid)
+}
+
+// 解封用户
+func (b *userBusiness) Unban(uid int64) error {
+	return lwModel.TbLongWorkUserModel.Unban(uid)
+}
+
+// 查询用户是否被封禁
+func (b *userBusiness) IsBanned(uid int64, platform string, machineId string) (banned bool, err error) {
+
+	if uid <= 0 {
+		return banned, fmt.Errorf("用户id不能为空")
+	}
+
+	// 查询当前用户是否被封禁(避免封禁用户用新设备登录)
+	banned, err = lwModel.TbLongWorkUserModel.IsBanned(uid)
+	if err != nil {
+		return banned, err
+	}
+
+	// 查询当前设备是否被封禁(其实就是查设备对应的所有uid有没有被封禁的<当前设备可能被好几个uid使用>)
+	machines, err := lwModel.TbLongWorkUserMachineModel.GetByMachine(platform, machineId)
+	if err != nil {
+		return banned, err
+	}
+	uids := make([]int64, 0, len(machines))
+	for _, machine := range machines {
+		uids = append(uids, machine.Uid)
+	}
+	users, err := lwModel.TbLongWorkUserModel.GetByUids(uids)
+	if err != nil {
+		return banned, err
+	}
+	for _, user := range users {
+		if user.Status == lwModel.UserStatusBanned {
+			banned = true
+			break
+		}
+	}
+
+	return banned, nil
+
+}

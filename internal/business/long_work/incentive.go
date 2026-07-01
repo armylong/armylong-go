@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	lwModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
+// 任务结算金额计算
 type incentiveBusiness struct{}
 
 var IncentiveBusiness = &incentiveBusiness{}
@@ -20,7 +22,7 @@ type TaskIncentive struct {
 	HitPolicies []lwModel.IncentiveItem // 命中的策略
 }
 
-// 外层：查model + 调内层计算
+// // 任务结算金额计算 外层：查model + 调内层计算
 func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]*TaskIncentive, error) {
 	if len(taskIds) == 0 {
 		return make(map[int64]*TaskIncentive), nil
@@ -47,20 +49,68 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 		groupTasks[key] = append(groupTasks[key], t)
 	}
 
-	// 3. 查工作配置（按workId去重）
+	// 3. 批量查工作配置
+	workIdSet := make(map[int64]bool)
+	for _, t := range tasks {
+		workIdSet[t.WorkId] = true
+	}
+	workIds := make([]int64, 0, len(workIdSet))
+	for id := range workIdSet {
+		workIds = append(workIds, id)
+	}
+	works, err := lwModel.TbLongWorkModel.ListByWorkIds(workIds)
+	if err != nil {
+		return nil, fmt.Errorf("查询工作配置失败: %w", err)
+	}
 	workConfigs := make(map[int64]*lwModel.TbLongWork)
-	for key := range groupTasks {
-		if _, ok := workConfigs[key.WorkId]; ok {
-			continue
-		}
-		work, err := lwModel.TbLongWorkModel.GetByWorkId(key.WorkId)
-		if err != nil {
-			return nil, fmt.Errorf("查询工作配置失败: %w", err)
-		}
-		workConfigs[key.WorkId] = work
+	for _, w := range works {
+		workConfigs[w.WorkId] = w
 	}
 
-	// 4. 查每组聚合数据 + 调内层计算
+	// 4. 协程并发查询每组的聚合数据
+	type groupData struct {
+		dailyCounts map[string]int
+		totalCount  int64
+	}
+	groupDataMap := make(map[groupKey]*groupData)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	var firstErr error
+
+	for key := range groupTasks {
+		wg.Add(1)
+		go func(k groupKey) {
+			defer wg.Done()
+			dailyCounts, err := lwModel.TbLongWorkUserTaskModel.CountDailyByUidAndWorkId(k.Uid, k.WorkId)
+			if err != nil {
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = fmt.Errorf("查询每日完成数失败: %w", err)
+				}
+				mu.Unlock()
+				return
+			}
+			totalCount, err := lwModel.TbLongWorkUserTaskModel.CountByUidAndWorkId(k.Uid, k.WorkId)
+			if err != nil {
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = fmt.Errorf("查询总完成数失败: %w", err)
+				}
+				mu.Unlock()
+				return
+			}
+			mu.Lock()
+			groupDataMap[k] = &groupData{dailyCounts: dailyCounts, totalCount: totalCount}
+			mu.Unlock()
+		}(key)
+	}
+	wg.Wait()
+
+	if firstErr != nil {
+		return nil, firstErr
+	}
+
+	// 5. 调内层计算
 	result := make(map[int64]*TaskIncentive)
 	for key, groupTaskList := range groupTasks {
 		work := workConfigs[key.WorkId]
@@ -75,17 +125,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 			continue
 		}
 
-		// 查每日完成数
-		dailyCounts, err := lwModel.TbLongWorkUserTaskModel.CountDailyByUidAndWorkId(key.Uid, key.WorkId)
-		if err != nil {
-			return nil, fmt.Errorf("查询每日完成数失败: %w", err)
-		}
-
-		// 查总完成数
-		totalCount, err := lwModel.TbLongWorkUserTaskModel.CountByUidAndWorkId(key.Uid, key.WorkId)
-		if err != nil {
-			return nil, fmt.Errorf("查询总完成数失败: %w", err)
-		}
+		data := groupDataMap[key]
 
 		// 构建任务日期映射
 		taskDates := make(map[int64]string, len(groupTaskList))
@@ -94,7 +134,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 		}
 
 		// 调内层纯计算
-		groupResult := b.calculateIncentive(*work.IncentivePolicy, work.BasePrice, dailyCounts, totalCount, taskDates)
+		groupResult := b.calculateIncentive(*work.IncentivePolicy, work.BasePrice, data.dailyCounts, data.totalCount, taskDates)
 		for k, v := range groupResult {
 			result[k] = v
 		}

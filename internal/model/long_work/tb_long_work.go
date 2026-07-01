@@ -176,3 +176,19 @@ func (m *tbLongWorkModel) ListRunning() ([]*TbLongWork, error) {
 	err := sqlite.DB.Find(m.TableName(), &works, "status = ? ORDER BY work_id DESC", WorkStatusRunning)
 	return works, err
 }
+
+// 按workId列表批量查询
+func (m *tbLongWorkModel) ListByWorkIds(workIds []int64) ([]*TbLongWork, error) {
+	if len(workIds) == 0 {
+		return nil, nil
+	}
+	pkIds := make([]any, len(workIds))
+	for i, id := range workIds {
+		pkIds[i] = id
+	}
+	var works []*TbLongWork
+	if err := sqlite.DB.GetByPkIds(m.TableName(), &works, pkIds); err != nil {
+		return nil, err
+	}
+	return works, nil
+}

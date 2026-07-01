@@ -14,7 +14,7 @@ type TbLongWorkUser struct {
 	BankCard   string    `json:"bank_card"`   // 银行卡号
 	TokenUid   int64     `json:"token_uid"`   // 提交飞书用的token对应的uid
 	InviterUid int64     `json:"inviter_uid"` // 邀请人uid，0=无邀请人
-	Status     int       `json:"status"`      // 用户状态: 0正常 1封禁
+	Status     int       `json:"status"`      // 用户状态: 1正常 2封禁
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }
@@ -41,7 +41,7 @@ func (m *tbLongWorkUserModel) CreateTable() error {
 		bank_card TEXT NOT NULL DEFAULT '',
 		token_uid INTEGER NOT NULL DEFAULT 0,
 		inviter_uid INTEGER NOT NULL DEFAULT 0,
-		status INTEGER NOT NULL DEFAULT 0,
+		status INTEGER NOT NULL DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	)
@@ -69,30 +69,54 @@ func (m *tbLongWorkUserModel) GetByUid(uid int64) (*TbLongWorkUser, error) {
 	return &user, nil
 }
 
+// 按uids查询
+func (m *tbLongWorkUserModel) GetByUids(uids []int64) ([]*TbLongWorkUser, error) {
+	if len(uids) == 0 {
+		return nil, nil
+	}
+
+	pkIds := make([]any, len(uids))
+	for i, id := range uids {
+		pkIds[i] = id
+	}
+
+	var users []*TbLongWorkUser
+	if err := sqlite.DB.GetByPkIds(m.TableName(), &users, pkIds); err != nil {
+		return nil, err
+	}
+	return users, nil
+}
+
 // 更新
 func (m *tbLongWorkUserModel) Update(user *TbLongWorkUser) error {
 	user.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), user)
 }
 
+// 插入或更新，有则更新无则创建
+func (m *tbLongWorkUserModel) Upsert(user *TbLongWorkUser) error {
+	return sqlite.DB.Upsert(m.TableName(), user, "uid")
+}
+
 // 封禁用户
 func (m *tbLongWorkUserModel) Ban(uid int64) error {
-	user, err := m.GetByUid(uid)
-	if err != nil {
-		return err
-	}
-	user.Status = UserStatusBanned
-	return m.Update(user)
+	return sqlite.DB.UpdateByWhere(m.TableName(), &TbLongWorkUser{Uid: uid, Status: UserStatusBanned}, []string{"status"}, "uid = ?", []any{uid})
 }
 
 // 解封用户
 func (m *tbLongWorkUserModel) Unban(uid int64) error {
-	user, err := m.GetByUid(uid)
+	return sqlite.DB.UpdateByWhere(m.TableName(), &TbLongWorkUser{Uid: uid, Status: UserStatusNormal}, []string{"status"}, "uid = ?", []any{uid})
+}
+
+// 查询用户是否被封禁
+func (m *tbLongWorkUserModel) IsBanned(uid int64) (bool, error) {
+	var user TbLongWorkUser
+	user.Uid = uid
+	err := sqlite.DB.GetByPkId(m.TableName(), &user)
 	if err != nil {
-		return err
+		return false, err
 	}
-	user.Status = UserStatusNormal
-	return m.Update(user)
+	return user.Status == UserStatusBanned, nil
 }
 
 // 查询所有正常用户
