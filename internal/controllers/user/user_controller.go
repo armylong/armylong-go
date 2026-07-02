@@ -20,16 +20,6 @@ func (c *AuthController) ActionLoginRegister(ctx *gin.Context, req *userBiz.Logi
 	return userBiz.LoginRegister(ctx, req)
 }
 
-// 注册
-func (c *AuthController) ActionRegister(ctx *gin.Context, req *userBiz.RegisterRequest) (*userBiz.LoginResponse, error) {
-	return userBiz.Register(req)
-}
-
-// 登录
-func (c *AuthController) ActionLogin(ctx *gin.Context, req *userBiz.LoginRequest) (*userBiz.LoginResponse, error) {
-	return userBiz.Login(req)
-}
-
 // 登出
 func (c *AuthController) ActionLogout(ctx *gin.Context) error {
 	token := middlewares.GetLoginToken(ctx)

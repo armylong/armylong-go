@@ -6,9 +6,10 @@ import (
 
 // 统一登录-请求
 type LoginRegisterRequest struct {
-	Phone      string `json:"phone" form:"phone"`             // 手机号
-	Code       string `json:"code" form:"code"`               // 验证码
-	DeviceType string `json:"device_type" form:"device_type"` // 设备类型
+	Phone          string `json:"phone" form:"phone"`             // 手机号
+	Code           string `json:"code" form:"code"`               // 验证码
+	DeviceType     string `json:"device_type" form:"device_type"` // 设备类型
+	SkipVerifyCode bool   // 是否跳过校验验证码
 }
 
 // 登录-请求

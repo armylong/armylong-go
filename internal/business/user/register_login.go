@@ -21,9 +21,11 @@ func LoginRegister(ctx context.Context, req *LoginRegisterRequest) (*LoginRespon
 		return nil, errors.New("手机号格式不正确")
 	}
 
-	deviceType := req.DeviceType
-	if deviceType == "" {
-		deviceType = "pc"
+	if !req.SkipVerifyCode {
+		deviceType := req.DeviceType
+		if deviceType == "" {
+			deviceType = "pc"
+		}
 	}
 
 	err := verifyCode(ctx, req)
@@ -36,16 +38,17 @@ func LoginRegister(ctx context.Context, req *LoginRegisterRequest) (*LoginRespon
 		return nil, errors.New("系统异常请稍后重试: " + err.Error())
 	}
 
+	req.SkipVerifyCode = true
 	if u == nil {
-		return register(ctx, req, false)
+		return register(ctx, req)
 	} else {
-		return login(ctx, req, false)
+		return login(ctx, req)
 	}
 
 }
 
 // 注册
-func register(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool) (*LoginResponse, error) {
+func register(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, error) {
 	if req.Phone == "" {
 		return nil, errors.New("手机号不能为空")
 	}
@@ -59,7 +62,7 @@ func register(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool)
 		return nil, errors.New("手机号已存在")
 	}
 
-	if verifyCodeYn {
+	if !req.SkipVerifyCode {
 		err := verifyCode(ctx, req)
 		if err != nil {
 			return nil, err
@@ -108,7 +111,7 @@ func register(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool)
 }
 
 // 登录
-func login(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool) (*LoginResponse, error) {
+func login(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, error) {
 	if req.Phone == "" {
 		return nil, errors.New("手机号不能为空")
 	}
@@ -117,7 +120,7 @@ func login(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool) (*
 		return nil, errors.New("手机号格式不正确")
 	}
 
-	if verifyCodeYn {
+	if !req.SkipVerifyCode {
 		err := verifyCode(ctx, req)
 		if err != nil {
 			return nil, err
@@ -166,14 +169,14 @@ func login(ctx context.Context, req *LoginRegisterRequest, verifyCodeYn bool) (*
 	}, nil
 }
 
-// // 登出
-// func Logout(token string) error {
-// 	if token != "" {
-// 		middlewares.DeleteCache(token)
-// 		userModel.TbUserTokenModel.DeleteByToken(token)
-// 	}
-// 	return nil
-// }
+// 登出
+func Logout(token string) error {
+	if token != "" {
+		middlewares.DeleteCache(token)
+		userModel.TbUserTokenModel.DeleteByToken(token)
+	}
+	return nil
+}
 
 func verifyCode(ctx context.Context, req *LoginRegisterRequest) error {
 	verifyYn, err := aliyunBiz.SmsCodeBusiness.CheckSmsVerifyCode(ctx, &aliyunBiz.CheckSmsVerifyCodeRequest{
@@ -181,7 +184,7 @@ func verifyCode(ctx context.Context, req *LoginRegisterRequest) error {
 		VerifyCode:  req.Code,
 	})
 	if err != nil {
-		return errors.New("验证码校验失败: " + err.Error())
+		return errors.New("验证码校验失败")
 	}
 	if !verifyYn {
 		return errors.New("验证码错误")

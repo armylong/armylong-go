@@ -24,9 +24,9 @@ func CreateSuperHandler(c *cli.Context) error {
 	// 创建用户或更新密码
 	superUser, _ := user.TbUserModel.GetByPhone(phone)
 	if superUser == nil {
-		registerResp, err := userBiz.Register(&userBiz.RegisterRequest{
-			Phone:    phone,
-			Password: password,
+		registerResp, err := userBiz.LoginRegister(ctx, &userBiz.LoginRegisterRequest{
+			Phone:          phone,
+			SkipVerifyCode: true,
 		})
 		if err != nil {
 			return fmt.Errorf("注册用户失败: %v", err)

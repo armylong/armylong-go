@@ -126,6 +126,44 @@
     box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.1);
 }
 
+/* 验证码行：输入框 + 发送按钮 */
+.lm-field-code {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.lm-field-code input {
+    flex: 1;
+    min-width: 0;
+}
+
+.lm-send-code {
+    flex-shrink: 0;
+    padding: 0 16px;
+    border: 1px solid rgba(102, 126, 234, 0.3);
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #667eea;
+    background: rgba(102, 126, 234, 0.08);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.25s ease;
+}
+
+.lm-send-code:hover:not(:disabled) {
+    background: rgba(102, 126, 234, 0.15);
+    border-color: rgba(102, 126, 234, 0.5);
+}
+
+.lm-send-code:disabled {
+    color: rgba(0, 0, 0, 0.25);
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.03);
+    cursor: not-allowed;
+}
+
 .lm-error-msg {
     font-size: 12px;
     color: rgba(255, 59, 48, 0.85);

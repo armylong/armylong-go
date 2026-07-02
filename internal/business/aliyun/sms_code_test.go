@@ -19,6 +19,7 @@ func TestSendSmsVerifyCode(t *testing.T) {
 
 	req := &SendSmsVerifyCodeRequest{
 		PhoneNumber: "13263371860",
+		ClientIP:    "127.0.0.322",
 	}
 	resp, err := SmsCodeBusiness.SendSmsVerifyCode(ctx, req)
 	if err != nil {
@@ -27,7 +28,7 @@ func TestSendSmsVerifyCode(t *testing.T) {
 	if resp == nil || resp.BizId == "" {
 		t.Fatalf("SendSmsVerifyCode failed: bizId is empty")
 	}
-	t.Logf("SendSmsVerifyCode success: bizId=%s", resp.BizId)
+	t.Logf("SendSmsVerifyCode success: bizId=%s, code=%s", resp.BizId, resp.VerifyCode)
 }
 
 func TestCheckSmsVerifyCode(t *testing.T) {
@@ -35,7 +36,7 @@ func TestCheckSmsVerifyCode(t *testing.T) {
 
 	req := &CheckSmsVerifyCodeRequest{
 		PhoneNumber: "13263371860",
-		VerifyCode:  "9816",
+		VerifyCode:  "590816",
 	}
 	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(ctx, req)
 	if err != nil {
