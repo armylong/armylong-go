@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	aliyunBiz "github.com/armylong/armylong-go/internal/business/aliyun"
 	userBiz "github.com/armylong/armylong-go/internal/business/user"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
 	"github.com/armylong/armylong-go/internal/middlewares"
@@ -33,6 +34,15 @@ func (c *AuthController) ActionLogin(ctx *gin.Context, req *userBiz.LoginRequest
 func (c *AuthController) ActionLogout(ctx *gin.Context) error {
 	token := middlewares.GetLoginToken(ctx)
 	return userBiz.Logout(token)
+}
+
+// 发送验证码
+func (c *AuthController) ActionSendSmsVerifyCode(ctx *gin.Context, req *userBiz.LoginRegisterRequest) error {
+	_, err := aliyunBiz.SmsCodeBusiness.SendSmsVerifyCode(ctx, &aliyunBiz.SendSmsVerifyCodeRequest{
+		PhoneNumber: req.Phone,
+		ClientIP:    ctx.ClientIP(),
+	})
+	return err
 }
 
 // 踢下线
