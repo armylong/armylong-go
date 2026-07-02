@@ -23,7 +23,8 @@ type SendSmsVerifyCodeRequest struct {
 
 // SendSmsVerifyCodeResponse 发送短信验证码-响应
 type SendSmsVerifyCodeResponse struct {
-	BizId string // 发送回执ID
+	BizId      string // 发送回执ID
+	VerifyCode string // 验证码
 }
 
 // 发送短信验证码
@@ -90,7 +91,8 @@ func (b *smsCodeBusiness) SendSmsVerifyCode(req *SendSmsVerifyCodeRequest) (*Sen
 	}
 
 	return &SendSmsVerifyCodeResponse{
-		BizId: tea.StringValue(resp.Body.Model.BizId),
+		BizId:      tea.StringValue(resp.Body.Model.BizId),
+		VerifyCode: tea.StringValue(resp.Body.Model.VerifyCode),
 	}, nil
 }
 
