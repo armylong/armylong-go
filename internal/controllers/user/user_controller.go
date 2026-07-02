@@ -14,6 +14,11 @@ import (
 // AuthController 认证相关
 type AuthController struct{}
 
+// 统一登录 注册+登录
+func (c *AuthController) ActionLoginRegister(ctx *gin.Context, req *userBiz.LoginRegisterRequest) (*userBiz.LoginResponse, error) {
+	return userBiz.LoginRegister(ctx, req)
+}
+
 // 注册
 func (c *AuthController) ActionRegister(ctx *gin.Context, req *userBiz.RegisterRequest) (*userBiz.LoginResponse, error) {
 	return userBiz.Register(req)

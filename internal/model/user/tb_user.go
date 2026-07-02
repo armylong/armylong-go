@@ -6,6 +6,11 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+const (
+	StatusNormal   = 1 // 正常
+	StatusDisabled = 0 // 禁用
+)
+
 // 用户
 type TbUser struct {
 	Uid       int64     `json:"uid" db:"pk"` // 主键ID

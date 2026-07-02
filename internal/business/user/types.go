@@ -4,6 +4,13 @@ import (
 	"github.com/armylong/armylong-go/internal/model/user"
 )
 
+// 统一登录-请求
+type LoginRegisterRequest struct {
+	Phone      string `json:"phone" form:"phone"`             // 手机号
+	Code       string `json:"code" form:"code"`               // 验证码
+	DeviceType string `json:"device_type" form:"device_type"` // 设备类型
+}
+
 // 登录-请求
 type LoginRequest struct {
 	Phone      string `json:"phone" form:"phone"`             // 手机号
