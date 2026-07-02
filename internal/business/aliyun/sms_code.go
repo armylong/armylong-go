@@ -1,0 +1,131 @@
+package aliyun
+
+import (
+	"errors"
+	"fmt"
+
+	dypnsapi "github.com/alibabacloud-go/dypnsapi-20170525/v3/client"
+	"github.com/alibabacloud-go/tea/tea"
+	libraryUtils "github.com/armylong/go-library/utils"
+
+	aliyunSdk "github.com/armylong/go-library/service/aliyun"
+)
+
+// DypnsapiBusiness
+type smsCodeBusiness struct{}
+
+var SmsCodeBusiness = &smsCodeBusiness{}
+
+// SendSmsVerifyCodeRequest 发送短信验证码-请求
+type SendSmsVerifyCodeRequest struct {
+	PhoneNumber string // 手机号
+}
+
+// SendSmsVerifyCodeResponse 发送短信验证码-响应
+type SendSmsVerifyCodeResponse struct {
+	BizId string // 发送回执ID
+}
+
+// 发送短信验证码
+func (b *smsCodeBusiness) SendSmsVerifyCode(req *SendSmsVerifyCodeRequest) (*SendSmsVerifyCodeResponse, error) {
+	if req.PhoneNumber == "" {
+		return nil, errors.New("手机号不能为空")
+	}
+	// 校验手机号格式
+	if !libraryUtils.IsPhoneNumberValid(req.PhoneNumber) {
+		return nil, errors.New("手机号格式不正确")
+	}
+
+	config, err := aliyunSdk.GetConfig(aliyunSdk.EndpointDypnsapi)
+	if err != nil {
+		return nil, err
+	}
+
+	smsClient, err := dypnsapi.NewClient(config)
+	if err != nil {
+		return nil, err
+	}
+
+	// 云渚科技验证平台
+	// 云渚科技验证服务
+	// 速通互联验证码
+	// 速通互联验证平台
+	// 速通互联验证服务
+	// 恒创联众
+	// 恒创联众科技
+	// 北京恒创联众
+	// 恒锐创岳
+	// 恒锐创岳科技
+	// 北京恒锐创岳
+
+	// 登录/注册模板 100001     您的验证码为${code}。尊敬的客户，以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
+	// 修改绑定手机号模板 100002 尊敬的客户，您正在进行修改手机号操作，您的验证码为${code}。以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
+	// 重置密码模板 100003      尊敬的客户，您正在进行重置密码操作，您的验证码为${code}。以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
+	// 绑定新手机号模板 100004   尊敬的客户，您正在进行绑定手机号操作，您的验证码为${code}。以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
+	// 验证绑定手机号模板 100005 尊敬的客户，您正在验证绑定手机号操作，您的验证码为${code}。以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
+	var validTime int64 = 3
+	sendReq := &dypnsapi.SendSmsVerifyCodeRequest{
+		PhoneNumber:   tea.String(req.PhoneNumber),                                          // 手机号
+		CodeLength:    tea.Int64(6),                                                         // 验证码长度
+		ValidTime:     tea.Int64(validTime),                                                 // 验证码有效期
+		SignName:      tea.String("速通互联验证码"),                                                // 签名名称
+		TemplateCode:  tea.String("100001"),                                                 // 模板代码
+		TemplateParam: tea.String(fmt.Sprintf(`{"code":"##code##","min":"%d"}`, validTime)), // 模板参数
+	}
+
+	resp, err := smsClient.SendSmsVerifyCode(sendReq)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.Body == nil || resp.Body.Code == nil || tea.StringValue(resp.Body.Code) != "OK" {
+		msg := "发送验证码失败"
+		if resp.Body != nil && resp.Body.Message != nil {
+			msg = tea.StringValue(resp.Body.Message)
+		}
+		return nil, errors.New(msg)
+	}
+
+	return &SendSmsVerifyCodeResponse{
+		BizId: tea.StringValue(resp.Body.Model.BizId),
+	}, nil
+}
+
+// CheckSmsVerifyCodeRequest 校验短信验证码-请求
+type CheckSmsVerifyCodeRequest struct {
+	PhoneNumber string // 手机号
+	VerifyCode  string // 验证码
+}
+
+// 校验短信验证码
+func (b *smsCodeBusiness) CheckSmsVerifyCode(req *CheckSmsVerifyCodeRequest) (bool, error) {
+	if req.PhoneNumber == "" || req.VerifyCode == "" {
+		return false, errors.New("手机号和验证码不能为空")
+	}
+
+	config, err := aliyunSdk.GetConfig(aliyunSdk.EndpointDypnsapi)
+	if err != nil {
+		return false, err
+	}
+
+	smsClient, err := dypnsapi.NewClient(config)
+	if err != nil {
+		return false, err
+	}
+
+	checkReq := &dypnsapi.CheckSmsVerifyCodeRequest{
+		PhoneNumber: tea.String(req.PhoneNumber),
+		VerifyCode:  tea.String(req.VerifyCode),
+	}
+
+	resp, err := smsClient.CheckSmsVerifyCode(checkReq)
+	if err != nil {
+		return false, err
+	}
+
+	if resp.Body == nil || resp.Body.Code == nil || tea.StringValue(resp.Body.Code) != "OK" {
+		return false, nil
+	}
+
+	return tea.StringValue(resp.Body.Model.VerifyResult) == "PASS", nil
+}

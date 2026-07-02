@@ -17,7 +17,7 @@ func TestSendSmsVerifyCode(t *testing.T) {
 	req := &SendSmsVerifyCodeRequest{
 		PhoneNumber: "13263371860",
 	}
-	resp, err := DypnsapiBusiness.SendSmsVerifyCode(req)
+	resp, err := SmsCodeBusiness.SendSmsVerifyCode(req)
 	if err != nil {
 		t.Fatalf("SendSmsVerifyCode failed: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestCheckSmsVerifyCode(t *testing.T) {
 		PhoneNumber: "13263371860",
 		VerifyCode:  "9816",
 	}
-	isSuccess, err := DypnsapiBusiness.CheckSmsVerifyCode(req)
+	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(req)
 	if err != nil {
 		t.Fatalf("CheckSmsVerifyCode failed: %v", err)
 	}
