@@ -3,9 +3,9 @@ module github.com/armylong/armylong-go
 go 1.25.0
 
 require (
-	github.com/armylong/go-library v1.1.7
 	github.com/alibabacloud-go/dypnsapi-20170525/v3 v3.0.0
 	github.com/alibabacloud-go/tea v1.5.2
+	github.com/armylong/go-library v1.1.8
 	github.com/creack/pty v1.1.24
 	github.com/denisbrodbeck/machineid v1.0.1
 	github.com/gin-gonic/gin v1.12.0
@@ -100,4 +100,4 @@ require (
 	modernc.org/sqlite v1.48.2 // indirect
 )
 
-replace github.com/armylong/go-library => /Users/zhangzelong/code/go-library
+// replace github.com/armylong/go-library => /Users/zhangzelong/code/go-library
