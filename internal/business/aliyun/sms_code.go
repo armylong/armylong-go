@@ -1,8 +1,10 @@
 package aliyun
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	dypnsapi "github.com/alibabacloud-go/dypnsapi-20170525/v3/client"
 	"github.com/alibabacloud-go/tea/tea"
@@ -19,6 +21,7 @@ var SmsCodeBusiness = &smsCodeBusiness{}
 // SendSmsVerifyCodeRequest 发送短信验证码-请求
 type SendSmsVerifyCodeRequest struct {
 	PhoneNumber string // 手机号
+	ClientIP    string // 客户端IP（限频用）
 }
 
 // SendSmsVerifyCodeResponse 发送短信验证码-响应
@@ -28,13 +31,36 @@ type SendSmsVerifyCodeResponse struct {
 }
 
 // 发送短信验证码
-func (b *smsCodeBusiness) SendSmsVerifyCode(req *SendSmsVerifyCodeRequest) (*SendSmsVerifyCodeResponse, error) {
+func (b *smsCodeBusiness) SendSmsVerifyCode(ctx context.Context, req *SendSmsVerifyCodeRequest) (*SendSmsVerifyCodeResponse, error) {
 	if req.PhoneNumber == "" {
 		return nil, errors.New("手机号不能为空")
 	}
 	// 校验手机号格式
 	if !libraryUtils.IsPhoneNumberValid(req.PhoneNumber) {
 		return nil, errors.New("手机号格式不正确")
+	}
+
+	// 校验客户端IP
+	if req.ClientIP == "" {
+		return nil, errors.New("客户端IP不能为空")
+	}
+
+	// IP 限频：同一 IP 每分钟最多 1 次
+	ok, err := libraryUtils.CheckLimit("sms:rate:ip:"+req.ClientIP, 1, 1*time.Minute)
+	if err != nil {
+		return nil, errors.New("系统繁忙，请稍后再试")
+	}
+	if !ok {
+		return nil, errors.New("操作太频繁，请稍后再试")
+	}
+
+	// 手机号日限：同一手机号每天最多 10 条
+	ok, err = libraryUtils.CheckLimit("sms:rate:phone:"+req.PhoneNumber, 10, 24*time.Hour)
+	if err != nil {
+		return nil, errors.New("系统繁忙，请稍后再试")
+	}
+	if !ok {
+		return nil, errors.New("今日发送次数已达上限")
 	}
 
 	config, err := aliyunSdk.GetConfig(aliyunSdk.EndpointDypnsapi)
@@ -103,7 +129,7 @@ type CheckSmsVerifyCodeRequest struct {
 }
 
 // 校验短信验证码
-func (b *smsCodeBusiness) CheckSmsVerifyCode(req *CheckSmsVerifyCodeRequest) (bool, error) {
+func (b *smsCodeBusiness) CheckSmsVerifyCode(ctx context.Context, req *CheckSmsVerifyCodeRequest) (bool, error) {
 	if req.PhoneNumber == "" || req.VerifyCode == "" {
 		return false, errors.New("手机号和验证码不能为空")
 	}

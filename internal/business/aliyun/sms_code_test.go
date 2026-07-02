@@ -1,9 +1,12 @@
 package aliyun
 
 import (
+	"context"
 	"os"
 	"testing"
 )
+
+var ctx = context.Background()
 
 func skipIfNoCredential(t *testing.T) {
 	if os.Getenv("ALIBABA_CLOUD_ACCESS_KEY_ID") == "" || os.Getenv("ALIBABA_CLOUD_ACCESS_KEY_SECRET") == "" {
@@ -17,7 +20,7 @@ func TestSendSmsVerifyCode(t *testing.T) {
 	req := &SendSmsVerifyCodeRequest{
 		PhoneNumber: "13263371860",
 	}
-	resp, err := SmsCodeBusiness.SendSmsVerifyCode(req)
+	resp, err := SmsCodeBusiness.SendSmsVerifyCode(ctx, req)
 	if err != nil {
 		t.Fatalf("SendSmsVerifyCode failed: %v", err)
 	}
@@ -34,7 +37,7 @@ func TestCheckSmsVerifyCode(t *testing.T) {
 		PhoneNumber: "13263371860",
 		VerifyCode:  "9816",
 	}
-	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(req)
+	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(ctx, req)
 	if err != nil {
 		t.Fatalf("CheckSmsVerifyCode failed: %v", err)
 	}
