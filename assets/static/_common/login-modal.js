@@ -94,9 +94,11 @@ function buildCardHTML() {
             '<div class="lm-field">' +
                 '<input type="tel" id="lmPhone" placeholder="请输入手机号" autocomplete="tel">' +
             '</div>' +
-            '<div class="lm-field lm-field-code">' +
-                '<input type="text" id="lmCode" placeholder="请输入验证码" inputmode="numeric" autocomplete="one-time-code" maxlength="6">' +
-                '<button type="button" class="lm-send-code" id="lmSendCodeBtn">获取验证码</button>' +
+            '<div class="lm-field">' +
+                '<div class="lm-input-wrap">' +
+                    '<input type="text" id="lmCode" placeholder="请输入验证码" inputmode="numeric" autocomplete="one-time-code" maxlength="6">' +
+                    '<button type="button" class="lm-send-code" id="lmSendCodeBtn">获取验证码</button>' +
+                '</div>' +
             '</div>' +
             '<button type="submit" class="lm-submit">登录 / 注册</button>' +
         '</form>';

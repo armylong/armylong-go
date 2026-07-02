@@ -45,8 +45,8 @@ func (b *smsCodeBusiness) SendSmsVerifyCode(ctx context.Context, req *SendSmsVer
 		return nil, errors.New("客户端IP不能为空")
 	}
 
-	// IP 限频：同一 IP 每分钟最多 1 次
-	ok, err := libraryUtils.CheckLimit("sms:rate:ip:"+req.ClientIP, 1, 1*time.Minute)
+	// IP 限频：同一 IP 每分钟最多 5 次
+	ok, err := libraryUtils.CheckLimit("sms:rate:ip:"+req.ClientIP, 5, 1*time.Minute)
 	if err != nil {
 		return nil, errors.New("系统繁忙，请稍后再试")
 	}

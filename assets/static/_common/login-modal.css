@@ -126,41 +126,42 @@
     box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.1);
 }
 
-/* 验证码行：输入框 + 发送按钮 */
-.lm-field-code {
+/* 验证码输入框：按钮内嵌 */
+.lm-input-wrap {
+    position: relative;
     display: flex;
-    gap: 10px;
-    align-items: stretch;
+    align-items: center;
 }
 
-.lm-field-code input {
-    flex: 1;
-    min-width: 0;
+.lm-input-wrap input {
+    width: 100%;
+    padding-right: 90px;
 }
 
 .lm-send-code {
-    flex-shrink: 0;
-    padding: 0 16px;
-    border: 1px solid rgba(102, 126, 234, 0.3);
-    border-radius: 14px;
-    font-size: 14px;
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
     font-weight: 500;
     color: #667eea;
-    background: rgba(102, 126, 234, 0.08);
+    background: rgba(102, 126, 234, 0.1);
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.25s ease;
 }
 
 .lm-send-code:hover:not(:disabled) {
-    background: rgba(102, 126, 234, 0.15);
-    border-color: rgba(102, 126, 234, 0.5);
+    background: rgba(102, 126, 234, 0.2);
 }
 
 .lm-send-code:disabled {
     color: rgba(0, 0, 0, 0.25);
-    border-color: rgba(0, 0, 0, 0.1);
-    background: rgba(0, 0, 0, 0.03);
+    background: rgba(0, 0, 0, 0.04);
     cursor: not-allowed;
 }
 
@@ -241,6 +242,15 @@
         padding: 13px 14px;
         font-size: 16px;
         border-radius: 12px;
+    }
+
+    .lm-input-wrap input {
+        padding-right: 80px;
+    }
+
+    .lm-send-code {
+        font-size: 12px;
+        padding: 0 10px;
     }
 
     .lm-submit {
