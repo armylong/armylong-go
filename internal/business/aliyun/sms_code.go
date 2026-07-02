@@ -65,12 +65,15 @@ func (b *smsCodeBusiness) SendSmsVerifyCode(req *SendSmsVerifyCodeRequest) (*Sen
 	// 验证绑定手机号模板 100005 尊敬的客户，您正在验证绑定手机号操作，您的验证码为${code}。以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
 	var validTime int64 = 3
 	sendReq := &dypnsapi.SendSmsVerifyCodeRequest{
-		PhoneNumber:   tea.String(req.PhoneNumber),                                          // 手机号
-		CodeLength:    tea.Int64(6),                                                         // 验证码长度
-		ValidTime:     tea.Int64(validTime),                                                 // 验证码有效期
-		SignName:      tea.String("速通互联验证码"),                                                // 签名名称
-		TemplateCode:  tea.String("100001"),                                                 // 模板代码
-		TemplateParam: tea.String(fmt.Sprintf(`{"code":"##code##","min":"%d"}`, validTime)), // 模板参数
+		PhoneNumber:      tea.String(req.PhoneNumber),                                          // 手机号
+		CodeLength:       tea.Int64(6),                                                         // 验证码长度 默认4
+		ValidTime:        tea.Int64(validTime),                                                 // 验证码有效期 单位：分钟 默认5
+		SignName:         tea.String("速通互联验证码"),                                                // 签名名称
+		TemplateCode:     tea.String("100001"),                                                 // 模板代码
+		TemplateParam:    tea.String(fmt.Sprintf(`{"code":"##code##","min":"%d"}`, validTime)), // 模板参数
+		DuplicatePolicy:  tea.Int64(1),                                                         // 重复发送策略：1-覆盖处理，2-同时生效 默认1
+		Interval:         tea.Int64(60),                                                        // 即多久间隔可以发送一次验证码，用于频控，单位：秒 默认60
+		ReturnVerifyCode: tea.Bool(true),                                                       // 是否返回验证码 默认true
 	}
 
 	resp, err := smsClient.SendSmsVerifyCode(sendReq)
