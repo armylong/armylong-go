@@ -1,0 +1,45 @@
+package aliyun
+
+import (
+	"os"
+	"testing"
+)
+
+func skipIfNoCredential(t *testing.T) {
+	if os.Getenv("ALIBABA_CLOUD_ACCESS_KEY_ID") == "" || os.Getenv("ALIBABA_CLOUD_ACCESS_KEY_SECRET") == "" {
+		t.Skip("跳过：未设置阿里云凭证环境变量")
+	}
+}
+
+func TestSendSmsVerifyCode(t *testing.T) {
+	skipIfNoCredential(t)
+
+	req := &SendSmsVerifyCodeRequest{
+		PhoneNumber: "13263371860",
+	}
+	resp, err := DypnsapiBusiness.SendSmsVerifyCode(req)
+	if err != nil {
+		t.Fatalf("SendSmsVerifyCode failed: %v", err)
+	}
+	if resp == nil || resp.BizId == "" {
+		t.Fatalf("SendSmsVerifyCode failed: bizId is empty")
+	}
+	t.Logf("SendSmsVerifyCode success: bizId=%s", resp.BizId)
+}
+
+func TestCheckSmsVerifyCode(t *testing.T) {
+	skipIfNoCredential(t)
+
+	req := &CheckSmsVerifyCodeRequest{
+		PhoneNumber: "13263371860",
+		VerifyCode:  "9816",
+	}
+	isSuccess, err := DypnsapiBusiness.CheckSmsVerifyCode(req)
+	if err != nil {
+		t.Fatalf("CheckSmsVerifyCode failed: %v", err)
+	}
+	if !isSuccess {
+		t.Fatalf("CheckSmsVerifyCode failed: verifyCode is not success")
+	}
+	t.Logf("CheckSmsVerifyCode success: verifyCode=%s", req.VerifyCode)
+}

@@ -7,6 +7,7 @@ import (
 	longStoreBiz "github.com/armylong/armylong-go/internal/business/long_store"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/armylong/armylong-go/internal/model/user"
+	libraryUtils "github.com/armylong/go-library/utils"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -16,7 +17,7 @@ func Register(req *RegisterRequest) (*LoginResponse, error) {
 		return nil, errors.New("手机号和密码不能为空")
 	}
 
-	if !phoneRegex.MatchString(req.Phone) {
+	if !libraryUtils.IsPhoneNumberValid(req.Phone) {
 		return nil, errors.New("手机号格式不正确")
 	}
 
