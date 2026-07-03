@@ -1,0 +1,25 @@
+package long_work
+
+import longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+
+// 封禁/解封用户-请求
+type BanUserRequest struct {
+	Uid int64 `json:"uid" form:"uid"` // 目标用户ID
+	Ban int   `json:"ban" form:"ban"` // 是否封禁
+}
+
+// 封禁/解封用户-响应
+type BanUserResponse struct {
+}
+
+// 用户列表-请求
+type UserListRequest struct {
+	Page  int `json:"page" form:"page"`   // 页码
+	Limit int `json:"limit" form:"limit"` // 每页数量
+}
+
+// 用户列表-响应
+type UserListResponse struct {
+	List  []*longWorkModel.TbLongWorkUser `json:"list" form:"list"`   // 用户列表
+	Total int64                           `json:"total" form:"total"` // 总用户数
+}

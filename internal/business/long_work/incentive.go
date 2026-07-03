@@ -1,6 +1,7 @@
 package long_work
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strconv"
@@ -22,14 +23,14 @@ type TaskIncentive struct {
 	HitPolicies []lwModel.IncentiveItem // 命中的策略
 }
 
-// // 任务结算金额计算 外层：查model + 调内层计算
-func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]*TaskIncentive, error) {
+// 任务结算金额计算 外层：查model + 调内层计算
+func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds []int64) (map[int64]*TaskIncentive, error) {
 	if len(taskIds) == 0 {
 		return make(map[int64]*TaskIncentive), nil
 	}
 
 	// 1. 批量查任务详情
-	tasks, err := lwModel.TbLongWorkUserTaskModel.ListByTaskIds(taskIds)
+	tasks, err := lwModel.TbLongWorkUserTaskModel.ListByTaskIds(ctx, taskIds)
 	if err != nil {
 		return nil, fmt.Errorf("查询任务详情失败: %w", err)
 	}
@@ -58,7 +59,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 	for id := range workIdSet {
 		workIds = append(workIds, id)
 	}
-	works, err := lwModel.TbLongWorkModel.ListByWorkIds(workIds)
+	works, err := lwModel.TbLongWorkModel.ListByWorkIds(ctx, workIds)
 	if err != nil {
 		return nil, fmt.Errorf("查询工作配置失败: %w", err)
 	}
@@ -81,7 +82,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 		wg.Add(1)
 		go func(k groupKey) {
 			defer wg.Done()
-			dailyCounts, err := lwModel.TbLongWorkUserTaskModel.CountDailyByUidAndWorkId(k.Uid, k.WorkId)
+			dailyCounts, err := lwModel.TbLongWorkUserTaskModel.CountDailyByUidAndWorkId(ctx, k.Uid, k.WorkId)
 			if err != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -90,7 +91,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 				mu.Unlock()
 				return
 			}
-			totalCount, err := lwModel.TbLongWorkUserTaskModel.CountByUidAndWorkId(k.Uid, k.WorkId)
+			totalCount, err := lwModel.TbLongWorkUserTaskModel.CountByUidAndWorkId(ctx, k.Uid, k.WorkId)
 			if err != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -134,7 +135,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 		}
 
 		// 调内层纯计算
-		groupResult := b.calculateIncentive(*work.IncentivePolicy, work.BasePrice, data.dailyCounts, data.totalCount, taskDates)
+		groupResult := b.calculateIncentive(ctx, *work.IncentivePolicy, work.BasePrice, data.dailyCounts, data.totalCount, taskDates)
 		for k, v := range groupResult {
 			result[k] = v
 		}
@@ -147,6 +148,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(taskIds []int64) (map[int64]
 // policy: 激励策略, basePrice: 基础定价, dailyCounts: 每日完成数, totalCount: 总完成数, taskDates: 任务id->日期映射
 // 返回 map[任务id]激励结果，task_id=0 为一次性奖励
 func (b *incentiveBusiness) calculateIncentive(
+	ctx context.Context,
 	policy lwModel.IncentivePolicy,
 	basePrice string,
 	dailyCounts map[string]int,

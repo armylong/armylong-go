@@ -235,7 +235,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 		// 异步调用龙的工作系统注册设备
 		go func() {
-			if err := longWorkBiz.UserBusiness.RegisterMachine(userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
+			if err := longWorkBiz.UserBusiness.RegisterMachine(ctx, userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
 				libWs.WsLog(manager.Name(), fmt.Sprintf("龙的工作系统: 设备注册失败: %v", err))
 			}
 		}()

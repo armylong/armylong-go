@@ -1,6 +1,7 @@
 package long_work
 
 import (
+	"context"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
@@ -84,12 +85,12 @@ func (m *tbLongWorkUserTaskModel) CreateTable() error {
 }
 
 // 新增
-func (m *tbLongWorkUserTaskModel) Create(task *TbLongWorkUserTask) (int64, error) {
+func (m *tbLongWorkUserTaskModel) Create(ctx context.Context, task *TbLongWorkUserTask) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), task)
 }
 
 // 按taskId查询
-func (m *tbLongWorkUserTaskModel) GetByTaskId(taskId int64) (*TbLongWorkUserTask, error) {
+func (m *tbLongWorkUserTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*TbLongWorkUserTask, error) {
 	var task TbLongWorkUserTask
 	task.TaskId = taskId
 	err := sqlite.DB.GetByPkId(m.TableName(), &task)
@@ -100,27 +101,27 @@ func (m *tbLongWorkUserTaskModel) GetByTaskId(taskId int64) (*TbLongWorkUserTask
 }
 
 // 更新
-func (m *tbLongWorkUserTaskModel) Update(task *TbLongWorkUserTask) error {
+func (m *tbLongWorkUserTaskModel) Update(ctx context.Context, task *TbLongWorkUserTask) error {
 	task.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), task)
 }
 
 // 按uid和workId查询任务列表
-func (m *tbLongWorkUserTaskModel) ListByUidAndWorkId(uid, workId int64) ([]*TbLongWorkUserTask, error) {
+func (m *tbLongWorkUserTaskModel) ListByUidAndWorkId(ctx context.Context, uid, workId int64) ([]*TbLongWorkUserTask, error) {
 	var tasks []*TbLongWorkUserTask
 	err := sqlite.DB.Find(m.TableName(), &tasks, "uid = ? AND work_id = ? ORDER BY task_id DESC", uid, workId)
 	return tasks, err
 }
 
 // 按workId查询任务列表
-func (m *tbLongWorkUserTaskModel) ListByWorkId(workId int64) ([]*TbLongWorkUserTask, error) {
+func (m *tbLongWorkUserTaskModel) ListByWorkId(ctx context.Context, workId int64) ([]*TbLongWorkUserTask, error) {
 	var tasks []*TbLongWorkUserTask
 	err := sqlite.DB.Find(m.TableName(), &tasks, "work_id = ? ORDER BY task_id DESC", workId)
 	return tasks, err
 }
 
 // 按dataHash查询（防重复提交）
-func (m *tbLongWorkUserTaskModel) GetByDataHash(uid int64, workId int64, dataHash string) (*TbLongWorkUserTask, error) {
+func (m *tbLongWorkUserTaskModel) GetByDataHash(ctx context.Context, uid, workId int64, dataHash string) (*TbLongWorkUserTask, error) {
 	var task TbLongWorkUserTask
 	err := sqlite.DB.FindOne(m.TableName(), &task, "uid = ? AND work_id = ? AND data_hash = ?", uid, workId, dataHash)
 	if err != nil {
@@ -130,17 +131,17 @@ func (m *tbLongWorkUserTaskModel) GetByDataHash(uid int64, workId int64, dataHas
 }
 
 // 按uid查询今日提交数量
-func (m *tbLongWorkUserTaskModel) CountTodayByUid(uid int64, workId int64) (int64, error) {
+func (m *tbLongWorkUserTaskModel) CountTodayByUid(ctx context.Context, uid int64, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "uid = ? AND work_id = ? AND date(created_at) = date('now')", uid, workId)
 }
 
 // 按workId查询今日总提交数量
-func (m *tbLongWorkUserTaskModel) CountTodayByWorkId(workId int64) (int64, error) {
+func (m *tbLongWorkUserTaskModel) CountTodayByWorkId(ctx context.Context, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "work_id = ? AND date(created_at) = date('now')", workId)
 }
 
 // 按uid和workId查询每日完成数（按日期分组）
-func (m *tbLongWorkUserTaskModel) CountDailyByUidAndWorkId(uid, workId int64) (map[string]int, error) {
+func (m *tbLongWorkUserTaskModel) CountDailyByUidAndWorkId(ctx context.Context, uid, workId int64) (map[string]int, error) {
 	rows, err := sqlite.DB.DB().Query(
 		"SELECT date(created_at) as day, COUNT(*) as count FROM tb_long_work_user_task WHERE uid = ? AND work_id = ? GROUP BY date(created_at)",
 		uid, workId,
@@ -163,12 +164,12 @@ func (m *tbLongWorkUserTaskModel) CountDailyByUidAndWorkId(uid, workId int64) (m
 }
 
 // 按uid和workId查询总完成数
-func (m *tbLongWorkUserTaskModel) CountByUidAndWorkId(uid, workId int64) (int64, error) {
+func (m *tbLongWorkUserTaskModel) CountByUidAndWorkId(ctx context.Context, uid, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "uid = ? AND work_id = ?", uid, workId)
 }
 
 // 按任务id列表批量查询
-func (m *tbLongWorkUserTaskModel) ListByTaskIds(taskIds []int64) ([]*TbLongWorkUserTask, error) {
+func (m *tbLongWorkUserTaskModel) ListByTaskIds(ctx context.Context, taskIds []int64) ([]*TbLongWorkUserTask, error) {
 	if len(taskIds) == 0 {
 		return nil, nil
 	}

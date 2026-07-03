@@ -1,6 +1,7 @@
 package longcli
 
 import (
+	"context"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -47,12 +48,12 @@ func (m *tbLongCliUserMachineModel) CreateTable() error {
 }
 
 // 新增
-func (m *tbLongCliUserMachineModel) Create(machine *TbLongCliUserMachine) (int64, error) {
+func (m *tbLongCliUserMachineModel) Create(ctx context.Context, machine *TbLongCliUserMachine) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), machine)
 }
 
 // 插入或更新，有则更新无则创建（联合主键uid+os+machine_id）
-func (m *tbLongCliUserMachineModel) Upsert(machine *TbLongCliUserMachine) error {
+func (m *tbLongCliUserMachineModel) Upsert(ctx context.Context, machine *TbLongCliUserMachine) error {
 	var existing TbLongCliUserMachine
 	err := sqlite.DB.FindOne(m.TableName(), &existing, "uid = ? AND os = ? AND machine_id = ?", machine.Uid, machine.Os, machine.MachineId)
 	if err == nil {
@@ -65,14 +66,14 @@ func (m *tbLongCliUserMachineModel) Upsert(machine *TbLongCliUserMachine) error 
 }
 
 // 按uid查询所有设备
-func (m *tbLongCliUserMachineModel) ListByUid(uid int64) ([]*TbLongCliUserMachine, error) {
+func (m *tbLongCliUserMachineModel) ListByUid(ctx context.Context, uid int64) ([]*TbLongCliUserMachine, error) {
 	var machines []*TbLongCliUserMachine
 	err := sqlite.DB.Find(m.TableName(), &machines, "uid = ?", uid)
 	return machines, err
 }
 
 // 按设备查询
-func (m *tbLongCliUserMachineModel) GetByOsMachine(os, machineId string) ([]*TbLongCliUserMachine, error) {
+func (m *tbLongCliUserMachineModel) GetByOsMachine(ctx context.Context, os, machineId string) ([]*TbLongCliUserMachine, error) {
 	var machines []*TbLongCliUserMachine
 	err := sqlite.DB.Find(m.TableName(), &machines, "os = ? and machine_id = ?", os, machineId)
 	return machines, err

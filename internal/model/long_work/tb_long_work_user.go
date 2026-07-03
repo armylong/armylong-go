@@ -1,7 +1,9 @@
 package long_work
 
 import (
+	"context"
 	"database/sql"
+	"reflect"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -55,12 +57,12 @@ func (m *tbLongWorkUserModel) CreateTable() error {
 }
 
 // 新增
-func (m *tbLongWorkUserModel) Create(user *TbLongWorkUser) (int64, error) {
+func (m *tbLongWorkUserModel) Create(ctx context.Context, user *TbLongWorkUser) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), user)
 }
 
 // 按uid查询
-func (m *tbLongWorkUserModel) GetByUid(uid int64) (*TbLongWorkUser, error) {
+func (m *tbLongWorkUserModel) GetByUid(ctx context.Context, uid int64) (*TbLongWorkUser, error) {
 	var user TbLongWorkUser
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
@@ -74,7 +76,7 @@ func (m *tbLongWorkUserModel) GetByUid(uid int64) (*TbLongWorkUser, error) {
 }
 
 // 按uids查询
-func (m *tbLongWorkUserModel) GetByUids(uids []int64) ([]*TbLongWorkUser, error) {
+func (m *tbLongWorkUserModel) GetByUids(ctx context.Context, uids []int64) ([]*TbLongWorkUser, error) {
 	if len(uids) == 0 {
 		return nil, nil
 	}
@@ -92,28 +94,28 @@ func (m *tbLongWorkUserModel) GetByUids(uids []int64) ([]*TbLongWorkUser, error)
 }
 
 // 更新
-func (m *tbLongWorkUserModel) Update(user *TbLongWorkUser) error {
+func (m *tbLongWorkUserModel) Update(ctx context.Context, user *TbLongWorkUser) error {
 	user.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), user)
 }
 
 // 插入或更新，有则更新无则创建
-func (m *tbLongWorkUserModel) Upsert(user *TbLongWorkUser) error {
+func (m *tbLongWorkUserModel) Upsert(ctx context.Context, user *TbLongWorkUser) error {
 	return sqlite.DB.Upsert(m.TableName(), user, "uid")
 }
 
 // 封禁用户
-func (m *tbLongWorkUserModel) Ban(uid int64) error {
+func (m *tbLongWorkUserModel) Ban(ctx context.Context, uid int64) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(), &TbLongWorkUser{Uid: uid, Status: UserStatusBanned}, []string{"status"}, "uid = ?", []any{uid})
 }
 
 // 解封用户
-func (m *tbLongWorkUserModel) Unban(uid int64) error {
+func (m *tbLongWorkUserModel) Unban(ctx context.Context, uid int64) error {
 	return sqlite.DB.UpdateByWhere(m.TableName(), &TbLongWorkUser{Uid: uid, Status: UserStatusNormal}, []string{"status"}, "uid = ?", []any{uid})
 }
 
 // 查询用户是否被封禁
-func (m *tbLongWorkUserModel) IsBanned(uid int64) (bool, error) {
+func (m *tbLongWorkUserModel) IsBanned(ctx context.Context, uid int64) (bool, error) {
 	var user TbLongWorkUser
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
@@ -127,8 +129,19 @@ func (m *tbLongWorkUserModel) IsBanned(uid int64) (bool, error) {
 }
 
 // 查询所有正常用户
-func (m *tbLongWorkUserModel) ListNormal() ([]*TbLongWorkUser, error) {
+func (m *tbLongWorkUserModel) ListNormal(ctx context.Context) ([]*TbLongWorkUser, error) {
 	var users []*TbLongWorkUser
 	err := sqlite.DB.Find(m.TableName(), &users, "status = ? ORDER BY uid DESC", UserStatusNormal)
 	return users, err
+}
+
+// 分页查询用户，默认按主键倒排
+func (m *tbLongWorkUserModel) FindPage(ctx context.Context, offset, limit int, where string, args []any, orderBy string) ([]*TbLongWorkUser, int64, error) {
+	if orderBy == "" {
+		pk, _ := sqlite.DB.GetPrimaryKey(reflect.ValueOf(TbLongWorkUser{}))
+		orderBy = pk + " DESC"
+	}
+	var users []*TbLongWorkUser
+	total, err := sqlite.DB.FindPage(m.TableName(), &users, offset, limit, where, args, orderBy)
+	return users, total, err
 }

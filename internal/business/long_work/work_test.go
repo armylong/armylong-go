@@ -13,12 +13,12 @@ func TestWorkBusiness_GetWorkList(t *testing.T) {
 	// 测试用例
 }
 
-func TestWorkBusiness_CreateWork(t *testing.T) {
+func TestWorkBusiness_SaveWork(t *testing.T) {
 	work := &longWorkModel.TbLongWork{
 		Name: "测试工作1",
 	}
-	err := WorkBusiness.CreateWork(ctx, work)
+	err := WorkBusiness.SaveWork(ctx, work)
 	if err != nil {
-		t.Errorf("CreateWork failed: %v", err)
+		t.Errorf("SaveWork failed: %v", err)
 	}
 }

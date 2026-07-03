@@ -1,9 +1,11 @@
 package long_work
 
 import (
+	"context"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -138,12 +140,12 @@ func (m *tbLongWorkModel) CreateTable() error {
 }
 
 // 新增
-func (m *tbLongWorkModel) Create(work *TbLongWork) (int64, error) {
+func (m *tbLongWorkModel) Create(ctx context.Context, work *TbLongWork) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), work)
 }
 
 // 按id查询
-func (m *tbLongWorkModel) GetByWorkId(workId int64) (*TbLongWork, error) {
+func (m *tbLongWorkModel) GetByWorkId(ctx context.Context, workId int64) (*TbLongWork, error) {
 	var work TbLongWork
 	work.WorkId = workId
 	err := sqlite.DB.GetByPkId(m.TableName(), &work)
@@ -154,37 +156,48 @@ func (m *tbLongWorkModel) GetByWorkId(workId int64) (*TbLongWork, error) {
 }
 
 // 更新
-func (m *tbLongWorkModel) Update(work *TbLongWork) error {
+func (m *tbLongWorkModel) Update(ctx context.Context, work *TbLongWork) error {
 	work.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), work)
 }
 
 // 删除（软删除）
-func (m *tbLongWorkModel) Delete(workId int64) error {
-	work, err := m.GetByWorkId(workId)
+func (m *tbLongWorkModel) Delete(ctx context.Context, workId int64) error {
+	work, err := m.GetByWorkId(ctx, workId)
 	if err != nil {
 		return err
 	}
 	work.Status = WorkStatusDeleted
-	return m.Update(work)
+	return m.Update(ctx, work)
 }
 
 // 查询所有未删除的工作
-func (m *tbLongWorkModel) List() ([]*TbLongWork, error) {
+func (m *tbLongWorkModel) List(ctx context.Context) ([]*TbLongWork, error) {
 	var works []*TbLongWork
 	err := sqlite.DB.Find(m.TableName(), &works, "status != ? ORDER BY work_id DESC", WorkStatusDeleted)
 	return works, err
 }
 
+// 分页查询工作，默认按主键倒排
+func (m *tbLongWorkModel) FindPage(ctx context.Context, offset, limit int, where string, args []any, orderBy string) ([]*TbLongWork, int64, error) {
+	if orderBy == "" {
+		pk, _ := sqlite.DB.GetPrimaryKey(reflect.ValueOf(TbLongWork{}))
+		orderBy = pk + " DESC"
+	}
+	var works []*TbLongWork
+	total, err := sqlite.DB.FindPage(m.TableName(), &works, offset, limit, where, args, orderBy)
+	return works, total, err
+}
+
 // 查询进行中的工作
-func (m *tbLongWorkModel) ListRunning() ([]*TbLongWork, error) {
+func (m *tbLongWorkModel) ListRunning(ctx context.Context) ([]*TbLongWork, error) {
 	var works []*TbLongWork
 	err := sqlite.DB.Find(m.TableName(), &works, "status = ? ORDER BY work_id DESC", WorkStatusRunning)
 	return works, err
 }
 
 // 按workId列表批量查询
-func (m *tbLongWorkModel) ListByWorkIds(workIds []int64) ([]*TbLongWork, error) {
+func (m *tbLongWorkModel) ListByWorkIds(ctx context.Context, workIds []int64) ([]*TbLongWork, error) {
 	if len(workIds) == 0 {
 		return nil, nil
 	}
