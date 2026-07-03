@@ -247,7 +247,7 @@ uninstall_autostart() {
 	# 取消注册 long-cli 到 PATH
     unsetup_path
 
-	log "已关闭"
+	log "卸载完成"
 
 	# 卸载系统自启服务
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
