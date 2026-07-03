@@ -4,6 +4,12 @@ long-work:
   permission: user
   desc: 工作管理与任务分配
 
+long-work-admin:
+  name_cn: 工作管理后台
+  type: app
+  permission: admin
+  desc: 工作管理后台
+
 api-catcher:
   name_cn: API抓包工具
   type: app

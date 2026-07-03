@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作管理 - 后台管理</title>
+  <link rel="stylesheet" href="/static/_common/style.css">
+  <link rel="stylesheet" href="/static/_common/admin/sidebar.css">
+  <link rel="stylesheet" href="../_index/css/style.css">
+</head>
+<body>
+  <main class="admin-main">
+    <div class="page-container">
+      <div class="page-header">
+        <h2>📋 工作管理</h2>
+        <div>
+          <span class="pagination-info" id="totalInfo" style="margin-right:12px">共 0 条</span>
+          <button class="btn btn-primary" onclick="openModal()">＋ 新建工作</button>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>工作名称</th>
+            <th>基础定价</th>
+            <th>真实定价</th>
+            <th>日总量限制</th>
+            <th>日单人限制</th>
+            <th>状态</th>
+            <th>更新时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="loading-row"><td colspan="9">加载中...</td></tr>
+        </tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </main>
+
+  <!-- 编辑弹窗 -->
+  <div class="modal-overlay" id="modal" style="display:none">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">新建工作</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editWorkId">
+        <div class="form-group">
+          <label>工作名称</label>
+          <input id="editName" placeholder="请输入工作名称">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>基础定价</label>
+            <input id="editBasePrice" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>真实定价</label>
+            <input id="editRealPrice" placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>日总量限制</label>
+            <input id="editDailyTotal" type="number" placeholder="0=不限制">
+          </div>
+          <div class="form-group">
+            <label>日单人限制</label>
+            <input id="editDailyUid" type="number" placeholder="0=不限制">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>是否需要试标</label>
+            <select id="editNeedTrial">
+              <option value="0">不需要</option>
+              <option value="1">需要</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>工作状态</label>
+            <select id="editStatus">
+              <option value="0">等待开始</option>
+              <option value="1">进行中</option>
+              <option value="2">已结束</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>飞书多维表格 Base Token</label>
+          <input id="editFeishuToken" placeholder="可选">
+        </div>
+        <div class="form-group">
+          <label>飞书多维表格 Table ID</label>
+          <input id="editFeishuTable" placeholder="可选">
+        </div>
+        <div class="form-group">
+          <label>任务详情链接</label>
+          <input id="editDetailUrl" placeholder="可选">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" style="background:var(--bg-secondary);color:var(--text-primary)" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveWork()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="../_index/js/sidebar.js"></script>
+  <script>
+    const API_BASE = '/long_work/admin';
+    let currentPage = 1;
+    const PAGE_SIZE = 20;
+    let totalCount = 0;
+
+    function getToken() {
+      return localStorage.getItem('auth_token');
+    }
+
+    async function api(action, params = {}) {
+      const resp = await fetch(`${API_BASE}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': getToken() || '' },
+        body: JSON.stringify(params),
+      });
+      const data = await resp.json();
+      if (data.code !== 0) throw new Error(data.message || '请求失败');
+      return data.data;
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type + ' show';
+      setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    // ========== 列表 ==========
+
+    async function loadList(page) {
+      currentPage = page;
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr class="loading-row"><td colspan="9">加载中...</td></tr>';
+
+      try {
+        const res = await api('workList', { page, limit: PAGE_SIZE });
+        totalCount = res.total || 0;
+        const list = res.list || [];
+
+        document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
+
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
+        } else {
+          const statusMap = { 0: '等待开始', 1: '进行中', 2: '已结束', 3: '已打款', 4: '删除' };
+          const statusClsMap = { 0: '', 1: 'status-tag-running', 2: 'status-tag-ended', 3: '', 4: '' };
+          tbody.innerHTML = list.map(w => {
+            const label = statusMap[w.status] || '未知';
+            const cls = statusClsMap[w.status] || '';
+            const date = w.updated_at ? new Date(w.updated_at).toLocaleString('zh-CN') : '-';
+            return `<tr>
+              <td>${w.work_id}</td>
+              <td><strong>${w.name || '-'}</strong></td>
+              <td>${w.base_price || '0.00'}</td>
+              <td>${w.real_price || '0.00'}</td>
+              <td>${w.daily_total_limit || 0}</td>
+              <td>${w.daily_uid_limit || 0}</td>
+              <td>${cls ? `<span class="status-tag ${cls}">${label}</span>` : label}</td>
+              <td style="white-space:nowrap;font-size:12px">${date}</td>
+              <td><button class="btn btn-primary btn-sm" onclick="editWork(${w.work_id})">编辑</button></td>
+            </tr>`;
+          }).join('');
+        }
+        renderPagination();
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">加载失败: ${e.message}</td></tr>`;
+      }
+    }
+
+    function renderPagination() {
+      const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+      const el = document.getElementById('pagination');
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+      let html = `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="loadList(${currentPage - 1})">‹</button>`;
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+          html += `<button class="${i === currentPage ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
+        } else if (Math.abs(i - currentPage) === 3) {
+          html += `<button disabled>…</button>`;
+        }
+      }
+      html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="loadList(${currentPage + 1})">›</button>`;
+      el.innerHTML = html;
+    }
+
+    // ========== 新建/编辑 ==========
+
+    function openModal(work) {
+      document.getElementById('modalTitle').textContent = work ? '编辑工作' : '新建工作';
+      document.getElementById('editWorkId').value = work ? (work.work_id || '') : '';
+      document.getElementById('editName').value = work ? (work.name || '') : '';
+      document.getElementById('editBasePrice').value = work ? (work.base_price || '') : '';
+      document.getElementById('editRealPrice').value = work ? (work.real_price || '') : '';
+      document.getElementById('editDailyTotal').value = work ? (work.daily_total_limit || 0) : 0;
+      document.getElementById('editDailyUid').value = work ? (work.daily_uid_limit || 0) : 0;
+      document.getElementById('editNeedTrial').value = work ? (work.need_trial || 0) : 0;
+      document.getElementById('editStatus').value = work ? (work.status || 0) : 0;
+      document.getElementById('editFeishuToken').value = work ? (work.feishu_base_token || '') : '';
+      document.getElementById('editFeishuTable').value = work ? (work.feishu_table_id || '') : '';
+      document.getElementById('editDetailUrl').value = work ? (work.detail_url || '') : '';
+      document.getElementById('modal').style.display = '';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+
+    window.editWork = async function(workId) {
+      try {
+        const res = await api('workList', { page: 1, limit: totalCount || 100 });
+        const work = (res.list || []).find(w => w.work_id === workId);
+        if (work) openModal(work);
+        else showToast('未找到该工作', 'error');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    };
+
+    window.saveWork = async function() {
+      const work = {
+        work_id: parseInt(document.getElementById('editWorkId').value) || 0,
+        name: document.getElementById('editName').value.trim(),
+        base_price: document.getElementById('editBasePrice').value.trim() || '0.00',
+        real_price: document.getElementById('editRealPrice').value.trim() || '0.00',
+        daily_total_limit: parseInt(document.getElementById('editDailyTotal').value) || 0,
+        daily_uid_limit: parseInt(document.getElementById('editDailyUid').value) || 0,
+        need_trial: parseInt(document.getElementById('editNeedTrial').value) || 0,
+        status: parseInt(document.getElementById('editStatus').value) || 0,
+        feishu_base_token: document.getElementById('editFeishuToken').value.trim(),
+        feishu_table_id: document.getElementById('editFeishuTable').value.trim(),
+        detail_url: document.getElementById('editDetailUrl').value.trim(),
+      };
+
+      if (!work.name) { showToast('工作名称不能为空', 'error'); return; }
+
+      try {
+        await api('saveWork', { work });
+        showToast('保存成功');
+        closeModal();
+        loadList(currentPage);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => loadList(1));
+  </script>
+</body>
+</html>

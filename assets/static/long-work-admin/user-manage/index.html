@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户管理 - 后台管理</title>
+  <link rel="stylesheet" href="/static/_common/style.css">
+  <link rel="stylesheet" href="/static/_common/admin/sidebar.css">
+  <link rel="stylesheet" href="../_index/css/style.css">
+</head>
+<body>
+  <main class="admin-main">
+    <div class="page-container">
+      <div class="page-header">
+        <h2>👥 用户管理</h2>
+        <span class="pagination-info" id="totalInfo">共 0 条</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>UID</th>
+            <th>真实姓名</th>
+            <th>身份证</th>
+            <th>银行卡</th>
+            <th>邀请人</th>
+            <th>状态</th>
+            <th>注册时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="loading-row"><td colspan="8">加载中...</td></tr>
+        </tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="../_index/js/sidebar.js"></script>
+  <script>
+    const API_BASE = '/long_work/admin';
+    let currentPage = 1;
+    const PAGE_SIZE = 20;
+    let totalCount = 0;
+
+    function getToken() {
+      return localStorage.getItem('auth_token');
+    }
+
+    async function api(action, params = {}) {
+      const resp = await fetch(`${API_BASE}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': getToken() || '' },
+        body: JSON.stringify(params),
+      });
+      const data = await resp.json();
+      if (data.code !== 0) throw new Error(data.message || '请求失败');
+      return data.data;
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type + ' show';
+      setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    async function loadList(page) {
+      currentPage = page;
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr class="loading-row"><td colspan="8">加载中...</td></tr>';
+
+      try {
+        const res = await api('userList', { page, limit: PAGE_SIZE });
+        totalCount = res.total || 0;
+        const list = res.list || [];
+
+        document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
+
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">暂无数据</td></tr>';
+        } else {
+          tbody.innerHTML = list.map(u => {
+            const statusLabel = u.status === 2 ? '封禁' : '正常';
+            const statusCls = u.status === 2 ? 'status-tag-banned' : 'status-tag-normal';
+            const banBtn = u.status === 2
+              ? `<button class="btn btn-success btn-sm" onclick="toggleBan(${u.uid}, 1)">解封</button>`
+              : `<button class="btn btn-danger btn-sm" onclick="toggleBan(${u.uid}, 2)">封禁</button>`;
+            const date = u.created_at ? new Date(u.created_at).toLocaleString('zh-CN') : '-';
+            return `<tr>
+              <td>${u.uid}</td>
+              <td>${u.real_name || '-'}</td>
+              <td>${u.id_card || '-'}</td>
+              <td>${u.bank_card || '-'}</td>
+              <td>${u.inviter_uid || '-'}</td>
+              <td><span class="status-tag ${statusCls}">${statusLabel}</span></td>
+              <td style="white-space:nowrap">${date}</td>
+              <td>${banBtn}</td>
+            </tr>`;
+          }).join('');
+        }
+
+        renderPagination();
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">加载失败: ${e.message}</td></tr>`;
+      }
+    }
+
+    function renderPagination() {
+      const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+      const el = document.getElementById('pagination');
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+      let html = `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="loadList(${currentPage - 1})">‹</button>`;
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+          html += `<button class="${i === currentPage ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
+        } else if (Math.abs(i - currentPage) === 3) {
+          html += `<button disabled>…</button>`;
+        }
+      }
+      html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="loadList(${currentPage + 1})">›</button>`;
+      el.innerHTML = html;
+    }
+
+    window.toggleBan = async function(uid, ban) {
+      if (!confirm(`确定${ban === 2 ? '封禁' : '解封'}该用户吗？`)) return;
+      try {
+        await api('banUser', { uid, ban });
+        showToast(ban === 2 ? '已封禁' : '已解封');
+        loadList(currentPage);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => loadList(1));
+  </script>
+</body>
+</html>

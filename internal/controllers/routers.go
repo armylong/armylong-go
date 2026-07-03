@@ -91,6 +91,7 @@ func RegisterRouters(engine *gin.Engine) {
 	longgin.RegisterJsonController(adminGroup.Group("/business_route"), &ppzController.BusinessRouteController{})
 	longgin.RegisterJsonController(adminGroup.Group("/business_area_ext"), &ppzController.BusinessAreaControllerExt{})
 	longgin.RegisterJsonController(adminGroup.Group("/user_management"), &userController.UserManagementController{})
+	longgin.RegisterJsonController(adminGroup.Group("/long_work/admin"), &longWorkController.AdminController{})
 
 	// ==================== 登录即可访问 ====================
 	publicGroup := engine.Group("", middlewares.Middleware)
