@@ -12,9 +12,8 @@ import (
 
 // 退出码约定
 const (
-	ExitCodeNormal  = 0  // 正常退出
-	ExitCodeUpdate  = 42 // 需要更新
-	ExitCodeRestart = 43 // 需要重启
+	CommandExitCodeSuccess = 0 // 命令执行成功
+	CommandExitCodeFailed  = 1 // 命令执行失败（启动失败、crash等）
 )
 
 // scanLines 读取 io.Reader，逐行写入 channel（一次性命令模式使用）
@@ -90,9 +89,9 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 		if exitErr, ok := err.(*exec.ExitError); ok {
 			a.sendResult(cmd.MsgID, exitErr.ExitCode(), fullOutput)
 		} else {
-			a.sendResult(cmd.MsgID, 1, fullOutput+err.Error())
+			a.sendResult(cmd.MsgID, CommandExitCodeFailed, fullOutput+err.Error())
 		}
 	} else {
-		a.sendResult(cmd.MsgID, 0, fullOutput)
+		a.sendResult(cmd.MsgID, CommandExitCodeSuccess, fullOutput)
 	}
 }

@@ -23,6 +23,13 @@ const (
 	heartbeatInterval  = 30 * time.Second // 心跳间隔
 )
 
+// 退出码约定
+const (
+	AgentExitCodeNormal  = 0  // 正常退出 没显式调，进程自然退出时就是 0
+	AgentExitCodeUpdate  = 42 // 需要更新 handleUpdate() 里调了
+	AgentExitCodeRestart = 43 // 需要重启 预留的——比如以后 Agent 检测到配置变了，不需要更新二进制，只需要重启进程就能生效的场景。
+)
+
 // wsMessage WS消息结构
 type wsMessage struct {
 	From string          `json:"from"` // 发送者
@@ -213,7 +220,7 @@ func (a *Agent) handleUpdate(_ json.RawMessage) {
 		a.conn.Close()
 	}
 	a.mu.Unlock()
-	os.Exit(ExitCodeUpdate)
+	os.Exit(AgentExitCodeUpdate)
 }
 
 // startShell 启动持久shell
