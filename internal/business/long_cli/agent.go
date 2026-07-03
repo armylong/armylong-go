@@ -55,7 +55,7 @@ type Agent struct {
 func NewAgent(server, token string) *Agent {
 	machineId, err := machineid.ID()
 	if err != nil {
-		fmt.Printf("[%s] [agent] 获取机器ID失败请启计算机后重试: %v\n", time.Now().Format(time.DateTime), err)
+		fmt.Printf("[%s] [agent] 获取机器ID失败请重启计算机后重试: %v\n", time.Now().Format(time.DateTime), err)
 		return nil
 	}
 	return &Agent{

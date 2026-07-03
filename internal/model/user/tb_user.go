@@ -47,7 +47,7 @@ func (m *tbUserModel) CreateTable() error {
 		uid INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
 		phone TEXT NOT NULL UNIQUE,
-		password TEXT NOT NULL,
+		password TEXT,
 		email TEXT,
 		status INTEGER DEFAULT 1,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
