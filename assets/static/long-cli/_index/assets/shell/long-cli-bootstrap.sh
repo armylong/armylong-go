@@ -216,6 +216,13 @@ setup_path() {
     fi
 }
 
+# 取消注册 long-cli 到 PATH
+unsetup_path() {
+    # 移除软链
+    rm -f /usr/local/bin/long-cli
+    rm -f /usr/local/bin/long-cli-bootstrap
+}
+
 # 注册系统自启服务
 setup_autostart() {
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -236,7 +243,13 @@ uninstall_systemd() {
 
 # 卸载系统服务
 uninstall_autostart() {
-	rm -rf "$INSTALL_DIR"; log "已关闭"
+	rm -rf "$INSTALL_DIR"
+	# 取消注册 long-cli 到 PATH
+    unsetup_path
+
+	log "已关闭"
+
+	# 卸载系统自启服务
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
     case $OS in
         darwin) uninstall_launchd ;;
