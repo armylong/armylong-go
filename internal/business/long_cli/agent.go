@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"runtime"
 	"sync"
@@ -15,19 +17,20 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+// 退出码约定
+const (
+	AgentExitCodeNormal    = 0  // 正常退出 没显式调，进程自然退出时就是 0
+	AgentExitCodeUpdate    = 42 // 需要更新 handleUpdate() 里调了
+	AgentExitCodeRestart   = 43 // 需要重启 预留的——比如以后 Agent 检测到配置变了，不需要更新二进制，只需要重启进程就能生效的场景。
+	AgentExitCodeUninstall = 99 // 卸载
+)
+
 // 重连参数
 const (
 	reconnectBaseDelay = 4 * time.Second  // 指数退避起始延迟
 	reconnectMaxDelay  = 30 * time.Second // 指数退避上限
 	writeTimeout       = 10 * time.Second // 写超时
 	heartbeatInterval  = 30 * time.Second // 心跳间隔
-)
-
-// 退出码约定
-const (
-	AgentExitCodeNormal  = 0  // 正常退出 没显式调，进程自然退出时就是 0
-	AgentExitCodeUpdate  = 42 // 需要更新 handleUpdate() 里调了
-	AgentExitCodeRestart = 43 // 需要重启 预留的——比如以后 Agent 检测到配置变了，不需要更新二进制，只需要重启进程就能生效的场景。
 )
 
 // wsMessage WS消息结构
@@ -109,10 +112,15 @@ func (a *Agent) Run() {
 	a.RegisterHandler(config.WsTypeLongCliShellInput, a.handleShellInput)
 	a.RegisterHandler(config.WsTypeLongCliShellResize, a.handleResize)
 	a.RegisterHandler(config.WsTypeLongCliUpdate, a.handleUpdate)
+	a.RegisterHandler(config.WsTypeLongCliUninstall, a.handleUninstall)
 
 	for {
-		err := a.connectAndServe()
+		exitCode, err := a.connectAndServe()
 		if err != nil {
+			if exitCode == AgentExitCodeUninstall {
+				fmt.Printf("[%s] [agent] 连接失败: %s\n", time.Now().Format(time.DateTime), err.Error())
+				os.Exit(exitCode)
+			}
 			fmt.Printf("[%s] [agent] 连接断开: %v\n", time.Now().Format(time.DateTime), err)
 		}
 
@@ -125,15 +133,24 @@ func (a *Agent) Run() {
 }
 
 // connectAndServe 连接并服务，返回断开原因
-func (a *Agent) connectAndServe() error {
+func (a *Agent) connectAndServe() (int, error) {
 	url := fmt.Sprintf("ws://%s/ws/long_cli_agent?token=%s&os=%s&machine_id=%s&arch=%s&version=%s",
 		a.server, a.token, a.os, a.machine_id, a.arch, a.version)
 
 	fmt.Printf("[%s] [agent] 连接 %s (os=%s machine_id=%s, arch=%s version=%s)\n", time.Now().Format(time.DateTime), a.server, a.os, a.machine_id, a.arch, a.version)
 
-	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
+	conn, resp, err := websocket.DefaultDialer.Dial(url, nil)
 	if err != nil {
-		return fmt.Errorf("连接失败: %w", err)
+		if resp != nil {
+			body, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			exitCode := AgentExitCodeNormal
+			if resp.StatusCode == http.StatusUnauthorized {
+				exitCode = AgentExitCodeUninstall
+			}
+			return exitCode, fmt.Errorf("%s", string(body))
+		}
+		return AgentExitCodeNormal, fmt.Errorf("连接失败: %w", err)
 	}
 
 	a.mu.Lock()
@@ -166,7 +183,7 @@ func (a *Agent) connectAndServe() error {
 	for {
 		_, msgBytes, err := conn.ReadMessage()
 		if err != nil {
-			return err
+			return AgentExitCodeNormal, err
 		}
 
 		var msg wsMessage
@@ -221,6 +238,17 @@ func (a *Agent) handleUpdate(_ json.RawMessage) {
 	}
 	a.mu.Unlock()
 	os.Exit(AgentExitCodeUpdate)
+}
+
+// handleUninstall 处理卸载通知
+func (a *Agent) handleUninstall(_ json.RawMessage) {
+	fmt.Printf("[%s] [agent] 收到卸载通知，退出码99\n", time.Now().Format(time.DateTime))
+	a.mu.Lock()
+	if a.conn != nil {
+		a.conn.Close()
+	}
+	a.mu.Unlock()
+	os.Exit(AgentExitCodeUninstall)
 }
 
 // startShell 启动持久shell

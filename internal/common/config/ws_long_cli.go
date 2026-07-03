@@ -16,6 +16,7 @@ const (
 	WsTypeLongCliShellOutput = "long_cli_shell_output" // 终端原始输出（pty输出流）
 	WsTypeLongCliShellResize = "long_cli_shell_resize" // 终端窗口大小变更
 
-	WsTypeLongCliUpdate = "long_cli_update" // 通知Agent更新
-	WsTypeLongCliStatus = "long_cli_status" // Agent状态变更（在线/离线/更新中）
+	WsTypeLongCliUpdate    = "long_cli_update"    // 通知Agent更新
+	WsTypeLongCliUninstall = "long_cli_uninstall" // 通知Agent卸载
+	WsTypeLongCliStatus    = "long_cli_status"    // Agent状态变更（在线/离线/更新中）
 )

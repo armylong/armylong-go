@@ -174,6 +174,7 @@ class LongCli {
                 '<div class="cli-status-bar">' +
                     '<span class="cli-status-dot" id="cliStatusDot"></span>' +
                     '<span class="cli-status-text" id="cliStatusText">离线</span>' +
+                    '<button class="cli-uninstall-btn" id="cliUninstallBtn" style="display:none">卸载</button>' +
                     '<span class="cli-agent-info" id="cliAgentInfo"></span>' +
                 '</div>' +
                 '<div class="cli-install-bar" id="cliInstallBar">' +
@@ -188,6 +189,7 @@ class LongCli {
             '</div>';
 
         this._setupInstallBar();
+        this._setupUninstallBtn();
         this._updateStatusBar();
     }
 
@@ -211,7 +213,6 @@ class LongCli {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(cmd).then(onCopied);
             } else {
-                // HTTP 非安全上下文 fallback
                 const ta = document.createElement('textarea');
                 ta.value = cmd;
                 ta.style.position = 'fixed';
@@ -222,6 +223,18 @@ class LongCli {
                 document.body.removeChild(ta);
                 onCopied();
             }
+        });
+    }
+
+    // 设置卸载按钮事件
+    _setupUninstallBtn() {
+        const btn = this._container.querySelector('#cliUninstallBtn');
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            if (!confirm('\n确认卸载 long-cli \n这将停止并删除本地程序和全部配置。')) return;
+            longCliClient.sendUninstall();
+            btn.textContent = '卸载中...';
+            btn.disabled = true;
         });
     }
 
@@ -252,6 +265,7 @@ class LongCli {
         const text = this._container.querySelector('#cliStatusText');
         const info = this._container.querySelector('#cliAgentInfo');
         const installBar = this._container.querySelector('#cliInstallBar');
+        const uninstallBtn = this._container.querySelector('#cliUninstallBtn');
 
         if (!dot) return;
 
@@ -262,6 +276,11 @@ class LongCli {
                 text.textContent = '在线';
                 info.textContent = (this._agentInfo?.os || '') + '/' + (this._agentInfo?.arch || '') + '  v' + (this._agentInfo?.version || '');
                 if (installBar) installBar.style.display = 'none';
+                if (uninstallBtn) {
+                    uninstallBtn.style.display = '';
+                    uninstallBtn.textContent = '卸载';
+                    uninstallBtn.disabled = false;
+                }
                 break;
             case CLI_STATUS.OFFLINE:
                 text.textContent = '离线 · 在系统终端中执行以下命令连接SHELL (允许查找本地网络中的设备)';
@@ -270,11 +289,13 @@ class LongCli {
                     installBar.style.display = 'flex';
                     this._updateInstallCmd();
                 }
+                if (uninstallBtn) uninstallBtn.style.display = 'none';
                 break;
             case CLI_STATUS.UPDATING:
                 text.textContent = '更新中';
                 info.textContent = '';
                 if (installBar) installBar.style.display = 'none';
+                if (uninstallBtn) uninstallBtn.style.display = 'none';
                 break;
         }
     }

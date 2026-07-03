@@ -145,6 +145,15 @@ class LongCliClient {
         });
     }
 
+    // 发送卸载指令
+    sendUninstall() {
+        return this._sendToWorker({
+            to: 'agent',
+            type: 'long_cli_uninstall',
+            data: {}
+        });
+    }
+
     // 发送终端窗口大小变更
     sendShellResize(cols, rows) {
         return this._sendToWorker({

@@ -16,6 +16,7 @@ TOKEN=""
 DAEMON_MODE=false
 AUTOSTART=false
 SERVICE_ID="com.long-cli"
+PLIST_PATH=""
 
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [bootstrap] $1"; }
@@ -87,7 +88,7 @@ download_bootstrap() {
 
 # 注册 macOS launchd 自启服务，成功返回0，失败返回1
 setup_launchd() {
-    local PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_ID}.plist"
+    PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_ID}.plist"
     local BINARY_ABS=$(cd "$INSTALL_DIR" && pwd)/$BOOTSTRAP_FILENAME
 
     cat > "$PLIST_PATH" << EOF
@@ -224,11 +225,28 @@ setup_autostart() {
     esac
 }
 
+uninstall_launchd() {
+    launchctl unload "$PLIST_PATH" 2>/dev/null || true
+}
+
+uninstall_systemd() {
+    systemctl --user disable "${SERVICE_ID}.service" 2>/dev/null || true
+    systemctl --user stop "${SERVICE_ID}.service" 2>/dev/null || true
+}
+
+# 卸载系统服务
+uninstall_autostart() {
+	rm -rf "$INSTALL_DIR"; log "已关闭"
+    local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+    case $OS in
+        darwin) uninstall_launchd ;;
+        linux)  uninstall_systemd ;;
+    esac
+}
+
 main() {
     parse_args "$@"
     mkdir -p "$INSTALL_DIR"
-
-    echo $$ > "$PID_FILE"
 
     # 首次下载 Agent
     if [ ! -f "$BINARY_PATH" ]; then
@@ -258,7 +276,7 @@ main() {
 	                log "自启服务已启动，当前脚本退出"
 	                exit 0
 	            else
-	                log "自启注册失败，以守护模式运行（用户可手动执行命令作为兜底）"
+	                log "自启注册失败，手动模式运行"
 	            fi
 	        fi
         else
@@ -273,6 +291,9 @@ main() {
             fi
             log "手动模式运行"
         fi
+	else
+		echo $$ > "$PID_FILE"
+        log "守护模式运行"
     fi
 
     # 构建 Agent 参数
@@ -318,6 +339,7 @@ main() {
                 fi
                 continue ;;
             43) log "Agent 需要重启"; continue ;;
+            99) uninstall_autostart; break ;;
             *)  log "Agent 异常退出 (code=${EXIT_CODE})，5秒后重试"; sleep 5; continue ;;
         esac
     done
