@@ -48,16 +48,15 @@ class Sidebar {
     this.sidebarEl.className = 'admin-sidebar';
     document.body.prepend(this.sidebarEl);
 
-    this.mainContentEl = document.createElement('main');
-    this.mainContentEl.id = 'admin-main-content';
-    this.mainContentEl.className = 'admin-main-content';
-
-    const oldMain = document.querySelector('main');
-    if (oldMain) {
-      oldMain.before(this.mainContentEl);
-      this.mainContentEl.appendChild(oldMain);
-    } else {
+    // 业务方已写 .admin-main 则直接复用，否则创建并搬入所有内容
+    this.mainContentEl = document.querySelector('.admin-main');
+    if (!this.mainContentEl) {
+      this.mainContentEl = document.createElement('main');
+      this.mainContentEl.id = 'admin-main';
+      this.mainContentEl.className = 'admin-main';
+      const children = [...document.body.children].filter(c => c !== this.sidebarEl);
       document.body.appendChild(this.mainContentEl);
+      children.forEach(c => this.mainContentEl.appendChild(c));
     }
 
     this.sidebarEl.innerHTML = `

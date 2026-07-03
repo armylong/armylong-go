@@ -1,6 +1,7 @@
 import Sidebar from '/static/_common/admin/sidebar.js';
 
-new Sidebar({
+// 创建侧边栏实例
+const sidebar = new Sidebar({
   namespace: 'long-work',
   title: '工作管理',
   subTitle: 'ArmyLong Work',
@@ -29,3 +30,5 @@ new Sidebar({
     }
   ]
 });
+
+export { sidebar };

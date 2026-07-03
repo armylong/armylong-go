@@ -53,9 +53,6 @@ class LongCliClient {
         if (token) {
             this._worker.port.postMessage({ type: '_connect', token, origin: location.origin });
         }
-
-        // 通过HTTP API查询初始状态（Worker无法主动查询HTTP）
-        this._queryStatus();
     }
 
     // 断开连接，清理所有回调和待处理命令
@@ -157,35 +154,16 @@ class LongCliClient {
         });
     }
 
-    // ========== HTTP API ==========
-
-    async _fetchApi(action, params = {}) {
-        return Auth.fetchApi('/long_cli', action, params);
-    }
-
-    // 查询Agent在线状态（HTTP接口）
-    async _queryStatus() {
-        try {
-            const result = await this._fetchApi('getAgentStatus', {});
-            if (result.data.online) {
-                this._agentInfo = result.data;
-                this._setStatus(CLI_STATUS.ONLINE);
-            } else {
-                this._setStatus(CLI_STATUS.OFFLINE);
-            }
-        } catch (e) {}
-    }
-
     // ========== 内部方法 ==========
 
     // 处理Worker发来的消息
     _handleWorkerMessage(msg) {
         if (msg.type === '_status') {
-            // Worker推送的状态变更
-            if (msg.data.agentInfo) {
-                this._agentInfo = msg.data.agentInfo;
+            // Worker推送的状态变更，data 就是 agentInfo
+            if (msg.data) {
+                this._agentInfo = msg.data;
+                this._setStatus(msg.data.status || 'offline');
             }
-            this._setStatus(msg.data.status);
             return;
         }
 

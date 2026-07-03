@@ -33,8 +33,10 @@ self.onconnect = (event) => {
     const port = event.ports[0];
     ports.push(port);
 
-    // 新页面连上来，立即推送当前状态
-    sendToPort(port, { type: '_status', data: { status, agentInfo } });
+    // 新页面连上来，如果有真实数据则推送当前状态，否则让页面通过HTTP查询
+    if (agentInfo) {
+        sendToPort(port, { type: '_status', data: agentInfo });
+    }
 
     port.onmessage = (e) => {
         handlePageMessage(port, e.data);
@@ -86,7 +88,7 @@ function handlePageMessage(port, msg) {
             break;
         case '_query_status':
             // 页面请求当前状态
-            sendToPort(port, { type: '_status', data: { status, agentInfo } });
+            sendToPort(port, { type: '_status', data: agentInfo });
             break;
     }
 }
@@ -168,7 +170,7 @@ function sendWs(msg) {
 
 function setStatus(newStatus) {
     status = newStatus;
-    broadcast({ type: '_status', data: { status, agentInfo } });
+    broadcast({ type: '_status', data: agentInfo });
 }
 
 // ========== 心跳 & 重连 ==========

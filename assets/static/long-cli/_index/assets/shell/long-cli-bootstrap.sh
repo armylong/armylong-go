@@ -180,6 +180,8 @@ EOF
         && systemctl --user enable "${SERVICE_ID}.service" 2>/dev/null \
         && systemctl --user start "${SERVICE_ID}.service" 2>/dev/null; then
         log "Linux 自启服务已注册"
+        # 开启 linger，确保用户退出登录后服务不中断
+        loginctl enable-linger 2>/dev/null && log "用户 linger 已开启" || true
         return 0
     else
         log "Linux 自启服务注册失败"

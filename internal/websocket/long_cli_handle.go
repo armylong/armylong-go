@@ -77,10 +77,11 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 
 // AgentInfo 记录在线Agent的信息
 type AgentInfo struct {
-	Os        string `json:"os"`
-	Arch      string `json:"arch"`
-	MachineId string `json:"machineId"`
-	Version   string `json:"version"`
+	Os        string `json:"os"`         // 操作系统(例如: linux, darwin)
+	Arch      string `json:"arch"`       // 架构(例如: amd64, arm64)
+	MachineId string `json:"machine_id"` // 机器id(agent自己获取的用户设备id)
+	Version   string `json:"version"`    // 版本号(也就是Agent的md5值, 服务端下发的)
+	Status    string `json:"status"`     // 状态(online/offline/update)
 }
 
 // agentRegistry 在线Agent注册表，uid -> AgentInfo
@@ -149,6 +150,14 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		_ = client.Close()
 	}()
 
+	// web连接后立即推送当前agent状态
+	agentInfo := GetAgent(userInfo.Uid)
+	if agentInfo == nil {
+		agentInfo = &AgentInfo{Status: "offline"}
+	}
+	wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
+	manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+
 	// 读取循环：根据 msg.To 路由
 	for {
 		msg := manager.ReadMessage(conn)
@@ -197,6 +206,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		MachineId: ctx.Query("machine_id"),
 		Arch:      ctx.Query("arch"),
 		Version:   ctx.Query("version"),
+		Status:    "online",
 	}
 	SetAgent(userInfo.Uid, agentInfo)
 
@@ -220,14 +230,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	// 推送 long_cli_status(online) 给前端
 	webManager := GetManager(ConnLongCliWeb)
 	if webManager != nil {
-		statusData := map[string]any{
-			"status":     "online",
-			"os":         agentInfo.Os,
-			"machine_id": agentInfo.MachineId,
-			"arch":       agentInfo.Arch,
-			"version":    agentInfo.Version,
-		}
-		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
+		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 
 		// 异步调用龙的工作系统注册设备
@@ -249,10 +252,8 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 			// 推送 updating 状态给前端
 			if webManager != nil {
-				statusData := map[string]any{
-					"status": "updating",
-				}
-				statusMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
+				agentInfo.Status = "updating"
+				statusMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 				webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
 			}
 		}
@@ -286,10 +287,8 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	RemoveAgent(userInfo.Uid)
 	webManager = GetManager(ConnLongCliWeb)
 	if webManager != nil {
-		statusData := map[string]any{
-			"status": "offline",
-		}
-		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, statusData)
+		agentInfo.Status = "offline"
+		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}
 }

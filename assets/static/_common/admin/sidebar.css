@@ -258,7 +258,7 @@
   background: rgba(255, 255, 255, 0.8);
 }
 
-.admin-main-content {
+.admin-main {
   margin-left: var(--sidebar-width);
   transition: margin-left var(--sidebar-transition);
   min-height: 100vh;

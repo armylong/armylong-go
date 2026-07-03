@@ -1,0 +1,181 @@
+/* ========== 顶部固定状态栏 ========== */
+
+.status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.status-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  transition: all var(--transition-fast);
+}
+
+.status-card-ok {
+  border-color: var(--success-color);
+}
+
+.status-card-error {
+  border-color: var(--danger-color);
+  background: color-mix(in srgb, var(--danger-color) 6%, var(--bg-primary));
+}
+
+.status-card-warn {
+  border-color: var(--danger-color);
+}
+
+.status-card-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.status-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.status-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-card-btn {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  font-size: 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary-color);
+  color: #fff;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.status-card-btn:hover {
+  background: var(--primary-hover);
+}
+
+.status-card-error .status-card-btn,
+.status-card-warn .status-card-btn {
+  background: var(--danger-color);
+}
+
+/* ========== 可滚动正文区 ========== */
+
+.welcome-content {
+  padding: 0 40px 40px;
+}
+
+.welcome-hero {
+  padding: 48px 0 32px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 32px;
+}
+
+.welcome-hero h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+.welcome-hero p {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.welcome-section {
+  margin-bottom: 32px;
+}
+
+.welcome-section h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 12px;
+}
+
+.welcome-section p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.welcome-section ul {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.welcome-section li {
+  font-size: 14px;
+  line-height: 2;
+  color: var(--text-secondary);
+}
+
+/* 工作流程步骤 */
+
+.welcome-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.welcome-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.welcome-step-num {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.welcome-step-text h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 4px;
+}
+
+.welcome-step-text p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+}

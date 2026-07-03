@@ -3,15 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>工作管理 - 欢迎</title>
+  <title>龙的任务 - 欢迎</title>
+  <link rel="stylesheet" href="/static/_common/style.css">
+  <link rel="stylesheet" href="/static/_common/admin/sidebar.css">
+  <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
-  <main>
-    <div style="padding: 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-      <h1>欢迎来到工作管理系统</h1>
-      <p>侧边栏应该已经自动加载了，试试看拖拽调整宽度~</p>
+  <main class="admin-main">
+    <!-- 顶部固定状态栏 -->
+    <div class="status-bar" id="statusBar">
+    <div class="status-card" id="cardAccount">
+      <div class="status-card-icon" id="cardAccountIcon">⏳</div>
+      <div class="status-card-body">
+        <div class="status-card-title" id="cardAccountTitle">账号状态</div>
+        <div class="status-card-desc" id="cardAccountDesc">检测中...</div>
+      </div>
+      <button class="status-card-btn" id="cardAccountBtn" style="display:none"></button>
     </div>
+    <div class="status-card" id="cardFeishu">
+      <div class="status-card-icon" id="cardFeishuIcon">⏳</div>
+      <div class="status-card-body">
+        <div class="status-card-title" id="cardFeishuTitle">飞书授权</div>
+        <div class="status-card-desc" id="cardFeishuDesc">检测中...</div>
+      </div>
+      <button class="status-card-btn" id="cardFeishuBtn" style="display:none"></button>
+    </div>
+    <div class="status-card" id="cardCli">
+      <div class="status-card-icon" id="cardCliIcon">⏳</div>
+      <div class="status-card-body">
+        <div class="status-card-title" id="cardCliTitle">CLI 连接</div>
+        <div class="status-card-desc" id="cardCliDesc">检测中...</div>
+      </div>
+      <button class="status-card-btn" id="cardCliBtn" style="display:none"></button>
+    </div>
+  </div>
+
+    <!-- 可滚动正文区 -->
+    <div class="welcome-content">
+      <section class="welcome-hero">
+        <h1>龙的任务管理系统</h1>
+        <p>通过完成任务获取收益的众包协作平台</p>
+      </section>
+
+      <section class="welcome-section">
+        <h2>平台简介</h2>
+        <p>龙的任务是一个众包协作平台，连接任务需求方和执行者。系统通过 CLI 工具协助用户执行任务，让任务执行更高效、更可靠。</p>
+      </section>
+
+      <section class="welcome-section">
+        <h2>工作流程</h2>
+        <div class="welcome-steps">
+          <div class="welcome-step">
+            <div class="welcome-step-num">1</div>
+            <div class="welcome-step-text">
+              <h3>认领工作</h3>
+              <p>从侧边栏选择感兴趣的工作，查看详情和要求</p>
+            </div>
+          </div>
+          <div class="welcome-step">
+            <div class="welcome-step-num">2</div>
+            <div class="welcome-step-text">
+              <h3>执行任务</h3>
+              <p>按照工作要求完成任务，系统自动通过 CLI 创建本地目录和文件</p>
+            </div>
+          </div>
+          <div class="welcome-step">
+            <div class="welcome-step-num">3</div>
+            <div class="welcome-step-text">
+              <h3>获取收益</h3>
+              <p>任务审核通过后，根据基础定价和激励策略结算收益</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="welcome-section">
+        <h2>激励策略</h2>
+        <p>平台提供灵活的激励策略，支持按总量或按周期计算，同组内自动匹配最高档，不同组之间叠加生效。完成越多，收益越高。</p>
+      </section>
+
+      <section class="welcome-section">
+        <h2>使用要求</h2>
+        <ul>
+          <li id="requirementFeishu">需完成飞书授权，用于提交任务数据到多维表格</li>
+          <li>需安装并运行 CLI 工具，用于本地自动化操作</li>
+          <li>请确保提交的任务数据真实有效，禁止重复提交</li>
+          <li>每日提交数量可能受工作配置限制</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+    <div class="toast" id="toast"></div>
   </main>
-  <script type="module" src="/static/long-work/_index/js/main.js"></script>
+
+  <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>
