@@ -3,7 +3,8 @@ package long_work
 import (
 	"fmt"
 
-	lwModel "github.com/armylong/armylong-go/internal/model/long_work"
+	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
 // 工作系统用户管理
@@ -12,7 +13,7 @@ type userBusiness struct{}
 var UserBusiness = &userBusiness{}
 
 // 获取工作系统用户
-func (b *userBusiness) GetWorkUser(uid int64) (*lwModel.TbLongWorkUser, error) {
+func (b *userBusiness) GetWorkUser(uid int64) (*longWorkModel.TbLongWorkUser, error) {
 	if uid <= 0 {
 		return nil, fmt.Errorf("用户id不能为空")
 	}
@@ -24,15 +25,15 @@ func (b *userBusiness) GetWorkUser(uid int64) (*lwModel.TbLongWorkUser, error) {
 }
 
 // 批量查询用户信息
-func (b *userBusiness) GetWorkUsers(uids []int64) (map[int64]*lwModel.TbLongWorkUser, error) {
+func (b *userBusiness) GetWorkUsers(uids []int64) (map[int64]*longWorkModel.TbLongWorkUser, error) {
 	if len(uids) == 0 {
 		return nil, fmt.Errorf("用户id不能为空")
 	}
-	users, err := lwModel.TbLongWorkUserModel.GetByUids(uids)
+	users, err := longWorkModel.TbLongWorkUserModel.GetByUids(uids)
 	if err != nil {
 		return nil, err
 	}
-	userMap := make(map[int64]*lwModel.TbLongWorkUser)
+	userMap := make(map[int64]*longWorkModel.TbLongWorkUser)
 	for _, user := range users {
 		userMap[user.Uid] = user
 	}
@@ -63,22 +64,22 @@ func (b *userBusiness) RegisterMachine(uid int64, os string, machineId string) e
 	}
 
 	// 创建或更新用户
-	workUser, err := lwModel.TbLongWorkUserModel.GetByUid(uid)
+	workUser, err := longWorkModel.TbLongWorkUserModel.GetByUid(uid)
 	if err != nil {
 		return err
 	}
 	if workUser == nil {
-		workUser = &lwModel.TbLongWorkUser{
+		workUser = &longWorkModel.TbLongWorkUser{
 			Uid:    uid,
-			Status: lwModel.UserStatusNormal,
+			Status: longWorkModel.UserStatusNormal,
 		}
 	}
-	if err := lwModel.TbLongWorkUserModel.Upsert(workUser); err != nil {
+	if err := longWorkModel.TbLongWorkUserModel.Upsert(workUser); err != nil {
 		return fmt.Errorf("保存用户失败: %w", err)
 	}
 
 	// 注册设备
-	if err := lwModel.TbLongWorkUserMachineModel.Upsert(&lwModel.TbLongWorkUserMachine{
+	if err := longCliModel.TbLongCliUserMachineModel.Upsert(&longCliModel.TbLongCliUserMachine{
 		Uid:       uid,
 		Os:        os,
 		MachineId: machineId,
@@ -90,23 +91,23 @@ func (b *userBusiness) RegisterMachine(uid int64, os string, machineId string) e
 }
 
 // 更新工作系统用户
-func (b *userBusiness) UpdateWorkUser(user *lwModel.TbLongWorkUser) error {
+func (b *userBusiness) UpdateWorkUser(user *longWorkModel.TbLongWorkUser) error {
 	if user.Uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}
-	workUser, err := lwModel.TbLongWorkUserModel.GetByUid(user.Uid)
+	workUser, err := longWorkModel.TbLongWorkUserModel.GetByUid(user.Uid)
 	if err != nil {
 		return err
 	}
 	if workUser == nil {
 		return fmt.Errorf("用户不存在")
 	}
-	if workUser.Status == lwModel.UserStatusBanned {
+	if workUser.Status == longWorkModel.UserStatusBanned {
 		return fmt.Errorf("用户已被封禁, 请联系管理员")
 	}
 
 	user.Status = workUser.Status
-	if err := lwModel.TbLongWorkUserModel.Update(user); err != nil {
+	if err := longWorkModel.TbLongWorkUserModel.Update(user); err != nil {
 		return fmt.Errorf("保存用户失败: %w", err)
 	}
 	return nil
@@ -114,12 +115,12 @@ func (b *userBusiness) UpdateWorkUser(user *lwModel.TbLongWorkUser) error {
 
 // 封禁用户
 func (b *userBusiness) Ban(uid int64) error {
-	return lwModel.TbLongWorkUserModel.Ban(uid)
+	return longWorkModel.TbLongWorkUserModel.Ban(uid)
 }
 
 // 解封用户
 func (b *userBusiness) Unban(uid int64) error {
-	return lwModel.TbLongWorkUserModel.Unban(uid)
+	return longWorkModel.TbLongWorkUserModel.Unban(uid)
 }
 
 // 查询用户是否被封禁
@@ -130,13 +131,13 @@ func (b *userBusiness) IsBanned(uid int64, os string, machineId string) (banned 
 	}
 
 	// 查询当前用户是否被封禁(避免封禁用户用新设备登录)
-	banned, err = lwModel.TbLongWorkUserModel.IsBanned(uid)
+	banned, err = longWorkModel.TbLongWorkUserModel.IsBanned(uid)
 	if err != nil {
 		return banned, err
 	}
 
 	// 查询当前设备是否被封禁(其实就是查设备对应的所有uid有没有被封禁的<当前设备可能被好几个uid使用>)
-	machines, err := lwModel.TbLongWorkUserMachineModel.GetByOsMachine(os, machineId)
+	machines, err := longCliModel.TbLongCliUserMachineModel.GetByOsMachine(os, machineId)
 	if err != nil {
 		return banned, err
 	}
@@ -144,12 +145,12 @@ func (b *userBusiness) IsBanned(uid int64, os string, machineId string) (banned 
 	for _, machine := range machines {
 		uids = append(uids, machine.Uid)
 	}
-	users, err := lwModel.TbLongWorkUserModel.GetByUids(uids)
+	users, err := longWorkModel.TbLongWorkUserModel.GetByUids(uids)
 	if err != nil {
 		return banned, err
 	}
 	for _, user := range users {
-		if user.Status == lwModel.UserStatusBanned {
+		if user.Status == longWorkModel.UserStatusBanned {
 			banned = true
 			break
 		}

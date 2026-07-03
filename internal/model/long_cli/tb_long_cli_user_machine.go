@@ -1,4 +1,4 @@
-package long_work
+package longcli
 
 import (
 	"time"
@@ -6,8 +6,8 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
-// 工作系统用户设备
-type TbLongWorkUserMachine struct {
+// LongCli用户设备
+type TbLongCliUserMachine struct {
 	Uid       int64     `json:"uid"`        // 用户uid
 	Os        string    `json:"os"`         // 操作系统: darwin / linux
 	MachineId string    `json:"machine_id"` // 设备唯一标识
@@ -15,22 +15,22 @@ type TbLongWorkUserMachine struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type tbLongWorkUserMachineModel struct{}
+type tbLongCliUserMachineModel struct{}
 
-var TbLongWorkUserMachineModel = &tbLongWorkUserMachineModel{}
+var TbLongCliUserMachineModel = &tbLongCliUserMachineModel{}
 
 func init() {
-	_ = TbLongWorkUserMachineModel.CreateTable()
+	_ = TbLongCliUserMachineModel.CreateTable()
 }
 
-func (m *tbLongWorkUserMachineModel) TableName() string {
-	return "tb_long_work_user_machine"
+func (m *tbLongCliUserMachineModel) TableName() string {
+	return "tb_long_cli_user_machine"
 }
 
 // 建表
-func (m *tbLongWorkUserMachineModel) CreateTable() error {
+func (m *tbLongCliUserMachineModel) CreateTable() error {
 	sql := `
-	CREATE TABLE IF NOT EXISTS tb_long_work_user_machine (
+	CREATE TABLE IF NOT EXISTS tb_long_cli_user_machine (
 		uid INTEGER NOT NULL,
 		os TEXT NOT NULL DEFAULT '',
 		machine_id TEXT NOT NULL DEFAULT '',
@@ -43,17 +43,17 @@ func (m *tbLongWorkUserMachineModel) CreateTable() error {
 	if err != nil {
 		return err
 	}
-	return sqlite.DB.AutoMigrate(m.TableName(), &TbLongWorkUserMachine{})
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbLongCliUserMachine{})
 }
 
 // 新增
-func (m *tbLongWorkUserMachineModel) Create(machine *TbLongWorkUserMachine) (int64, error) {
+func (m *tbLongCliUserMachineModel) Create(machine *TbLongCliUserMachine) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), machine)
 }
 
 // 插入或更新，有则更新无则创建（联合主键uid+os+machine_id）
-func (m *tbLongWorkUserMachineModel) Upsert(machine *TbLongWorkUserMachine) error {
-	var existing TbLongWorkUserMachine
+func (m *tbLongCliUserMachineModel) Upsert(machine *TbLongCliUserMachine) error {
+	var existing TbLongCliUserMachine
 	err := sqlite.DB.FindOne(m.TableName(), &existing, "uid = ? AND os = ? AND machine_id = ?", machine.Uid, machine.Os, machine.MachineId)
 	if err == nil {
 		// 已存在，更新
@@ -65,15 +65,15 @@ func (m *tbLongWorkUserMachineModel) Upsert(machine *TbLongWorkUserMachine) erro
 }
 
 // 按uid查询所有设备
-func (m *tbLongWorkUserMachineModel) ListByUid(uid int64) ([]*TbLongWorkUserMachine, error) {
-	var machines []*TbLongWorkUserMachine
+func (m *tbLongCliUserMachineModel) ListByUid(uid int64) ([]*TbLongCliUserMachine, error) {
+	var machines []*TbLongCliUserMachine
 	err := sqlite.DB.Find(m.TableName(), &machines, "uid = ?", uid)
 	return machines, err
 }
 
 // 按设备查询
-func (m *tbLongWorkUserMachineModel) GetByOsMachine(os, machineId string) ([]*TbLongWorkUserMachine, error) {
-	var machines []*TbLongWorkUserMachine
+func (m *tbLongCliUserMachineModel) GetByOsMachine(os, machineId string) ([]*TbLongCliUserMachine, error) {
+	var machines []*TbLongCliUserMachine
 	err := sqlite.DB.Find(m.TableName(), &machines, "os = ? and machine_id = ?", os, machineId)
 	return machines, err
 }
