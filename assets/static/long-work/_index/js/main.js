@@ -33,12 +33,9 @@ async function loadUserStatus() {
 
         // 检查封禁
         if (user.status === 2) {
-            updateCard('account', 'error', '账号已被封禁', '请联系管理员');
-            showToast('账号已被封禁，请联系管理员', 'error');
-            document.getElementById('toast').addEventListener('click', () => {
-                window.close();
-                setTimeout(() => { window.location.href = '/'; }, 300);
-            }, { once: true });
+            hideCard('feishu');
+            hideRequirement('feishu');
+            showBanModal();
             return;
         }
 
@@ -146,12 +143,7 @@ async function checkDeviceBan(agentInfo) {
             machine_id: agentInfo.machine_id || ''
         });
         if (result.data.banned) {
-            updateCard('account', 'error', '设备已被封禁', result.data.reason || '请联系管理员');
-            showToast('设备已被封禁，请联系管理员', 'error');
-            document.getElementById('toast').addEventListener('click', () => {
-                window.close();
-                setTimeout(() => { window.location.href = '/'; }, 300);
-            }, { once: true });
+            showDeviceBanModal(result.data.reason);
         }
     } catch (e) {
         console.error('设备封禁检查失败:', e);
@@ -216,6 +208,41 @@ function hideRequirement(type) {
 function capitalize(s) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+// ========== 封禁弹窗 ==========
+
+function showBanModal() {
+    const overlay = document.createElement('div');
+    overlay.className = 'ban-overlay';
+    overlay.innerHTML = `
+        <div class="ban-card">
+            <div class="ban-card-icon">🚫</div>
+            <h2>账号已被封禁</h2>
+            <p>您的账号因违反平台规则已被封禁，<br>如有疑问请联系管理员。</p>
+            <button onclick="closeBanModal()">我知道了</button>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+}
+
+function showDeviceBanModal(reason) {
+    const overlay = document.createElement('div');
+    overlay.className = 'ban-overlay';
+    overlay.innerHTML = `
+        <div class="ban-card">
+            <div class="ban-card-icon">🚫</div>
+            <h2>设备已被封禁</h2>
+            <p>${reason || '您的设备因违规已被封禁，如有疑问请联系管理员。'}</p>
+            <button onclick="closeBanModal()">我知道了</button>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+}
+
+window.closeBanModal = function() {
+    window.close();
+    setTimeout(() => { window.location.href = '/'; }, 300);
+};
 
 // ========== 侧边栏刷新 ==========
 

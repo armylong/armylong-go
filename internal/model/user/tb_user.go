@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -80,8 +82,17 @@ func (m *tbUserModel) GetByUid(ctx context.Context, uid int64) (*TbUser, error) 
 
 // 按uids批量查询
 func (m *tbUserModel) GetByUids(ctx context.Context, uids []int64) ([]*TbUser, error) {
+	if len(uids) == 0 {
+		return nil, nil
+	}
+	args := make([]any, len(uids))
+	placeholders := make([]string, len(uids))
+	for i, uid := range uids {
+		args[i] = uid
+		placeholders[i] = "?"
+	}
 	var users []*TbUser
-	err := sqlite.DB.Find(m.TableName(), &users, "uid IN (?)", uids)
+	err := sqlite.DB.Find(m.TableName(), &users, fmt.Sprintf("uid IN (%s)", strings.Join(placeholders, ",")), args...)
 	return users, err
 }
 

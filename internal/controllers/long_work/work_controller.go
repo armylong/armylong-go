@@ -44,5 +44,9 @@ func (c *WorkController) ActionCheckBanStatus(ctx *gin.Context, req *longWorkCS.
 }
 
 func (c *WorkController) ActionWorkList(ctx *gin.Context) ([]*longWorkModel.TbLongWork, error) {
-	return longWorkBiz.WorkBusiness.GetWorkList(ctx)
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.WorkBusiness.GetWorkList(ctx, uid)
 }

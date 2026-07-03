@@ -19,17 +19,18 @@
         <thead>
           <tr>
             <th>UID</th>
+            <th>用户名</th>
+            <th>手机号</th>
             <th>真实姓名</th>
             <th>身份证</th>
             <th>银行卡</th>
-            <th>邀请人</th>
             <th>状态</th>
             <th>注册时间</th>
             <th>操作</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr class="loading-row"><td colspan="8">加载中...</td></tr>
+          <tr class="loading-row"><td colspan="9">加载中...</td></tr>
         </tbody>
       </table>
       <div class="pagination" id="pagination"></div>
@@ -80,21 +81,24 @@
         document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
 
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">暂无数据</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
         } else {
           tbody.innerHTML = list.map(u => {
-            const statusLabel = u.status === 2 ? '封禁' : '正常';
-            const statusCls = u.status === 2 ? 'status-tag-banned' : 'status-tag-normal';
-            const banBtn = u.status === 2
-              ? `<button class="btn btn-success btn-sm" onclick="toggleBan(${u.uid}, 1)">解封</button>`
-              : `<button class="btn btn-danger btn-sm" onclick="toggleBan(${u.uid}, 2)">封禁</button>`;
-            const date = u.created_at ? new Date(u.created_at).toLocaleString('zh-CN') : '-';
+            const wu = u.work_user || {};
+            const user = u.user || {};
+            const statusLabel = wu.status === 2 ? '封禁' : '正常';
+            const statusCls = wu.status === 2 ? 'status-tag-banned' : 'status-tag-normal';
+            const banBtn = wu.status === 2
+              ? `<button class="btn btn-success btn-sm" onclick="toggleBan(${wu.uid}, 1)">解封</button>`
+              : `<button class="btn btn-danger btn-sm" onclick="toggleBan(${wu.uid}, 2)">封禁</button>`;
+            const date = wu.created_at ? new Date(wu.created_at).toLocaleString('zh-CN') : '-';
             return `<tr>
-              <td>${u.uid}</td>
-              <td>${u.real_name || '-'}</td>
-              <td>${u.id_card || '-'}</td>
-              <td>${u.bank_card || '-'}</td>
-              <td>${u.inviter_uid || '-'}</td>
+              <td>${wu.uid}</td>
+              <td>${user.name || '-'}</td>
+              <td>${user.phone || '-'}</td>
+              <td>${wu.real_name || '-'}</td>
+              <td>${wu.id_card || '-'}</td>
+              <td>${wu.bank_card || '-'}</td>
               <td><span class="status-tag ${statusCls}">${statusLabel}</span></td>
               <td style="white-space:nowrap">${date}</td>
               <td>${banBtn}</td>
@@ -104,7 +108,7 @@
 
         renderPagination();
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">加载失败: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">加载失败: ${e.message}</td></tr>`;
       }
     }
 

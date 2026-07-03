@@ -81,8 +81,8 @@ func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit in
 	return ret, total, nil
 }
 
-// 注册设备和用户总入口
-func (b *userBusiness) RegisterMachine(ctx context.Context, uid int64, os string, machineId string) error {
+// 注册龙的工作用户
+func (b *userBusiness) RegisterWorkUser(ctx context.Context, uid int64, os string, machineId string) error {
 
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
@@ -94,7 +94,7 @@ func (b *userBusiness) RegisterMachine(ctx context.Context, uid int64, os string
 		return fmt.Errorf("设备id不能为空")
 	}
 
-	// 查询uid或设备有没有被封禁
+	// 查询uid或设备有没有被封禁 (避免封禁用户用新设备登录)
 	banned, err := b.IsBanned(ctx, uid, os, machineId)
 	if err != nil {
 		return err
@@ -117,15 +117,6 @@ func (b *userBusiness) RegisterMachine(ctx context.Context, uid int64, os string
 	}
 	if err := longWorkModel.TbLongWorkUserModel.Upsert(ctx, workUser); err != nil {
 		return fmt.Errorf("保存用户失败: %w", err)
-	}
-
-	// 注册设备
-	if err := longCliModel.TbLongCliUserMachineModel.Upsert(ctx, &longCliModel.TbLongCliUserMachine{
-		Uid:       uid,
-		Os:        os,
-		MachineId: machineId,
-	}); err != nil {
-		return err
 	}
 
 	return nil

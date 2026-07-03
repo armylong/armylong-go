@@ -13,7 +13,18 @@ type workBusiness struct{}
 var WorkBusiness = &workBusiness{}
 
 // 获取工作列表
-func (w *workBusiness) GetWorkList(ctx context.Context) ([]*longWorkModel.TbLongWork, error) {
+func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkModel.TbLongWork, error) {
+	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
+	if workUser == nil {
+		return nil, fmt.Errorf("用户不存在")
+	}
+	// 校验用户状态是否正常
+	if workUser.Status != longWorkModel.UserStatusNormal {
+		return nil, fmt.Errorf("用户已被禁用")
+	}
+	if err != nil {
+		return nil, err
+	}
 	return longWorkModel.TbLongWorkModel.List(ctx)
 }
 
@@ -35,7 +46,7 @@ func (w *workBusiness) SaveWork(ctx context.Context, work *longWorkModel.TbLongW
 	return err
 }
 
-// 分页获取工作列表
+// 分页获取工作列表 - admin
 func (w *workBusiness) GetWorkListByPage(ctx context.Context, page, limit int) ([]*longWorkModel.TbLongWork, int64, error) {
 	offset := (page - 1) * limit
 	if offset < 0 {

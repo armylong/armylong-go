@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	"github.com/armylong/armylong-go/internal/common/config"
 	"github.com/armylong/armylong-go/internal/middlewares"
+	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
@@ -73,6 +75,37 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 	agentBinaryMD5CacheLock.Unlock()
 
 	return md5Str
+}
+
+// RegisterMachine 注册cli设备
+func registerMachine(uid int64, os string, machineId string) error {
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	if os == "" {
+		return fmt.Errorf("操作系统不能为空")
+	}
+	if machineId == "" {
+		return fmt.Errorf("设备id不能为空")
+	}
+
+	// 注册设备
+	if err := longCliModel.TbLongCliUserMachineModel.Upsert(context.Background(), &longCliModel.TbLongCliUserMachine{
+		Uid:       uid,
+		Os:        os,
+		MachineId: machineId,
+	}); err != nil {
+		return err
+	}
+
+	// 异步调用龙的工作系统注册设备
+	go func() {
+		if err := longWorkBiz.UserBusiness.RegisterWorkUser(context.Background(), uid, os, machineId); err != nil {
+			libWs.WsLog(`agent`, fmt.Sprintf("龙的工作系统: 用户注册失败: %s", err.Error()))
+		}
+	}()
+
+	return nil
 }
 
 // AgentInfo 记录在线Agent的信息
@@ -208,6 +241,13 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		Version:   ctx.Query("version"),
 		Status:    "online",
 	}
+
+	// 注册cli设备
+	if err := registerMachine(userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": fmt.Sprintf("注册cli设备失败: %s", err.Error())})
+		return
+	}
+
 	SetAgent(userInfo.Uid, agentInfo)
 
 	conn, err := libWs.Upgrade(ctx)
@@ -232,13 +272,6 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	if webManager != nil {
 		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
-
-		// 异步调用龙的工作系统注册设备
-		go func() {
-			if err := longWorkBiz.UserBusiness.RegisterMachine(ctx, userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
-				libWs.WsLog(manager.Name(), fmt.Sprintf("龙的工作系统: 设备注册失败: %v", err))
-			}
-		}()
 	}
 
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
