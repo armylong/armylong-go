@@ -1,59 +1,59 @@
 import { Auth } from '/static/_common/auth.js';
-import { showToast } from '/static/_common/ui.js';
+import { longCliClient, CLI_STATUS, CLI_MSG_TYPE } from '/static/_common/long-cli/client.js';
 
-// 龙的CLI - 公共组件
+// 龙的CLI - 终端UI组件
 // 使用 xterm.js 实现真实终端体验
-// WS双向通信：收Agent原始输出，发终端按键输入
-
-const WS_PATH = '/ws/long_cli_web';
-const RECONNECT_BASE_DELAY = 1000;
-const RECONNECT_MAX_DELAY = 30000;
-const HEARTBEAT_INTERVAL = 30000;
-
-// Agent状态枚举
-const STATUS = {
-    ONLINE: 'online',
-    OFFLINE: 'offline',
-    UPDATING: 'updating'
-};
+// WS通信通过 longCliClient（SharedWorker共享连接）
 
 class LongCli {
     constructor() {
         this._container = null;
-        this._ws = null;
-        this._status = STATUS.OFFLINE;
-        this._agentInfo = null;
-        this._reconnectAttempts = 0;
-        this._reconnectTimer = null;
-        this._heartbeatTimer = null;
-        this._manualClose = false;
         this._term = null;
         this._fitAddon = null;
+        this._status = CLI_STATUS.OFFLINE;
+        this._agentInfo = null;
+        this._resizeObserver = null;
+        // 绑定回调，方便取消订阅
+        this._onStatusChange = this._onStatusChange.bind(this);
+        this._onShellOutput = this._onShellOutput.bind(this);
+        this._onCommandResult = this._onCommandResult.bind(this);
     }
 
     // ========== 生命周期 ==========
 
-    // 初始化：渲染UI到容器，连接WS，查询状态
+    // 初始化：渲染UI到容器，连接SharedWorker，订阅消息
     init(container) {
         this._container = container;
         this._renderUI();
         this._initTerminal();
-        this._connectWs();
-        this._queryStatus();
+
+        // 连接SharedWorker并建立WS
+        longCliClient.connect();
+
+        // 订阅状态变更
+        longCliClient.onStatusChange(this._onStatusChange);
+
+        // 订阅shell输出
+        longCliClient.on(CLI_MSG_TYPE.SHELL_OUTPUT, this._onShellOutput);
+
+        // 订阅一次性命令结果
+        longCliClient.on(CLI_MSG_TYPE.COMMAND_RESULT, this._onCommandResult);
     }
 
-    // 销毁：断开WS，清理DOM
+    // 销毁：取消订阅，清理DOM（不断开WS，WS由SharedWorker管理）
     destroy() {
-        this._manualClose = true;
-        this._clearReconnect();
-        this._stopHeartbeat();
-        if (this._ws) {
-            this._ws.close();
-            this._ws = null;
-        }
+        // 取消订阅
+        longCliClient.offStatusChange(this._onStatusChange);
+        longCliClient.off(CLI_MSG_TYPE.SHELL_OUTPUT, this._onShellOutput);
+        longCliClient.off(CLI_MSG_TYPE.COMMAND_RESULT, this._onCommandResult);
+
         if (this._term) {
             this._term.dispose();
             this._term = null;
+        }
+        if (this._resizeObserver) {
+            this._resizeObserver.disconnect();
+            this._resizeObserver = null;
         }
         if (this._container) {
             this._container.innerHTML = '';
@@ -112,89 +112,33 @@ class LongCli {
             if (this._fitAddon) {
                 this._fitAddon.fit();
                 // 同步pty窗口大小
-                if (this._term && this._status === STATUS.ONLINE) {
-                    this._sendWs({ to: 'agent', type: 'long_cli_shell_resize', data: {
-                        cols: this._term.cols,
-                        rows: this._term.rows
-                    } });
+                if (this._term && this._status === CLI_STATUS.ONLINE) {
+                    longCliClient.sendShellResize(this._term.cols, this._term.rows);
                 }
             }
         });
         this._resizeObserver.observe(termContainer);
 
-        // 监听终端输入（按键），通过WS发送给Agent
+        // 监听终端输入（按键），通过client发送给Agent
         this._term.onData((data) => {
-            this._sendInput(data);
+            longCliClient.sendShellInput(data);
         });
     }
 
-    // ========== WebSocket ==========
+    // ========== 消息回调 ==========
 
-    _connectWs() {
-        if (this._ws && (this._ws.readyState === WebSocket.CONNECTING || this._ws.readyState === WebSocket.OPEN)) {
-            return;
-        }
+    _onStatusChange(status, agentInfo) {
+        this._status = status;
+        this._agentInfo = agentInfo;
+        this._updateStatusBar();
 
-        const token = Auth.getToken();
-        if (!token) return;
-
-        this._manualClose = false;
-
-        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const url = `${protocol}//${location.host}${WS_PATH}?token=${token}`;
-
-        this._ws = new WebSocket(url);
-
-        this._ws.onopen = () => {
-            this._reconnectAttempts = 0;
-            this._startHeartbeat();
-
-            // WS连上时，如果Agent已在线，发空输入触发shell启动
-            if (this._status === STATUS.ONLINE) {
-                this._sendInput('');
-            }
-        };
-
-        this._ws.onmessage = (event) => {
-            try {
-                const msg = JSON.parse(event.data);
-                this._handleMessage(msg);
-            } catch (e) {}
-        };
-
-        this._ws.onclose = () => {
-            this._stopHeartbeat();
-            if (!this._manualClose) {
-                this._scheduleReconnect();
-            }
-        };
-
-        this._ws.onerror = () => {
-            if (this._ws) this._ws.close();
-        };
-    }
-
-    _handleMessage(msg) {
-        switch (msg.type) {
-            case 'long_cli_status':
-                this._onStatusMessage(msg.data);
-                break;
-            case 'long_cli_shell_output':
-                this._onOutputMessage(msg.data);
-                break;
-            case 'long_cli_command_result':
-                this._onResultMessage(msg.data);
-                break;
+        // Agent上线时发空输入，触发shell启动，让prompt显示出来
+        if (status === CLI_STATUS.ONLINE) {
+            longCliClient.sendShellInput('');
         }
     }
 
-    _onStatusMessage(data) {
-        if (!data) return;
-        this._agentInfo = data;
-        this._setStatus(data.status || STATUS.OFFLINE);
-    }
-
-    _onOutputMessage(data) {
+    _onShellOutput(data) {
         if (!data || !this._term) return;
         const content = data.content || '';
         if (!content) return;
@@ -215,93 +159,11 @@ class LongCli {
         }
     }
 
-    _onResultMessage(data) {
+    _onCommandResult(data) {
         // 一次性命令模式的结果，在终端末尾显示退出码
         if (!data || !this._term) return;
         const exitCode = data.exit_code;
         this._term.write('\r\n\x1b[90m[退出码: ' + exitCode + ']\x1b[0m\r\n');
-    }
-
-    // ========== 心跳 & 重连 ==========
-
-    _startHeartbeat() {
-        this._stopHeartbeat();
-        this._heartbeatTimer = setInterval(() => {
-            this._sendWs({ to: 'server', type: 'ping', data: {} });
-        }, HEARTBEAT_INTERVAL);
-    }
-
-    _stopHeartbeat() {
-        if (this._heartbeatTimer) {
-            clearInterval(this._heartbeatTimer);
-            this._heartbeatTimer = null;
-        }
-    }
-
-    _scheduleReconnect() {
-        if (this._reconnectTimer) return;
-        const delay = Math.min(
-            RECONNECT_BASE_DELAY * Math.pow(2, this._reconnectAttempts),
-            RECONNECT_MAX_DELAY
-        );
-        this._reconnectAttempts++;
-        this._reconnectTimer = setTimeout(() => {
-            this._reconnectTimer = null;
-            this._connectWs();
-        }, delay);
-    }
-
-    _clearReconnect() {
-        if (this._reconnectTimer) {
-            clearTimeout(this._reconnectTimer);
-            this._reconnectTimer = null;
-        }
-        this._reconnectAttempts = 0;
-    }
-
-    // 发送WS消息，msg: { to, type, data }，from 自动填充为 'web'
-    _sendWs(msg) {
-        if (!this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
-        msg.from = 'web';
-        this._ws.send(JSON.stringify(msg));
-        return true;
-    }
-
-    // 发送终端按键输入给Agent
-    _sendInput(input) {
-        if (this._status !== STATUS.ONLINE) return;
-        this._sendWs({ to: 'agent', type: 'long_cli_shell_input', data: { input: input } });
-    }
-
-    // ========== HTTP API ==========
-
-    async _fetchApi(action, params = {}) {
-        return Auth.fetchApi('/long_cli', action, params);
-    }
-
-    // 查询Agent状态
-    async _queryStatus() {
-        try {
-            const result = await this._fetchApi('getAgentStatus', {});
-            if (result.data.online) {
-                this._agentInfo = result.data;
-                this._setStatus(STATUS.ONLINE);
-            } else {
-                this._setStatus(STATUS.OFFLINE);
-            }
-        } catch (e) {}
-    }
-
-    // ========== 状态管理 ==========
-
-    _setStatus(status) {
-        this._status = status;
-        this._updateStatusBar();
-
-        // Agent上线时发空输入，触发shell启动，让prompt显示出来
-        if (status === STATUS.ONLINE) {
-            this._sendInput('');
-        }
     }
 
     // ========== UI渲染 ==========
@@ -396,12 +258,12 @@ class LongCli {
         dot.className = 'cli-status-dot ' + this._status;
 
         switch (this._status) {
-            case STATUS.ONLINE:
+            case CLI_STATUS.ONLINE:
                 text.textContent = '在线';
                 info.textContent = (this._agentInfo?.os || '') + '/' + (this._agentInfo?.arch || '') + '  v' + (this._agentInfo?.version || '');
                 if (installBar) installBar.style.display = 'none';
                 break;
-            case STATUS.OFFLINE:
+            case CLI_STATUS.OFFLINE:
                 text.textContent = '离线 · 在系统终端中执行以下命令连接SHELL (允许查找本地网络中的设备)';
                 info.textContent = '';
                 if (installBar) {
@@ -409,7 +271,7 @@ class LongCli {
                     this._updateInstallCmd();
                 }
                 break;
-            case STATUS.UPDATING:
+            case CLI_STATUS.UPDATING:
                 text.textContent = '更新中';
                 info.textContent = '';
                 if (installBar) installBar.style.display = 'none';
