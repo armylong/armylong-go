@@ -135,6 +135,7 @@ EOF
 
     # 卸载旧服务（如果存在）
     launchctl unload "$PLIST_PATH" 2>/dev/null || true
+    sleep 1 # 等待服务卸载完成防止ws连接顺序混乱
     # 加载新服务
     if launchctl load "$PLIST_PATH" 2>/dev/null; then
         log "macOS 自启服务已注册"
@@ -225,14 +226,6 @@ main() {
     parse_args "$@"
     mkdir -p "$INSTALL_DIR"
 
-    # 防重复启动：检测 PID 文件，已有实例在运行则退出
-    if [ -f "$PID_FILE" ]; then
-        OLD_PID=$(cat "$PID_FILE")
-        if kill -0 "$OLD_PID" 2>/dev/null; then
-            log "已有实例运行 (PID=$OLD_PID)，退出"
-            exit 0
-        fi
-    fi
     echo $$ > "$PID_FILE"
 
     # 首次下载 Agent
@@ -252,18 +245,31 @@ main() {
         TOKEN=$(cat "$TOKEN_PATH")
     fi
 
-    # 首次安装且启用自启：下载 Bootstrap + 注册自启（成功则退出，由系统服务接管；失败则继续守护循环作为兜底）
-    # daemon 模式（系统服务启动）或 --no-autostart：跳过自启注册，直接进入守护循环
-    if [ "$DAEMON_MODE" = false ] && [ "$AUTOSTART" = true ]; then
-        download_bootstrap || log "Bootstrap 下载失败，跳过自启注册"
-
-        if [ -f "$BOOTSTRAP_PATH" ]; then
-            if setup_autostart; then
-                log "自启服务已启动，当前脚本退出"
-                exit 0
-            else
-                log "自启注册失败，以守护模式运行（用户可手动执行命令作为兜底）"
+	# 手动模式
+    if [ "$DAEMON_MODE" = false ]; then
+        if [ "$AUTOSTART" = true ]; then
+            # 配置自启
+	        download_bootstrap || log "Bootstrap 下载失败，跳过自启注册"
+	
+	        if [ -f "$BOOTSTRAP_PATH" ]; then
+	            if setup_autostart; then
+	                log "自启服务已启动，当前脚本退出"
+	                exit 0
+	            else
+	                log "自启注册失败，以守护模式运行（用户可手动执行命令作为兜底）"
+	            fi
+	        fi
+        else
+            # 不配置自启
+            # 防止影响系统服务：检测 PID 文件，已有实例在运行则退出
+            if [ -f "$PID_FILE" ]; then
+                OLD_PID=$(cat "$PID_FILE")
+                if kill -0 "$OLD_PID" 2>/dev/null; then
+                    log "已有实例运行 (PID=$OLD_PID)，不允许多实例运行"
+                    exit 0
+                fi
             fi
+            log "手动模式运行"
         fi
     fi
 
