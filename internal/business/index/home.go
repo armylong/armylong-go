@@ -19,7 +19,7 @@ func (h *homeBusiness) DesktopOs(ctx context.Context, req *indexCs.DesktopOsRequ
 		return nil, nil
 	}
 
-	user, err := userModel.TbUserModel.GetByUid(uid)
+	user, err := userModel.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || user == nil {
 		return nil, nil
 	}

@@ -1,6 +1,9 @@
 package long_work
 
-import longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+import (
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
+)
 
 // 封禁/解封用户-请求
 type BanUserRequest struct {
@@ -20,6 +23,12 @@ type UserListRequest struct {
 
 // 用户列表-响应
 type UserListResponse struct {
-	List  []*longWorkModel.TbLongWorkUser `json:"list" form:"list"`   // 用户列表
-	Total int64                           `json:"total" form:"total"` // 总用户数
+	List  []*WorkUserDetail `json:"list" form:"list"`   // 用户列表
+	Total int64             `json:"total" form:"total"` // 总用户数
+}
+
+// 工作用户详情-请求
+type WorkUserDetail struct {
+	WorkUser *longWorkModel.TbLongWorkUser `json:"work_user"` // 工作用户详情
+	User     *userModel.TbUser             `json:"user"`      // 用户详情
 }

@@ -6,6 +6,7 @@ import (
 	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	longWorkCS "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +14,7 @@ type AdminController struct{}
 
 // ActionUserList 查询用户列表
 func (c *AdminController) ActionUserList(ctx *gin.Context, req *longWorkCS.UserListRequest) (*longWorkCS.UserListResponse, error) {
-	users, total, err := longWorkBiz.UserBusiness.GetWorkUserList(ctx, req.Page, req.Limit)
+	users, total, err := longWorkBiz.UserBusiness.GetWorkUserDetailList(ctx, req.Page, req.Limit)
 	if err != nil {
 		return nil, err
 	}

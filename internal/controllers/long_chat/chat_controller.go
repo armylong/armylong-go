@@ -4,9 +4,9 @@ import (
 	"context"
 
 	longChatBiz "github.com/armylong/armylong-go/internal/business/long_chat"
-	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
-	"github.com/armylong/armylong-go/internal/middlewares"
 	longChatCs "github.com/armylong/armylong-go/internal/cs/long_chat"
+	"github.com/armylong/armylong-go/internal/middlewares"
+	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 )
 
 // ChatController 聊天管理
@@ -47,7 +47,7 @@ func (c *ChatController) ActionGetChatList(ctx context.Context, req *longChatCs.
 // 创建单聊
 func (c *ChatController) ActionCreatePrivateChat(ctx context.Context, req *longChatCs.CreatePrivateChatRequest) (*longChatCs.CreatePrivateChatResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	chatId, err := longChatBiz.ChatBusiness.GetOrCreatePrivateChat(uid, req.TargetUid)
+	chatId, err := longChatBiz.ChatBusiness.GetOrCreatePrivateChat(ctx, uid, req.TargetUid)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (c *ChatController) ActionCreatePrivateChat(ctx context.Context, req *longC
 // 创建群聊
 func (c *ChatController) ActionCreateGroup(ctx context.Context, req *longChatCs.CreateGroupRequest) (*longChatCs.CreateGroupResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	chatId, err := longChatBiz.ChatBusiness.CreateGroup(uid, req.GroupName, req.MemberUids)
+	chatId, err := longChatBiz.ChatBusiness.CreateGroup(ctx, uid, req.GroupName, req.MemberUids)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (c *ChatController) ActionCreateGroup(ctx context.Context, req *longChatCs.
 
 // 聊天详情
 func (c *ChatController) ActionGetChatDetail(ctx context.Context, req *longChatCs.GetChatDetailRequest) (*longChatCs.GetChatDetailResponse, error) {
-	chat, err := longChatBiz.ChatBusiness.GetChat(req.ChatId)
+	chat, err := longChatBiz.ChatBusiness.GetChat(ctx, req.ChatId)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (c *ChatController) ActionGetChatDetail(ctx context.Context, req *longChatC
 // 解散群聊
 func (c *ChatController) ActionDismissChat(ctx context.Context, req *longChatCs.DismissChatRequest) (*longChatCs.DismissChatResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.ChatBusiness.DismissChat(req.ChatId, uid); err != nil {
+	if err := longChatBiz.ChatBusiness.DismissChat(ctx, req.ChatId, uid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.DismissChatResponse{}, nil
@@ -85,7 +85,7 @@ func (c *ChatController) ActionDismissChat(ctx context.Context, req *longChatCs.
 // 转让群主
 func (c *ChatController) ActionTransferOwner(ctx context.Context, req *longChatCs.TransferOwnerRequest) (*longChatCs.TransferOwnerResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.ChatBusiness.TransferOwner(req.ChatId, uid, req.NewOwnerUid); err != nil {
+	if err := longChatBiz.ChatBusiness.TransferOwner(ctx, req.ChatId, uid, req.NewOwnerUid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.TransferOwnerResponse{}, nil

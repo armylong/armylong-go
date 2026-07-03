@@ -8,7 +8,7 @@ import (
 	userBiz "github.com/armylong/armylong-go/internal/business/user"
 	userCs "github.com/armylong/armylong-go/internal/cs/user"
 	"github.com/armylong/armylong-go/internal/middlewares"
-	"github.com/armylong/armylong-go/internal/model/user"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
 	"github.com/gin-gonic/gin"
 )
 
@@ -50,7 +50,7 @@ func (c *UserController) ActionGetUserInfo(ctx context.Context, req *userCs.GetU
 		return nil, errors.New("请先登录")
 	}
 
-	u, err := user.TbUserModel.GetByUid(uid)
+	u, err := userModel.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || u == nil {
 		return nil, errors.New("用户不存在")
 	}
@@ -75,7 +75,7 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 		return nil, errors.New("请先登录")
 	}
 
-	u, err := user.TbUserModel.GetByUid(uid)
+	u, err := userModel.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || u == nil {
 		return nil, errors.New("用户不存在")
 	}
@@ -90,7 +90,7 @@ func (c *UserController) ActionUpdateUserInfo(ctx context.Context, req *userCs.U
 		u.Phone = req.Phone
 	}
 
-	err = user.TbUserModel.Update(u)
+	err = userModel.TbUserModel.Update(ctx, u)
 	if err != nil {
 		return nil, errors.New("更新失败: " + err.Error())
 	}
@@ -113,7 +113,7 @@ func (c *UserController) ActionChangePassword(ctx context.Context, req *userBiz.
 		return errors.New("请先登录")
 	}
 
-	return userBiz.ChangePassword(uid, req)
+	return userBiz.ChangePassword(ctx, uid, req)
 }
 
 // UserManagementController 用户管理（后台）

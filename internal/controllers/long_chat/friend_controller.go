@@ -15,7 +15,7 @@ type FriendController struct{}
 // 添加好友
 func (c *FriendController) ActionAddFriend(ctx context.Context, req *longChatCs.AddFriendRequest) (*longChatCs.AddFriendResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.FriendBusiness.AddFriend(uid, req.FriendUid); err != nil {
+	if err := longChatBiz.FriendBusiness.AddFriend(ctx, uid, req.FriendUid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.AddFriendResponse{}, nil
@@ -24,7 +24,7 @@ func (c *FriendController) ActionAddFriend(ctx context.Context, req *longChatCs.
 // 同意好友
 func (c *FriendController) ActionAcceptFriend(ctx context.Context, req *longChatCs.AcceptFriendRequest) (*longChatCs.AcceptFriendResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.FriendBusiness.AcceptFriend(uid, req.FriendUid); err != nil {
+	if err := longChatBiz.FriendBusiness.AcceptFriend(ctx, uid, req.FriendUid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.AcceptFriendResponse{}, nil
@@ -33,7 +33,7 @@ func (c *FriendController) ActionAcceptFriend(ctx context.Context, req *longChat
 // 拒绝好友
 func (c *FriendController) ActionRejectFriend(ctx context.Context, req *longChatCs.RejectFriendRequest) (*longChatCs.RejectFriendResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.FriendBusiness.RejectFriend(uid, req.FriendUid); err != nil {
+	if err := longChatBiz.FriendBusiness.RejectFriend(ctx, uid, req.FriendUid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.RejectFriendResponse{}, nil
@@ -42,7 +42,7 @@ func (c *FriendController) ActionRejectFriend(ctx context.Context, req *longChat
 // 删除好友
 func (c *FriendController) ActionDeleteFriend(ctx context.Context, req *longChatCs.DeleteFriendRequest) (*longChatCs.DeleteFriendResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.FriendBusiness.DeleteFriend(uid, req.FriendUid); err != nil {
+	if err := longChatBiz.FriendBusiness.DeleteFriend(ctx, uid, req.FriendUid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.DeleteFriendResponse{}, nil
@@ -51,7 +51,7 @@ func (c *FriendController) ActionDeleteFriend(ctx context.Context, req *longChat
 // 好友列表
 func (c *FriendController) ActionListFriends(ctx context.Context, req *longChatCs.ListFriendsRequest) (*longChatCs.ListFriendsResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	friends, err := longChatBiz.FriendBusiness.ListFriends(uid)
+	friends, err := longChatBiz.FriendBusiness.ListFriends(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +59,7 @@ func (c *FriendController) ActionListFriends(ctx context.Context, req *longChatC
 	list := make([]*longChatCs.FriendItem, 0, len(friends))
 	for _, f := range friends {
 		name := ""
-		u, err := userModel.TbUserModel.GetByUid(f.FriendUid)
+		u, err := userModel.TbUserModel.GetByUid(ctx, f.FriendUid)
 		if err == nil && u != nil {
 			name = u.Name
 		}
@@ -78,7 +78,7 @@ func (c *FriendController) ActionListFriends(ctx context.Context, req *longChatC
 // 待确认好友请求
 func (c *FriendController) ActionListPendingRequests(ctx context.Context, req *longChatCs.ListPendingRequestsRequest) (*longChatCs.ListPendingRequestsResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	pendings, err := longChatBiz.FriendBusiness.ListPendingRequests(uid)
+	pendings, err := longChatBiz.FriendBusiness.ListPendingRequests(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (c *FriendController) ActionListPendingRequests(ctx context.Context, req *l
 	list := make([]*longChatCs.PendingRequestItem, 0, len(pendings))
 	for _, p := range pendings {
 		name := ""
-		u, err := userModel.TbUserModel.GetByUid(p.Uid)
+		u, err := userModel.TbUserModel.GetByUid(ctx, p.Uid)
 		if err == nil && u != nil {
 			name = u.Name
 		}
@@ -105,7 +105,7 @@ func (c *FriendController) ActionListPendingRequests(ctx context.Context, req *l
 // 搜索用户
 func (c *FriendController) ActionSearch(ctx context.Context, req *longChatCs.SearchRequest) (*longChatCs.SearchResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	items, err := longChatBiz.FriendBusiness.SearchUser(uid, req.Keyword)
+	items, err := longChatBiz.FriendBusiness.SearchUser(ctx, uid, req.Keyword)
 	if err != nil {
 		return nil, err
 	}

@@ -33,7 +33,7 @@ func LoginRegister(ctx context.Context, req *LoginRegisterRequest) (*LoginRespon
 		return nil, err
 	}
 
-	u, err := userModel.TbUserModel.GetByPhone(req.Phone)
+	u, err := userModel.TbUserModel.GetByPhone(ctx, req.Phone)
 	if err != nil {
 		return nil, errors.New("系统异常请稍后重试: " + err.Error())
 	}
@@ -57,7 +57,7 @@ func register(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, e
 		return nil, errors.New("手机号格式不正确")
 	}
 
-	existingUser, _ := userModel.TbUserModel.GetByPhone(req.Phone)
+	existingUser, _ := userModel.TbUserModel.GetByPhone(ctx, req.Phone)
 	if existingUser != nil {
 		return nil, errors.New("手机号已存在")
 	}
@@ -75,12 +75,12 @@ func register(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, e
 		Status: userModel.StatusNormal,
 	}
 
-	_, err := userModel.TbUserModel.Create(u)
+	_, err := userModel.TbUserModel.Create(ctx, u)
 	if err != nil {
 		return nil, errors.New("创建用户失败: " + err.Error())
 	}
 
-	createdUser, _ := userModel.TbUserModel.GetByPhone(req.Phone)
+	createdUser, _ := userModel.TbUserModel.GetByPhone(ctx, req.Phone)
 
 	// 初始化桌面应用
 	_ = longStoreBiz.LongStoreBusiness.InitUserDesktopApps(createdUser.Uid)
@@ -132,7 +132,7 @@ func login(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, erro
 		deviceType = "pc"
 	}
 
-	u, err := userModel.TbUserModel.GetByPhone(req.Phone)
+	u, err := userModel.TbUserModel.GetByPhone(ctx, req.Phone)
 	if err != nil || u == nil {
 		return nil, errors.New("手机号不存在")
 	}

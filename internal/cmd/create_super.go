@@ -22,7 +22,7 @@ func CreateSuperHandler(c *cli.Context) error {
 	}
 
 	// 创建用户或更新密码
-	superUser, _ := user.TbUserModel.GetByPhone(phone)
+	superUser, _ := user.TbUserModel.GetByPhone(ctx, phone)
 	if superUser == nil {
 		registerResp, err := userBiz.LoginRegister(ctx, &userBiz.LoginRegisterRequest{
 			Phone:          phone,

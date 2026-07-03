@@ -34,7 +34,7 @@ func checkPermission(ctx context.Context, targetUid int64) error {
 
 // 用户统计
 func (b *userBusiness) Stats(ctx context.Context, req *StatsRequest) (*StatsResponse, error) {
-	totalUsers, err := user.TbUserModel.Count()
+	totalUsers, err := user.TbUserModel.Count(ctx)
 	if err != nil {
 		return nil, errors.New("获取用户总数失败")
 	}
@@ -61,12 +61,12 @@ func (b *userBusiness) UserList(ctx context.Context, req *UserListRequest) (*Use
 
 	offset := (req.Page - 1) * req.PageSize
 
-	users, err := user.TbUserModel.List(req.PageSize, offset)
+	users, err := user.TbUserModel.List(ctx, req.PageSize, offset)
 	if err != nil {
 		return nil, errors.New("获取用户列表失败")
 	}
 
-	total, err := user.TbUserModel.Count()
+	total, err := user.TbUserModel.Count(ctx)
 	if err != nil {
 		return nil, errors.New("获取用户总数失败")
 	}
@@ -112,13 +112,13 @@ func (b *userBusiness) UpdateStatus(ctx context.Context, req *UpdateStatusReques
 		return err
 	}
 
-	u, err := user.TbUserModel.GetByUid(req.Uid)
+	u, err := user.TbUserModel.GetByUid(ctx, req.Uid)
 	if err != nil || u == nil {
 		return errors.New("用户不存在")
 	}
 
 	u.Status = req.Status
-	err = user.TbUserModel.Update(u)
+	err = user.TbUserModel.Update(ctx, u)
 	if err != nil {
 		return errors.New("更新状态失败: " + err.Error())
 	}
@@ -166,7 +166,7 @@ func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRe
 		return errors.New("新密码不能为空")
 	}
 
-	u, err := user.TbUserModel.GetByUid(req.Uid)
+	u, err := user.TbUserModel.GetByUid(ctx, req.Uid)
 	if err != nil || u == nil {
 		return errors.New("用户不存在")
 	}
@@ -177,7 +177,7 @@ func (b *userBusiness) UpdatePassword(ctx context.Context, req *UpdatePasswordRe
 	}
 
 	u.Password = string(hashedPassword)
-	err = user.TbUserModel.Update(u)
+	err = user.TbUserModel.Update(ctx, u)
 	if err != nil {
 		return errors.New("更新密码失败: " + err.Error())
 	}
@@ -195,7 +195,7 @@ func (b *userBusiness) UpdateAdmin(ctx context.Context, req *UpdateAdminRequest)
 		return err
 	}
 
-	_, err := user.TbUserModel.GetByUid(req.Uid)
+	_, err := user.TbUserModel.GetByUid(ctx, req.Uid)
 	if err != nil || err != nil {
 		return errors.New("用户不存在")
 	}

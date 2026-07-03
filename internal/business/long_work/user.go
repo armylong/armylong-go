@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	longWorkCS "github.com/armylong/armylong-go/internal/cs/long_work"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
 // 工作系统用户管理
@@ -42,7 +44,7 @@ func (b *userBusiness) GetWorkUserMap(ctx context.Context, uids []int64) (map[in
 }
 
 // 分页查询用户列表
-func (b *userBusiness) GetWorkUserList(ctx context.Context, page, limit int) ([]*longWorkModel.TbLongWorkUser, int64, error) {
+func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCS.WorkUserDetail, total int64, err error) {
 	offset := (page - 1) * limit
 	if offset < 0 {
 		offset = 0
@@ -51,7 +53,32 @@ func (b *userBusiness) GetWorkUserList(ctx context.Context, page, limit int) ([]
 		limit = 10
 	}
 	limit = min(limit, 100)
-	return longWorkModel.TbLongWorkUserModel.FindPage(ctx, offset, limit, "", nil, "")
+	workUsers, total, err := longWorkModel.TbLongWorkUserModel.FindPage(ctx, offset, limit, "", nil, "")
+	if err != nil {
+		return nil, 0, err
+	}
+	uids := make([]int64, 0, len(workUsers))
+	for _, user := range workUsers {
+		uids = append(uids, user.Uid)
+	}
+	users, err := userModel.TbUserModel.GetByUids(ctx, uids)
+	if err != nil {
+		return nil, 0, err
+	}
+	ret = []*longWorkCS.WorkUserDetail{}
+	for _, workUser := range workUsers {
+		workUserDetial := longWorkCS.WorkUserDetail{
+			WorkUser: workUser,
+		}
+		for _, user := range users {
+			if user.Uid == workUser.Uid {
+				workUserDetial.User = user
+			}
+		}
+		ret = append(ret, &workUserDetial)
+	}
+
+	return ret, total, nil
 }
 
 // 注册设备和用户总入口

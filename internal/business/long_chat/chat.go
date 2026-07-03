@@ -1,6 +1,7 @@
 package long_chat
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -13,17 +14,17 @@ type chatBusiness struct{}
 var ChatBusiness = &chatBusiness{}
 
 // CreatePrivateChat 创建单聊，同时创建双方 member 和 list 记录
-func (b *chatBusiness) CreatePrivateChat(uid, targetUid int64) (string, error) {
+func (b *chatBusiness) CreatePrivateChat(ctx context.Context, uid, targetUid int64) (string, error) {
 	if uid == targetUid {
 		return "", errors.New("不能和自己聊天")
 	}
 
-	targetUser, err := userModel.TbUserModel.GetByUid(targetUid)
+	targetUser, err := userModel.TbUserModel.GetByUid(ctx, targetUid)
 	if err != nil || targetUser == nil {
 		return "", errors.New("对方用户不存在")
 	}
 
-	currentUser, err := userModel.TbUserModel.GetByUid(uid)
+	currentUser, err := userModel.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || currentUser == nil {
 		return "", errors.New("用户不存在")
 	}
@@ -52,7 +53,7 @@ func (b *chatBusiness) CreatePrivateChat(uid, targetUid int64) (string, error) {
 }
 
 // CreateGroup 创建群聊，同时创建所有 member 和 list 记录
-func (b *chatBusiness) CreateGroup(ownerUid int64, groupName string, memberUids []int64) (string, error) {
+func (b *chatBusiness) CreateGroup(ctx context.Context, ownerUid int64, groupName string, memberUids []int64) (string, error) {
 	if groupName == "" {
 		return "", errors.New("群名不能为空")
 	}
@@ -91,12 +92,12 @@ func (b *chatBusiness) CreateGroup(ownerUid int64, groupName string, memberUids 
 }
 
 // GetChat 获取聊天信息
-func (b *chatBusiness) GetChat(chatId string) (*chatModel.TbLongChat, error) {
+func (b *chatBusiness) GetChat(ctx context.Context, chatId string) (*chatModel.TbLongChat, error) {
 	return chatModel.TbLongChatModel.GetByChatId(chatId)
 }
 
 // DismissChat 解散聊天，校验是否为群主
-func (b *chatBusiness) DismissChat(chatId string, operatorUid int64) error {
+func (b *chatBusiness) DismissChat(ctx context.Context, chatId string, operatorUid int64) error {
 	chat, err := chatModel.TbLongChatModel.GetByChatId(chatId)
 	if err != nil || chat == nil {
 		return errors.New("聊天不存在")
@@ -118,7 +119,7 @@ func (b *chatBusiness) DismissChat(chatId string, operatorUid int64) error {
 }
 
 // TransferOwner 转让群主，校验当前是否为群主
-func (b *chatBusiness) TransferOwner(chatId string, operatorUid, newOwnerUid int64) error {
+func (b *chatBusiness) TransferOwner(ctx context.Context, chatId string, operatorUid, newOwnerUid int64) error {
 	chat, err := chatModel.TbLongChatModel.GetByChatId(chatId)
 	if err != nil || chat == nil {
 		return errors.New("聊天不存在")
@@ -142,7 +143,7 @@ func (b *chatBusiness) TransferOwner(chatId string, operatorUid, newOwnerUid int
 }
 
 // GetOrCreatePrivateChat 获取或创建单聊（发消息时调用，避免重复创建）
-func (b *chatBusiness) GetOrCreatePrivateChat(uid, targetUid int64) (string, error) {
+func (b *chatBusiness) GetOrCreatePrivateChat(ctx context.Context, uid, targetUid int64) (string, error) {
 	chatIds, err := chatModel.TbLongChatMemberModel.ListChatIdsByUid(uid)
 	if err != nil {
 		return "", fmt.Errorf("查询聊天列表失败: %w", err)
@@ -162,5 +163,5 @@ func (b *chatBusiness) GetOrCreatePrivateChat(uid, targetUid int64) (string, err
 		}
 	}
 
-	return b.CreatePrivateChat(uid, targetUid)
+	return b.CreatePrivateChat(ctx, uid, targetUid)
 }

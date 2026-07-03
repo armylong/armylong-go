@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
@@ -62,12 +63,12 @@ func (m *tbUserModel) CreateTable() error {
 }
 
 // 新增
-func (m *tbUserModel) Create(user *TbUser) (int64, error) {
+func (m *tbUserModel) Create(ctx context.Context, user *TbUser) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), user)
 }
 
 // 按用户ID查
-func (m *tbUserModel) GetByUid(uid int64) (*TbUser, error) {
+func (m *tbUserModel) GetByUid(ctx context.Context, uid int64) (*TbUser, error) {
 	var user TbUser
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
@@ -77,8 +78,15 @@ func (m *tbUserModel) GetByUid(uid int64) (*TbUser, error) {
 	return &user, nil
 }
 
+// 按uids批量查询
+func (m *tbUserModel) GetByUids(ctx context.Context, uids []int64) ([]*TbUser, error) {
+	var users []*TbUser
+	err := sqlite.DB.Find(m.TableName(), &users, "uid IN (?)", uids)
+	return users, err
+}
+
 // 按邮箱查
-func (m *tbUserModel) GetByEmail(email string) (*TbUser, error) {
+func (m *tbUserModel) GetByEmail(ctx context.Context, email string) (*TbUser, error) {
 	var user TbUser
 	err := sqlite.DB.FindOne(m.TableName(), &user, "email = ?", email)
 	if err != nil {
@@ -88,7 +96,7 @@ func (m *tbUserModel) GetByEmail(email string) (*TbUser, error) {
 }
 
 // 按手机号查
-func (m *tbUserModel) GetByPhone(phone string) (*TbUser, error) {
+func (m *tbUserModel) GetByPhone(ctx context.Context, phone string) (*TbUser, error) {
 	var user TbUser
 	err := sqlite.DB.FindOne(m.TableName(), &user, "phone = ?", phone)
 	if err != nil {
@@ -98,30 +106,30 @@ func (m *tbUserModel) GetByPhone(phone string) (*TbUser, error) {
 }
 
 // 分页列表
-func (m *tbUserModel) List(limit, offset int) ([]*TbUser, error) {
+func (m *tbUserModel) List(ctx context.Context, limit, offset int) ([]*TbUser, error) {
 	var users []*TbUser
 	err := sqlite.DB.Find(m.TableName(), &users, "1=1 ORDER BY uid DESC LIMIT ? OFFSET ?", limit, offset)
 	return users, err
 }
 
 // 更新
-func (m *tbUserModel) Update(user *TbUser) error {
+func (m *tbUserModel) Update(ctx context.Context, user *TbUser) error {
 	return sqlite.DB.UpdateByPkId(m.TableName(), user)
 }
 
 // 删除
-func (m *tbUserModel) Delete(id int64) error {
+func (m *tbUserModel) Delete(ctx context.Context, id int64) error {
 	user := &TbUser{Uid: id}
 	return sqlite.DB.DeleteByPkId(m.TableName(), user)
 }
 
 // 总数
-func (m *tbUserModel) Count() (int64, error) {
+func (m *tbUserModel) Count(ctx context.Context) (int64, error) {
 	return sqlite.DB.CountAll(m.TableName())
 }
 
 // 搜索用户（按昵称或手机号模糊搜索）
-func (m *tbUserModel) Search(keyword string, limit int) ([]*TbUser, error) {
+func (m *tbUserModel) Search(ctx context.Context, keyword string, limit int) ([]*TbUser, error) {
 	var users []*TbUser
 	pattern := "%" + keyword + "%"
 	err := sqlite.DB.Find(m.TableName(), &users,

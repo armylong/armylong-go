@@ -57,7 +57,7 @@ func (b *sessionDataBusiness) GetSessionData(ctx context.Context, uid int64, key
 
 // 拉取用户基本信息
 func fetchUserData(ctx context.Context, uid int64) (interface{}, error) {
-	u, err := userModel.TbUserModel.GetByUid(uid)
+	u, err := userModel.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || u == nil {
 		return nil, fmt.Errorf("用户不存在")
 	}

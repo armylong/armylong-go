@@ -95,7 +95,7 @@ func LoadUserByToken(token string) (*LoginUserInfo, error) {
 		return nil, nil
 	}
 
-	u, err := user.TbUserModel.GetByUid(tokenRecord.Uid)
+	u, err := user.TbUserModel.GetByUid(context.Background(), tokenRecord.Uid)
 	if err != nil || u == nil {
 		return nil, err
 	}

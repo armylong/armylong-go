@@ -1,6 +1,7 @@
 package long_chat
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -13,7 +14,7 @@ type memberBusiness struct{}
 var MemberBusiness = &memberBusiness{}
 
 // JoinChat 加入聊天，加 member + list 记录 + 系统消息
-func (b *memberBusiness) JoinChat(chatId string, uid int64) error {
+func (b *memberBusiness) JoinChat(ctx context.Context, chatId string, uid int64) error {
 	chat, err := chatModel.TbLongChatModel.GetByChatId(chatId)
 	if err != nil || chat == nil {
 		return errors.New("聊天不存在")
@@ -48,7 +49,7 @@ func (b *memberBusiness) JoinChat(chatId string, uid int64) error {
 		return fmt.Errorf("创建列表记录失败: %w", err)
 	}
 
-	user, _ := userModel.TbUserModel.GetByUid(uid)
+	user, _ := userModel.TbUserModel.GetByUid(ctx, uid)
 	userName := "用户"
 	if user != nil {
 		userName = user.Name
@@ -60,7 +61,7 @@ func (b *memberBusiness) JoinChat(chatId string, uid int64) error {
 }
 
 // LeaveChat 退出聊天，删 member + list 记录 + 系统消息
-func (b *memberBusiness) LeaveChat(chatId string, uid int64) error {
+func (b *memberBusiness) LeaveChat(ctx context.Context, chatId string, uid int64) error {
 	chat, err := chatModel.TbLongChatModel.GetByChatId(chatId)
 	if err != nil || chat == nil {
 		return errors.New("聊天不存在")
@@ -85,7 +86,7 @@ func (b *memberBusiness) LeaveChat(chatId string, uid int64) error {
 
 	_ = chatModel.TbLongChatListModel.Delete(chatId, uid)
 
-	user, _ := userModel.TbUserModel.GetByUid(uid)
+	user, _ := userModel.TbUserModel.GetByUid(ctx, uid)
 	userName := "用户"
 	if user != nil {
 		userName = user.Name
@@ -97,7 +98,7 @@ func (b *memberBusiness) LeaveChat(chatId string, uid int64) error {
 }
 
 // KickMember 踢人，校验群主权限
-func (b *memberBusiness) KickMember(chatId string, operatorUid, targetUid int64) error {
+func (b *memberBusiness) KickMember(ctx context.Context, chatId string, operatorUid, targetUid int64) error {
 	chat, err := chatModel.TbLongChatModel.GetByChatId(chatId)
 	if err != nil || chat == nil {
 		return errors.New("聊天不存在")
@@ -122,7 +123,7 @@ func (b *memberBusiness) KickMember(chatId string, operatorUid, targetUid int64)
 
 	_ = chatModel.TbLongChatListModel.Delete(chatId, targetUid)
 
-	targetUser, _ := userModel.TbUserModel.GetByUid(targetUid)
+	targetUser, _ := userModel.TbUserModel.GetByUid(ctx, targetUid)
 	targetName := "用户"
 	if targetUser != nil {
 		targetName = targetUser.Name
@@ -134,6 +135,6 @@ func (b *memberBusiness) KickMember(chatId string, operatorUid, targetUid int64)
 }
 
 // ListMembers 成员列表
-func (b *memberBusiness) ListMembers(chatId string) ([]*chatModel.TbLongChatMember, error) {
+func (b *memberBusiness) ListMembers(ctx context.Context, chatId string) ([]*chatModel.TbLongChatMember, error) {
 	return chatModel.TbLongChatMemberModel.ListByChatId(chatId)
 }

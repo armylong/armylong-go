@@ -96,7 +96,7 @@ func (b *ppzAdminBusiness) DriverList(ctx context.Context, req *ppzCs.DriverList
 			bannedAt = driverRecord.BannedAt
 		}
 
-		userInfo, err := user.TbUserModel.GetByUid(uid)
+		userInfo, err := user.TbUserModel.GetByUid(ctx, uid)
 		if err != nil || userInfo == nil {
 			userInfo = &user.TbUser{
 				Uid:  uid,
@@ -349,7 +349,7 @@ func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAudit
 			continue
 		}
 
-		userInfo, err := user.TbUserModel.GetByUid(uid)
+		userInfo, err := user.TbUserModel.GetByUid(ctx, uid)
 		if err != nil || userInfo == nil {
 			continue
 		}
@@ -383,7 +383,7 @@ func (b *ppzAdminBusiness) CarAuditList(ctx context.Context, req *ppzCs.CarAudit
 	driverList := make([]*ppzCs.CarAuditDriverItem, 0, len(pageUids))
 
 	for _, uid := range pageUids {
-		userInfo, err := user.TbUserModel.GetByUid(uid)
+		userInfo, err := user.TbUserModel.GetByUid(ctx, uid)
 		if err != nil || userInfo == nil {
 			continue
 		}

@@ -4,8 +4,8 @@ import (
 	"context"
 
 	longChatBiz "github.com/armylong/armylong-go/internal/business/long_chat"
-	"github.com/armylong/armylong-go/internal/middlewares"
 	longChatCs "github.com/armylong/armylong-go/internal/cs/long_chat"
+	"github.com/armylong/armylong-go/internal/middlewares"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
 )
 
@@ -15,7 +15,7 @@ type MessageController struct{}
 // 发送消息
 func (c *MessageController) ActionSendMessage(ctx context.Context, req *longChatCs.SendMessageRequest) (*longChatCs.SendMessageResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	msg, err := longChatBiz.MessageBusiness.SendMessage(req.ChatId, uid, req.MsgType, req.Content)
+	msg, err := longChatBiz.MessageBusiness.SendMessage(ctx, req.ChatId, uid, req.MsgType, req.Content)
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +29,7 @@ func (c *MessageController) ActionListMessages(ctx context.Context, req *longCha
 	if limit <= 0 {
 		limit = 20
 	}
-	msgs, err := longChatBiz.MessageBusiness.ListMessages(req.ChatId, uid, limit, req.Offset)
+	msgs, err := longChatBiz.MessageBusiness.ListMessages(ctx, req.ChatId, uid, limit, req.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func (c *MessageController) ActionListMessages(ctx context.Context, req *longCha
 		uidNameMap[m.FromUid] = ""
 	}
 	for u := range uidNameMap {
-		user, err := userModel.TbUserModel.GetByUid(u)
+		user, err := userModel.TbUserModel.GetByUid(ctx, u)
 		if err == nil && user != nil {
 			uidNameMap[u] = user.Name
 		}
@@ -65,7 +65,7 @@ func (c *MessageController) ActionListMessages(ctx context.Context, req *longCha
 // 清零未读
 func (c *MessageController) ActionClearUnread(ctx context.Context, req *longChatCs.ClearUnreadRequest) (*longChatCs.ClearUnreadResponse, error) {
 	uid := middlewares.GetLoginUIDFromContext(ctx)
-	if err := longChatBiz.MessageBusiness.ClearUnread(req.ChatId, uid); err != nil {
+	if err := longChatBiz.MessageBusiness.ClearUnread(ctx, req.ChatId, uid); err != nil {
 		return nil, err
 	}
 	return &longChatCs.ClearUnreadResponse{}, nil

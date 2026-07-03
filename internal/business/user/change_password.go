@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"errors"
 
 	"github.com/armylong/armylong-go/internal/middlewares"
@@ -9,7 +10,7 @@ import (
 )
 
 // 修改密码（用户自己改）
-func ChangePassword(uid int64, req *ChangePasswordRequest) error {
+func ChangePassword(ctx context.Context, uid int64, req *ChangePasswordRequest) error {
 	if req.OldPassword == "" {
 		return errors.New("旧密码不能为空")
 	}
@@ -26,7 +27,7 @@ func ChangePassword(uid int64, req *ChangePasswordRequest) error {
 		return errors.New("新密码长度至少为6位")
 	}
 
-	u, err := user.TbUserModel.GetByUid(uid)
+	u, err := user.TbUserModel.GetByUid(ctx, uid)
 	if err != nil || u == nil {
 		return errors.New("用户不存在")
 	}
@@ -42,7 +43,7 @@ func ChangePassword(uid int64, req *ChangePasswordRequest) error {
 	}
 
 	u.Password = string(hashedPassword)
-	err = user.TbUserModel.Update(u)
+	err = user.TbUserModel.Update(ctx, u)
 	if err != nil {
 		return errors.New("更新密码失败")
 	}
