@@ -142,7 +142,7 @@ func login(ctx context.Context, req *LoginRegisterRequest) (*LoginResponse, erro
 	}
 
 	permission := userModel.TbAdminUserModel.GetUserPermission(u.Uid)
-	token, expireAt, err := middlewares.GenerateToken(u.Uid, u.Name, deviceType, permission, 7*24*time.Hour)
+	token, expireAt, err := middlewares.GenerateToken(u.Uid, u.Name, deviceType, permission, middlewares.ExpireDuration)
 	if err != nil {
 		return nil, errors.New("生成Token失败")
 	}

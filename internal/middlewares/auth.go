@@ -11,6 +11,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+// 过期时间定义
+const (
+	ExpireDuration = 30 * 24 * time.Hour // 30天过期
+)
+
 // JWT自定义Claims
 type Claims struct {
 	UID            int64  `json:"uid"`             // 用户ID
