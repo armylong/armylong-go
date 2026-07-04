@@ -6,7 +6,7 @@
   <title>工作管理 - 后台管理</title>
   <link rel="stylesheet" href="/static/_common/style.css">
   <link rel="stylesheet" href="/static/_common/admin/sidebar.css">
-  <link rel="stylesheet" href="../_index/css/style.css">
+  <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
   <main class="admin-main">
@@ -42,84 +42,103 @@
 
   <!-- 编辑弹窗 -->
   <div class="modal-overlay" id="modal" style="display:none">
-    <div class="modal-box" style="width:auto;min-width:750px">
+    <div class="modal-box" style="width:auto;min-width:1500px;max-width:95vw">
       <div class="modal-header">
         <h3 id="modalTitle">新建工作</h3>
         <button class="modal-close" onclick="closeModal()">✕</button>
       </div>
-      <div class="modal-body">
-        <input type="hidden" id="editWorkId">
-        <div class="form-group">
-          <label>工作名称</label>
-          <input id="editName" placeholder="请输入工作名称">
-        </div>
-        <div class="form-group">
-          <label>飞书多维表格 Base Token</label>
-          <input id="editFeishuToken" placeholder="必填，请输入Base Token">
-        </div>
-        <div class="form-group">
-          <label>飞书多维表格 Table ID</label>
-          <input id="editFeishuTable" placeholder="必填，请输入Table ID">
-        </div>
-        <div class="form-row">
+      <div class="modal-body" style="display:flex;gap:0;padding:0;overflow:hidden">
+        <!-- 左侧表单 -->
+        <div style="width:50%;padding:16px 20px;overflow-y:auto;scrollbar-gutter:stable;height:70vh">
+          <input type="hidden" id="editWorkId">
           <div class="form-group">
-            <label>真实定价</label>
-            <input id="editRealPrice" placeholder="0.00">
+            <label>工作名称</label>
+            <input id="editName" placeholder="请输入工作名称">
           </div>
           <div class="form-group">
-            <label>基础定价</label>
-            <input id="editBasePrice" placeholder="0.00">
+            <label>飞书多维表格 Base Token</label>
+            <input id="editFeishuToken" placeholder="必填，请输入Base Token">
+          </div>
+          <div class="form-group">
+            <label>飞书多维表格 Table ID</label>
+            <input id="editFeishuTable" placeholder="必填，请输入Table ID">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>真实定价</label>
+              <input id="editRealPrice" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>基础定价</label>
+              <input id="editBasePrice" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>日总量限制</label>
+              <input id="editDailyTotal" type="number" placeholder="0=不限制">
+            </div>
+            <div class="form-group">
+              <label>日单人限制</label>
+              <input id="editDailyUid" type="number" placeholder="0=不限制">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>是否需要试标</label>
+              <select id="editNeedTrial">
+                <option value="0">不需要</option>
+                <option value="1">需要</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>工作状态</label>
+              <select id="editStatus">
+                <option value="0">等待开始</option>
+                <option value="1">进行中</option>
+                <option value="2">工作已结束</option>
+                <option value="3">已打款并封存</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 激励策略 -->
+          <div class="form-group" style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:12px">
+            <label style="font-size:15px;font-weight:700;margin-bottom:8px;display:block">📈 激励策略</label>
+            <div style="overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;font-size:13px">
+                <thead>
+                  <tr style="color:var(--text-secondary)">
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">开始日期</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">结束日期</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">周期天数</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">条数</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">奖励类型</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">金额</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">组</th>
+                    <th style="padding:4px 6px;text-align:left;white-space:nowrap">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="incentiveRows"></tbody>
+              </table>
+            </div>
+            <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addIncentiveRow()">＋ 添加激励</button>
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>日总量限制</label>
-            <input id="editDailyTotal" type="number" placeholder="0=不限制">
+
+        <!-- 分隔线 -->
+        <div style="width:1px;background:linear-gradient(180deg,transparent 2%,var(--border-color) 10%,var(--border-color) 90%,transparent 98%)"></div>
+
+        <!-- 右侧 Markdown -->
+        <div style="width:50%;padding:16px 20px;height:70vh;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">
+          <div style="flex-shrink:0;margin-bottom:8px">
+            <span class="md-tab active" id="mdEditTab" onclick="switchMdTab('edit')">编辑</span>
+            <span class="md-tab" id="mdPreviewTab" onclick="switchMdTab('preview')">预览</span>
           </div>
-          <div class="form-group">
-            <label>日单人限制</label>
-            <input id="editDailyUid" type="number" placeholder="0=不限制">
+          <div style="flex:1;position:relative;overflow:hidden">
+            <textarea id="descEditor" style="position:absolute;inset:0;width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:14px;font-family:monospace;color:var(--text-primary);background:var(--bg-primary);resize:none;outline:none;box-sizing:border-box" placeholder="支持 Markdown 格式"></textarea>
+            <div id="descPreview" style="position:absolute;inset:0;overflow-y:auto;padding:8px 12px;font-size:14px;line-height:1.8;display:none;box-sizing:border-box"></div>
           </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>是否需要试标</label>
-            <select id="editNeedTrial">
-              <option value="0">不需要</option>
-              <option value="1">需要</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>工作状态</label>
-            <select id="editStatus">
-              <option value="0">等待开始</option>
-              <option value="1">进行中</option>
-              <option value="2">工作已结束</option>
-              <option value="3">已打款并封存</option>
-            </select>
-          </div>
-        </div>
-        <!-- 激励策略 -->
-        <div class="form-group" style="margin-top:20px;border-top:1px solid var(--border-color);padding-top:16px">
-          <label style="font-size:15px;font-weight:700;margin-bottom:8px;display:block">📈 激励策略</label>
-          <div style="overflow-x:auto">
-            <table style="width:100%;border-collapse:collapse;font-size:13px">
-              <thead>
-                <tr style="color:var(--text-secondary)">
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">开始日期</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">结束日期</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">周期天数</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">条数</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">奖励类型</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">金额</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">组</th>
-                  <th style="padding:4px 6px;text-align:left;white-space:nowrap">操作</th>
-                </tr>
-              </thead>
-              <tbody id="incentiveRows"></tbody>
-            </table>
-          </div>
-          <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addIncentiveRow()">＋ 添加激励</button>
         </div>
       </div>
       <div class="modal-footer">
@@ -131,206 +150,6 @@
 
   <div class="toast" id="toast"></div>
 
-  <script type="module" src="../_index/js/sidebar.js"></script>
-  <script>
-    const API_BASE = '/long_work/admin';
-    let currentPage = 1;
-    const PAGE_SIZE = 20;
-    let totalCount = 0;
-
-    function getToken() {
-      return localStorage.getItem('auth_token');
-    }
-
-    async function api(action, params = {}) {
-      const resp = await fetch(`${API_BASE}/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': getToken() || '' },
-        body: JSON.stringify(params),
-      });
-      const data = await resp.json();
-      if (data.code !== 0) throw new Error(data.message || '请求失败');
-      return data.data;
-    }
-
-    function showToast(msg, type = 'success') {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.className = 'toast ' + type + ' show';
-      setTimeout(() => el.classList.remove('show'), 2500);
-    }
-
-    // ========== 列表 ==========
-
-    async function loadList(page) {
-      currentPage = page;
-      const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = '<tr class="loading-row"><td colspan="9">加载中...</td></tr>';
-
-      try {
-        const res = await api('workList', { page, limit: PAGE_SIZE });
-        totalCount = res.total || 0;
-        const list = res.list || [];
-
-        document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
-
-        if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
-        } else {
-          const statusMap = { 0: '等待开始', 1: '进行中', 2: '工作已结束', 3: '已打款并封存' };
-          const statusClsMap = { 0: '', 1: 'status-tag-running', 2: 'status-tag-ended', 3: '', 4: '' };
-          tbody.innerHTML = list.map(w => {
-            const label = statusMap[w.status] || '未知';
-            const cls = statusClsMap[w.status] || '';
-            const date = w.updated_at ? new Date(w.updated_at).toLocaleString('zh-CN') : '-';
-            return `<tr>
-              <td>${w.work_id}</td>
-              <td><strong>${w.name || '-'}</strong></td>
-              <td>${(w.base_price / 100).toFixed(2)}</td>
-              <td>${(w.real_price / 100).toFixed(2)}</td>
-              <td>${w.daily_total_limit || 0}</td>
-              <td>${w.daily_uid_limit || 0}</td>
-              <td>${cls ? `<span class="status-tag ${cls}">${label}</span>` : label}</td>
-              <td style="white-space:nowrap;font-size:12px">${date}</td>
-              <td><button class="btn btn-primary btn-sm" onclick="editWork(${w.work_id})">编辑</button></td>
-            </tr>`;
-          }).join('');
-        }
-        renderPagination();
-      } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">加载失败: ${e.message}</td></tr>`;
-      }
-    }
-
-    function renderPagination() {
-      const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-      const el = document.getElementById('pagination');
-      if (totalPages <= 1) { el.innerHTML = ''; return; }
-      let html = `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="loadList(${currentPage - 1})">‹</button>`;
-      for (let i = 1; i <= totalPages; i++) {
-        if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
-          html += `<button class="${i === currentPage ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
-        } else if (Math.abs(i - currentPage) === 3) {
-          html += `<button disabled>…</button>`;
-        }
-      }
-      html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="loadList(${currentPage + 1})">›</button>`;
-      el.innerHTML = html;
-    }
-
-    // ========== 激励策略 ==========
-
-    var incentiveData = [];
-
-    function renderIncentiveRows() {
-      var tbody = document.getElementById('incentiveRows');
-      if (!incentiveData.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="padding:16px;text-align:center;color:var(--text-secondary);font-size:13px">暂无激励策略，点击下方添加</td></tr>';
-        return;
-      }
-      tbody.innerHTML = incentiveData.map(function(item, i) {
-        var bonusTypeLabel = item.bonus_type === 1 ? '一次性奖励' : '每条加成';
-        return '<tr>' +
-          '<td style="padding:4px"><input type="date" value="' + (item.start_date || '') + '" onchange="incentiveData[' + i + '].start_date=this.value" style="width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><input type="date" value="' + (item.end_date || '') + '" onchange="incentiveData[' + i + '].end_date=this.value" style="width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><input type="number" value="' + (item.cycle_days || 0) + '" onchange="incentiveData[' + i + '].cycle_days=parseInt(this.value)||0" style="width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><input type="number" value="' + (item.count || 0) + '" onchange="incentiveData[' + i + '].count=parseInt(this.value)||0" style="width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><select onchange="incentiveData[' + i + '].bonus_type=parseInt(this.value)" style="padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px">' +
-            '<option value="0"' + (item.bonus_type === 0 ? ' selected' : '') + '>每条加成</option>' +
-            '<option value="1"' + (item.bonus_type === 1 ? ' selected' : '') + '>一次性奖励</option>' +
-          '</select></td>' +
-          '<td style="padding:4px"><input type="text" value="' + ((item.bonus || 0) / 100).toFixed(2) + '" onchange="incentiveData[' + i + '].bonus=Math.round(parseFloat(this.value||\'0\')*100)" style="width:70px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><input type="number" value="' + (item.group || 0) + '" onchange="incentiveData[' + i + '].group=parseInt(this.value)||0" style="width:50px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-          '<td style="padding:4px"><button class="btn btn-danger btn-sm" onclick="incentiveData.splice(' + i + ',1);renderIncentiveRows()">删除</button></td>' +
-          '</tr>';
-      }).join('');
-    }
-
-    function addIncentiveRow() {
-      incentiveData.push({
-        start_date: '',
-        end_date: '',
-        cycle_days: 0,
-        count: 0,
-        bonus_type: 0,
-        bonus: 0,
-        group: 0
-      });
-      renderIncentiveRows();
-    }
-
-    // ========== 新建/编辑 ==========
-
-    function openModal(work) {
-      document.getElementById('modalTitle').textContent = work ? '编辑工作' : '新建工作';
-      document.getElementById('editWorkId').value = work ? (work.work_id || '') : '';
-      document.getElementById('editName').value = work ? (work.name || '') : '';
-      document.getElementById('editBasePrice').value = work ? (work.base_price / 100).toFixed(2) : '';
-      document.getElementById('editRealPrice').value = work ? (work.real_price / 100).toFixed(2) : '';
-      document.getElementById('editDailyTotal').value = work ? (work.daily_total_limit || 0) : 0;
-      document.getElementById('editDailyUid').value = work ? (work.daily_uid_limit || 0) : 0;
-      document.getElementById('editNeedTrial').value = work ? (work.need_trial || 0) : 0;
-      document.getElementById('editStatus').value = work ? (work.status || 0) : 0;
-      document.getElementById('editFeishuToken').value = work ? (work.feishu_base_token || '') : '';
-      document.getElementById('editFeishuTable').value = work ? (work.feishu_table_id || '') : '';
-
-      // 激励策略
-      if (work && work.incentive_policy && work.incentive_policy.length) {
-        incentiveData = JSON.parse(JSON.stringify(work.incentive_policy));
-      } else {
-        incentiveData = [];
-      }
-      renderIncentiveRows();
-
-      document.getElementById('modal').style.display = '';
-    }
-
-    function closeModal() {
-      document.getElementById('modal').style.display = 'none';
-    }
-
-    window.openModal = openModal;
-    window.closeModal = closeModal;
-
-    window.editWork = async function(workId) {
-      try {
-        const res = await api('workList', { page: 1, limit: totalCount || 100 });
-        const work = (res.list || []).find(w => w.work_id === workId);
-        if (work) openModal(work);
-        else showToast('未找到该工作', 'error');
-      } catch (e) {
-        showToast(e.message, 'error');
-      }
-    };
-
-    window.saveWork = async function() {
-      const work = {
-        work_id: parseInt(document.getElementById('editWorkId').value) || 0,
-        name: document.getElementById('editName').value.trim(),
-        base_price: Math.round(parseFloat(document.getElementById('editBasePrice').value || '0') * 100),
-        real_price: Math.round(parseFloat(document.getElementById('editRealPrice').value || '0') * 100),
-        daily_total_limit: parseInt(document.getElementById('editDailyTotal').value) || 0,
-        daily_uid_limit: parseInt(document.getElementById('editDailyUid').value) || 0,
-        need_trial: parseInt(document.getElementById('editNeedTrial').value) || 0,
-        status: parseInt(document.getElementById('editStatus').value) || 0,
-        feishu_base_token: document.getElementById('editFeishuToken').value.trim(),
-        feishu_table_id: document.getElementById('editFeishuTable').value.trim(),
-        incentive_policy: incentiveData.length ? incentiveData : null,
-      };
-
-      if (!work.name) { showToast('工作名称不能为空', 'error'); return; }
-
-      try {
-        await api('saveWork', { work });
-        showToast('保存成功');
-        closeModal();
-        loadList(currentPage);
-      } catch (e) {
-        showToast(e.message, 'error');
-      }
-    };
-
-    document.addEventListener('DOMContentLoaded', () => loadList(1));
-  </script>
+  <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>
