@@ -94,6 +94,7 @@ type TbLongWork struct {
 	DailyTotalLimit int                `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
 	DailyUidLimit   int                `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	DetailUrl       string             `json:"detail_url"`        // 当前工作的任务详情链接地址
+	Description     string             `json:"description"`       // 工作说明（Markdown格式）
 	Status          int                `json:"status"`            // 工作状态: 0等待开始 1进行中 2工作已结束 3已打款并封存 4删除
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
@@ -116,17 +117,18 @@ func (m *tbLongWorkModel) CreateTable() error {
 	sql := `
 	CREATE TABLE IF NOT EXISTS tb_long_work (
 		work_id INTEGER PRIMARY KEY AUTOINCREMENT,
-		name TEXT NOT NULL DEFAULT '',
-		feishu_base_token TEXT NOT NULL DEFAULT '',
-		feishu_table_id TEXT NOT NULL DEFAULT '',
+		name TEXT NOT NULL,
+		feishu_base_token TEXT NOT NULL,
+		feishu_table_id TEXT NOT NULL,
 		display_fields TEXT,
-		real_price INTEGER NOT NULL DEFAULT 0,
-		base_price INTEGER NOT NULL DEFAULT 0,
+		real_price INTEGER NOT NULL,
+		base_price INTEGER NOT NULL,
 		incentive_policy TEXT,
 		need_trial INTEGER NOT NULL DEFAULT 0,
 		daily_total_limit INTEGER NOT NULL DEFAULT 0,
 		daily_uid_limit INTEGER NOT NULL DEFAULT 0,
 		detail_url TEXT NOT NULL DEFAULT '',
+		description TEXT NOT NULL DEFAULT '',
 		status INTEGER NOT NULL DEFAULT 0,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
