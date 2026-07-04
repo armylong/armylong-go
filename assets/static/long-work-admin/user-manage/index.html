@@ -26,11 +26,12 @@
             <th>银行卡</th>
             <th>状态</th>
             <th>注册时间</th>
+            <th>Agent</th>
             <th>操作</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr class="loading-row"><td colspan="9">加载中...</td></tr>
+          <tr class="loading-row"><td colspan="10">加载中...</td></tr>
         </tbody>
       </table>
       <div class="pagination" id="pagination"></div>
@@ -81,7 +82,7 @@
         document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
 
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" class="empty-state">暂无数据</td></tr>';
         } else {
           tbody.innerHTML = list.map(u => {
             const wu = u.work_user || {};
@@ -92,6 +93,9 @@
               ? `<button class="btn btn-success btn-sm" onclick="toggleBan(${wu.uid}, 1)">解封</button>`
               : `<button class="btn btn-danger btn-sm" onclick="toggleBan(${wu.uid}, 2)">封禁</button>`;
             const date = wu.created_at ? new Date(wu.created_at).toLocaleString('zh-CN') : '-';
+            const agent = u.agent || {};
+            const agentStatus = agent.status === 'online' ? '<span class="status-tag status-tag-normal">在线</span>' : '<span class="status-tag status-tag-banned">离线</span>';
+            const agentInfo = agent.os ? `${agent.os}/${agent.arch} v${agent.version || ''}` : '-';
             return `<tr>
               <td>${wu.uid}</td>
               <td>${user.name || '-'}</td>
@@ -101,6 +105,7 @@
               <td>${wu.bank_card || '-'}</td>
               <td><span class="status-tag ${statusCls}">${statusLabel}</span></td>
               <td style="white-space:nowrap">${date}</td>
+              <td style="white-space:nowrap">${agentStatus} ${agentInfo}</td>
               <td>${banBtn}</td>
             </tr>`;
           }).join('');
@@ -108,7 +113,7 @@
 
         renderPagination();
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">加载失败: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">加载失败: ${e.message}</td></tr>`;
       }
     }
 
