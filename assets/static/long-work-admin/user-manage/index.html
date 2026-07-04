@@ -80,6 +80,17 @@
       document.getElementById('terminalModal').style.display = 'none';
     };
 
+    // 终端打开时，按任意键自动聚焦输入框（不打断复制操作）
+    document.addEventListener('keydown', function(e) {
+      var modal = document.getElementById('terminalModal');
+      var input = document.getElementById('terminalInput');
+      if (modal.style.display !== 'none') {
+        if (e.key === 'Escape') { closeTerminal(); return; }
+        if (e.ctrlKey || e.metaKey) return;
+        if (document.activeElement !== input) input.focus();
+      }
+    });
+
     window.runCommand = async function() {
       var input = document.getElementById('terminalInput');
       var output = document.getElementById('terminalOutput');
