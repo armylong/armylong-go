@@ -1,0 +1,57 @@
+package long_work
+
+import (
+	"context"
+
+	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
+	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
+	libraryFeishu "github.com/armylong/go-library/service/feishu"
+)
+
+type baseBusiness struct{}
+
+var BaseBusiness = &baseBusiness{}
+
+const (
+	ConfiguredIgnore = 0 // 无需配置
+	ConfiguredYes    = 1 // 已配置
+	ConfiguredNo     = 2 // 未配置
+)
+
+// 校验用户配置是否满足
+func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (ret longWorkCs.CheckUserConfigResponse, err error) {
+
+	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
+	if err != nil {
+		return ret, err
+	}
+
+	ret.Configured = ConfiguredYes
+
+	// long-cli是所有地方都需要校验的配置
+	agentInfo := websocketregistry.GetAgent(uid)
+	if agentInfo == nil {
+		ret.Configured = ConfiguredNo
+		ret.LongCliConfigured = ConfiguredNo
+		return ret, err
+	}
+
+	// 如果是白名单账号, 需要自己配置飞书授权
+	if workUser.Uid == workUser.TokenUid {
+		isValid, _ := libraryFeishu.ValidateAppConfig(&libraryFeishu.GetTenantAccessTokenRequest{
+			UID: uid,
+		})
+		if !isValid {
+			ret.Configured = ConfiguredNo
+			ret.FeishuConfigured = ConfiguredNo
+			return ret, err
+		}
+	}
+
+	// 个别工作下需要配置的东西是不同的
+	if workId > 0 {
+		// 先留空, 后续再根据工作id校验
+	}
+
+	return ret, err
+}

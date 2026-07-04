@@ -13,6 +13,7 @@ import (
 	"github.com/armylong/armylong-go/internal/common/config"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
+	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
@@ -108,40 +109,6 @@ func registerMachine(uid int64, os string, machineId string) error {
 	return nil
 }
 
-// AgentInfo 记录在线Agent的信息
-type AgentInfo struct {
-	Os        string `json:"os"`         // 操作系统(例如: linux, darwin)
-	Arch      string `json:"arch"`       // 架构(例如: amd64, arm64)
-	MachineId string `json:"machine_id"` // 机器id(agent自己获取的用户设备id)
-	Version   string `json:"version"`    // 版本号(也就是Agent的md5值, 服务端下发的)
-	Status    string `json:"status"`     // 状态(online/offline/update)
-}
-
-// agentRegistry 在线Agent注册表，uid -> AgentInfo
-var agentRegistry = map[int64]*AgentInfo{}
-var agentRegistryLock sync.RWMutex
-
-// SetAgent 记录Agent信息
-func SetAgent(uid int64, info *AgentInfo) {
-	agentRegistryLock.Lock()
-	defer agentRegistryLock.Unlock()
-	agentRegistry[uid] = info
-}
-
-// GetAgent 查询Agent信息
-func GetAgent(uid int64) *AgentInfo {
-	agentRegistryLock.RLock()
-	defer agentRegistryLock.RUnlock()
-	return agentRegistry[uid]
-}
-
-// RemoveAgent 移除Agent信息
-func RemoveAgent(uid int64) {
-	agentRegistryLock.Lock()
-	defer agentRegistryLock.Unlock()
-	delete(agentRegistry, uid)
-}
-
 // groupResolver 群组关系解析器，实现 GroupResolver 接口
 type longCliGroupResolver struct{}
 
@@ -184,9 +151,9 @@ func LongCliHandleWeb(ctx *gin.Context) {
 	}()
 
 	// web连接后立即推送当前agent状态
-	agentInfo := GetAgent(userInfo.Uid)
+	agentInfo := websocketregistry.GetAgent(userInfo.Uid)
 	if agentInfo == nil {
-		agentInfo = &AgentInfo{Status: "offline"}
+		agentInfo = &websocketregistry.AgentInfo{Status: "offline"}
 	}
 	wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 	manager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
@@ -234,12 +201,12 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	}
 
 	// 从query参数读取Agent信息，连接即注册
-	agentInfo := &AgentInfo{
+	agentInfo := &websocketregistry.AgentInfo{
 		Os:        ctx.Query("os"),
 		MachineId: ctx.Query("machine_id"),
 		Arch:      ctx.Query("arch"),
 		Version:   ctx.Query("version"),
-		Status:    "online",
+		Status:    websocketregistry.AgentStatusOnline,
 	}
 
 	// 注册cli设备
@@ -248,7 +215,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		return
 	}
 
-	SetAgent(userInfo.Uid, agentInfo)
+	websocketregistry.SetAgent(userInfo.Uid, agentInfo)
 
 	conn, err := libWs.Upgrade(ctx)
 	if err != nil {
@@ -285,7 +252,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 			// 推送 updating 状态给前端
 			if webManager != nil {
-				agentInfo.Status = "updating"
+				agentInfo.Status = websocketregistry.AgentStatusUpdate
 				statusMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 				webManager.PushToUsers([]int64{userInfo.Uid}, statusMsg)
 			}
@@ -317,10 +284,10 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	}
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
-	RemoveAgent(userInfo.Uid)
+	websocketregistry.RemoveAgent(userInfo.Uid)
 	webManager = GetManager(ConnLongCliWeb)
 	if webManager != nil {
-		agentInfo.Status = "offline"
+		agentInfo.Status = websocketregistry.AgentStatusOffline
 		wsMsg := libWs.NewMessage(MsgRoleServer, MsgRoleWeb, config.WsTypeLongCliStatus, agentInfo)
 		webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
 	}

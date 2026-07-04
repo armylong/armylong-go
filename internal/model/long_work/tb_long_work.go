@@ -174,7 +174,7 @@ func (m *tbLongWorkModel) Delete(ctx context.Context, workId int64) error {
 // 查询所有未删除的工作
 func (m *tbLongWorkModel) List(ctx context.Context) ([]*TbLongWork, error) {
 	var works []*TbLongWork
-	err := sqlite.DB.Find(m.TableName(), &works, "status != ? ORDER BY work_id DESC", WorkStatusDeleted)
+	err := sqlite.DB.Find(m.TableName(), &works, "status not in (?, ?) ORDER BY work_id DESC", WorkStatusWaiting, WorkStatusDeleted)
 	return works, err
 }
 

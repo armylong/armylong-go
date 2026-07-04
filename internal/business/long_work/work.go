@@ -18,6 +18,7 @@ func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkM
 	if workUser == nil {
 		return nil, fmt.Errorf("用户不存在")
 	}
+
 	// 校验用户状态是否正常
 	if workUser.Status != longWorkModel.UserStatusNormal {
 		return nil, fmt.Errorf("用户已被禁用")
@@ -25,6 +26,17 @@ func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkM
 	if err != nil {
 		return nil, err
 	}
+
+	// 如果用户前置配置未完成, 则不返回工作列表
+	config, err := BaseBusiness.CheckUserConfig(ctx, uid, 0)
+	if err != nil {
+		return nil, err
+	}
+
+	if config.Configured == ConfiguredNo {
+		return nil, nil
+	}
+
 	return longWorkModel.TbLongWorkModel.List(ctx)
 }
 

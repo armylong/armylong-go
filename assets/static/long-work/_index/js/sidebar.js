@@ -20,7 +20,7 @@ const sidebar = new Sidebar({
       type: 'dynamic',
       cacheKey: 'work-list',
       api: '/long_work/workList',
-      transform: (data) => data.map(item => ({
+      transform: (data) => data.list.map(item => ({
         id: `work-${item.work_id}`,
         label: item.name,
         icon: '📋',

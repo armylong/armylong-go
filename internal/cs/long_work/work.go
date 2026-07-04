@@ -3,13 +3,13 @@ package long_work
 import longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 
 // 工作列表-请求
-type WorkListRequest struct {
+type AdminWorkListRequest struct {
 	Page  int `json:"page" form:"page"`   // 页码
 	Limit int `json:"limit" form:"limit"` // 每页数量
 }
 
 // 工作列表-响应
-type WorkListResponse struct {
+type AdminWorkListResponse struct {
 	List  []*longWorkModel.TbLongWork `json:"list" form:"list"`   // 工作列表
 	Total int64                       `json:"total" form:"total"` // 总工作数
 }

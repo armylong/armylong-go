@@ -40,12 +40,12 @@ func (c *AdminController) ActionBanUser(ctx *gin.Context, req *longWorkCS.BanUse
 }
 
 // ActionWorkList 查询工作列表
-func (c *AdminController) ActionWorkList(ctx *gin.Context, req *longWorkCS.WorkListRequest) (*longWorkCS.WorkListResponse, error) {
+func (c *AdminController) ActionWorkList(ctx *gin.Context, req *longWorkCS.AdminWorkListRequest) (*longWorkCS.AdminWorkListResponse, error) {
 	works, total, err := longWorkBiz.WorkBusiness.GetWorkListByPage(ctx, req.Page, req.Limit)
 	if err != nil {
 		return nil, err
 	}
-	return &longWorkCS.WorkListResponse{
+	return &longWorkCS.AdminWorkListResponse{
 		List:  works,
 		Total: total,
 	}, nil

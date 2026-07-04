@@ -7,6 +7,7 @@ import (
 	longWorkCS "github.com/armylong/armylong-go/internal/cs/long_work"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -43,10 +44,16 @@ func (c *WorkController) ActionCheckBanStatus(ctx *gin.Context, req *longWorkCS.
 	return resp, nil
 }
 
-func (c *WorkController) ActionWorkList(ctx *gin.Context) ([]*longWorkModel.TbLongWork, error) {
+func (c *WorkController) ActionWorkList(ctx *gin.Context) (*longWorkCS.WorkListResponse, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
 		return nil, fmt.Errorf("用户id不能为空")
 	}
-	return longWorkBiz.WorkBusiness.GetWorkList(ctx, uid)
+	works, err := longWorkBiz.WorkBusiness.GetWorkList(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	return &longWorkCS.WorkListResponse{
+		List: works,
+	}, nil
 }
