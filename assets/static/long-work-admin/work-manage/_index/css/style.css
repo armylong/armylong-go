@@ -346,6 +346,21 @@
   word-break: break-word;
 }
 
+#descPreview h1 { margin: 28px 0 14px; font-size: 24px; }
+#descPreview h2 { margin: 24px 0 12px; font-size: 20px; }
+#descPreview h3 { margin: 20px 0 10px; font-size: 17px; }
+#descPreview h4 { margin: 16px 0 8px; font-size: 15px; }
+#descPreview p { margin: 0 0 12px; }
+#descPreview ul, #descPreview ol { margin: 0 0 12px; padding-left: 24px; }
+#descPreview li { margin: 4px 0; }
+#descPreview blockquote {
+  margin: 0 0 12px;
+  padding: 8px 16px;
+  border-left: 3px solid var(--primary-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
 /* ========== 左右布局 ========== */
 
 .modal-split {
