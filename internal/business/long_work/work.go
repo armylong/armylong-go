@@ -70,6 +70,17 @@ func (w *workBusiness) SaveWork(ctx context.Context, work *longWorkModel.TbLongW
 		return fmt.Errorf("基础价格不能大于真实定价")
 	}
 
+	if work.IncentivePolicy != nil {
+		for _, policy := range *work.IncentivePolicy {
+			if policy.Count <= 0 {
+				return fmt.Errorf("请指定所需完成条数")
+			}
+			if policy.Bonus <= 0 {
+				return fmt.Errorf("请指定奖励金额")
+			}
+		}
+	}
+
 	if work.WorkId <= 0 {
 		_, err = longWorkModel.TbLongWorkModel.Create(ctx, work)
 	} else {
