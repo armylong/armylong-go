@@ -16,6 +16,7 @@ import (
 	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
+	"github.com/spf13/cast"
 )
 
 // 更新检查间隔
@@ -165,13 +166,21 @@ func LongCliHandleWeb(ctx *gin.Context) {
 			break
 		}
 
+		// agent:<uid> 格式表示发给指定用户的agent
+		parts := strings.SplitN(fmt.Sprintf("%v", msg.To), ":", 2)
+		msg.To = parts[0]
+		targetUid := userInfo.Uid
+		if len(parts) > 1 {
+			targetUid = cast.ToInt64(parts[1])
+		}
+
 		switch msg.To {
 		case MsgRoleAgent:
 			// 前端发给Agent的消息，直接转发
 			agentManager := GetManager(ConnLongCliAgent)
 			if agentManager != nil {
 				wsMsg := libWs.NewMessage(msg.From, msg.To, msg.Type, msg.Data)
-				agentManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+				agentManager.PushToUsers([]int64{targetUid}, wsMsg)
 			}
 
 		case MsgRoleServer:
@@ -264,6 +273,14 @@ func LongCliHandleAgent(ctx *gin.Context) {
 			break
 		}
 
+		// web:<uid> 格式表示发给指定用户的前端
+		parts := strings.SplitN(fmt.Sprintf("%v", msg.To), ":", 2)
+		msg.To = parts[0]
+		targetUid := userInfo.Uid
+		if len(parts) > 1 {
+			targetUid = cast.ToInt64(parts[1])
+		}
+
 		// 根据 msg.To 路由
 		switch msg.To {
 		case MsgRoleWeb:
@@ -271,7 +288,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 			webManager := GetManager(ConnLongCliWeb)
 			if webManager != nil {
 				wsMsg := libWs.NewMessage(msg.From, msg.To, msg.Type, msg.Data)
-				webManager.PushToUsers([]int64{userInfo.Uid}, wsMsg)
+				webManager.PushToUsers([]int64{targetUid}, wsMsg)
 			}
 
 		case MsgRoleServer:

@@ -57,6 +57,9 @@ type Agent struct {
 	handlers   map[string]messageHandler
 	shell      *Shell
 
+	// 当前消息的回复目标（from字段），用于响应时回传
+	replyTo string
+
 	// 重连状态
 	reconnectAttempts int
 }
@@ -191,6 +194,9 @@ func (a *Agent) connectAndServe() (int, error) {
 			continue
 		}
 
+		// 记录回复目标，响应时通过 replyTo 回传
+		a.replyTo = msg.From
+
 		// 路由到对应的处理函数
 		if handler, ok := a.handlers[msg.Type]; ok {
 			handler(msg.Data)
@@ -262,7 +268,6 @@ func (a *Agent) startShell() {
 			a.sendShellOutput(content)
 		},
 		func() {
-			// shell退出，重启
 			fmt.Printf("[%s] [agent] shell已退出，正在重启...\n", time.Now().Format(time.DateTime))
 			a.startShell()
 		},
@@ -275,9 +280,9 @@ func (a *Agent) startShell() {
 	fmt.Printf("[%s] [agent] shell已启动\n", time.Now().Format(time.DateTime))
 }
 
-// send 发送WS消息（线程安全）
+// send 发送WS消息（线程安全），发送到 replyTo 指定的目标
 func (a *Agent) send(msgType string, data json.RawMessage) {
-	a.sendTo("web", msgType, data)
+	a.sendTo(a.replyTo, msgType, data)
 }
 
 // sendTo 发送WS消息到指定目标（线程安全）
