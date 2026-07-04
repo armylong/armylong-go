@@ -81,6 +81,7 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 
 // RegisterMachine 注册cli设备
 func registerMachine(uid int64, os string, machineId string) error {
+
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}

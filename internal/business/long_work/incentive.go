@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"sort"
-	"strconv"
 	"sync"
 	"time"
 
@@ -18,8 +17,8 @@ var IncentiveBusiness = &incentiveBusiness{}
 
 // 任务激励结果
 type TaskIncentive struct {
-	BasePrice   string                  // 基础金额
-	BonusPrice  string                  // 激励金额
+	BasePrice   int                     // 基础金额*100
+	BonusPrice  int                     // 激励金额*100
 	HitPolicies []lwModel.IncentiveItem // 命中的策略
 }
 
@@ -120,7 +119,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 			for _, t := range groupTaskList {
 				result[t.TaskId] = &TaskIncentive{
 					BasePrice:  work.BasePrice,
-					BonusPrice: "0.00",
+					BonusPrice: 0,
 				}
 			}
 			continue
@@ -150,7 +149,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 func (b *incentiveBusiness) calculateIncentive(
 	ctx context.Context,
 	policy lwModel.IncentivePolicy,
-	basePrice string,
+	basePrice int,
 	dailyCounts map[string]int,
 	totalCount int64,
 	taskDates map[int64]string,
@@ -165,13 +164,13 @@ func (b *incentiveBusiness) calculateIncentive(
 
 	// 每个日期命中的激励
 	type dateHit struct {
-		bonusPrice  float64
+		bonusPrice  int
 		hitPolicies []lwModel.IncentiveItem
 	}
 	dateHits := make(map[string]*dateHit)
 
 	// 一次性奖励
-	var lumpSumBonus float64
+	var lumpSumBonus int
 	var lumpSumPolicies []lwModel.IncentiveItem
 
 	now := time.Now().Format("2006-01-02")
@@ -235,13 +234,12 @@ func (b *incentiveBusiness) calculateIncentive(
 		// 汇总每个日期的激励
 		for date, matchedIdx := range dateMatched {
 			item := items[matchedIdx]
-			bonus, _ := strconv.ParseFloat(item.Bonus, 64)
 			if dh, ok := dateHits[date]; ok {
-				dh.bonusPrice += bonus
+				dh.bonusPrice += item.Bonus
 				dh.hitPolicies = append(dh.hitPolicies, item)
 			} else {
 				dateHits[date] = &dateHit{
-					bonusPrice:  bonus,
+					bonusPrice:  item.Bonus,
 					hitPolicies: []lwModel.IncentiveItem{item},
 				}
 			}
@@ -249,18 +247,17 @@ func (b *incentiveBusiness) calculateIncentive(
 
 		// 汇总一次性奖励
 		if lumpSumMatched != nil {
-			bonus, _ := strconv.ParseFloat(lumpSumMatched.Bonus, 64)
-			lumpSumBonus += bonus
+			lumpSumBonus += lumpSumMatched.Bonus
 			lumpSumPolicies = append(lumpSumPolicies, *lumpSumMatched)
 		}
 	}
 
 	// 按任务日期分配激励
 	for taskId, date := range taskDates {
-		bonusPrice := "0.00"
+		bonusPrice := 0
 		var hitPolicies []lwModel.IncentiveItem
 		if dh, ok := dateHits[date]; ok {
-			bonusPrice = fmt.Sprintf("%.2f", dh.bonusPrice)
+			bonusPrice = dh.bonusPrice
 			hitPolicies = dh.hitPolicies
 		}
 		result[taskId] = &TaskIncentive{
@@ -273,8 +270,8 @@ func (b *incentiveBusiness) calculateIncentive(
 	// 一次性奖励放到 task_id=0
 	if lumpSumBonus > 0 {
 		result[0] = &TaskIncentive{
-			BasePrice:   "0.00",
-			BonusPrice:  fmt.Sprintf("%.2f", lumpSumBonus),
+			BasePrice:   0,
+			BonusPrice:  lumpSumBonus,
 			HitPolicies: lumpSumPolicies,
 		}
 	}

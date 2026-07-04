@@ -50,7 +50,7 @@ type IncentiveItem struct {
 	CycleDays int    `json:"cycle_days"` // 计算周期天数，0=按总量计算
 	Count     int    `json:"count"`      // 期间完成条数阈值
 	BonusType int    `json:"bonus_type"` // 奖励类型: 0每条加成 1一次性奖励
-	Bonus     string `json:"bonus"`      // 奖励金额
+	Bonus     int    `json:"bonus"`      // 奖励金额(单位: 分)
 	Group     int    `json:"group"`      // 分组，同组内只命中最高档，不同组AND叠加，默认0
 }
 
@@ -87,8 +87,8 @@ type TbLongWork struct {
 	FeishuBaseToken string             `json:"feishu_base_token"` // 飞书多维表格base token
 	FeishuTableId   string             `json:"feishu_table_id"`   // 飞书多维表格table id
 	DisplayFields   *WorkDisplayFields `json:"display_fields"`    // 前端展示的字段配置
-	RealPrice       string             `json:"real_price"`        // 真实定价（甲方给的价格）
-	BasePrice       string             `json:"base_price"`        // 基础定价（给工人的价格）
+	RealPrice       int                `json:"real_price"`        // 真实定价（甲方给的价格）(单位: 分)
+	BasePrice       int                `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
 	IncentivePolicy *IncentivePolicy   `json:"incentive_policy"`  // 激励策略
 	NeedTrial       int                `json:"need_trial"`        // 是否需要试标: 0不需要 1需要
 	DailyTotalLimit int                `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
@@ -120,8 +120,8 @@ func (m *tbLongWorkModel) CreateTable() error {
 		feishu_base_token TEXT NOT NULL DEFAULT '',
 		feishu_table_id TEXT NOT NULL DEFAULT '',
 		display_fields TEXT,
-		real_price TEXT NOT NULL DEFAULT '0.00',
-		base_price TEXT NOT NULL DEFAULT '0.00',
+		real_price INTEGER NOT NULL DEFAULT 0,
+		base_price INTEGER NOT NULL DEFAULT 0,
 		incentive_policy TEXT,
 		need_trial INTEGER NOT NULL DEFAULT 0,
 		daily_total_limit INTEGER NOT NULL DEFAULT 0,

@@ -49,6 +49,27 @@ func (w *workBusiness) SaveWork(ctx context.Context, work *longWorkModel.TbLongW
 	if work.Name == "" {
 		return fmt.Errorf("工作名称不能为空")
 	}
+
+	if work.FeishuBaseToken == "" {
+		return fmt.Errorf("飞书基础token不能为空")
+	}
+
+	if work.FeishuTableId == "" {
+		return fmt.Errorf("飞书表格id不能为空")
+	}
+
+	if work.RealPrice <= 0 {
+		return fmt.Errorf("真实定价不能为空")
+	}
+
+	if work.BasePrice <= 0 {
+		return fmt.Errorf("基础价格不能为空")
+	}
+
+	if work.BasePrice > work.RealPrice {
+		return fmt.Errorf("基础价格不能大于真实定价")
+	}
+
 	if work.WorkId <= 0 {
 		_, err = longWorkModel.TbLongWorkModel.Create(ctx, work)
 	} else {

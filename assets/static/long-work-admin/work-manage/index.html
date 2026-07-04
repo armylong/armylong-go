@@ -53,14 +53,22 @@
           <label>工作名称</label>
           <input id="editName" placeholder="请输入工作名称">
         </div>
+        <div class="form-group">
+          <label>飞书多维表格 Base Token</label>
+          <input id="editFeishuToken" placeholder="必填，请输入Base Token">
+        </div>
+        <div class="form-group">
+          <label>飞书多维表格 Table ID</label>
+          <input id="editFeishuTable" placeholder="必填，请输入Table ID">
+        </div>
         <div class="form-row">
-          <div class="form-group">
-            <label>基础定价</label>
-            <input id="editBasePrice" placeholder="0.00">
-          </div>
           <div class="form-group">
             <label>真实定价</label>
             <input id="editRealPrice" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>基础定价</label>
+            <input id="editBasePrice" placeholder="0.00">
           </div>
         </div>
         <div class="form-row">
@@ -86,21 +94,10 @@
             <select id="editStatus">
               <option value="0">等待开始</option>
               <option value="1">进行中</option>
-              <option value="2">已结束</option>
+              <option value="2">工作已结束</option>
+              <option value="3">已打款并封存</option>
             </select>
           </div>
-        </div>
-        <div class="form-group">
-          <label>飞书多维表格 Base Token</label>
-          <input id="editFeishuToken" placeholder="可选">
-        </div>
-        <div class="form-group">
-          <label>飞书多维表格 Table ID</label>
-          <input id="editFeishuTable" placeholder="可选">
-        </div>
-        <div class="form-group">
-          <label>任务详情链接</label>
-          <input id="editDetailUrl" placeholder="可选">
         </div>
       </div>
       <div class="modal-footer">
@@ -158,7 +155,7 @@
         if (!list.length) {
           tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
         } else {
-          const statusMap = { 0: '等待开始', 1: '进行中', 2: '已结束', 3: '已打款', 4: '删除' };
+          const statusMap = { 0: '等待开始', 1: '进行中', 2: '工作已结束', 3: '已打款并封存' };
           const statusClsMap = { 0: '', 1: 'status-tag-running', 2: 'status-tag-ended', 3: '', 4: '' };
           tbody.innerHTML = list.map(w => {
             const label = statusMap[w.status] || '未知';
@@ -167,8 +164,8 @@
             return `<tr>
               <td>${w.work_id}</td>
               <td><strong>${w.name || '-'}</strong></td>
-              <td>${w.base_price || '0.00'}</td>
-              <td>${w.real_price || '0.00'}</td>
+              <td>${(w.base_price / 100).toFixed(2)}</td>
+              <td>${(w.real_price / 100).toFixed(2)}</td>
               <td>${w.daily_total_limit || 0}</td>
               <td>${w.daily_uid_limit || 0}</td>
               <td>${cls ? `<span class="status-tag ${cls}">${label}</span>` : label}</td>
@@ -205,15 +202,14 @@
       document.getElementById('modalTitle').textContent = work ? '编辑工作' : '新建工作';
       document.getElementById('editWorkId').value = work ? (work.work_id || '') : '';
       document.getElementById('editName').value = work ? (work.name || '') : '';
-      document.getElementById('editBasePrice').value = work ? (work.base_price || '') : '';
-      document.getElementById('editRealPrice').value = work ? (work.real_price || '') : '';
+      document.getElementById('editBasePrice').value = work ? (work.base_price / 100).toFixed(2) : '';
+      document.getElementById('editRealPrice').value = work ? (work.real_price / 100).toFixed(2) : '';
       document.getElementById('editDailyTotal').value = work ? (work.daily_total_limit || 0) : 0;
       document.getElementById('editDailyUid').value = work ? (work.daily_uid_limit || 0) : 0;
       document.getElementById('editNeedTrial').value = work ? (work.need_trial || 0) : 0;
       document.getElementById('editStatus').value = work ? (work.status || 0) : 0;
       document.getElementById('editFeishuToken').value = work ? (work.feishu_base_token || '') : '';
       document.getElementById('editFeishuTable').value = work ? (work.feishu_table_id || '') : '';
-      document.getElementById('editDetailUrl').value = work ? (work.detail_url || '') : '';
       document.getElementById('modal').style.display = '';
     }
 
@@ -239,15 +235,14 @@
       const work = {
         work_id: parseInt(document.getElementById('editWorkId').value) || 0,
         name: document.getElementById('editName').value.trim(),
-        base_price: document.getElementById('editBasePrice').value.trim() || '0.00',
-        real_price: document.getElementById('editRealPrice').value.trim() || '0.00',
+        base_price: Math.round(parseFloat(document.getElementById('editBasePrice').value || '0') * 100),
+        real_price: Math.round(parseFloat(document.getElementById('editRealPrice').value || '0') * 100),
         daily_total_limit: parseInt(document.getElementById('editDailyTotal').value) || 0,
         daily_uid_limit: parseInt(document.getElementById('editDailyUid').value) || 0,
         need_trial: parseInt(document.getElementById('editNeedTrial').value) || 0,
         status: parseInt(document.getElementById('editStatus').value) || 0,
         feishu_base_token: document.getElementById('editFeishuToken').value.trim(),
         feishu_table_id: document.getElementById('editFeishuTable').value.trim(),
-        detail_url: document.getElementById('editDetailUrl').value.trim(),
       };
 
       if (!work.name) { showToast('工作名称不能为空', 'error'); return; }
