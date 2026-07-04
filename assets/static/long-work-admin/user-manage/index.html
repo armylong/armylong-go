@@ -23,7 +23,7 @@
             <th>手机号</th>
             <th>真实姓名</th>
             <th>身份证</th>
-            <th>银行卡</th>
+            <th>收款配置</th>
             <th>状态</th>
             <th>注册时间</th>
             <th>Agent</th>
@@ -133,6 +133,15 @@
       return data.data;
     }
 
+    function renderPayConfig(pc) {
+      if (!pc) return '-';
+      var parts = [];
+      if (pc.bank_card) parts.push('银行卡: ' + pc.bank_card);
+      if (pc.alipay) parts.push('支付宝: ' + pc.alipay);
+      if (pc.wechat) parts.push('微信: ' + pc.wechat);
+      return parts.join('<br>') || '-';
+    }
+
     function showToast(msg, type = 'success') {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -175,7 +184,7 @@
               <td>${user.phone || '-'}</td>
               <td>${wu.real_name || '-'}</td>
               <td>${wu.id_card || '-'}</td>
-              <td>${wu.bank_card || '-'}</td>
+              <td>${renderPayConfig(wu.pay_config)}</td>
               <td><span class="status-tag ${statusCls}">${statusLabel}</span></td>
               <td style="white-space:nowrap">${date}</td>
               <td style="white-space:nowrap">${agentStatus} ${agentInfo}</td>

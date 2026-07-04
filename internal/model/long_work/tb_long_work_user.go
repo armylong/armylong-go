@@ -3,23 +3,56 @@ package long_work
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
 	"reflect"
 	"time"
 
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+// 收款配置
+type PayConfig struct {
+	BankCard string `json:"bank_card,omitempty"` // 银行卡号
+	Alipay   string `json:"alipay,omitempty"`    // 支付宝账号
+	Wechat   string `json:"wechat,omitempty"`    // 微信账号
+}
+
+func (p *PayConfig) Value() (driver.Value, error) {
+	if p == nil {
+		return nil, nil
+	}
+	return json.Marshal(p)
+}
+
+func (p *PayConfig) Scan(value interface{}) error {
+	if value == nil {
+		return nil
+	}
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan %T into PayConfig", value)
+	}
+	return json.Unmarshal(bytes, p)
+}
+
 // 工作系统用户
 type TbLongWorkUser struct {
-	Uid        int64     `json:"uid" db:"pk"` // 用户uid，关联主系统用户表
-	RealName   string    `json:"real_name"`   // 真实姓名
-	IdCard     string    `json:"id_card"`     // 身份证号
-	BankCard   string    `json:"bank_card"`   // 银行卡号
-	TokenUid   int64     `json:"token_uid"`   // 提交飞书用的token对应的uid
-	InviterUid int64     `json:"inviter_uid"` // 邀请人uid，0=无邀请人
-	Status     int       `json:"status"`      // 用户状态: 1正常 2封禁
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	Uid        int64      `json:"uid" db:"pk"` // 用户uid，关联主系统用户表
+	RealName   string     `json:"real_name"`   // 真实姓名
+	IdCard     string     `json:"id_card"`     // 身份证号
+	PayConfig  *PayConfig `json:"pay_config"`  // 收款配置
+	TokenUid   int64      `json:"token_uid"`   // 提交飞书用的token对应的uid
+	InviterUid int64      `json:"inviter_uid"` // 邀请人uid，0=无邀请人
+	Status     int        `json:"status"`      // 用户状态: 1正常 2封禁
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 }
 
 type tbLongWorkUserModel struct{}
@@ -41,7 +74,7 @@ func (m *tbLongWorkUserModel) CreateTable() error {
 		uid INTEGER PRIMARY KEY,
 		real_name TEXT NOT NULL DEFAULT '',
 		id_card TEXT NOT NULL DEFAULT '',
-		bank_card TEXT NOT NULL DEFAULT '',
+		pay_config TEXT,
 		token_uid INTEGER NOT NULL DEFAULT 0,
 		inviter_uid INTEGER NOT NULL DEFAULT 0,
 		status INTEGER NOT NULL DEFAULT 1,
