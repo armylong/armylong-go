@@ -40,7 +40,7 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 	}
 
 	// 通过shell执行，支持alias、管道、重定向等
-	cmdExec := exec.Command("bash", "-c", cmd.Command)
+	cmdExec := exec.Command(getDefaultShell(), "-i", "-c", cmd.Command)
 	fmt.Printf("%s: [agent] 执行命令: %s (msg_id=%s)\n", time.Now().Format(time.DateTime), cmd.Command, cmd.MsgID)
 
 	// 获取输出管道
