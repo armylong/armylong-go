@@ -16,7 +16,6 @@ class LongCli {
         // 绑定回调，方便取消订阅
         this._onStatusChange = this._onStatusChange.bind(this);
         this._onShellOutput = this._onShellOutput.bind(this);
-        this._onCommandResult = this._onCommandResult.bind(this);
     }
 
     // ========== 生命周期 ==========
@@ -37,7 +36,6 @@ class LongCli {
         longCliClient.on(CLI_MSG_TYPE.SHELL_OUTPUT, this._onShellOutput);
 
         // 订阅一次性命令结果
-        longCliClient.on(CLI_MSG_TYPE.COMMAND_RESULT, this._onCommandResult);
     }
 
     // 销毁：取消订阅，清理DOM（不断开WS，WS由SharedWorker管理）
@@ -45,7 +43,6 @@ class LongCli {
         // 取消订阅
         longCliClient.offStatusChange(this._onStatusChange);
         longCliClient.off(CLI_MSG_TYPE.SHELL_OUTPUT, this._onShellOutput);
-        longCliClient.off(CLI_MSG_TYPE.COMMAND_RESULT, this._onCommandResult);
 
         if (this._term) {
             this._term.dispose();
@@ -159,12 +156,6 @@ class LongCli {
         }
     }
 
-    _onCommandResult(data) {
-        // 一次性命令模式的结果，在终端末尾显示退出码
-        if (!data || !this._term) return;
-        const exitCode = data.exit_code;
-        this._term.write('\r\n\x1b[90m[退出码: ' + exitCode + ']\x1b[0m\r\n');
-    }
 
     // ========== UI渲染 ==========
 

@@ -177,6 +177,10 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		switch msg.To {
 		case MsgRoleAgent:
 			// 前端发给Agent的消息，直接转发
+			// 转发给其他用户的agent时，from 带上管理员uid用于回传
+			if targetUid != userInfo.Uid {
+				msg.From = fmt.Sprintf("%s:%d", msg.From, userInfo.Uid)
+			}
 			agentManager := GetManager(ConnLongCliAgent)
 			if agentManager != nil {
 				wsMsg := libWs.NewMessage(msg.From, msg.To, msg.Type, msg.Data)

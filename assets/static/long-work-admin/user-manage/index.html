@@ -40,8 +40,68 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- 终端弹窗 -->
+  <div class="modal-overlay" id="terminalModal" style="display:none">
+    <div class="modal-box" style="width:680px">
+      <div class="modal-header">
+        <h3 id="terminalTitle">终端</h3>
+        <button class="modal-close" onclick="closeTerminal()">✕</button>
+      </div>
+      <div class="modal-body" style="padding:8px">
+        <div style="background:#1e1e2e;border-radius:var(--radius-sm);overflow:hidden">
+          <div style="display:flex;align-items:center;padding:12px 12px 6px;font-family:monospace;font-size:14px;color:#d4d4d4">
+            <span style="flex-shrink:0;user-select:none">$&nbsp;</span>
+            <input id="terminalInput" style="flex:1;background:transparent;border:none;outline:none;color:#d4d4d4;font:inherit;caret-color:#d4d4d4" onkeydown="if(event.key==='Enter') runCommand()">
+          </div>
+          <pre id="terminalOutput" style="color:#d4d4d4;padding:0 12px 12px;min-height:180px;max-height:360px;overflow:auto;font-size:13px;font-family:monospace;margin:0;white-space:pre-wrap;word-break:break-all;user-select:text"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="../_index/js/sidebar.js"></script>
-  <script>
+  <script type="module">
+    import { longCliClient, CLI_STATUS } from '/static/_common/long-cli/client.js';
+
+    longCliClient.connect();
+
+    let currentTargetUid = 0;
+
+    window.openTerminal = function(uid) {
+      currentTargetUid = uid;
+      document.getElementById('terminalTitle').textContent = '终端 - UID: ' + uid;
+      document.getElementById('terminalInput').value = '';
+      document.getElementById('terminalOutput').textContent = '';
+      document.getElementById('terminalModal').style.display = '';
+      setTimeout(function() { document.getElementById('terminalInput').focus(); }, 100);
+    };
+
+    window.closeTerminal = function() {
+      document.getElementById('terminalModal').style.display = 'none';
+    };
+
+    window.runCommand = async function() {
+      var input = document.getElementById('terminalInput');
+      var output = document.getElementById('terminalOutput');
+      var cmd = input.value.trim();
+      if (!cmd) return;
+
+      input.disabled = true;
+      output.textContent = '';
+
+      try {
+        var result = await longCliClient.sendCommand(cmd, currentTargetUid);
+        output.textContent = result.output;
+        output.textContent += '\n[退出码: ' + result.exit_code + ']';
+      } catch (e) {
+        output.textContent = '\n[错误] ' + e.message;
+      }
+
+      input.value = '';
+      input.disabled = false;
+      input.focus();
+      output.scrollTop = output.scrollHeight;
+    };
     const API_BASE = '/long_work/admin';
     let currentPage = 1;
     const PAGE_SIZE = 20;
@@ -89,11 +149,13 @@
             const user = u.user || {};
             const statusLabel = wu.status === 2 ? '封禁' : '正常';
             const statusCls = wu.status === 2 ? 'status-tag-banned' : 'status-tag-normal';
-            const banBtn = wu.status === 2
-              ? `<button class="btn btn-success btn-sm" onclick="toggleBan(${wu.uid}, 1)">解封</button>`
-              : `<button class="btn btn-danger btn-sm" onclick="toggleBan(${wu.uid}, 2)">封禁</button>`;
-            const date = wu.created_at ? new Date(wu.created_at).toLocaleString('zh-CN') : '-';
             const agent = u.agent || {};
+            const isOnline = agent.status === 'online';
+            const terminalBtn = isOnline ? `<button class="btn btn-primary btn-sm" style="margin-right:4px" onclick="openTerminal(${wu.uid})">终端</button>` : '';
+            const banBtn = wu.status === 2
+              ? `${terminalBtn}<button class="btn btn-success btn-sm" onclick="toggleBan(${wu.uid}, 1)">解封</button>`
+              : `${terminalBtn}<button class="btn btn-danger btn-sm" onclick="toggleBan(${wu.uid}, 2)">封禁</button>`;
+            const date = wu.created_at ? new Date(wu.created_at).toLocaleString('zh-CN') : '-';
             const agentStatus = agent.status === 'online' ? '<span class="status-tag status-tag-normal">在线</span>' : '<span class="status-tag status-tag-banned">离线</span>';
             const agentInfo = agent.os ? `${agent.os}/${agent.arch} v${agent.version || ''}` : '-';
             return `<tr>

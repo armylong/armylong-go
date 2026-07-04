@@ -115,15 +115,18 @@ class LongCliClient {
     // ========== 一次性命令 ==========
 
     // 发送一次性命令，返回Promise，结果包含 exit_code 和 output
-    sendCommand(command) {
+    sendCommand(command, uid = 0, timeout = 0, onOutput = null) {
         return new Promise((resolve, reject) => {
             const msgId = `cmd_${++this._msgIdCounter}_${Date.now()}`;
-            this._pendingCommands[msgId] = { resolve, reject, output: '' };
+            this._pendingCommands[msgId] = { resolve, reject, output: '', onOutput };
+
+            const data = { msg_id: msgId, command };
+            if (timeout > 0) data.timeout = timeout;
 
             const sent = this._sendToWorker({
-                to: 'agent',
+                to: uid > 0 ? `agent:${uid}` : 'agent',
                 type: CLI_MSG_TYPE.COMMAND,
-                data: { msg_id: msgId, command }
+                data
             });
 
             if (!sent) {
@@ -136,28 +139,28 @@ class LongCliClient {
     // ========== Shell交互 ==========
 
     // 发送终端按键输入
-    sendShellInput(input) {
+    sendShellInput(input, uid = 0) {
         if (this._status !== CLI_STATUS.ONLINE) return false;
         return this._sendToWorker({
-            to: 'agent',
+            to: uid > 0 ? `agent:${uid}` : 'agent',
             type: CLI_MSG_TYPE.SHELL_INPUT,
             data: { input }
         });
     }
 
     // 发送卸载指令
-    sendUninstall() {
+    sendUninstall(uid = 0) {
         return this._sendToWorker({
-            to: 'agent',
+            to: uid > 0 ? `agent:${uid}` : 'agent',
             type: 'long_cli_uninstall',
             data: {}
         });
     }
 
     // 发送终端窗口大小变更
-    sendShellResize(cols, rows) {
+    sendShellResize(cols, rows, uid = 0) {
         return this._sendToWorker({
-            to: 'agent',
+            to: uid > 0 ? `agent:${uid}` : 'agent',
             type: CLI_MSG_TYPE.SHELL_RESIZE,
             data: { cols, rows }
         });
@@ -190,7 +193,10 @@ class LongCliClient {
                     });
                 } else {
                     // 实时输出：只有msg_id和content
-                    this._pendingCommands[data.msg_id].output += (data.content || '') + '\n';
+                    const pending = this._pendingCommands[data.msg_id];
+                    const content = data.content || '';
+                    pending.output += content + '\n';
+                    if (pending.onOutput) pending.onOutput(content);
                 }
             }
         }

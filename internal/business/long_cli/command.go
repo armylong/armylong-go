@@ -28,6 +28,7 @@ func scanLines(r io.Reader, ch chan<- string) {
 type commandData struct {
 	MsgID   string `json:"msg_id"`
 	Command string `json:"command"` // 完整命令字符串，如 "ls -l /tmp"
+	Timeout int    `json:"timeout"` // 超时秒数，0=不限时
 }
 
 // handleCommand 处理命令执行（一次性模式，返回退出码）
@@ -38,11 +39,9 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 		return
 	}
 
-	fmt.Printf("%s: [agent] 执行命令: %s (msg_id=%s)\n", time.Now().Format(time.DateTime), cmd.Command, cmd.MsgID)
-
 	// 通过shell执行，支持alias、管道、重定向等
 	cmdExec := exec.Command("bash", "-c", cmd.Command)
-	fmt.Printf("%s: [agent] 执行命令: %s\n", time.Now().Format(time.DateTime), cmd.Command)
+	fmt.Printf("%s: [agent] 执行命令: %s (msg_id=%s)\n", time.Now().Format(time.DateTime), cmd.Command, cmd.MsgID)
 
 	// 获取输出管道
 	stdout, _ := cmdExec.StdoutPipe()
@@ -53,6 +52,13 @@ func (a *Agent) handleCommand(data json.RawMessage) {
 		a.sendResult(cmd.MsgID, 1, err.Error())
 		fmt.Printf("%s: [agent] 启动失败: %v\n", time.Now().Format(time.DateTime), err)
 		return
+	}
+
+	// 超时控制
+	if cmd.Timeout > 0 {
+		time.AfterFunc(time.Duration(cmd.Timeout)*time.Second, func() {
+			cmdExec.Process.Kill()
+		})
 	}
 
 	// 并发读取stdout和stderr
