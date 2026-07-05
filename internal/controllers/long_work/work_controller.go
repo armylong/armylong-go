@@ -5,6 +5,7 @@ import (
 
 	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	longWorkCS "github.com/armylong/armylong-go/internal/cs/long_work"
+	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 
@@ -56,4 +57,12 @@ func (c *WorkController) ActionWorkList(ctx *gin.Context) (*longWorkCS.WorkListR
 	return &longWorkCS.WorkListResponse{
 		List: works,
 	}, nil
+}
+
+func (c *WorkController) ActionWorkDetail(ctx *gin.Context, req *longWorkCS.WorkDetailRequest) (*longWorkCs.WorkDetailResponse, error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.WorkBusiness.GetWorkDetail(ctx, uid, req.WorkID)
 }

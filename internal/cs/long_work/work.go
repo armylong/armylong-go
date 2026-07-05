@@ -18,3 +18,13 @@ type AdminWorkListResponse struct {
 type SaveWorkRequest struct {
 	Work longWorkModel.TbLongWork `json:"work" form:"work"` // 工作
 }
+
+// 工作详情-请求
+type WorkDetailRequest struct {
+	WorkID int64 `json:"work_id" form:"work_id"` // 工作ID
+}
+
+// 工作详情-响应
+type WorkDetailResponse struct {
+	Work *longWorkModel.TbLongWork `json:"work" form:"work"` // 工作
+}

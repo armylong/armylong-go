@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
@@ -101,4 +102,18 @@ func (w *workBusiness) GetWorkListByPage(ctx context.Context, page, limit int) (
 	}
 	limit = min(limit, 100)
 	return longWorkModel.TbLongWorkModel.FindPage(ctx, offset, limit, "", nil, "")
+}
+
+// 获取工作详情
+func (w *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int64) (*longWorkCs.WorkDetailResponse, error) {
+	if workID <= 0 {
+		return nil, fmt.Errorf("工作ID不能为空")
+	}
+	work, err := longWorkModel.TbLongWorkModel.GetByWorkId(ctx, workID)
+	if err != nil {
+		return nil, err
+	}
+	return &longWorkCs.WorkDetailResponse{
+		Work: work,
+	}, nil
 }

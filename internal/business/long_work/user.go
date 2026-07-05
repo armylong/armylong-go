@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	longWorkCS "github.com/armylong/armylong-go/internal/cs/long_work"
+	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
@@ -45,7 +45,7 @@ func (b *userBusiness) GetWorkUserMap(ctx context.Context, uids []int64) (map[in
 }
 
 // 分页查询用户列表
-func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCS.WorkUserDetail, total int64, err error) {
+func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCs.WorkUserDetail, total int64, err error) {
 	offset := (page - 1) * limit
 	if offset < 0 {
 		offset = 0
@@ -66,9 +66,9 @@ func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit in
 	if err != nil {
 		return nil, 0, err
 	}
-	ret = []*longWorkCS.WorkUserDetail{}
+	ret = []*longWorkCs.WorkUserDetail{}
 	for _, workUser := range workUsers {
-		workUserDetial := longWorkCS.WorkUserDetail{
+		workUserDetial := longWorkCs.WorkUserDetail{
 			WorkUser: workUser,
 		}
 		for _, user := range users {
