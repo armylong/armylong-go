@@ -107,23 +107,23 @@ func (n *NeedAccess) Scan(value interface{}) error {
 
 // 工作
 type TbLongWork struct {
-	WorkId          int64              `json:"work_id" db:"pk"`   // 工作id，自增主键
-	Name            string             `json:"name"`              // 工作名称
-	FeishuBaseToken string             `json:"feishu_base_token"` // 飞书多维表格base token
-	FeishuTableId   string             `json:"feishu_table_id"`   // 飞书多维表格table id
-	DisplayFields   *WorkDisplayFields `json:"display_fields"`    // 前端展示的字段配置
-	RealPrice       int                `json:"real_price"`        // 真实定价（甲方给的价格）(单位: 分)
-	BasePrice       int                `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
-	IncentivePolicy *IncentivePolicy   `json:"incentive_policy"`  // 激励策略
-	NeedTrial       int                `json:"need_trial"`        // 是否需要试标: 0不需要 1需要
-	DailyTotalLimit int                `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
-	DailyUidLimit   int                `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
-	DetailUrl       string             `json:"detail_url"`        // 当前工作的任务详情链接地址
-	NeedAccess      *NeedAccess        `json:"need_access"`       // 需要的权限 如 ["github"]
-	Description     string             `json:"description"`       // 工作说明（Markdown格式）
-	Status          int                `json:"status"`            // 工作状态: 0等待开始 1进行中 2工作已结束 3已打款并封存 4删除
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
+	WorkId          int64            `json:"work_id" db:"pk"`   // 工作id，自增主键
+	Name            string           `json:"name"`              // 工作名称
+	FeishuBaseToken string           `json:"feishu_base_token"` // 飞书多维表格base token
+	FeishuTableId   string           `json:"feishu_table_id"`   // 飞书多维表格table id
+	DisplayFields   string           `json:"display_fields"`    // 前端展示的字段配置
+	RealPrice       int              `json:"real_price"`        // 真实定价（甲方给的价格）(单位: 分)
+	BasePrice       int              `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
+	IncentivePolicy *IncentivePolicy `json:"incentive_policy"`  // 激励策略
+	NeedTrial       int              `json:"need_trial"`        // 是否需要试标: 0不需要 1需要
+	DailyTotalLimit int              `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
+	DailyUidLimit   int              `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
+	DetailUrl       string           `json:"detail_url"`        // 当前工作的任务详情链接地址
+	NeedAccess      *NeedAccess      `json:"need_access"`       // 需要的权限 如 ["github"]
+	Description     string           `json:"description"`       // 工作说明（Markdown格式）
+	Status          int              `json:"status"`            // 工作状态: 0等待开始 1进行中 2工作已结束 3已打款并封存 4删除
+	CreatedAt       time.Time        `json:"created_at"`
+	UpdatedAt       time.Time        `json:"updated_at"`
 }
 
 type tbLongWorkModel struct{}
