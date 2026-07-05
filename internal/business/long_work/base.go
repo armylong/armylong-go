@@ -21,7 +21,7 @@ const (
 )
 
 // 校验用户配置是否满足
-func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (ret longWorkCs.CheckUserConfigResponse, err error) {
+func (b *baseBusiness) GetUserAccess(ctx context.Context, uid, workId int64) (ret longWorkCs.GetUserAccessResponse, err error) {
 
 	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
 	if err != nil {
@@ -35,7 +35,8 @@ func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (
 	if agentInfo == nil {
 		ret.Configured = ConfiguredNo
 		ret.LongCliConfigured = ConfiguredNo
-		return ret, err
+	} else {
+		ret.LongCliConfigured = ConfiguredYes
 	}
 
 	// 如果是白名单账号, 需要自己配置飞书授权
@@ -46,7 +47,8 @@ func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (
 		if !isValid {
 			ret.Configured = ConfiguredNo
 			ret.FeishuConfigured = ConfiguredNo
-			return ret, err
+		} else {
+			ret.FeishuConfigured = ConfiguredYes
 		}
 	}
 
@@ -64,7 +66,8 @@ func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (
 					if !isValid {
 						ret.Configured = ConfiguredNo
 						ret.GithubConfigured = ConfiguredNo
-						return ret, err
+					} else {
+						ret.GithubConfigured = ConfiguredYes
 					}
 				}
 			}

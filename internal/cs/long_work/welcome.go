@@ -22,14 +22,14 @@ type CheckBanStatusResponse struct {
 }
 
 // 检查用户配置是否完成-请求
-type CheckUserConfigRequest struct {
+type GetUserAccessRequest struct {
 	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID, 0表示全局引导
 }
 
 // 检查用户配置是否完成-响应
-type CheckUserConfigResponse struct {
-	Configured        int `json:"configured"`          // 是否全部配置完成 0:无需配置 1: 已配置 2: 未配置
-	LongCliConfigured int `json:"long_cli_configured"` // long-cli是否配置完成
-	FeishuConfigured  int `json:"feishu_configured"`   // 飞书是否配置完成
-	GithubConfigured  int `json:"github_configured"`   // github是否配置完成
+type GetUserAccessResponse struct {
+	Configured        int `json:"configured"`        // 是否全部配置完成 0:无需配置 1: 已配置 2: 未配置
+	FeishuConfigured  int `json:"feishu_configured"` // 飞书是否配置完成
+	GithubConfigured  int `json:"github_configured"` // github是否配置完成
+	LongCliConfigured int // long-cli是否配置完成(这个字段不返回, 前端需要自己根据websocket连接状态判断是否配置完成)
 }

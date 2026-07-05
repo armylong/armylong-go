@@ -69,3 +69,12 @@ func (c *WorkController) ActionWorkDetail(ctx *gin.Context, req *longWorkCS.Work
 	}
 	return longWorkBiz.WorkBusiness.GetWorkDetail(ctx, uid, req.WorkID)
 }
+
+// ActionGetUserAccess 获取用户配置状态
+func (c *WorkController) ActionGetUserAccess(ctx *gin.Context, req *longWorkCS.GetUserAccessRequest) (ret longWorkCs.GetUserAccessResponse, err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return ret, fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.BaseBusiness.GetUserAccess(ctx, uid, req.WorkId)
+}

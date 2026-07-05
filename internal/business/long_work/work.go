@@ -29,7 +29,7 @@ func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkM
 	}
 
 	// 如果用户前置配置未完成, 则不返回工作列表
-	config, err := BaseBusiness.CheckUserConfig(ctx, uid, 0)
+	config, err := BaseBusiness.GetUserAccess(ctx, uid, 0)
 	if err != nil {
 		return nil, err
 	}

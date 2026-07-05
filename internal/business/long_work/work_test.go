@@ -22,3 +22,14 @@ func TestWorkBusiness_SaveWork(t *testing.T) {
 		t.Errorf("SaveWork failed: %v", err)
 	}
 }
+
+func TestBaseBusiness_GetUserAccess(t *testing.T) {
+	// 测试用例
+	access, err := BaseBusiness.GetUserAccess(ctx, 1, 0)
+	if err != nil {
+		t.Errorf("GetUserAccess failed: %v", err)
+	}
+	if access.Configured != 0 {
+		t.Errorf("GetUserAccess failed: %v", access)
+	}
+}
