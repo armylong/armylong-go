@@ -4,8 +4,10 @@ import (
 	"context"
 
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
+	libraryGithub "github.com/armylong/go-library/service/github"
 )
 
 type baseBusiness struct{}
@@ -50,7 +52,23 @@ func (b *baseBusiness) CheckUserConfig(ctx context.Context, uid, workId int64) (
 
 	// 个别工作下需要配置的东西是不同的
 	if workId > 0 {
-		// 先留空, 后续再根据工作id校验
+		work, err := longWorkModel.TbLongWorkModel.GetByWorkId(ctx, workId)
+		if err != nil {
+			return ret, err
+		}
+		// 工作需要的权限配置校验
+		if work.NeedAccess != nil {
+			for _, need := range *work.NeedAccess {
+				if need == "github" {
+					isValid, _ := libraryGithub.ValidateAppConfig(uid)
+					if !isValid {
+						ret.Configured = ConfiguredNo
+						ret.GithubConfigured = ConfiguredNo
+						return ret, err
+					}
+				}
+			}
+		}
 	}
 
 	return ret, err
