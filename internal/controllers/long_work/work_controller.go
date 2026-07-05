@@ -14,6 +14,7 @@ import (
 
 type WorkController struct{}
 
+// ActionWorkUser 获取用户工作信息
 func (c *WorkController) ActionWorkUser(ctx *gin.Context) (*longWorkModel.TbLongWorkUser, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
@@ -45,6 +46,7 @@ func (c *WorkController) ActionCheckBanStatus(ctx *gin.Context, req *longWorkCS.
 	return resp, nil
 }
 
+// ActionWorkList 获取工作列表
 func (c *WorkController) ActionWorkList(ctx *gin.Context) (*longWorkCS.WorkListResponse, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
@@ -59,6 +61,7 @@ func (c *WorkController) ActionWorkList(ctx *gin.Context) (*longWorkCS.WorkListR
 	}, nil
 }
 
+// ActionWorkDetail 获取工作详情
 func (c *WorkController) ActionWorkDetail(ctx *gin.Context, req *longWorkCS.WorkDetailRequest) (*longWorkCs.WorkDetailResponse, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
