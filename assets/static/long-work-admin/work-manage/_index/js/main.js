@@ -3,6 +3,13 @@ import { showToast } from '/static/_common/ui.js';
 import { sidebar } from '/static/long-work-admin/_index/js/sidebar.js';
 
 const API_BASE = '/long_work/admin';
+
+const ACCESS_LABELS = { github: 'GitHub' };
+
+function renderAccessTags(access) {
+  if (!access || !access.length) return '<span class="status-tag" style="background:var(--bg-secondary);color:var(--text-muted)">-</span>';
+  return access.map(function(a) { return '<span class="status-tag status-tag-running">' + (ACCESS_LABELS[a] || a) + '</span>'; }).join(' ');
+}
 let currentPage = 1;
 const PAGE_SIZE = 20;
 let totalCount = 0;
@@ -31,7 +38,7 @@ function loadScript(url) {
 async function loadList(page) {
   currentPage = page;
   const tbody = document.getElementById('tableBody');
-  tbody.innerHTML = '<tr class="loading-row"><td colspan="9">加载中...</td></tr>';
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="11">加载中...</td></tr>';
 
   try {
     const res = await api('workList', { page, limit: PAGE_SIZE });
@@ -41,7 +48,7 @@ async function loadList(page) {
     document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条';
 
     if (!workList.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" class="empty-state">暂无数据</td></tr>';
     } else {
       const statusMap = { 0: '等待开始', 1: '进行中', 2: '工作已结束', 3: '已打款并封存' };
       const statusClsMap = { 0: '', 1: 'status-tag-running', 2: 'status-tag-ended', 3: '' };
@@ -56,6 +63,8 @@ async function loadList(page) {
           '<td>' + (w.real_price / 100).toFixed(2) + '</td>' +
           '<td>' + (w.daily_total_limit || 0) + '</td>' +
           '<td>' + (w.daily_uid_limit || 0) + '</td>' +
+          '<td>' + (w.need_trial ? '<span class="status-tag status-tag-running">试标</span>' : '<span class="status-tag" style="background:var(--bg-secondary);color:var(--text-muted)">否</span>') + '</td>' +
+          '<td>' + renderAccessTags(w.need_access) + '</td>' +
           '<td>' + (cls ? '<span class="status-tag ' + cls + '">' + label + '</span>' : label) + '</td>' +
           '<td style="white-space:nowrap;font-size:12px">' + date + '</td>' +
           '<td><button class="btn btn-primary btn-sm" onclick="editWork(' + w.work_id + ')">编辑</button></td>' +
@@ -64,7 +73,7 @@ async function loadList(page) {
     }
     renderPagination();
   } catch (e) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">加载失败: ' + e.message + '</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="empty-state">加载失败: ' + e.message + '</td></tr>';
   }
 }
 
@@ -129,6 +138,10 @@ window.openModal = function(work) {
   document.getElementById('editFeishuToken').value = work ? (work.feishu_base_token || '') : '';
   document.getElementById('editFeishuTable').value = work ? (work.feishu_table_id || '') : '';
 
+  // 依赖组件
+  const needAccess = work && work.need_access ? work.need_access : [];
+  document.getElementById('editNeedGithub').checked = needAccess.indexOf('github') !== -1;
+
   if (work && work.incentive_policy && work.incentive_policy.length) {
     incentiveData = JSON.parse(JSON.stringify(work.incentive_policy));
   } else {
@@ -167,6 +180,7 @@ window.saveWork = async function() {
     feishu_base_token: document.getElementById('editFeishuToken').value.trim(),
     feishu_table_id: document.getElementById('editFeishuTable').value.trim(),
     incentive_policy: incentiveData.length ? incentiveData : null,
+    need_access: document.getElementById('editNeedGithub').checked ? ['github'] : null,
     description: document.getElementById('descEditor').value,
   };
 

@@ -82,10 +82,7 @@ func (p *IncentivePolicy) Scan(value interface{}) error {
 
 type NeedAccess []string
 
-func (n *NeedAccess) Value() (driver.Value, error) {
-	if n == nil {
-		return nil, nil
-	}
+func (n NeedAccess) Value() (driver.Value, error) {
 	return json.Marshal(n)
 }
 
