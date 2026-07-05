@@ -4,12 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>工作详情</title>
+  <link rel="stylesheet" href="/static/_common/style.css">
+  <link rel="stylesheet" href="/static/_common/admin/sidebar.css">
+  <link rel="stylesheet" href="_index/css/style.css">
 </head>
 <body>
-  <main>
-    <h2>工作详情页</h2>
-    <p>工作ID: <span id="work-id"></span></p>
+  <main class="admin-main">
+    <!-- 内容区 -->
   </main>
-  <script type="module" src="/static/long-work/work-detail/_index/js/main.js"></script>
+
+  <div class="loading" id="loading"><div class="loading-spinner"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>

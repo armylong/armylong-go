@@ -60,7 +60,7 @@ func (b *baseBusiness) GetUserAccess(ctx context.Context, uid, workId int64) (re
 		}
 		// 工作需要的权限配置校验
 		if work.NeedAccess != nil {
-			for _, need := range *work.NeedAccess {
+			for _, need := range work.NeedAccess {
 				if need == "github" {
 					isValid, _ := libraryGithub.ValidateAppConfig(uid)
 					if !isValid {

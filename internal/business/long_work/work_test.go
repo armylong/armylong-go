@@ -25,7 +25,7 @@ func TestWorkBusiness_SaveWork(t *testing.T) {
 
 func TestBaseBusiness_GetUserAccess(t *testing.T) {
 	// 测试用例
-	access, err := BaseBusiness.GetUserAccess(ctx, 1, 0)
+	access, err := BaseBusiness.GetUserAccess(ctx, 1, 1)
 	if err != nil {
 		t.Errorf("GetUserAccess failed: %v", err)
 	}

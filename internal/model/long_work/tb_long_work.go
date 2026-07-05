@@ -119,7 +119,7 @@ type TbLongWork struct {
 	DailyTotalLimit int              `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
 	DailyUidLimit   int              `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	DetailUrl       string           `json:"detail_url"`        // 当前工作的任务详情链接地址
-	NeedAccess      *NeedAccess      `json:"need_access"`       // 需要的权限 如 ["github"]
+	NeedAccess      NeedAccess       `json:"need_access"`       // 需要的权限 如 ["github"]
 	Description     string           `json:"description"`       // 工作说明（Markdown格式）
 	Status          int              `json:"status"`            // 工作状态: 0等待开始 1进行中 2工作已结束 3已打款并封存 4删除
 	CreatedAt       time.Time        `json:"created_at"`
