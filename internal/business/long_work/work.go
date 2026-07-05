@@ -21,7 +21,7 @@ func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkM
 	}
 
 	// 校验用户状态是否正常
-	if workUser.Status != longWorkModel.UserStatusNormal {
+	if workUser.Status == longWorkModel.UserStatusBanned {
 		return nil, fmt.Errorf("用户已被禁用")
 	}
 	if err != nil {
