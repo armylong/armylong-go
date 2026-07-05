@@ -80,6 +80,31 @@ func (p *IncentivePolicy) Scan(value interface{}) error {
 	return json.Unmarshal(bytes, p)
 }
 
+type NeedAccess []string
+
+func (n *NeedAccess) Value() (driver.Value, error) {
+	if n == nil {
+		return nil, nil
+	}
+	return json.Marshal(n)
+}
+
+func (n *NeedAccess) Scan(value interface{}) error {
+	if value == nil {
+		return nil
+	}
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan %T into NeedAccess", value)
+	}
+	return json.Unmarshal(bytes, n)
+}
+
 // 工作
 type TbLongWork struct {
 	WorkId          int64              `json:"work_id" db:"pk"`   // 工作id，自增主键
@@ -94,6 +119,7 @@ type TbLongWork struct {
 	DailyTotalLimit int                `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
 	DailyUidLimit   int                `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	DetailUrl       string             `json:"detail_url"`        // 当前工作的任务详情链接地址
+	NeedAccess      *NeedAccess        `json:"need_access"`       // 需要的权限 如 ["github"]
 	Description     string             `json:"description"`       // 工作说明（Markdown格式）
 	Status          int                `json:"status"`            // 工作状态: 0等待开始 1进行中 2工作已结束 3已打款并封存 4删除
 	CreatedAt       time.Time          `json:"created_at"`
@@ -127,8 +153,9 @@ func (m *tbLongWorkModel) CreateTable() error {
 		need_trial INTEGER NOT NULL DEFAULT 0,
 		daily_total_limit INTEGER NOT NULL DEFAULT 0,
 		daily_uid_limit INTEGER NOT NULL DEFAULT 0,
-		detail_url TEXT NOT NULL DEFAULT '',
-		description TEXT NOT NULL DEFAULT '',
+		detail_url TEXT,
+		need_access TEXT,
+		description TEXT,
 		status INTEGER NOT NULL DEFAULT 0,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
