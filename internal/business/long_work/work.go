@@ -14,18 +14,17 @@ type workBusiness struct{}
 var WorkBusiness = &workBusiness{}
 
 // 获取工作列表
-func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkModel.TbLongWork, error) {
+func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret []*longWorkModel.TbLongWork, err error) {
 	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
 	if workUser == nil {
 		return nil, fmt.Errorf("用户不存在")
 	}
-
 	// 校验用户状态是否正常
 	if workUser.Status == longWorkModel.UserStatusBanned {
 		return nil, fmt.Errorf("用户已被禁用")
-	}
-	if err != nil {
-		return nil, err
 	}
 
 	// 如果用户前置配置未完成, 则不返回工作列表
@@ -38,7 +37,19 @@ func (w *workBusiness) GetWorkList(ctx context.Context, uid int64) ([]*longWorkM
 		return nil, nil
 	}
 
-	return longWorkModel.TbLongWorkModel.List(ctx)
+	ret, err = longWorkModel.TbLongWorkModel.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, work := range ret {
+		if workUser.Uid == workUser.TokenUid {
+			work.BasePrice = work.RealPrice
+		} else {
+			work.RealPrice = work.BasePrice
+		}
+	}
+
+	return ret, nil
 }
 
 // 新建/更新工作
@@ -106,6 +117,18 @@ func (w *workBusiness) GetWorkListByPage(ctx context.Context, page, limit int) (
 
 // 获取工作详情
 func (w *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int64) (*longWorkCs.WorkDetailResponse, error) {
+	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	if workUser == nil {
+		return nil, fmt.Errorf("用户不存在")
+	}
+	// 校验用户状态是否正常
+	if workUser.Status == longWorkModel.UserStatusBanned {
+		return nil, fmt.Errorf("用户已被禁用")
+	}
+
 	if workID <= 0 {
 		return nil, fmt.Errorf("工作ID不能为空")
 	}
@@ -113,6 +136,14 @@ func (w *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	if err != nil {
 		return nil, err
 	}
+	if work != nil {
+		if workUser.Uid == workUser.TokenUid {
+			work.BasePrice = work.RealPrice
+		} else {
+			work.RealPrice = work.BasePrice
+		}
+	}
+
 	return &longWorkCs.WorkDetailResponse{
 		Work: work,
 	}, nil
