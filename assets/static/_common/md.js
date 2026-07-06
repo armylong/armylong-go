@@ -62,7 +62,9 @@ function measureNaturalWidth(html) {
   document.body.appendChild(probe);
   // .md-render 里 pre 是 pre-wrap,测量时强制 pre 不换行才能拿到真实最宽
   probe.querySelectorAll('pre').forEach(el => { el.style.whiteSpace = 'pre'; });
-  const w = probe.scrollWidth;
+  // 用 getBoundingClientRect 拿小数宽度,避免 scrollWidth 取整后差零点几像素,
+  // 导致最宽行被 overflow-wrap:break-word 挤掉一个字
+  const w = probe.getBoundingClientRect().width;
   document.body.removeChild(probe);
   return w;
 }
@@ -77,12 +79,13 @@ export async function renderMarkdown(container, text) {
   injectStyle();
   const html = marked.parse(text || '');
   const cap = container.offsetWidth;            // 调用方设的上限
-  const natural = measureNaturalWidth(html);    // 文档内容自然最宽(含 pre padding)
+  const natural = measureNaturalWidth(html);    // 文档内容自然最宽(含 pre padding,带小数)
   // 容器的 padding/border 占的宽度要补上,否则内容区 < natural 会被挤换行
   const cs = getComputedStyle(container);
   const padH = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
   const borderH = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
-  const need = natural + padH + borderH;
+  // Math.ceil 进位:防止亚像素溢出触发 overflow-wrap 折掉最后一个字
+  const need = Math.ceil(natural) + padH + borderH;
   const max = cap > 0 ? cap : need;
   let final = Math.min(max, need);
   container.classList.add(MD_CLASS);
