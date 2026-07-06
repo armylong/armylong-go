@@ -61,14 +61,11 @@ class StatusCards {
   }
 
   _createContainer() {
-    this.statusBarEl = document.createElement('div');
-    this.statusBarEl.className = 'status-bar';
-    this.statusBarEl.id = 'statusBar';
-
-    const main = document.querySelector('.admin-main') || document.querySelector('main');
-    if (main) {
-      main.prepend(this.statusBarEl);
-    }
+    // mountTo 必填：直接使用调用方传入的容器元素，不再创建中间层、不查找 main
+    const container = this.config.mountTo;
+    if (!container) return;
+    this.statusBarEl = container;
+    container.classList.add('status-bar');
   }
 
   // ========== 账号卡片 ==========

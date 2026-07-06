@@ -1,11 +1,16 @@
 /* ========== 状态栏 ========== */
 
+/* 基础布局：组件自动给 mountTo 容器加，只负责横向等分布局，不留 padding */
 .status-bar {
+  display: flex;
+  gap: 12px;
+}
+
+/* 顶部吸附修饰：调用方按需给容器加，恢复原 sticky 顶部效果 */
+.status-bar-top {
   position: sticky;
   top: 0;
   z-index: 100;
-  display: flex;
-  gap: 12px;
   padding: 12px 20px;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
