@@ -13,7 +13,7 @@ type workBusiness struct{}
 var WorkBusiness = &workBusiness{}
 
 // 生成任务id
-func (w *workBusiness) GenerateTaskId(ctx context.Context) string {
+func (b *workBusiness) GenerateTaskId(ctx context.Context) string {
 
 	// task_月日_时分秒(前导零)
 	taskId := fmt.Sprintf("task_%s_%s", time.Now().Format("0102"), time.Now().Format("150405"))
@@ -23,9 +23,9 @@ func (w *workBusiness) GenerateTaskId(ctx context.Context) string {
 }
 
 // 新建任务目录
-func (w *workBusiness) CreateTaskDir(ctx context.Context, workDir string) (string, error) {
+func (b *workBusiness) CreateTaskDir(ctx context.Context, workDir string) (string, error) {
 
-	taskId := w.GenerateTaskId(ctx)
+	taskId := b.GenerateTaskId(ctx)
 	taskDir := filepath.Join(workDir, taskId)
 
 	// 新建目录

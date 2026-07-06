@@ -45,9 +45,11 @@ const (
 	BonusTypeLumpSum = 1 // 一次性奖励（达标后奖励X元）
 )
 
-// 任务状态
+// 任务状态 0用户提交 1系统提交 2审核通过 3审核驳回 4废弃
 const (
-	TaskStatusAudited   = 0 // 已审核
-	TaskStatusRework    = 1 // 返修
-	TaskStatusCompleted = 2 // 完结
+	TaskStatusUserSubmit   = 0 // 用户提交
+	TaskStatusSystemSubmit = 1 // 系统提交
+	TaskStatusPassed       = 2 // 审核通过
+	TaskStatusRejected     = 3 // 审核驳回
+	TaskStatusAbandoned    = 4 // 废弃
 )

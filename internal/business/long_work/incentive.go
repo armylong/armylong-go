@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	lwModel "github.com/armylong/armylong-go/internal/model/long_work"
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
 // 任务结算金额计算
@@ -17,9 +17,9 @@ var IncentiveBusiness = &incentiveBusiness{}
 
 // 任务激励结果
 type TaskIncentive struct {
-	BasePrice   int                     // 基础金额*100
-	BonusPrice  int                     // 激励金额*100
-	HitPolicies []lwModel.IncentiveItem // 命中的策略
+	BasePrice   int64                         // 基础金额*100
+	BonusPrice  int64                         // 激励金额*100
+	HitPolicies []longWorkModel.IncentiveItem // 命中的策略
 }
 
 // 任务结算金额计算 外层：查model + 调内层计算
@@ -29,7 +29,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 	}
 
 	// 1. 批量查任务详情
-	tasks, err := lwModel.TbLongWorkUserTaskModel.ListByTaskIds(ctx, taskIds)
+	tasks, err := longWorkModel.TbLongWorkTaskModel.ListByTaskIds(ctx, taskIds)
 	if err != nil {
 		return nil, fmt.Errorf("查询任务详情失败: %w", err)
 	}
@@ -43,7 +43,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 		Uid    int64
 		WorkId int64
 	}
-	groupTasks := make(map[groupKey][]*lwModel.TbLongWorkUserTask)
+	groupTasks := make(map[groupKey][]*longWorkModel.TbLongWorkTask)
 	for _, t := range tasks {
 		key := groupKey{Uid: t.Uid, WorkId: t.WorkId}
 		groupTasks[key] = append(groupTasks[key], t)
@@ -58,11 +58,11 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 	for id := range workIdSet {
 		workIds = append(workIds, id)
 	}
-	works, err := lwModel.TbLongWorkModel.ListByWorkIds(ctx, workIds)
+	works, err := longWorkModel.TbLongWorkModel.ListByWorkIds(ctx, workIds)
 	if err != nil {
 		return nil, fmt.Errorf("查询工作配置失败: %w", err)
 	}
-	workConfigs := make(map[int64]*lwModel.TbLongWork)
+	workConfigs := make(map[int64]*longWorkModel.TbLongWork)
 	for _, w := range works {
 		workConfigs[w.WorkId] = w
 	}
@@ -81,7 +81,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 		wg.Add(1)
 		go func(k groupKey) {
 			defer wg.Done()
-			dailyCounts, err := lwModel.TbLongWorkUserTaskModel.CountDailyByUidAndWorkId(ctx, k.Uid, k.WorkId)
+			dailyCounts, err := longWorkModel.TbLongWorkTaskModel.CountDailyByUidAndWorkId(ctx, k.Uid, k.WorkId)
 			if err != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -90,7 +90,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 				mu.Unlock()
 				return
 			}
-			totalCount, err := lwModel.TbLongWorkUserTaskModel.CountByUidAndWorkId(ctx, k.Uid, k.WorkId)
+			totalCount, err := longWorkModel.TbLongWorkTaskModel.CountByUidAndWorkId(ctx, k.Uid, k.WorkId)
 			if err != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -148,8 +148,8 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 // 返回 map[任务id]激励结果，task_id=0 为一次性奖励
 func (b *incentiveBusiness) calculateIncentive(
 	ctx context.Context,
-	policy lwModel.IncentivePolicy,
-	basePrice int,
+	policy longWorkModel.IncentivePolicy,
+	basePrice int64,
 	dailyCounts map[string]int,
 	totalCount int64,
 	taskDates map[int64]string,
@@ -157,21 +157,21 @@ func (b *incentiveBusiness) calculateIncentive(
 	result := make(map[int64]*TaskIncentive)
 
 	// 按group分组
-	groups := make(map[int][]lwModel.IncentiveItem)
+	groups := make(map[int][]longWorkModel.IncentiveItem)
 	for _, item := range policy {
 		groups[item.Group] = append(groups[item.Group], item)
 	}
 
 	// 每个日期命中的激励
 	type dateHit struct {
-		bonusPrice  int
-		hitPolicies []lwModel.IncentiveItem
+		bonusPrice  int64
+		hitPolicies []longWorkModel.IncentiveItem
 	}
 	dateHits := make(map[string]*dateHit)
 
 	// 一次性奖励
-	var lumpSumBonus int
-	var lumpSumPolicies []lwModel.IncentiveItem
+	var lumpSumBonus int64
+	var lumpSumPolicies []longWorkModel.IncentiveItem
 
 	now := time.Now().Format("2006-01-02")
 
@@ -183,7 +183,7 @@ func (b *incentiveBusiness) calculateIncentive(
 
 		// 收集每个日期命中的最高档 + 一次性奖励
 		dateMatched := make(map[string]int) // date -> 命中的index
-		var lumpSumMatched *lwModel.IncentiveItem
+		var lumpSumMatched *longWorkModel.IncentiveItem
 
 		for idx, item := range items {
 			// 日期过滤
@@ -197,13 +197,13 @@ func (b *incentiveBusiness) calculateIncentive(
 			if item.CycleDays == 0 {
 				// 按总量计算
 				if totalCount >= int64(item.Count) {
-					if item.BonusType == lwModel.BonusTypeLumpSum {
+					if item.BonusType == longWorkModel.BonusTypeLumpSum {
 						if lumpSumMatched == nil {
 							lumpSumMatched = &items[idx]
 						}
 					}
 					// 每条加成按总量命中的，应用到所有日期
-					if item.BonusType == lwModel.BonusTypePerItem {
+					if item.BonusType == longWorkModel.BonusTypePerItem {
 						for date := range dailyCounts {
 							if _, ok := dateMatched[date]; !ok {
 								dateMatched[date] = idx
@@ -240,7 +240,7 @@ func (b *incentiveBusiness) calculateIncentive(
 			} else {
 				dateHits[date] = &dateHit{
 					bonusPrice:  item.Bonus,
-					hitPolicies: []lwModel.IncentiveItem{item},
+					hitPolicies: []longWorkModel.IncentiveItem{item},
 				}
 			}
 		}
@@ -254,8 +254,8 @@ func (b *incentiveBusiness) calculateIncentive(
 
 	// 按任务日期分配激励
 	for taskId, date := range taskDates {
-		bonusPrice := 0
-		var hitPolicies []lwModel.IncentiveItem
+		var bonusPrice int64 = 0
+		var hitPolicies []longWorkModel.IncentiveItem
 		if dh, ok := dateHits[date]; ok {
 			bonusPrice = dh.bonusPrice
 			hitPolicies = dh.hitPolicies

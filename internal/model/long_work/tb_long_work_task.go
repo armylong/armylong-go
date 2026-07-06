@@ -34,43 +34,43 @@ func (d *TaskData) Scan(value interface{}) error {
 }
 
 // 用户工作任务
-type TbLongWorkUserTask struct {
-	TaskId           int64      `json:"task_id" db:"pk"`   // 任务id，自增主键
-	Uid              int64      `json:"uid"`               // 用户uid
-	WorkId           int64      `json:"work_id"`           // 工作id
-	FeishuRecordId   string     `json:"feishu_record_id"`  // 飞书记录id，非空=已提交飞书
-	DataHash         string     `json:"data_hash"`         // 任务数据MD5，防重复提交
-	Data             *TaskData  `json:"data"`              // 任务数据
-	SettlementAmount string     `json:"settlement_amount"` // 结算金额
-	Status           int        `json:"status"`            // 任务状态: 0已审核 1返修 2完结
-	SubmittedAt      *time.Time `json:"submitted_at"`      // 提交时间
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at"`
+type TbLongWorkTask struct {
+	TaskId         int64      `json:"task_id" db:"pk"`  // 任务id，自增主键
+	Uid            int64      `json:"uid"`              // 用户uid
+	WorkId         int64      `json:"work_id"`          // 工作id
+	FeishuRecordId string     `json:"feishu_record_id"` // 飞书记录id，非空=已提交飞书
+	DataHash       string     `json:"data_hash"`        // 任务数据MD5，防重复提交
+	Data           *TaskData  `json:"data"`             // 任务数据
+	RejectCount    int        `json:"reject_count"`     // 驳回次数
+	Status         int        `json:"status"`           // 任务状态: 0用户提交 1系统提交 2审核通过 3审核驳回 4废弃
+	SubmittedAt    *time.Time `json:"submitted_at"`     // 提交时间
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
-type tbLongWorkUserTaskModel struct{}
+type tbLongWorkTaskModel struct{}
 
-var TbLongWorkUserTaskModel = &tbLongWorkUserTaskModel{}
+var TbLongWorkTaskModel = &tbLongWorkTaskModel{}
 
 func init() {
-	_ = TbLongWorkUserTaskModel.CreateTable()
+	_ = TbLongWorkTaskModel.CreateTable()
 }
 
-func (m *tbLongWorkUserTaskModel) TableName() string {
-	return "tb_long_work_user_task"
+func (m *tbLongWorkTaskModel) TableName() string {
+	return "tb_long_work_task"
 }
 
 // 建表
-func (m *tbLongWorkUserTaskModel) CreateTable() error {
+func (m *tbLongWorkTaskModel) CreateTable() error {
 	sql := `
-	CREATE TABLE IF NOT EXISTS tb_long_work_user_task (
+	CREATE TABLE IF NOT EXISTS tb_long_work_task (
 		task_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		work_id INTEGER NOT NULL,
 		feishu_record_id TEXT NOT NULL DEFAULT '',
 		data_hash TEXT NOT NULL DEFAULT '',
 		data TEXT,
-		settlement_amount TEXT NOT NULL DEFAULT '0.00',
+		reject_count INTEGER NOT NULL DEFAULT 0,
 		status INTEGER NOT NULL DEFAULT 0,
 		submitted_at DATETIME,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -81,17 +81,17 @@ func (m *tbLongWorkUserTaskModel) CreateTable() error {
 	if err != nil {
 		return err
 	}
-	return sqlite.DB.AutoMigrate(m.TableName(), &TbLongWorkUserTask{})
+	return sqlite.DB.AutoMigrate(m.TableName(), &TbLongWorkTask{})
 }
 
 // 新增
-func (m *tbLongWorkUserTaskModel) Create(ctx context.Context, task *TbLongWorkUserTask) (int64, error) {
+func (m *tbLongWorkTaskModel) Create(ctx context.Context, task *TbLongWorkTask) (int64, error) {
 	return sqlite.DB.Insert(m.TableName(), task)
 }
 
 // 按taskId查询
-func (m *tbLongWorkUserTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*TbLongWorkUserTask, error) {
-	var task TbLongWorkUserTask
+func (m *tbLongWorkTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*TbLongWorkTask, error) {
+	var task TbLongWorkTask
 	task.TaskId = taskId
 	err := sqlite.DB.GetByPkId(m.TableName(), &task)
 	if err != nil {
@@ -101,28 +101,28 @@ func (m *tbLongWorkUserTaskModel) GetByTaskId(ctx context.Context, taskId int64)
 }
 
 // 更新
-func (m *tbLongWorkUserTaskModel) Update(ctx context.Context, task *TbLongWorkUserTask) error {
+func (m *tbLongWorkTaskModel) Update(ctx context.Context, task *TbLongWorkTask) error {
 	task.UpdatedAt = time.Now()
 	return sqlite.DB.UpdateByPkId(m.TableName(), task)
 }
 
 // 按uid和workId查询任务列表
-func (m *tbLongWorkUserTaskModel) ListByUidAndWorkId(ctx context.Context, uid, workId int64) ([]*TbLongWorkUserTask, error) {
-	var tasks []*TbLongWorkUserTask
+func (m *tbLongWorkTaskModel) ListByUidAndWorkId(ctx context.Context, uid, workId int64) ([]*TbLongWorkTask, error) {
+	var tasks []*TbLongWorkTask
 	err := sqlite.DB.Find(m.TableName(), &tasks, "uid = ? AND work_id = ? ORDER BY task_id DESC", uid, workId)
 	return tasks, err
 }
 
 // 按workId查询任务列表
-func (m *tbLongWorkUserTaskModel) ListByWorkId(ctx context.Context, workId int64) ([]*TbLongWorkUserTask, error) {
-	var tasks []*TbLongWorkUserTask
+func (m *tbLongWorkTaskModel) ListByWorkId(ctx context.Context, workId int64) ([]*TbLongWorkTask, error) {
+	var tasks []*TbLongWorkTask
 	err := sqlite.DB.Find(m.TableName(), &tasks, "work_id = ? ORDER BY task_id DESC", workId)
 	return tasks, err
 }
 
 // 按dataHash查询（防重复提交）
-func (m *tbLongWorkUserTaskModel) GetByDataHash(ctx context.Context, uid, workId int64, dataHash string) (*TbLongWorkUserTask, error) {
-	var task TbLongWorkUserTask
+func (m *tbLongWorkTaskModel) GetByDataHash(ctx context.Context, uid, workId int64, dataHash string) (*TbLongWorkTask, error) {
+	var task TbLongWorkTask
 	err := sqlite.DB.FindOne(m.TableName(), &task, "uid = ? AND work_id = ? AND data_hash = ?", uid, workId, dataHash)
 	if err != nil {
 		return nil, err
@@ -131,19 +131,19 @@ func (m *tbLongWorkUserTaskModel) GetByDataHash(ctx context.Context, uid, workId
 }
 
 // 按uid查询今日提交数量
-func (m *tbLongWorkUserTaskModel) CountTodayByUid(ctx context.Context, uid int64, workId int64) (int64, error) {
+func (m *tbLongWorkTaskModel) CountTodayByUid(ctx context.Context, uid int64, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "uid = ? AND work_id = ? AND date(created_at) = date('now')", uid, workId)
 }
 
 // 按workId查询今日总提交数量
-func (m *tbLongWorkUserTaskModel) CountTodayByWorkId(ctx context.Context, workId int64) (int64, error) {
+func (m *tbLongWorkTaskModel) CountTodayByWorkId(ctx context.Context, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "work_id = ? AND date(created_at) = date('now')", workId)
 }
 
 // 按uid和workId查询每日完成数（按日期分组）
-func (m *tbLongWorkUserTaskModel) CountDailyByUidAndWorkId(ctx context.Context, uid, workId int64) (map[string]int, error) {
+func (m *tbLongWorkTaskModel) CountDailyByUidAndWorkId(ctx context.Context, uid, workId int64) (map[string]int, error) {
 	rows, err := sqlite.DB.DB().Query(
-		"SELECT date(created_at) as day, COUNT(*) as count FROM tb_long_work_user_task WHERE uid = ? AND work_id = ? GROUP BY date(created_at)",
+		"SELECT date(created_at) as day, COUNT(*) as count FROM tb_long_work_task WHERE uid = ? AND work_id = ? GROUP BY date(created_at)",
 		uid, workId,
 	)
 	if err != nil {
@@ -164,12 +164,12 @@ func (m *tbLongWorkUserTaskModel) CountDailyByUidAndWorkId(ctx context.Context, 
 }
 
 // 按uid和workId查询总完成数
-func (m *tbLongWorkUserTaskModel) CountByUidAndWorkId(ctx context.Context, uid, workId int64) (int64, error) {
+func (m *tbLongWorkTaskModel) CountByUidAndWorkId(ctx context.Context, uid, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "uid = ? AND work_id = ?", uid, workId)
 }
 
 // 按任务id列表批量查询
-func (m *tbLongWorkUserTaskModel) ListByTaskIds(ctx context.Context, taskIds []int64) ([]*TbLongWorkUserTask, error) {
+func (m *tbLongWorkTaskModel) ListByTaskIds(ctx context.Context, taskIds []int64) ([]*TbLongWorkTask, error) {
 	if len(taskIds) == 0 {
 		return nil, nil
 	}
@@ -177,7 +177,7 @@ func (m *tbLongWorkUserTaskModel) ListByTaskIds(ctx context.Context, taskIds []i
 	for i, id := range taskIds {
 		pkIds[i] = id
 	}
-	var tasks []*TbLongWorkUserTask
+	var tasks []*TbLongWorkTask
 	if err := sqlite.DB.GetByPkIds(m.TableName(), &tasks, pkIds); err != nil {
 		return nil, err
 	}
