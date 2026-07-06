@@ -30,7 +30,7 @@
 .info-collapse:hover { color: var(--primary-color); }
 
 .work-name {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   font-size: 20px;
@@ -56,16 +56,17 @@
 
 .desc-btn {
   flex: 0 0 auto;
-  background: none;
-  border: 1px solid var(--border-color);
+  background: var(--primary-color);
+  border: 1px solid var(--primary-color);
   border-radius: var(--radius-sm);
-  padding: 4px 10px;
+  padding: 5px 12px;
   font-size: 13px;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: #fff;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
-.desc-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.desc-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 
 .info-body { padding: 12px; }
 .info-area.collapsed .info-body { display: none; }
@@ -109,7 +110,7 @@
   .card-grid { grid-template-columns: 1fr; }
 }
 
-/* ========== 工作说明抽屉 ========== */
+/* ========== 工作手册抽屉 ========== */
 .drawer-overlay {
   position: fixed;
   inset: 0;

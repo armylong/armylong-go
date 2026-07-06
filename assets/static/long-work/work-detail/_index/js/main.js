@@ -25,7 +25,7 @@ infoCollapse.addEventListener('click', () => {
   localStorage.setItem(COLLAPSE_KEY, infoArea.classList.contains('collapsed') ? '1' : '0');
 });
 
-// ========== 工作说明 抽屉 ==========
+// ========== 工作手册 抽屉 ==========
 const descDrawer = document.getElementById('descDrawer');
 const drawerOverlay = document.getElementById('drawerOverlay');
 const drawerBody = document.getElementById('drawerBody');
