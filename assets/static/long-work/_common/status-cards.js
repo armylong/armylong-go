@@ -11,6 +11,8 @@ const AUTH_CARDS = {
     icon: '🔗',
     label: 'CLI 连接',
     okDesc: '已连接',
+    okBtn: '前往测试',
+    okLink: '/static/long-cli/',
     warnDesc: '未连接',
     warnBtn: '前往配置',
     warnLink: '/static/long-cli/',
@@ -19,6 +21,8 @@ const AUTH_CARDS = {
     icon: '📘',
     label: '飞书授权',
     okDesc: '已授权',
+    okBtn: '前往管理',
+    okLink: '/static/feishu-bitable/',
     warnDesc: '未完成授权',
     warnBtn: '前往授权',
     warnLink: '/static/feishu-bitable/',
@@ -27,6 +31,8 @@ const AUTH_CARDS = {
     icon: '🐙',
     label: 'GitHub 授权',
     okDesc: '已授权',
+    okBtn: '前往管理',
+    okLink: '/static/github/',
     warnDesc: '未完成授权',
     warnBtn: '前往授权',
     warnLink: '/static/github/',
@@ -141,7 +147,9 @@ class StatusCards {
   _updateCLICard(status) {
     const card = AUTH_CARDS.cli;
     if (status === CLI_STATUS.ONLINE) {
-      this._renderCard('cli', 'ok', card.label, card.okDesc);
+      this._renderCard('cli', 'ok', card.label, card.okDesc, card.okBtn, () => {
+        window.open(card.okLink, '_blank');
+      });
     } else if (status === CLI_STATUS.UPDATING) {
       this._renderCard('cli', 'warn', card.label, '更新中');
     } else {
@@ -159,7 +167,9 @@ class StatusCards {
       const data = result.data || result;
 
       if (data.feishu_configured === 1) {
-        this._renderCard('feishu', 'ok', AUTH_CARDS.feishu.label, AUTH_CARDS.feishu.okDesc);
+        this._renderCard('feishu', 'ok', AUTH_CARDS.feishu.label, AUTH_CARDS.feishu.okDesc, AUTH_CARDS.feishu.okBtn, () => {
+          window.open(AUTH_CARDS.feishu.okLink, '_blank');
+        });
       } else if (data.feishu_configured === 2) {
         this._renderCard('feishu', 'warn', AUTH_CARDS.feishu.label, AUTH_CARDS.feishu.warnDesc, AUTH_CARDS.feishu.warnBtn, () => {
           window.open(AUTH_CARDS.feishu.warnLink, '_blank');
@@ -167,7 +177,9 @@ class StatusCards {
       }
 
       if (data.github_configured === 1) {
-        this._renderCard('github', 'ok', AUTH_CARDS.github.label, AUTH_CARDS.github.okDesc);
+        this._renderCard('github', 'ok', AUTH_CARDS.github.label, AUTH_CARDS.github.okDesc, AUTH_CARDS.github.okBtn, () => {
+          window.open(AUTH_CARDS.github.okLink, '_blank');
+        });
       } else if (data.github_configured === 2) {
         this._renderCard('github', 'warn', AUTH_CARDS.github.label, AUTH_CARDS.github.warnDesc, AUTH_CARDS.github.warnBtn, () => {
           window.open(AUTH_CARDS.github.warnLink, '_blank');
