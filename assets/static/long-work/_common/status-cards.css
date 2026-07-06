@@ -18,17 +18,17 @@
   z-index: 100;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
+  container-type: size; /* 开启容器查询，下面的 cqh 才能基于本卡片高度生效 */
 }
 
 /* 单张卡片 */
 .status-card {
   flex: 1; /* 等分宽度 */
   height: 100%; /* 卡片高度 = 容器高度（跟随容器） */
-  container-type: size; /* 开启容器查询，下面的 cqh 才能基于本卡片高度生效 */
   display: flex;
   align-items: center;
-  gap: 10px; /* icon↔body↔按钮 的统一间距（固定，不随高度缩放） */
-  padding: 1cqh 1cqh; /* 上下/左右留白，跟容器高度缩放 */
+  gap: 25cqh; /* icon↔body↔按钮 的统一间距（固定，不随高度缩放） */
+  padding: 5cqh 15cqh; /* 上下/左右留白，跟容器高度缩放 */
   border-radius: var(--radius-md);
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
@@ -53,7 +53,7 @@
 
 /* icon 图标 */
 .status-card-icon {
-  font-size: 60cqh;  /* icon 大小 */
+  font-size: 40cqh;  /* icon 大小 */
   flex-shrink: 0;
 }
 
@@ -65,14 +65,14 @@
 
 /* 标题 */
 .status-card-title {
-  font-size: 50cqh;  /* 标题字号 */
+  font-size: 30cqh;  /* 标题字号 */
   font-weight: 600;
   color: var(--text-primary);
 }
 
 /* 描述 */
 .status-card-desc {
-  font-size: 45cqh;  /* 描述字号 */
+  font-size: 25cqh;  /* 描述字号 */
   color: var(--text-secondary);
   margin-top: 2px;
   white-space: nowrap;
@@ -83,8 +83,8 @@
 /* 操作按钮 */
 .status-card-btn {
   flex-shrink: 0;
-  padding: 7cqh 21cqh;  /* 按钮内边距 */
-  font-size: 50cqh;  /* 按钮字号 */
+  padding: 3cqh 10cqh;  /* 按钮内边距 */
+  font-size: 30cqh;  /* 按钮字号 */
   border: none;
   border-radius: var(--radius-sm);
   background: var(--primary-color);
