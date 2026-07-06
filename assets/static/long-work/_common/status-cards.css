@@ -2,6 +2,7 @@
 
 /* 基础布局：组件自动给 mountTo 容器加，只负责横向等分布局，不留 padding */
 .status-bar {
+  --card-height: 56px;
   display: flex;
   gap: 12px;
 }
@@ -11,17 +12,19 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  padding: 12px 20px;
+  padding: calc(var(--card-height) * 3 / 14) calc(var(--card-height) * 5 / 14);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
 }
 
 .status-card {
   flex: 1;
+  height: var(--card-height);
+  container-type: size;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: clamp(6px, 18cqh, 14px) clamp(8px, 25cqh, 20px);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
@@ -42,7 +45,7 @@
 }
 
 .status-card-icon {
-  font-size: 18px;
+  font-size: clamp(14px, 32cqh, 22px);
   flex-shrink: 0;
 }
 
@@ -52,13 +55,13 @@
 }
 
 .status-card-title {
-  font-size: 13px;
+  font-size: clamp(11px, 23cqh, 16px);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .status-card-desc {
-  font-size: 12px;
+  font-size: clamp(10px, 21cqh, 14px);
   color: var(--text-secondary);
   margin-top: 2px;
   white-space: nowrap;
@@ -68,8 +71,8 @@
 
 .status-card-btn {
   flex-shrink: 0;
-  padding: 4px 12px;
-  font-size: 12px;
+  padding: clamp(3px, 7cqh, 6px) clamp(8px, 21cqh, 18px);
+  font-size: clamp(10px, 21cqh, 14px);
   border: none;
   border-radius: var(--radius-sm);
   background: var(--primary-color);
