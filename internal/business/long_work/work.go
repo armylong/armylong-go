@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"time"
 
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
@@ -144,20 +143,7 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 	}
 
 	// 只返回生效的奖励政策
-	if work.IncentivePolicy != nil {
-		filtered := make(longWorkModel.IncentivePolicy, 0, len(*work.IncentivePolicy))
-		today := time.Now().Format("2006-01-02")
-		for _, item := range *work.IncentivePolicy {
-			if item.StartDate != "" && item.StartDate > today {
-				continue // 未生效
-			}
-			if item.EndDate != "" && item.EndDate < today {
-				continue // 已过期
-			}
-			filtered = append(filtered, item)
-		}
-		ret.IncentivePolicy = &filtered
-	}
+	ret.IncentivePolicy = IncentiveBusiness.FormatIncentiveResult(ctx, work.IncentivePolicy)
 
 	return ret, nil
 }

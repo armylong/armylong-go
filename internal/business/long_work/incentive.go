@@ -134,7 +134,7 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 		}
 
 		// 调内层纯计算
-		groupResult := b.calculateIncentive(ctx, *work.IncentivePolicy, work.BasePrice, data.dailyCounts, data.totalCount, taskDates)
+		groupResult := b.calculateIncentive(ctx, work.IncentivePolicy, work.BasePrice, data.dailyCounts, data.totalCount, taskDates)
 		for k, v := range groupResult {
 			result[k] = v
 		}
@@ -148,17 +148,29 @@ func (b *incentiveBusiness) CalculateTaskIncentives(ctx context.Context, taskIds
 // 返回 map[任务id]激励结果，task_id=0 为一次性奖励
 func (b *incentiveBusiness) calculateIncentive(
 	ctx context.Context,
-	policy longWorkModel.IncentivePolicy,
+	policy *longWorkModel.IncentivePolicy,
 	basePrice int64,
 	dailyCounts map[string]int,
 	totalCount int64,
 	taskDates map[int64]string,
 ) map[int64]*TaskIncentive {
 	result := make(map[int64]*TaskIncentive)
+	for taskId, _ := range taskDates {
+		result[taskId] = &TaskIncentive{
+			BasePrice:  basePrice,
+			BonusPrice: 0,
+		}
+	}
+
+	// 格式化激励结果：只返回生效的奖励政策
+	policy = b.FormatIncentiveResult(ctx, policy)
+	if policy == nil || len(*policy) == 0 {
+		return result
+	}
 
 	// 按group分组
 	groups := make(map[int][]longWorkModel.IncentiveItem)
-	for _, item := range policy {
+	for _, item := range *policy {
 		groups[item.Group] = append(groups[item.Group], item)
 	}
 
@@ -277,4 +289,27 @@ func (b *incentiveBusiness) calculateIncentive(
 	}
 
 	return result
+}
+
+// 格式化激励结果：只返回生效的奖励政策
+func (b *incentiveBusiness) FormatIncentiveResult(ctx context.Context, incentivePolicy *longWorkModel.IncentivePolicy) *longWorkModel.IncentivePolicy {
+	if incentivePolicy == nil {
+		return nil
+	}
+	// 只返回生效的奖励政策
+	filtered := make(longWorkModel.IncentivePolicy, 0, len(*incentivePolicy))
+	today := time.Now().Format("2006-01-02")
+	for _, item := range *incentivePolicy {
+		if item.StartDate != "" && item.StartDate > today {
+			continue // 未生效
+		}
+		if item.EndDate != "" && item.EndDate < today {
+			continue // 已过期
+		}
+		filtered = append(filtered, item)
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
+	return &filtered
 }
