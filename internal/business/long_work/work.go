@@ -17,7 +17,7 @@ var WorkBusiness = &workBusiness{}
 // 获取工作列表
 func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret *longWorkCs.WorkListResponse, err error) {
 	ret = &longWorkCs.WorkListResponse{}
-	ret.List = make([]*longWorkCs.TbLongWork, 0)
+	ret.List = make([]*longWorkCs.WorkDetail, 0)
 
 	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
 	if err != nil {
@@ -101,18 +101,18 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	}
 
 	// 校验工作表格id是否为空
-	tbLongWork, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
+	workDetail, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
 	if err != nil {
 		return nil, err
 	}
 
 	return &longWorkCs.WorkDetailResponse{
-		Work: tbLongWork,
+		WorkDetail: workDetail,
 	}, nil
 }
 
 // 组装工作视图
-func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.TbLongWork, workUser *longWorkModel.TbLongWorkUser) (ret *longWorkCs.TbLongWork, err error) {
+func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.TbLongWork, workUser *longWorkModel.TbLongWorkUser) (ret *longWorkCs.WorkDetail, err error) {
 
 	if work == nil {
 		return nil, fmt.Errorf("工作数据不能为空")
@@ -124,7 +124,7 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 		return nil, fmt.Errorf("用户不存在")
 	}
 
-	ret = &longWorkCs.TbLongWork{
+	ret = &longWorkCs.WorkDetail{
 		WorkId:          work.WorkId,
 		Name:            work.Name,
 		IncentivePolicy: work.IncentivePolicy,
@@ -132,6 +132,7 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 		DailyTotalLimit: work.DailyTotalLimit,
 		DailyUidLimit:   work.DailyUidLimit,
 		Description:     work.Description,
+		Status:          work.Status,
 		// BasePrice:       workDetailData.Work.BasePrice,
 	}
 

@@ -2,7 +2,7 @@ package long_work
 
 // 工作列表-响应
 type WorkListResponse struct {
-	List []*TbLongWork `json:"list"` // 工作列表
+	List []*WorkDetail `json:"list"` // 工作列表
 }
 
 // 检查封禁状态-请求

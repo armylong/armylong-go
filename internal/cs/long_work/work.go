@@ -29,11 +29,11 @@ type WorkDetailRequest struct {
 
 // 工作详情-响应
 type WorkDetailResponse struct {
-	Work        *TbLongWork       `json:"work" form:"work"` // 工作本体（定价卡用，价格脱敏）
-	Progress    *ProgressData     `json:"progress"`         // 进度卡
-	TaskStats   *TaskStatsData    `json:"task_stats"`       // 工作数据卡
-	Settlement  *SettlementData   `json:"settlement"`       // 结算卡（nil=不渲染）
-	Leaderboard []LeaderboardItem `json:"leaderboard"`      // 排行榜（空=不渲染）
+	WorkDetail  *WorkDetail       `json:"work_detail" form:"work_detail"` // 工作本体（定价卡用，价格脱敏）
+	Progress    *ProgressData     `json:"progress"`                       // 进度卡
+	TaskStats   *TaskStatsData    `json:"task_stats"`                     // 工作数据卡
+	Settlement  *SettlementData   `json:"settlement"`                     // 结算卡（nil=不渲染）
+	Leaderboard []LeaderboardItem `json:"leaderboard"`                    // 排行榜（空=不渲染）
 }
 
 type WorkDetailData struct {
@@ -42,7 +42,7 @@ type WorkDetailData struct {
 }
 
 // 工作详情
-type TbLongWork struct {
+type WorkDetail struct {
 	WorkId          int64                          `json:"work_id" db:"pk"`   // 工作id，自增主键
 	Name            string                         `json:"name"`              // 工作名称
 	BasePrice       int64                          `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
@@ -51,6 +51,7 @@ type TbLongWork struct {
 	DailyTotalLimit int                            `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
 	DailyUidLimit   int                            `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	Description     string                         `json:"description"`       // 工作说明（Markdown格式）
+	Status          int                            `json:"status"`            // 工作状态 0=待开始 1=进行中 2=已结束 3=已打款并封存 4=已删除
 }
 
 // 进度卡
