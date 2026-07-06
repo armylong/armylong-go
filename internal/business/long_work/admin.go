@@ -15,6 +15,56 @@ type adminBusiness struct{}
 
 var AdminBusiness = &adminBusiness{}
 
+// -------------------------------------------------------------------- 用户管理
+// 分页查询用户列表 - admin
+func (b *adminBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCs.WorkUserDetail, total int64, err error) {
+	offset := (page - 1) * limit
+	if offset < 0 {
+		offset = 0
+	}
+	if limit <= 0 {
+		limit = 10
+	}
+	limit = min(limit, 100)
+	workUsers, total, err := longWorkModel.TbLongWorkUserModel.FindPage(ctx, offset, limit, "", nil, "")
+	if err != nil {
+		return nil, 0, err
+	}
+	uids := make([]int64, 0, len(workUsers))
+	for _, user := range workUsers {
+		uids = append(uids, user.Uid)
+	}
+	users, err := userModel.TbUserModel.GetByUids(ctx, uids)
+	if err != nil {
+		return nil, 0, err
+	}
+	ret = []*longWorkCs.WorkUserDetail{}
+	for _, workUser := range workUsers {
+		workUserDetial := longWorkCs.WorkUserDetail{
+			WorkUser: workUser,
+		}
+		for _, user := range users {
+			if user.Uid == workUser.Uid {
+				workUserDetial.User = user
+			}
+		}
+		workUserDetial.Agent = websocketregistry.GetAgent(workUser.Uid)
+		ret = append(ret, &workUserDetial)
+	}
+
+	return ret, total, nil
+}
+
+// 封禁用户
+func (b *adminBusiness) Ban(ctx context.Context, uid int64) error {
+	return longWorkModel.TbLongWorkUserModel.Ban(ctx, uid)
+}
+
+// 解封用户
+func (b *adminBusiness) Unban(ctx context.Context, uid int64) error {
+	return longWorkModel.TbLongWorkUserModel.Unban(ctx, uid)
+}
+
 // -------------------------------------------------------------------- 工作管理
 
 // 新建/更新工作 - admin
@@ -80,54 +130,4 @@ func (b *adminBusiness) GetWorkListByPage(ctx context.Context, page, limit int) 
 	}
 	limit = min(limit, 100)
 	return longWorkModel.TbLongWorkModel.FindPage(ctx, offset, limit, "", nil, "")
-}
-
-// -------------------------------------------------------------------- 用户管理
-// 分页查询用户列表 - admin
-func (b *adminBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCs.WorkUserDetail, total int64, err error) {
-	offset := (page - 1) * limit
-	if offset < 0 {
-		offset = 0
-	}
-	if limit <= 0 {
-		limit = 10
-	}
-	limit = min(limit, 100)
-	workUsers, total, err := longWorkModel.TbLongWorkUserModel.FindPage(ctx, offset, limit, "", nil, "")
-	if err != nil {
-		return nil, 0, err
-	}
-	uids := make([]int64, 0, len(workUsers))
-	for _, user := range workUsers {
-		uids = append(uids, user.Uid)
-	}
-	users, err := userModel.TbUserModel.GetByUids(ctx, uids)
-	if err != nil {
-		return nil, 0, err
-	}
-	ret = []*longWorkCs.WorkUserDetail{}
-	for _, workUser := range workUsers {
-		workUserDetial := longWorkCs.WorkUserDetail{
-			WorkUser: workUser,
-		}
-		for _, user := range users {
-			if user.Uid == workUser.Uid {
-				workUserDetial.User = user
-			}
-		}
-		workUserDetial.Agent = websocketregistry.GetAgent(workUser.Uid)
-		ret = append(ret, &workUserDetial)
-	}
-
-	return ret, total, nil
-}
-
-// 封禁用户
-func (b *adminBusiness) Ban(ctx context.Context, uid int64) error {
-	return longWorkModel.TbLongWorkUserModel.Ban(ctx, uid)
-}
-
-// 解封用户
-func (b *adminBusiness) Unban(ctx context.Context, uid int64) error {
-	return longWorkModel.TbLongWorkUserModel.Unban(ctx, uid)
 }
