@@ -53,12 +53,15 @@ function injectStyle() {
   document.head.appendChild(style);
 }
 
-// 量文档自然最宽:隐藏容器 + nowrap,scrollWidth 即最宽处
+// 量文档自然最宽:隐藏 probe 套 .md-render(让 pre padding 等计入),max-content 不换行
 function measureNaturalWidth(html) {
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;width:max-content;pointer-events:none;';
+  probe.className = MD_CLASS;
+  probe.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:max-content;pointer-events:none;';
   probe.innerHTML = html;
   document.body.appendChild(probe);
+  // .md-render 里 pre 是 pre-wrap,测量时强制 pre 不换行才能拿到真实最宽
+  probe.querySelectorAll('pre').forEach(el => { el.style.whiteSpace = 'pre'; });
   const w = probe.scrollWidth;
   document.body.removeChild(probe);
   return w;
@@ -67,17 +70,31 @@ function measureNaturalWidth(html) {
 /**
  * 把 markdown 渲进 container。
  * container 需已有宽度(调用方设的最大可接受宽)。
- * 最终宽 = min(容器宽, 文档自然最宽),换行渲染。
+ * 最终宽 = min(容器宽, 文档自然最宽 + 容器 padding/border),换行渲染。
  */
 export async function renderMarkdown(container, text) {
   const marked = await ensureMarked();
   injectStyle();
   const html = marked.parse(text || '');
   const cap = container.offsetWidth;            // 调用方设的上限
-  const natural = measureNaturalWidth(html);    // 文档自然最宽
-  const final = cap > 0 ? Math.min(cap, natural) : natural;
+  const natural = measureNaturalWidth(html);    // 文档内容自然最宽(含 pre padding)
+  // 容器的 padding/border 占的宽度要补上,否则内容区 < natural 会被挤换行
+  const cs = getComputedStyle(container);
+  const padH = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const borderH = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+  const need = natural + padH + borderH;
+  const max = cap > 0 ? cap : need;
+  let final = Math.min(max, need);
   container.classList.add(MD_CLASS);
   container.style.width = final + 'px';
   container.innerHTML = html;
+  // 内容超高出现纵向滚动条时,滚动条占宽会再挤掉一点,补回去
+  if (container.scrollHeight > container.clientHeight) {
+    const sbW = container.offsetWidth - container.clientWidth - borderH;
+    if (sbW > 0) {
+      final = Math.min(max, final + sbW);
+      container.style.width = final + 'px';
+    }
+  }
   return container;
 }
