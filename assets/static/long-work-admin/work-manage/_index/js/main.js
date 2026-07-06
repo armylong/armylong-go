@@ -1,5 +1,6 @@
 import { Auth } from '/static/_common/auth.js';
 import { showToast } from '/static/_common/ui.js';
+import { renderMarkdown } from '/static/_common/md.js';
 import { sidebar } from '/static/long-work-admin/_index/js/sidebar.js';
 
 const API_BASE = '/long_work/admin';
@@ -21,17 +22,6 @@ let workList = [];
 async function api(action, params = {}) {
   return Auth.fetchApi(API_BASE, action, params);
 }
-
-function loadScript(url) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = url;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-}
-
 
 // ========== 列表 ==========
 

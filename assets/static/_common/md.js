@@ -1,0 +1,83 @@
+// 共用 markdown 渲染组件
+// 调用方:import { renderMarkdown } from '/static/_common/md.js';
+//        await renderMarkdown(container, text);
+// container 必须已有宽度(调用方设的"能接受的最大宽")。
+// 组件按 min(容器宽, 文档自然最宽) 渲染,换行,无横向滚动条。
+// marked CDN 只加载一次,样式只注入一次(ESM 单例)。
+
+const MARKED_CDN = 'https://cdn.jsdelivr.net/npm/marked/marked.min.js';
+const MD_CLASS = 'md-render';
+
+// 单例:marked 只加载一次
+let markedReady = null;
+function ensureMarked() {
+  if (!markedReady) {
+    markedReady = new Promise((resolve, reject) => {
+      if (window.marked) return resolve(window.marked);
+      const s = document.createElement('script');
+      s.src = MARKED_CDN;
+      s.onload = () => resolve(window.marked);
+      s.onerror = () => reject(new Error('marked 加载失败'));
+      document.head.appendChild(s);
+    });
+  }
+  return markedReady;
+}
+
+// 单例:样式只注入一次
+let styleInjected = false;
+function injectStyle() {
+  if (styleInjected) return;
+  styleInjected = true;
+  const style = document.createElement('style');
+  style.textContent = `
+.${MD_CLASS} { word-break: break-word; overflow-wrap: break-word; line-height: 1.7; }
+.${MD_CLASS} img { max-width: 100%; height: auto; }
+.${MD_CLASS} a { word-break: break-all; color: var(--primary-color); }
+.${MD_CLASS} pre, .${MD_CLASS} code { white-space: pre-wrap; word-break: break-word; }
+.${MD_CLASS} pre { margin: 0 0 12px; padding: 10px 14px; background: var(--bg-primary); border-radius: var(--radius-sm); overflow: hidden; }
+.${MD_CLASS} code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+.${MD_CLASS} pre code { background: none; padding: 0; }
+.${MD_CLASS} h1 { margin: 28px 0 14px; font-size: 24px; font-weight: 700; }
+.${MD_CLASS} h2 { margin: 24px 0 12px; font-size: 20px; font-weight: 700; }
+.${MD_CLASS} h3 { margin: 20px 0 10px; font-size: 17px; font-weight: 600; }
+.${MD_CLASS} h4 { margin: 16px 0 8px; font-size: 15px; font-weight: 600; }
+.${MD_CLASS} h1:first-child, .${MD_CLASS} h2:first-child, .${MD_CLASS} h3:first-child, .${MD_CLASS} h4:first-child { margin-top: 0; }
+.${MD_CLASS} p { margin: 0 0 12px; }
+.${MD_CLASS} ul, .${MD_CLASS} ol { margin: 0 0 12px; padding-left: 24px; }
+.${MD_CLASS} li { margin: 4px 0; }
+.${MD_CLASS} blockquote { margin: 0 0 12px; padding: 8px 16px; border-left: 3px solid var(--primary-color); background: var(--bg-primary); color: var(--text-secondary); }
+.${MD_CLASS} table { border-collapse: collapse; margin: 0 0 12px; }
+.${MD_CLASS} th, .${MD_CLASS} td { border: 1px solid var(--border-color); padding: 6px 10px; }
+`;
+  document.head.appendChild(style);
+}
+
+// 量文档自然最宽:隐藏容器 + nowrap,scrollWidth 即最宽处
+function measureNaturalWidth(html) {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;width:max-content;pointer-events:none;';
+  probe.innerHTML = html;
+  document.body.appendChild(probe);
+  const w = probe.scrollWidth;
+  document.body.removeChild(probe);
+  return w;
+}
+
+/**
+ * 把 markdown 渲进 container。
+ * container 需已有宽度(调用方设的最大可接受宽)。
+ * 最终宽 = min(容器宽, 文档自然最宽),换行渲染。
+ */
+export async function renderMarkdown(container, text) {
+  const marked = await ensureMarked();
+  injectStyle();
+  const html = marked.parse(text || '');
+  const cap = container.offsetWidth;            // 调用方设的上限
+  const natural = measureNaturalWidth(html);    // 文档自然最宽
+  const final = cap > 0 ? Math.min(cap, natural) : natural;
+  container.classList.add(MD_CLASS);
+  container.style.width = final + 'px';
+  container.innerHTML = html;
+  return container;
+}

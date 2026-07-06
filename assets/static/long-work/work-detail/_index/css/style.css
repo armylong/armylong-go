@@ -1,0 +1,181 @@
+/* ========== 信息区 ========== */
+.info-area {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  margin: 12px;
+  overflow: hidden;
+}
+
+.info-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.info-collapse {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  transition: transform var(--transition-fast);
+}
+.info-area.collapsed .info-collapse { transform: rotate(-90deg); }
+.info-collapse:hover { color: var(--primary-color); }
+
+.work-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-badge {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-badge.status-waiting  { background: var(--bg-tertiary); color: var(--text-secondary); }
+.status-badge.status-running  { background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--success-color); }
+.status-badge.status-finished { background: color-mix(in srgb, var(--warning-color) 15%, transparent); color: var(--warning-color); }
+.status-badge.status-archived { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+
+.desc-btn {
+  flex: 0 0 auto;
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.desc-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+.info-body { padding: 12px; }
+.info-area.collapsed .info-body { display: none; }
+
+/* ========== 卡片网格 ========== */
+.card-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr; /* 宽屏 5 列,进度卡 1.5 宽 */
+  align-items: stretch;                          /* 同行卡片等高 */
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  padding: 12px 14px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.card-placeholder {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 中屏 3+2 */
+@media (max-width: 1199px) {
+  .card-grid { grid-template-columns: 1.5fr 1fr 1fr; }
+}
+/* 窄屏单栏 */
+@media (max-width: 767px) {
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+/* ========== 工作说明抽屉 ========== */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+  z-index: 100;
+}
+.drawer-overlay.open { opacity: 1; visibility: visible; }
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;   /* body 保留显式宽度,不被横向 stretch */
+  width: max-content;        /* 面板宽跟随 body */
+  max-width: 80vw;
+  background: var(--bg-secondary);
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  z-index: 101;
+}
+.drawer.open { transform: translateX(0); }
+
+.drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 2;
+}
+.drawer-resize-handle:hover,
+.drawer-resize-handle.active { background: var(--primary-color); }
+
+.drawer-header {
+  align-self: stretch;       /* header 撑满面板宽 */
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.drawer-header h3 { margin: 0; font-size: 16px; color: var(--text-primary); }
+.drawer-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.drawer-close:hover { color: var(--text-primary); }
+
+.drawer-body {
+  flex: 1 1 auto;            /* 纵向填满 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  /* 宽度由 JS 设置(md 组件量宽 / 拖拽 resize) */
+}

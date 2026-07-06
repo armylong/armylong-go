@@ -29,11 +29,11 @@ type WorkDetailRequest struct {
 
 // 工作详情-响应
 type WorkDetailResponse struct {
-	WorkDetail  *WorkDetail       `json:"work_detail" form:"work_detail"` // 工作本体（定价卡用，价格脱敏）
-	Progress    *ProgressData     `json:"progress"`                       // 进度卡
-	TaskStats   *TaskStatsData    `json:"task_stats"`                     // 工作数据卡
-	Settlement  *SettlementData   `json:"settlement"`                     // 结算卡（nil=不渲染）
-	Leaderboard []LeaderboardItem `json:"leaderboard"`                    // 排行榜（空=不渲染）
+	Work        *WorkDetail       `json:"work" form:"work"` // 工作本体（定价卡用，价格脱敏）
+	Progress    *ProgressData     `json:"progress"`         // 进度卡
+	TaskStats   *TaskStatsData    `json:"task_stats"`       // 工作数据卡
+	Settlement  *SettlementData   `json:"settlement"`       // 结算卡（nil=不渲染）
+	Leaderboard []LeaderboardItem `json:"leaderboard"`      // 排行榜（空=不渲染）
 }
 
 type WorkDetailData struct {

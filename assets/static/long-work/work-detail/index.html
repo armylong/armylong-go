@@ -10,8 +10,40 @@
 </head>
 <body>
   <main class="admin-main">
-    <!-- 内容区 -->
+    <!-- 状态栏:StatusCards 自动 prepend 到 main 最前 -->
+
+    <!-- 信息区 -->
+    <section class="info-area" id="infoArea">
+      <div class="info-header">
+        <button class="info-collapse" id="infoCollapse" title="收起/展开">⌄</button>
+        <h1 class="work-name" id="workName">加载中…</h1>
+        <span class="status-badge" id="statusBadge"></span>
+        <button class="desc-btn" id="descBtn" hidden>📖 工作说明</button>
+      </div>
+      <div class="info-body" id="infoBody">
+        <div class="card-grid">
+          <div class="card card-progress"><div class="card-title">我的进度</div><div class="card-placeholder">待实现</div></div>
+          <div class="card"><div class="card-title">我的工作数据</div><div class="card-placeholder">待实现</div></div>
+          <div class="card"><div class="card-title">我的结算</div><div class="card-placeholder">待实现</div></div>
+          <div class="card"><div class="card-title">定价</div><div class="card-placeholder">待实现</div></div>
+          <div class="card"><div class="card-title">排行榜</div><div class="card-placeholder">待实现</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务区(后面再加) -->
   </main>
+
+  <!-- 工作说明抽屉 -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="descDrawer">
+    <div class="drawer-resize-handle" id="drawerResizeHandle"></div>
+    <div class="drawer-header">
+      <h3>工作说明</h3>
+      <button class="drawer-close" id="drawerClose">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
 
   <div class="loading" id="loading"><div class="loading-spinner"></div></div>
   <div class="toast" id="toast"></div>

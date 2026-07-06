@@ -107,7 +107,7 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	}
 
 	return &longWorkCs.WorkDetailResponse{
-		WorkDetail: workDetail,
+		Work: workDetail,
 	}, nil
 }
 
@@ -116,9 +116,6 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 
 	if work == nil {
 		return nil, fmt.Errorf("工作数据不能为空")
-	}
-	if work == nil {
-		return nil, fmt.Errorf("工作不存在")
 	}
 	if workUser == nil {
 		return nil, fmt.Errorf("用户不存在")
