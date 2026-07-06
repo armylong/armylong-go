@@ -52,13 +52,7 @@ func (c *WorkController) ActionWorkList(ctx *gin.Context) (*longWorkCS.WorkListR
 	if uid <= 0 {
 		return nil, fmt.Errorf("用户id不能为空")
 	}
-	works, err := longWorkBiz.WorkBusiness.GetWorkList(ctx, uid)
-	if err != nil {
-		return nil, err
-	}
-	return &longWorkCS.WorkListResponse{
-		List: works,
-	}, nil
+	return longWorkBiz.WorkBusiness.GetWorkList(ctx, uid)
 }
 
 // ActionWorkDetail 获取工作详情

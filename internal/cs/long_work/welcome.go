@@ -1,10 +1,8 @@
 package long_work
 
-import longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
-
 // 工作列表-响应
 type WorkListResponse struct {
-	List []*longWorkModel.TbLongWork `json:"list"` // 工作列表
+	List []*TbLongWork `json:"list"` // 工作列表
 }
 
 // 检查封禁状态-请求

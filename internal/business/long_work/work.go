@@ -16,7 +16,10 @@ type workBusiness struct{}
 var WorkBusiness = &workBusiness{}
 
 // 获取工作列表
-func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret []*longWorkModel.TbLongWork, err error) {
+func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret *longWorkCs.WorkListResponse, err error) {
+	ret = &longWorkCs.WorkListResponse{}
+	ret.List = make([]*longWorkCs.TbLongWork, 0)
+
 	workUser, err := UserBusiness.GetWorkUser(ctx, uid)
 	if err != nil {
 		return nil, err
@@ -39,16 +42,16 @@ func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret []*longW
 		return nil, nil
 	}
 
-	ret, err = longWorkModel.TbLongWorkModel.List(ctx)
+	workList, err := longWorkModel.TbLongWorkModel.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, work := range ret {
-		if workUser.Uid == workUser.TokenUid {
-			work.BasePrice = work.RealPrice
-		} else {
-			work.RealPrice = work.BasePrice
+	for _, work := range workList {
+		tbLongWork, err := b.BuildTbLongWork(ctx, work, workUser)
+		if err != nil {
+			return nil, err
 		}
+		ret.List = append(ret.List, tbLongWork)
 	}
 
 	return ret, nil
@@ -99,7 +102,7 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	}
 
 	// 校验工作表格id是否为空
-	tbLongWork, err := b.BuildTbLongWork(ctx, workDetailData)
+	tbLongWork, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
 	if err != nil {
 		return nil, err
 	}
@@ -110,41 +113,41 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 }
 
 // 组装工作视图
-func (b *workBusiness) BuildTbLongWork(ctx context.Context, workDetailData *longWorkCs.WorkDetailData) (ret *longWorkCs.TbLongWork, err error) {
+func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.TbLongWork, workUser *longWorkModel.TbLongWorkUser) (ret *longWorkCs.TbLongWork, err error) {
 
-	if workDetailData == nil {
+	if work == nil {
 		return nil, fmt.Errorf("工作数据不能为空")
 	}
-	if workDetailData.Work == nil {
+	if work == nil {
 		return nil, fmt.Errorf("工作不存在")
 	}
-	if workDetailData.WorkUser == nil {
+	if workUser == nil {
 		return nil, fmt.Errorf("用户不存在")
 	}
 
 	ret = &longWorkCs.TbLongWork{
-		WorkId:          workDetailData.Work.WorkId,
-		Name:            workDetailData.Work.Name,
-		IncentivePolicy: workDetailData.Work.IncentivePolicy,
-		NeedTrial:       workDetailData.Work.NeedTrial,
-		DailyTotalLimit: workDetailData.Work.DailyTotalLimit,
-		DailyUidLimit:   workDetailData.Work.DailyUidLimit,
-		Description:     workDetailData.Work.Description,
+		WorkId:          work.WorkId,
+		Name:            work.Name,
+		IncentivePolicy: work.IncentivePolicy,
+		NeedTrial:       work.NeedTrial,
+		DailyTotalLimit: work.DailyTotalLimit,
+		DailyUidLimit:   work.DailyUidLimit,
+		Description:     work.Description,
 		// BasePrice:       workDetailData.Work.BasePrice,
 	}
 
 	// 定价脱敏
-	if workDetailData.WorkUser.Uid == workDetailData.WorkUser.TokenUid {
-		ret.BasePrice = workDetailData.Work.RealPrice
+	if workUser.Uid == workUser.TokenUid {
+		ret.BasePrice = work.RealPrice
 	} else {
-		ret.BasePrice = workDetailData.Work.BasePrice
+		ret.BasePrice = work.BasePrice
 	}
 
 	// 只返回生效的奖励政策
-	if workDetailData.Work.IncentivePolicy != nil {
-		filtered := make(longWorkModel.IncentivePolicy, 0, len(*workDetailData.Work.IncentivePolicy))
+	if work.IncentivePolicy != nil {
+		filtered := make(longWorkModel.IncentivePolicy, 0, len(*work.IncentivePolicy))
 		today := time.Now().Format("2006-01-02")
-		for _, item := range *workDetailData.Work.IncentivePolicy {
+		for _, item := range *work.IncentivePolicy {
 			if item.StartDate != "" && item.StartDate > today {
 				continue // 未生效
 			}
