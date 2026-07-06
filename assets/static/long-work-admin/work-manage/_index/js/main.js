@@ -135,8 +135,8 @@ window.openModal = function(work) {
   document.getElementById('editDailyUid').value = work ? (work.daily_uid_limit || 0) : 0;
   document.getElementById('editNeedTrial').value = work ? (work.need_trial || 0) : 0;
   document.getElementById('editStatus').value = work ? (work.status || 0) : 0;
-  document.getElementById('editFeishuToken').value = work ? (work.feishu_base_token || '') : '';
-  document.getElementById('editFeishuTable').value = work ? (work.feishu_table_id || '') : '';
+  document.getElementById('editFeishuToken').value = work && work.remote_table ? (work.remote_table.token || '') : '';
+  document.getElementById('editFeishuTable').value = work && work.remote_table ? (work.remote_table.table_id || '') : '';
 
   // 依赖组件
   const needAccess = work && work.need_access ? work.need_access : [];
@@ -177,8 +177,10 @@ window.saveWork = async function() {
     daily_uid_limit: parseInt(document.getElementById('editDailyUid').value) || 0,
     need_trial: parseInt(document.getElementById('editNeedTrial').value) || 0,
     status: parseInt(document.getElementById('editStatus').value) || 0,
-    feishu_base_token: document.getElementById('editFeishuToken').value.trim(),
-    feishu_table_id: document.getElementById('editFeishuTable').value.trim(),
+    remote_table: {
+      token: document.getElementById('editFeishuToken').value.trim(),
+      table_id: document.getElementById('editFeishuTable').value.trim(),
+    },
     incentive_policy: incentiveData.length ? incentiveData : null,
     need_access: document.getElementById('editNeedGithub').checked ? ['github'] : null,
     description: document.getElementById('descEditor').value,

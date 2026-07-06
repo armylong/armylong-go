@@ -17,7 +17,7 @@ func TestWorkBusiness_SaveWork(t *testing.T) {
 	work := &longWorkModel.TbLongWork{
 		Name: "测试工作1",
 	}
-	err := WorkBusiness.SaveWork(ctx, work)
+	err := AdminBusiness.SaveWork(ctx, work)
 	if err != nil {
 		t.Errorf("SaveWork failed: %v", err)
 	}

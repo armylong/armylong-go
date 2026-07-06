@@ -54,70 +54,7 @@ func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret []*longW
 	return ret, nil
 }
 
-// 新建/更新工作
-func (b *workBusiness) SaveWork(ctx context.Context, work *longWorkModel.TbLongWork) (err error) {
-	if work == nil {
-		return fmt.Errorf("工作不能为空")
-	}
-	// 校验工作名称是否为空
-	if work.Name == "" {
-		return fmt.Errorf("工作名称不能为空")
-	}
-
-	if work.FeishuBaseToken == "" {
-		return fmt.Errorf("飞书基础token不能为空")
-	}
-
-	if work.FeishuTableId == "" {
-		return fmt.Errorf("飞书表格id不能为空")
-	}
-
-	if work.RealPrice <= 0 {
-		return fmt.Errorf("真实定价不能为空")
-	}
-
-	if work.BasePrice <= 0 {
-		return fmt.Errorf("基础价格不能为空")
-	}
-
-	if work.BasePrice > work.RealPrice {
-		return fmt.Errorf("基础价格不能大于真实定价")
-	}
-
-	if work.IncentivePolicy != nil {
-		for _, policy := range *work.IncentivePolicy {
-			if policy.Count <= 0 {
-				return fmt.Errorf("请指定所需完成条数")
-			}
-			if policy.Bonus <= 0 {
-				return fmt.Errorf("请指定奖励金额")
-			}
-		}
-	}
-
-	if work.WorkId <= 0 {
-		_, err = longWorkModel.TbLongWorkModel.Create(ctx, work)
-	} else {
-		err = longWorkModel.TbLongWorkModel.Update(ctx, work)
-	}
-
-	return err
-}
-
-// 分页获取工作列表 - admin
-func (b *workBusiness) GetWorkListByPage(ctx context.Context, page, limit int) ([]*longWorkModel.TbLongWork, int64, error) {
-	offset := (page - 1) * limit
-	if offset < 0 {
-		offset = 0
-	}
-	if limit <= 0 {
-		limit = 10
-	}
-	limit = min(limit, 100)
-	return longWorkModel.TbLongWorkModel.FindPage(ctx, offset, limit, "", nil, "")
-}
-
-// 获取工作详情
+// 获取工作详情 - 工人端
 func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int64) (*longWorkCs.WorkDetailResponse, error) {
 
 	if uid <= 0 {

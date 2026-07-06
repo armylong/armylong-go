@@ -11,23 +11,21 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
-// 工作显示字段配置
-type WorkDisplayField struct {
-	Key   string `json:"key"`   // 字段key
-	Label string `json:"label"` // 字段显示名
+// 远程表格配置
+type RemoteTable struct {
+	Token   string `json:"token"`    // 远程表格token
+	TableId string `json:"table_id"` // 远程表格id
+
 }
 
-// 工作显示字段配置列表
-type WorkDisplayFields []WorkDisplayField
-
-func (d *WorkDisplayFields) Value() (driver.Value, error) {
-	if d == nil {
+func (r *RemoteTable) Value() (driver.Value, error) {
+	if r == nil {
 		return nil, nil // 返回 nil，数据库存 NULL
 	}
-	return json.Marshal(d)
+	return json.Marshal(r)
 }
 
-func (d *WorkDisplayFields) Scan(value interface{}) error {
+func (r *RemoteTable) Scan(value interface{}) error {
 	if value == nil {
 		return nil
 	}
@@ -38,9 +36,9 @@ func (d *WorkDisplayFields) Scan(value interface{}) error {
 	case string:
 		bytes = []byte(v)
 	default:
-		return fmt.Errorf("cannot scan %T into WorkDisplayFields", value)
+		return fmt.Errorf("cannot scan %T into RemoteTable", value)
 	}
-	return json.Unmarshal(bytes, d)
+	return json.Unmarshal(bytes, r)
 }
 
 // 激励策略条目  同组(group)内只命中最高档，不同组AND叠加
@@ -106,9 +104,7 @@ func (n *NeedAccess) Scan(value interface{}) error {
 type TbLongWork struct {
 	WorkId          int64            `json:"work_id" db:"pk"`   // 工作id，自增主键
 	Name            string           `json:"name"`              // 工作名称
-	FeishuBaseToken string           `json:"feishu_base_token"` // 飞书多维表格base token
-	FeishuTableId   string           `json:"feishu_table_id"`   // 飞书多维表格table id
-	DisplayFields   string           `json:"display_fields"`    // 前端展示的字段配置
+	RemoteTable     *RemoteTable     `json:"remote_table"`      // 远程表格
 	RealPrice       int64            `json:"real_price"`        // 真实定价（甲方给的价格）(单位: 分)
 	BasePrice       int64            `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
 	IncentivePolicy *IncentivePolicy `json:"incentive_policy"`  // 激励策略
@@ -141,9 +137,7 @@ func (m *tbLongWorkModel) CreateTable() error {
 	CREATE TABLE IF NOT EXISTS tb_long_work (
 		work_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
-		feishu_base_token TEXT NOT NULL,
-		feishu_table_id TEXT NOT NULL,
-		display_fields TEXT,
+		remote_table TEXT NOT NULL,
 		real_price INTEGER NOT NULL,
 		base_price INTEGER NOT NULL,
 		incentive_policy TEXT,

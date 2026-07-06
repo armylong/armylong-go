@@ -4,11 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
-	userModel "github.com/armylong/armylong-go/internal/model/user"
-	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
 )
 
 // 工作系统用户管理
@@ -42,45 +39,6 @@ func (b *userBusiness) GetWorkUserMap(ctx context.Context, uids []int64) (map[in
 		userMap[user.Uid] = user
 	}
 	return userMap, nil
-}
-
-// 分页查询用户列表
-func (b *userBusiness) GetWorkUserDetailList(ctx context.Context, page, limit int) (ret []*longWorkCs.WorkUserDetail, total int64, err error) {
-	offset := (page - 1) * limit
-	if offset < 0 {
-		offset = 0
-	}
-	if limit <= 0 {
-		limit = 10
-	}
-	limit = min(limit, 100)
-	workUsers, total, err := longWorkModel.TbLongWorkUserModel.FindPage(ctx, offset, limit, "", nil, "")
-	if err != nil {
-		return nil, 0, err
-	}
-	uids := make([]int64, 0, len(workUsers))
-	for _, user := range workUsers {
-		uids = append(uids, user.Uid)
-	}
-	users, err := userModel.TbUserModel.GetByUids(ctx, uids)
-	if err != nil {
-		return nil, 0, err
-	}
-	ret = []*longWorkCs.WorkUserDetail{}
-	for _, workUser := range workUsers {
-		workUserDetial := longWorkCs.WorkUserDetail{
-			WorkUser: workUser,
-		}
-		for _, user := range users {
-			if user.Uid == workUser.Uid {
-				workUserDetial.User = user
-			}
-		}
-		workUserDetial.Agent = websocketregistry.GetAgent(workUser.Uid)
-		ret = append(ret, &workUserDetial)
-	}
-
-	return ret, total, nil
 }
 
 // 注册龙的工作用户
@@ -145,16 +103,6 @@ func (b *userBusiness) UpdateWorkUser(ctx context.Context, user *longWorkModel.T
 		return fmt.Errorf("保存用户失败: %w", err)
 	}
 	return nil
-}
-
-// 封禁用户
-func (b *userBusiness) Ban(ctx context.Context, uid int64) error {
-	return longWorkModel.TbLongWorkUserModel.Ban(ctx, uid)
-}
-
-// 解封用户
-func (b *userBusiness) Unban(ctx context.Context, uid int64) error {
-	return longWorkModel.TbLongWorkUserModel.Unban(ctx, uid)
 }
 
 // 查询用户是否被封禁

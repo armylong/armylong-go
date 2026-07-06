@@ -12,9 +12,11 @@ import (
 
 type AdminController struct{}
 
+// -------------------------------------------------------------------- 用户管理
+
 // ActionUserList 查询用户列表
 func (c *AdminController) ActionUserList(ctx *gin.Context, req *longWorkCS.UserListRequest) (*longWorkCS.UserListResponse, error) {
-	users, total, err := longWorkBiz.UserBusiness.GetWorkUserDetailList(ctx, req.Page, req.Limit)
+	users, total, err := longWorkBiz.AdminBusiness.GetWorkUserDetailList(ctx, req.Page, req.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -31,17 +33,19 @@ func (c *AdminController) ActionBanUser(ctx *gin.Context, req *longWorkCS.BanUse
 	}
 	switch req.Ban {
 	case longWorkModel.UserStatusNormal:
-		return longWorkBiz.UserBusiness.Unban(ctx, req.Uid)
+		return longWorkBiz.AdminBusiness.Unban(ctx, req.Uid)
 	case longWorkModel.UserStatusBanned:
-		return longWorkBiz.UserBusiness.Ban(ctx, req.Uid)
+		return longWorkBiz.AdminBusiness.Ban(ctx, req.Uid)
 	default:
 		return fmt.Errorf("封禁状态错误")
 	}
 }
 
+// -------------------------------------------------------------------- 工作管理
+
 // ActionWorkList 查询工作列表
 func (c *AdminController) ActionWorkList(ctx *gin.Context, req *longWorkCS.AdminWorkListRequest) (*longWorkCS.AdminWorkListResponse, error) {
-	works, total, err := longWorkBiz.WorkBusiness.GetWorkListByPage(ctx, req.Page, req.Limit)
+	works, total, err := longWorkBiz.AdminBusiness.GetWorkListByPage(ctx, req.Page, req.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -53,5 +57,5 @@ func (c *AdminController) ActionWorkList(ctx *gin.Context, req *longWorkCS.Admin
 
 // ActionSaveWork 新建/更新工作
 func (c *AdminController) ActionSaveWork(ctx *gin.Context, req *longWorkCS.SaveWorkRequest) error {
-	return longWorkBiz.WorkBusiness.SaveWork(ctx, &req.Work)
+	return longWorkBiz.AdminBusiness.SaveWork(ctx, &req.Work)
 }
