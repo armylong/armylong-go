@@ -193,18 +193,17 @@ window.saveWork = async function() {
 document.addEventListener('DOMContentLoaded', async function() {
   loadList(1);
 
-  await loadScript('https://cdn.jsdelivr.net/npm/marked/marked.min.js');
-  window.switchMdTab = function(tab) {
+  window.switchMdTab = async function(tab) {
     var editor = document.getElementById('descEditor');
     var preview = document.getElementById('descPreview');
     var editTab = document.getElementById('mdEditTab');
     var previewTab = document.getElementById('mdPreviewTab');
     if (tab === 'preview') {
-      preview.innerHTML = marked.parse(editor.value || '');
       editor.style.display = 'none';
       preview.style.display = '';
       editTab.classList.remove('active');
       previewTab.classList.add('active');
+      await renderMarkdown(preview, editor.value || '');
     } else {
       editor.style.display = '';
       preview.style.display = 'none';
