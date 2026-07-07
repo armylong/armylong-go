@@ -4,7 +4,7 @@ import (
 	"github.com/armylong/go-library/service/command"
 )
 
-// long-cli 主程序
+// long-cli 主程序注册命令
 func main() {
 	command.Go(func(command command.BaseCommand) {
 		RegisterCmd(command)
