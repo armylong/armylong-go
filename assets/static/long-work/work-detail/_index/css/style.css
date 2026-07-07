@@ -68,6 +68,14 @@
 }
 .desc-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 
+/* header 右侧状态卡片容器：50% 宽，高度跟随 header 内容区，不撑大 header */
+#statusBarContainer {
+  flex: 0 0 50%; /* 宽度 = header 的 50% */
+  margin-left: auto; /* 推到右侧（吃掉左侧剩余空间） */
+  align-self: stretch; /* 高度 = header 内容区（跟 work-name 一样高，不主动撑高） */
+  container-type: size; /* 开启容器查询（cqh 基于此容器高度）+ size containment（卡片内容不会撑大 header） */
+}
+
 .info-body { padding: 12px; }
 .info-area.collapsed .info-body { display: none; }
 
