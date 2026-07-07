@@ -15,9 +15,7 @@
 }
 
 /* 顶部吸附修饰类（调用方按需在容器上加）：sticky 吸顶 + 上下留白 + 背景 + 底边线 */
-.status-bar-top {
-
-}
+.status-bar-top {}
 
 /* 单张卡片 */
 .status-card {
