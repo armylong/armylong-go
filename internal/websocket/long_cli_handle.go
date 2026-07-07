@@ -249,15 +249,6 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
-		// 检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
-		latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
-		if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-			libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: agent=%s, latest=%s, 推送更新", agentInfo.Version, latestMD5))
-			websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleAgent, config.WsTypeLongCliUpdate, userInfo.Uid, nil)
-
-			// 推送 updating 状态给前端
-			websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
-		}
 
 		// 读取消息
 		msg := manager.ReadMessage(conn)
@@ -284,6 +275,16 @@ func LongCliHandleAgent(ctx *gin.Context) {
 			switch msg.Type {
 			case libWs.WsTypePing:
 				// Agent心跳，保活
+				// 心跳时检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
+				latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
+				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
+					libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", userInfo.Uid, agentInfo.Version, latestMD5))
+					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleAgent, config.WsTypeLongCliUpdate, userInfo.Uid, nil)
+
+					// 推送 updating 状态给前端
+					agentInfo.Status = websocketcore.AgentStatusUpdating
+					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+				}
 			}
 		}
 	}

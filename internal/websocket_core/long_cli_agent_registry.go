@@ -5,9 +5,9 @@ import (
 )
 
 const (
-	AgentStatusOnline  = "online"
-	AgentStatusOffline = "offline"
-	AgentStatusUpdate  = "updating"
+	AgentStatusOnline   = "online"
+	AgentStatusOffline  = "offline"
+	AgentStatusUpdating = "updating"
 )
 
 // AgentInfo 记录在线Agent的信息
@@ -15,7 +15,7 @@ type AgentInfo struct {
 	Os        string `json:"os"`         // 操作系统(例如: linux, darwin)
 	Arch      string `json:"arch"`       // 架构(例如: amd64, arm64)
 	MachineId string `json:"machine_id"` // 机器id(agent自己获取的用户设备id)
-	Version   string `json:"version"`    // 版本号(也就是Agent的md5值, 服务端下发的)
+	Version   string `json:"version"`    // 版本号(也就是Agent客户端的md5值, 服务端下发的)
 	Status    string `json:"status"`     // 状态(online/offline/update)
 }
 
