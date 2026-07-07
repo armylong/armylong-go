@@ -5,8 +5,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/armylong/armylong-go/internal/common/config"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
 // 任务管理
@@ -30,6 +32,14 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 		Status:      longWorkModel.TaskStatusNew,
 		RemoteTable: workDetailModelData.Work.RemoteTable,
 	})
+
+	if err == nil {
+		msgId, err := websocketcore.LongCliPushCommandToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliCommand, uid, "")
+		if err != nil {
+			return err
+		}
+		_ = msgId
+	}
 
 	return err
 }

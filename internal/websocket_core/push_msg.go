@@ -1,10 +1,8 @@
 package websocketcore
 
 import (
-	"context"
 	"fmt"
 
-	"github.com/armylong/armylong-go/internal/common/config"
 	libWs "github.com/armylong/go-library/service/websocket"
 )
 
@@ -39,31 +37,4 @@ func PushMsgToUid(connName string, from, to, msgType string, uid int64, data any
 	manager.PushToUsers([]int64{uid}, wsMsg)
 
 	return nil
-}
-
-// pushToMembers 通过WebSocket推送消息给在线成员，统一走 PushToGroup 频道推送
-func LongChatPushMsgToMembers(ctx context.Context, chatId string, fromUid int64, pushData any) {
-	manager := GetManager(ConnLongChat)
-	if manager == nil {
-		return
-	}
-
-	wsMsg := libWs.NewMessage(fromUid, chatId, config.WsTypeLongChat, pushData)
-	manager.PushToGroup(chatId, wsMsg)
-}
-
-// long-cli业务 向指定uid发送消息
-func LongCliPushMsgToUid(from, to, msgType string, uid int64, data any) error {
-
-	var connName string
-	switch to {
-	case MsgRoleWeb:
-		connName = ConnLongCliWeb
-	case MsgRoleAgent:
-		connName = ConnLongCliAgent
-	default:
-		return fmt.Errorf("to值错误")
-	}
-
-	return PushMsgToUid(connName, from, to, msgType, uid, data)
 }
