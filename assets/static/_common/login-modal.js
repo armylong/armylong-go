@@ -3,11 +3,12 @@ import { SessionData } from '/static/_common/session-data.js';
 import { showLoading, hideLoading, showToast } from '/static/_common/ui.js';
 
 let pendingCallback = null;
-let currentView = 'login';
 let modalOptions = {};
 let overlayEl = null;
 let _authResolve = null;
 let _authReject = null;
+let countdownTimer = null;
+let countdownSeconds = 0;
 
 // 注册401自动登录回调
 Auth.setOnUnauthorized(function(resolve, reject) {
@@ -24,7 +25,6 @@ Auth.setOnUnauthorized(function(resolve, reject) {
 export function showLoginModal(callback, options) {
     pendingCallback = callback || null;
     modalOptions = Object.assign({ closable: true }, options || {});
-    currentView = 'login';
     render();
     requestAnimationFrame(function() {
         if (overlayEl) overlayEl.classList.add('show');
@@ -33,6 +33,7 @@ export function showLoginModal(callback, options) {
 
 // 关闭弹窗
 export function closeLoginModal() {
+    stopCountdown();
     if (!overlayEl) return;
     overlayEl.classList.remove('show');
     setTimeout(function() {
@@ -83,49 +84,24 @@ function buildCardHTML() {
     var closeBtn = modalOptions.closable
         ? '<button class="lm-close">&times;</button>'
         : '';
-    var headerTitle = currentView === 'login' ? '欢迎回来' : '创建账号';
-    var headerDesc = currentView === 'login' ? '登录你的账号' : '注册一个新账号';
-
-    var formFields = '';
-    if (currentView === 'login') {
-        formFields =
-            '<div class="lm-field">' +
-                '<input type="tel" id="lmPhone" placeholder="请输入手机号" autocomplete="tel">' +
-            '</div>' +
-            '<div class="lm-field">' +
-                '<input type="password" id="lmPassword" placeholder="请输入密码" autocomplete="current-password">' +
-            '</div>';
-    } else {
-        formFields =
-            '<div class="lm-field">' +
-                '<input type="tel" id="lmPhone" placeholder="请输入手机号" autocomplete="tel">' +
-            '</div>' +
-            '<div class="lm-field">' +
-                '<input type="password" id="lmPassword" placeholder="请输入密码" autocomplete="new-password">' +
-            '</div>' +
-            '<div class="lm-field">' +
-                '<input type="password" id="lmConfirmPassword" placeholder="请再次输入密码" autocomplete="new-password">' +
-            '</div>';
-    }
-
-    var submitText = currentView === 'login' ? '登 录' : '注 册';
-    var switchText = currentView === 'login' ? '还没有账号？' : '已有账号？';
-    var switchLink = currentView === 'login' ? '立即注册' : '去登录';
-    var switchTo = currentView === 'login' ? 'register' : 'login';
 
     return closeBtn +
         '<div class="lm-header">' +
-            '<div class="lm-title">' + headerTitle + '</div>' +
-            '<div class="lm-desc">' + headerDesc + '</div>' +
+            '<div class="lm-title">欢迎回来</div>' +
+            '<div class="lm-desc">短信验证码登录/注册</div>' +
         '</div>' +
         '<form class="lm-form" id="lmForm">' +
-            formFields +
-            '<button type="submit" class="lm-submit">' + submitText + '</button>' +
-        '</form>' +
-        '<div class="lm-footer">' +
-            '<span>' + switchText + '</span>' +
-            '<a class="lm-switch" data-view="' + switchTo + '">' + switchLink + '</a>' +
-        '</div>';
+            '<div class="lm-field">' +
+                '<input type="tel" id="lmPhone" placeholder="请输入手机号" autocomplete="tel">' +
+            '</div>' +
+            '<div class="lm-field">' +
+                '<div class="lm-input-wrap">' +
+                    '<input type="text" id="lmCode" placeholder="请输入验证码" inputmode="numeric" autocomplete="one-time-code" maxlength="6">' +
+                    '<button type="button" class="lm-send-code" id="lmSendCodeBtn">获取验证码</button>' +
+                '</div>' +
+            '</div>' +
+            '<button type="submit" class="lm-submit">登录 / 注册</button>' +
+        '</form>';
 }
 
 function bindCardEvents(card) {
@@ -134,19 +110,14 @@ function bindCardEvents(card) {
         closeBtn.addEventListener('click', closeLoginModal);
     }
 
-    var switchLink = card.querySelector('.lm-switch');
-    if (switchLink) {
-        switchLink.addEventListener('click', function(e) {
-            e.preventDefault();
-            currentView = this.getAttribute('data-view');
-            card.innerHTML = buildCardHTML();
-            bindCardEvents(card);
-        });
-    }
-
     var form = card.querySelector('#lmForm');
     if (form) {
         form.addEventListener('submit', handleSubmit);
+    }
+
+    var sendCodeBtn = card.querySelector('#lmSendCodeBtn');
+    if (sendCodeBtn) {
+        sendCodeBtn.addEventListener('click', handleSendCode);
     }
 
     // 手机号失焦时实时校验
@@ -155,7 +126,6 @@ function bindCardEvents(card) {
         phoneInput.addEventListener('blur', function() {
             var val = (this.value || '').trim();
             if (val && !/^1[3-9]\d{9}$/.test(val)) {
-                // 先清除该字段的旧错误
                 this.classList.remove('lm-error');
                 var oldMsg = this.parentNode.querySelector('.lm-error-msg');
                 if (oldMsg) oldMsg.remove();
@@ -163,24 +133,77 @@ function bindCardEvents(card) {
             }
         });
     }
+}
 
-    // 确认密码失焦时实时校验（仅注册视图）
-    var confirmInput = card.querySelector('#lmConfirmPassword');
-    if (confirmInput) {
-        confirmInput.addEventListener('blur', function() {
-            var pwd = (document.getElementById('lmPassword') || {}).value || '';
-            var confirmPwd = this.value || '';
-            if (pwd && confirmPwd && pwd !== confirmPwd) {
-                this.classList.remove('lm-error');
-                var oldMsg = this.parentNode.querySelector('.lm-error-msg');
-                if (oldMsg) oldMsg.remove();
-                showFieldError('lmConfirmPassword', '两次密码输入不一致');
-            }
-        });
+// 发送验证码
+async function handleSendCode() {
+    var phone = (document.getElementById('lmPhone') || {}).value;
+    phone = (phone || '').trim();
+
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+        showFieldError('lmPhone', '请输入正确的手机号');
+        return;
+    }
+
+    var btn = document.getElementById('lmSendCodeBtn');
+    if (!btn || btn.disabled) return;
+
+    btn.disabled = true;
+    btn.textContent = '发送中...';
+
+    try {
+        var result = await Auth.fetchApi('/auth', 'sendSmsVerifyCode', {
+            phone: phone
+        }, { _noAuthRetry: true });
+
+        if (result.code >= 0) {
+            showToast('验证码已发送', { type: 'success' });
+            startCountdown(60);
+        } else {
+            btn.disabled = false;
+            btn.textContent = '获取验证码';
+            showToast(result.message || '发送失败', { type: 'error' });
+        }
+    } catch (error) {
+        btn.disabled = false;
+        btn.textContent = '获取验证码';
+        showToast(error.message || '发送失败', { type: 'error' });
     }
 }
 
-// 显示字段错误提示（红边+小字）
+// 倒计时
+function startCountdown(seconds) {
+    stopCountdown();
+    countdownSeconds = seconds;
+    var btn = document.getElementById('lmSendCodeBtn');
+    if (btn) {
+        btn.textContent = countdownSeconds + 's后重试';
+    }
+    countdownTimer = setInterval(function() {
+        countdownSeconds--;
+        var btn = document.getElementById('lmSendCodeBtn');
+        if (btn) {
+            btn.textContent = countdownSeconds + 's后重试';
+        }
+        if (countdownSeconds <= 0) {
+            stopCountdown();
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '获取验证码';
+            }
+        }
+    }, 1000);
+}
+
+function stopCountdown() {
+    if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+    }
+    countdownSeconds = 0;
+}
+
+// 显示字段错误提示
 function showFieldError(fieldId, message) {
     var input = document.getElementById(fieldId);
     if (!input) return;
@@ -209,13 +232,12 @@ function clearFieldErrors() {
 async function handleSubmit(e) {
     e.preventDefault();
 
-    // 清除之前的错误状态
     clearFieldErrors();
 
     var phone = (document.getElementById('lmPhone') || {}).value;
     phone = (phone || '').trim();
-    var password = (document.getElementById('lmPassword') || {}).value;
-    password = password || '';
+    var code = (document.getElementById('lmCode') || {}).value;
+    code = (code || '').trim();
 
     // 手机号格式校验
     if (!/^1[3-9]\d{9}$/.test(phone)) {
@@ -223,37 +245,19 @@ async function handleSubmit(e) {
         return;
     }
 
-    if (!password) {
-        showFieldError('lmPassword', '请输入密码');
+    if (!code) {
+        showFieldError('lmCode', '请输入验证码');
         return;
-    }
-
-    // 注册时校验确认密码
-    if (currentView === 'register') {
-        var confirmPassword = (document.getElementById('lmConfirmPassword') || {}).value;
-        confirmPassword = confirmPassword || '';
-        if (password !== confirmPassword) {
-            showFieldError('lmConfirmPassword', '两次密码输入不一致');
-            return;
-        }
     }
 
     showLoading();
 
     try {
-        var result;
-        if (currentView === 'login') {
-            result = await Auth.fetchApi('/auth', 'login', {
-                phone: phone,
-                password: password,
-                device_type: 'web'
-            }, { _noAuthRetry: true });
-        } else {
-            result = await Auth.fetchApi('/auth', 'register', {
-                phone: phone,
-                password: password
-            }, { _noAuthRetry: true });
-        }
+        var result = await Auth.fetchApi('/auth', 'loginRegister', {
+            phone: phone,
+            code: code,
+            device_type: 'web'
+        }, { _noAuthRetry: true });
 
         var data = result.data;
         if (data && data.token) {
