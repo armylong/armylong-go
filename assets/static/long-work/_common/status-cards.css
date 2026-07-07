@@ -5,16 +5,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
 
-/* 顶部吸附修饰类（调用方按需在容器上加）：sticky 吸顶 + 上下留白 + 背景 + 底边线 */
-.status-bar-top {
   position: sticky;
   top: 0;
   z-index: 100;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   container-type: size; /* 开启容器查询，下面的 cqh 才能基于本卡片高度生效 */
+}
+
+/* 顶部吸附修饰类（调用方按需在容器上加）：sticky 吸顶 + 上下留白 + 背景 + 底边线 */
+.status-bar-top {
+
 }
 
 /* 单张卡片 */
