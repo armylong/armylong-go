@@ -1,9 +1,4 @@
 /* ========== 状态栏 ==========
- * 尺寸规则速查：
- *   卡片高度 = 容器内容区（容器 height 由调用方给，卡片 height:100% 自动取内容区、扣掉 padding，不改变容器外部大小）
- *   Ncqh        = 卡片高度的 N%（如 32cqh = 高度的 32%）。改 N 调单个元素的比例
- *   clamp(a,b,c) 取 b，但限制在 [a, c] 之间。b 是主比例，a/c 是下限/上限
- * ========== */
 
 /* 状态栏容器（组件 JS 自动给 mountTo 加此类）：横向等分布局 */
 .status-bar {
@@ -25,7 +20,7 @@
 /* 单张卡片 */
 .status-card {
   flex: 1; /* 等分宽度 */
-  height: 90%; /* 卡片高度 = 容器高度（跟随容器） */
+  height: 90%; /* 卡片高度 */
   display: flex;
   align-items: center;
   gap: 25cqh; /* icon↔body↔按钮 的统一间距 */
