@@ -248,6 +248,7 @@ html, body { height: 100%; overflow: hidden; }
 
 .task-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
@@ -292,6 +293,10 @@ html, body { height: 100%; overflow: hidden; }
   font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.collect-btn {
+  flex: 0 0 auto;
 }
 
 /* ========== 任务数据表（表头 = data key 并集；多行时内部滚动 + 表头吸顶） ========== */

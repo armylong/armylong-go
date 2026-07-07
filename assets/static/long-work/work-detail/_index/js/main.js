@@ -117,7 +117,6 @@ const TASK_STATUS_MAP = {
 
 const taskList = document.getElementById('taskList');
 const createTaskBtn = document.getElementById('createTaskBtn');
-const collectBtn = document.getElementById('collectBtn');
 
 // 时间格式化：submitted_at 优先（Go 零值 "0001-..." 退回 created_at），MM-DD HH:mm
 function fmtTaskTime(task) {
@@ -143,9 +142,15 @@ function renderTaskCard(task) {
       <span class="task-status ${st.cls}">${st.text}</span>
       <span class="task-reject ${reject > 0 ? 'has-reject' : 'no-reject'}">驳回 ${reject} 次</span>
       <span class="task-time">${fmtTaskTime(task)}</span>
+      <button class="btn btn-success btn-sm collect-btn">收集数据并提交</button>
     </div>
     <div class="task-data"></div>
   `;
+
+  // 收集数据并提交：占位，逻辑后加
+  card.querySelector('.collect-btn').addEventListener('click', () => {
+    showToast('功能开发中');
+  });
 
   const dataWrap = card.querySelector('.task-data');
   const data = task.data;
@@ -233,9 +238,6 @@ createTaskBtn.addEventListener('click', async () => {
   }
 });
 
-// 收集数据并提交：占位，逻辑后加
-collectBtn.addEventListener('click', () => {
-  showToast('功能开发中');
-});
+// 收集数据并提交：占位按钮在每张任务卡上，逻辑后加
 
 loadTasks();
