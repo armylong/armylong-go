@@ -34,7 +34,13 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 	})
 
 	if err == nil {
-		msgId, err := websocketcore.LongCliPushCommandToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliCommand, uid, "")
+		msgId, err := websocketcore.LongCliPushCommandToUid(
+			websocketcore.MsgRoleWeb,
+			websocketcore.MsgRoleAgent,
+			config.WsTypeLongCliCommand,
+			uid,
+			"pwd",
+		)
 		if err != nil {
 			return err
 		}
