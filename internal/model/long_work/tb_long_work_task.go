@@ -15,7 +15,10 @@ import (
 // 任务数据（JSON数组，可直接展示为表格）
 type TaskData []json.RawMessage
 
-func (d TaskData) Value() (driver.Value, error) {
+func (d *TaskData) Value() (driver.Value, error) {
+	if d == nil {
+		return nil, nil // 空任务 data 为 nil，数据库存 NULL
+	}
 	return json.Marshal(d)
 }
 
