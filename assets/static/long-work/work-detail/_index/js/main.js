@@ -102,3 +102,140 @@ async function loadWork() {
 }
 
 loadWork();
+
+// ========== 任务列表 ==========
+// 任务状态 -> 文案/样式（0待提交 1用户提交 2系统提交 3通过 4驳回 5废弃；
+// 1/2 对工人都显"待审核"）
+const TASK_STATUS_MAP = {
+  0: { text: '待提交', cls: 'st-new' },
+  1: { text: '待审核', cls: 'st-submit' },
+  2: { text: '待审核', cls: 'st-submit' },
+  3: { text: '审核通过', cls: 'st-passed' },
+  4: { text: '审核驳回', cls: 'st-rejected' },
+  5: { text: '已废弃', cls: 'st-abandoned' },
+};
+
+const taskList = document.getElementById('taskList');
+const createTaskBtn = document.getElementById('createTaskBtn');
+const collectBtn = document.getElementById('collectBtn');
+
+// 时间格式化：submitted_at 优先（Go 零值 "0001-..." 退回 created_at），MM-DD HH:mm
+function fmtTaskTime(task) {
+  const sub = task.submitted_at;
+  const raw = (sub && !sub.startsWith('0001-')) ? sub : task.created_at;
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// 渲染单张任务卡
+function renderTaskCard(task) {
+  const st = TASK_STATUS_MAP[task.status] || TASK_STATUS_MAP[0];
+  const reject = task.reject_count || 0;
+
+  const card = document.createElement('div');
+  card.className = 'task-card';
+  card.innerHTML = `
+    <div class="task-card-header">
+      <span class="task-id">#${task.task_id}</span>
+      <span class="task-status ${st.cls}">${st.text}</span>
+      <span class="task-reject ${reject > 0 ? 'has-reject' : 'no-reject'}">驳回 ${reject} 次</span>
+      <span class="task-time">${fmtTaskTime(task)}</span>
+    </div>
+    <div class="task-data"></div>
+  `;
+
+  const dataWrap = card.querySelector('.task-data');
+  const data = task.data;
+  if (!Array.isArray(data) || data.length === 0) {
+    dataWrap.innerHTML = '<div class="task-data-empty">暂无数据</div>';
+    return card;
+  }
+
+  // 表头 = 所有行 key 的并集（保序，按首次出现）
+  const keys = [];
+  data.forEach(row => {
+    if (row && typeof row === 'object') {
+      Object.keys(row).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+    }
+  });
+
+  const caption = document.createElement('div');
+  caption.className = 'task-data-caption';
+  caption.textContent = `数据 ${data.length} 条`;
+  dataWrap.appendChild(caption);
+
+  const scroll = document.createElement('div');
+  scroll.className = 'task-data-scroll';
+  const table = document.createElement('table');
+  table.className = 'task-data-table';
+
+  const thead = document.createElement('thead');
+  const headTr = document.createElement('tr');
+  keys.forEach(k => {
+    const th = document.createElement('th');
+    th.textContent = k;
+    headTr.appendChild(th);
+  });
+  thead.appendChild(headTr);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  data.forEach(row => {
+    const isObj = row && typeof row === 'object';
+    const tr = document.createElement('tr');
+    keys.forEach(k => {
+      const td = document.createElement('td');
+      const v = isObj ? row[k] : row;
+      td.textContent = (v === null || v === undefined) ? '' : String(v);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  dataWrap.appendChild(scroll);
+
+  return card;
+}
+
+async function loadTasks() {
+  if (!workId) return;
+  taskList.innerHTML = '<div class="task-empty">加载中…</div>';
+  try {
+    const res = await Auth.fetchApi('/long_work', 'getWorkTasks', { work_id: workId });
+    const list = (res.data && res.data.list) || [];
+    taskList.innerHTML = '';
+    if (list.length === 0) {
+      taskList.innerHTML = '<div class="task-empty">还没有任务，点击「新建任务」开始</div>';
+      return;
+    }
+    list.forEach(t => taskList.appendChild(renderTaskCard(t)));
+  } catch (e) {
+    taskList.innerHTML = `<div class="task-empty">${e.message || '加载失败'}</div>`;
+  }
+}
+
+// 新建任务：建空任务卡（Status=0，无 data），成功后重载列表
+createTaskBtn.addEventListener('click', async () => {
+  if (createTaskBtn.disabled) return;
+  createTaskBtn.disabled = true;
+  try {
+    await Auth.fetchApi('/long_work', 'createTask', { work_id: workId });
+    showToast('已新建任务');
+    await loadTasks();
+  } catch (e) {
+    showToast(e.message || '新建失败');
+  } finally {
+    createTaskBtn.disabled = false;
+  }
+});
+
+// 收集数据并提交：占位，逻辑后加
+collectBtn.addEventListener('click', () => {
+  showToast('功能开发中');
+});
+
+loadTasks();
