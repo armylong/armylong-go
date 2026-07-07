@@ -81,3 +81,21 @@ func (c *WorkController) ActionGetWorkTasks(ctx *gin.Context, req *longWorkCS.Ge
 	}
 	return longWorkBiz.TaskBusiness.GetWorkTasks(ctx, uid, req.WorkId)
 }
+
+// ActionCreateTask 创建任务
+func (c *WorkController) ActionCreateTask(ctx *gin.Context, req *longWorkCS.CreateTaskRequest) (err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId)
+}
+
+// ActionDeleteTask 删除任务
+func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.DeleteTaskRequest) (err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId)
+}

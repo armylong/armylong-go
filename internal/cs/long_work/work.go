@@ -113,4 +113,13 @@ type GetWorkTasksResponse struct {
 	List []*longWorkModel.TbLongWorkTask `json:"list"` // 任务列表
 }
 
+type CreateTaskRequest struct {
+	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID
+}
+
+type DeleteTaskRequest struct {
+	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID
+	TaskId int64 `json:"task_id" form:"task_id"` // 任务ID
+}
+
 // #################################### 任务列表 ####################################

@@ -75,7 +75,7 @@ func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId
 
 // 获取工作的任务列表
 func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64) (ret longWorkCs.GetWorkTasksResponse, err error) {
-	_, err = WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
+	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return ret, err
 	}
@@ -83,6 +83,13 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 	tasks, err := longWorkModel.TbLongWorkTaskModel.ListByUidAndWorkId(ctx, uid, workId)
 	if err != nil {
 		return ret, err
+	}
+
+	if workDetailModelData.WorkUser.Uid != workDetailModelData.WorkUser.TokenUid {
+		for _, task := range tasks {
+			task.RemoteRecordId = ""
+			task.RemoteTable = nil
+		}
 	}
 
 	ret.List = tasks
