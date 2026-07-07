@@ -66,7 +66,25 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, fmt.Errorf("工作ID不能为空")
 	}
 
-	workDetailData := &longWorkCs.WorkDetailData{}
+	workDetailData, err := b.GetWorkDetailModelData(ctx, uid, workID)
+	if err != nil {
+		return nil, err
+	}
+
+	// 校验工作表格id是否为空
+	workDetail, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
+	if err != nil {
+		return nil, err
+	}
+
+	return &longWorkCs.WorkDetailResponse{
+		Work: workDetail,
+	}, nil
+}
+
+// 获取工作数据
+func (b *workBusiness) GetWorkDetailModelData(ctx context.Context, uid, workID int64) (*longWorkCs.WorkDetailModelData, error) {
+	workDetailData := &longWorkCs.WorkDetailModelData{}
 	var workErr, workUserErr error
 
 	var waitGroup sync.WaitGroup
@@ -89,8 +107,8 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, fmt.Errorf("用户不存在")
 	}
 	// 校验用户状态是否正常
-	if workDetailData.WorkUser.Status == longWorkModel.UserStatusBanned {
-		return nil, fmt.Errorf("用户已被禁用")
+	if workDetailData.WorkUser.Status != longWorkModel.UserStatusNormal {
+		return nil, fmt.Errorf("用户状态异常")
 	}
 
 	if workErr != nil {
@@ -100,15 +118,7 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, fmt.Errorf("工作不存在")
 	}
 
-	// 校验工作表格id是否为空
-	workDetail, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
-	if err != nil {
-		return nil, err
-	}
-
-	return &longWorkCs.WorkDetailResponse{
-		Work: workDetail,
-	}, nil
+	return workDetailData, nil
 }
 
 // 组装工作视图

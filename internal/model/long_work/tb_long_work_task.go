@@ -2,8 +2,10 @@ package long_work
 
 import (
 	"context"
+	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -11,7 +13,7 @@ import (
 )
 
 // 任务数据（JSON数组，可直接展示为表格）
-type TaskData []map[string]interface{}
+type TaskData []json.RawMessage
 
 func (d TaskData) Value() (driver.Value, error) {
 	return json.Marshal(d)
@@ -35,17 +37,18 @@ func (d *TaskData) Scan(value interface{}) error {
 
 // 用户工作任务
 type TbLongWorkTask struct {
-	TaskId         int64      `json:"task_id" db:"pk"`  // 任务id，自增主键
-	Uid            int64      `json:"uid"`              // 用户uid
-	WorkId         int64      `json:"work_id"`          // 工作id
-	FeishuRecordId string     `json:"feishu_record_id"` // 飞书记录id，非空=已提交飞书
-	DataHash       string     `json:"data_hash"`        // 任务数据MD5，防重复提交
-	Data           *TaskData  `json:"data"`             // 任务数据
-	RejectCount    int        `json:"reject_count"`     // 驳回次数
-	Status         int        `json:"status"`           // 任务状态: 0用户提交 1系统提交 2审核通过 3审核驳回 4废弃
-	SubmittedAt    *time.Time `json:"submitted_at"`     // 提交时间
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	TaskId         int64        `json:"task_id" db:"pk"`  // 任务id，自增主键
+	Uid            int64        `json:"uid"`              // 用户uid
+	WorkId         int64        `json:"work_id"`          // 工作id
+	DataHash       string       `json:"data_hash"`        // 任务数据MD5，防重复提交
+	Data           *TaskData    `json:"data"`             // 任务数据
+	RemoteRecordId string       `json:"remote_record_id"` // 远程记录id，非空=已提交远程表格
+	RemoteTable    *RemoteTable `json:"remote_table"`     // 远程表格(快照, 防止后期变更表格后, 任务修改还是得提交到原表格内)
+	RejectCount    int          `json:"reject_count"`     // 驳回次数
+	Status         int          `json:"status"`           // 任务状态: 0新创建 1用户提交 2系统提交 3审核通过 4审核驳回 5废弃
+	SubmittedAt    time.Time    `json:"submitted_at"`     // 提交时间
+	CreatedAt      time.Time    `json:"created_at"`
+	UpdatedAt      time.Time    `json:"updated_at"`
 }
 
 type tbLongWorkTaskModel struct{}
@@ -67,9 +70,10 @@ func (m *tbLongWorkTaskModel) CreateTable() error {
 		task_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		work_id INTEGER NOT NULL,
-		feishu_record_id TEXT NOT NULL DEFAULT '',
 		data_hash TEXT NOT NULL DEFAULT '',
 		data TEXT,
+		remote_record_id TEXT NOT NULL DEFAULT '',
+		remote_table TEXT,
 		reject_count INTEGER NOT NULL DEFAULT 0,
 		status INTEGER NOT NULL DEFAULT 0,
 		submitted_at DATETIME,
@@ -95,9 +99,30 @@ func (m *tbLongWorkTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*T
 	task.TaskId = taskId
 	err := sqlite.DB.GetByPkId(m.TableName(), &task)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
+		return nil, nil // err
 	}
 	return &task, nil
+}
+
+// 按uid+work_id+task_id查询
+func (m *tbLongWorkTaskModel) GetByUidAndWorkIdAndTaskId(ctx context.Context, uid, workId int64, taskId int64) (*TbLongWorkTask, error) {
+	var task TbLongWorkTask
+	err := sqlite.DB.FindOne(m.TableName(), &task, "uid = ? AND work_id = ? AND task_id = ?", uid, workId, taskId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
+		return nil, nil // err
+	}
+	return &task, nil
+}
+
+// 按uid+work_id+task_id删除
+func (m *tbLongWorkTaskModel) DeleteByUidAndWorkIdAndTaskId(ctx context.Context, uid, workId int64, taskId int64) error {
+	return sqlite.DB.DeleteByWhere(m.TableName(), "uid = ? AND work_id = ? AND task_id = ?", uid, workId, taskId)
 }
 
 // 更新

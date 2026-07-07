@@ -36,7 +36,7 @@ type WorkDetailResponse struct {
 	Leaderboard []LeaderboardItem `json:"leaderboard"`      // 排行榜（空=不渲染）
 }
 
-type WorkDetailData struct {
+type WorkDetailModelData struct {
 	Work     *longWorkModel.TbLongWork
 	WorkUser *longWorkModel.TbLongWorkUser
 }
@@ -104,3 +104,13 @@ type LeaderboardItem struct {
 }
 
 // #################################### 工作详情页 ####################################
+
+// #################################### 任务列表 ####################################
+type GetWorkTasksRequest struct {
+	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID
+}
+type GetWorkTasksResponse struct {
+	List []*longWorkModel.TbLongWorkTask `json:"list"` // 任务列表
+}
+
+// #################################### 任务列表 ####################################

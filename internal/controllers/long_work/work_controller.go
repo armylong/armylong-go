@@ -14,7 +14,7 @@ import (
 
 type WorkController struct{}
 
-// ActionWorkUser 获取用户工作信息
+// ActionWorkUser 获取工人信息
 func (c *WorkController) ActionWorkUser(ctx *gin.Context) (*longWorkModel.TbLongWorkUser, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
@@ -23,7 +23,7 @@ func (c *WorkController) ActionWorkUser(ctx *gin.Context) (*longWorkModel.TbLong
 	return longWorkBiz.UserBusiness.GetWorkUser(ctx, uid)
 }
 
-// ActionCheckBanStatus 检查用户+设备封禁状态
+// ActionCheckBanStatus 检查工人+设备封禁状态
 func (c *WorkController) ActionCheckBanStatus(ctx *gin.Context, req *longWorkCS.CheckBanStatusRequest) (*longWorkCS.CheckBanStatusResponse, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
@@ -64,11 +64,20 @@ func (c *WorkController) ActionWorkDetail(ctx *gin.Context, req *longWorkCS.Work
 	return longWorkBiz.WorkBusiness.GetWorkDetail(ctx, uid, req.WorkID)
 }
 
-// ActionGetUserAccess 获取用户配置状态
+// ActionGetUserAccess 获取工人配置状态
 func (c *WorkController) ActionGetUserAccess(ctx *gin.Context, req *longWorkCS.GetUserAccessRequest) (ret longWorkCs.GetUserAccessResponse, err error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
 		return ret, fmt.Errorf("用户id不能为空")
 	}
 	return longWorkBiz.BaseBusiness.GetUserAccess(ctx, uid, req.WorkId)
+}
+
+// ActionGetWorkTasks 获取工作的任务列表
+func (c *WorkController) ActionGetWorkTasks(ctx *gin.Context, req *longWorkCS.GetWorkTasksRequest) (ret longWorkCs.GetWorkTasksResponse, err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return ret, fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.TaskBusiness.GetWorkTasks(ctx, uid, req.WorkId)
 }
