@@ -71,7 +71,7 @@ class StatusCards {
     const container = this.config.mountTo;
     if (!container) return;
     this.statusBarEl = container;
-    container.classList.add('status-bar');
+    container.classList.add('status-bar-container');
   }
 
   // ========== 账号卡片 ==========

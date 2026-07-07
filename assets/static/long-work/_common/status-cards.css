@@ -1,7 +1,7 @@
 /* ========== 状态栏 ==========
 
 /* 状态栏容器（组件 JS 自动给 mountTo 加此类）：横向等分布局 */
-.status-bar {
+.status-bar-container {
   display: flex;
   align-items: center;
   justify-content: center;
