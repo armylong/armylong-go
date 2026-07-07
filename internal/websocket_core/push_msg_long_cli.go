@@ -27,10 +27,14 @@ func LongCliPushMsgToUid(from, to, msgType string, uid int64, data any) error {
 	return PushMsgToUid(connName, from, to, msgType, uid, data)
 }
 
+func generateMsgId() string {
+	return fmt.Sprintf("cmd_%d", snowflake.Generate())
+}
+
 // long-cli业务 向指定uid发送command消息
 func LongCliPushCommandToUid(from, to, msgType string, uid int64, command string) (msgId string, err error) {
 
-	msgId = fmt.Sprintf("cmd_%d", snowflake.Generate())
+	msgId = generateMsgId()
 
 	commandMsg := LongCliCommandMsg{
 		MsgId:   msgId,
