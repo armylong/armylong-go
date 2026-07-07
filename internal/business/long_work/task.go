@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/armylong/armylong-go/internal/common/config"
+	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
@@ -35,9 +35,9 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 
 	if err == nil {
 		msgId, err := websocketcore.LongCliPushCommandToUid(
-			websocketcore.MsgRoleWeb,
-			websocketcore.MsgRoleAgent,
-			config.WsTypeLongCliCommand,
+			wsconfig.MsgRoleWeb,
+			wsconfig.MsgRoleAgent,
+			wsconfig.WsTypeLongCliCommand,
 			uid,
 			"pwd",
 		)

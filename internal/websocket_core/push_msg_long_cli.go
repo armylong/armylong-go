@@ -3,6 +3,7 @@ package websocketcore
 import (
 	"fmt"
 
+	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	"github.com/armylong/go-library/service/snowflake"
 )
 
@@ -16,9 +17,9 @@ func LongCliPushMsgToUid(from, to, msgType string, uid int64, data any) error {
 
 	var connName string
 	switch to {
-	case MsgRoleWeb:
+	case wsconfig.MsgRoleWeb:
 		connName = ConnLongCliWeb
-	case MsgRoleAgent:
+	case wsconfig.MsgRoleAgent:
 		connName = ConnLongCliAgent
 	default:
 		return fmt.Errorf("to值错误")

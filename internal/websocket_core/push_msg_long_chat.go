@@ -3,7 +3,7 @@ package websocketcore
 import (
 	"context"
 
-	"github.com/armylong/armylong-go/internal/common/config"
+	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	libWs "github.com/armylong/go-library/service/websocket"
 )
 
@@ -14,6 +14,6 @@ func LongChatPushMsgToMembers(ctx context.Context, chatId string, fromUid int64,
 		return
 	}
 
-	wsMsg := libWs.NewMessage(fromUid, chatId, config.WsTypeLongChat, pushData)
+	wsMsg := libWs.NewMessage(fromUid, chatId, wsconfig.WsTypeLongChat, pushData)
 	manager.PushToGroup(chatId, wsMsg)
 }

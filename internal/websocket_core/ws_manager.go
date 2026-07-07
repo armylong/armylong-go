@@ -9,13 +9,6 @@ import (
 )
 
 const (
-	// 发送或接收角色
-	MsgRoleWeb    = "web"
-	MsgRoleAgent  = "agent"
-	MsgRoleServer = "server"
-)
-
-const (
 	ConnDefault      = "default"
 	ConnLongChat     = "long_chat"
 	ConnLongCliWeb   = "long_cli_web"

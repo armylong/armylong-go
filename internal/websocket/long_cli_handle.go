@@ -10,7 +10,7 @@ import (
 	"time"
 
 	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
-	"github.com/armylong/armylong-go/internal/common/config"
+	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
@@ -46,7 +46,7 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 	}
 
 	// 从CDN读取 .md5 文件
-	url := config.LongCliCDNBaseURL + "long-cli-" + key + ".md5"
+	url := wsconfig.LongCliCDNBaseURL + "long-cli-" + key + ".md5"
 	resp, err := http.Get(url)
 	if err != nil {
 		libWs.WsLog(channel, fmt.Sprintf("获取MD5失败: %v", err))
@@ -158,7 +158,7 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		agentInfo = &websocketcore.AgentInfo{Status: "offline"}
 	}
 
-	websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
 
 	// 读取循环：根据 msg.To 路由
 	for {
@@ -176,7 +176,7 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		}
 
 		switch msg.To {
-		case websocketcore.MsgRoleAgent:
+		case wsconfig.MsgRoleAgent:
 			// 前端发给Agent的消息，直接转发
 			// 转发给其他用户的agent时，from 带上管理员uid用于回传
 			if targetUid != userInfo.Uid {
@@ -184,7 +184,7 @@ func LongCliHandleWeb(ctx *gin.Context) {
 			}
 			websocketcore.LongCliPushMsgToUid(cast.ToString(msg.From), cast.ToString(msg.To), msg.Type, targetUid, msg.Data)
 
-		case websocketcore.MsgRoleServer:
+		case wsconfig.MsgRoleServer:
 			// 发给服务端的消息（如心跳）
 			switch msg.Type {
 			case libWs.WsTypePing:
@@ -245,7 +245,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	}()
 
 	// 推送 long_cli_status(online) 给前端
-	websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
 
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
@@ -266,11 +266,11 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 		// 根据 msg.To 路由
 		switch msg.To {
-		case websocketcore.MsgRoleWeb:
+		case wsconfig.MsgRoleWeb:
 			// Agent发给前端的消息，直接转发
 			websocketcore.LongCliPushMsgToUid(cast.ToString(msg.From), cast.ToString(msg.To), msg.Type, targetUid, msg.Data)
 
-		case websocketcore.MsgRoleServer:
+		case wsconfig.MsgRoleServer:
 			// 发给服务端的消息（如心跳）
 			switch msg.Type {
 			case libWs.WsTypePing:
@@ -279,11 +279,11 @@ func LongCliHandleAgent(ctx *gin.Context) {
 				latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
 				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
 					libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", userInfo.Uid, agentInfo.Version, latestMD5))
-					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleAgent, config.WsTypeLongCliUpdate, userInfo.Uid, nil)
+					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleWeb, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, userInfo.Uid, nil)
 
 					// 推送 updating 状态给前端
-					agentInfo.Status = websocketcore.AgentStatusUpdating
-					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+					agentInfo.Status = wsconfig.AgentStatusUpdating
+					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
 				}
 			}
 		}
@@ -291,6 +291,6 @@ func LongCliHandleAgent(ctx *gin.Context) {
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
 	websocketcore.RemoveAgent(userInfo.Uid)
-	agentInfo.Status = websocketcore.AgentStatusOffline
-	websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	agentInfo.Status = wsconfig.AgentStatusOffline
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
 }

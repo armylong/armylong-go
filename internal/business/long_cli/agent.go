@@ -12,7 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/armylong/armylong-go/internal/common/config"
+	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
+	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/denisbrodbeck/machineid"
 	"github.com/gorilla/websocket"
 )
@@ -111,11 +112,11 @@ func (a *Agent) RegisterHandler(msgType string, handler messageHandler) {
 // Run 启动Agent，包含自动重连
 func (a *Agent) Run() {
 	// 注册消息处理函数
-	a.RegisterHandler(config.WsTypeLongCliCommand, a.handleCommand)
-	a.RegisterHandler(config.WsTypeLongCliShellInput, a.handleShellInput)
-	a.RegisterHandler(config.WsTypeLongCliShellResize, a.handleResize)
-	a.RegisterHandler(config.WsTypeLongCliUpdate, a.handleUpdate)
-	a.RegisterHandler(config.WsTypeLongCliUninstall, a.handleUninstall)
+	a.RegisterHandler(wsconfig.WsTypeLongCliCommand, a.handleCommand)
+	a.RegisterHandler(wsconfig.WsTypeLongCliShellInput, a.handleShellInput)
+	a.RegisterHandler(wsconfig.WsTypeLongCliShellResize, a.handleResize)
+	a.RegisterHandler(wsconfig.WsTypeLongCliUpdate, a.handleUpdate)
+	a.RegisterHandler(wsconfig.WsTypeLongCliUninstall, a.handleUninstall)
 
 	for {
 		exitCode, err := a.connectAndServe()
@@ -229,7 +230,7 @@ func (a *Agent) startHeartbeat(done <-chan struct{}) {
 		case <-done:
 			return
 		case <-ticker.C:
-			a.sendTo("server", "ping", nil)
+			a.sendTo(wsconfig.MsgRoleServer, libWs.WsTypePing, nil)
 			// fmt.Printf("[%s] [agent] 发送心跳\n", time.Now().Format(time.DateTime))
 		}
 	}
@@ -295,7 +296,7 @@ func (a *Agent) sendTo(to string, msgType string, data json.RawMessage) {
 	}
 
 	msg := wsMessage{
-		From: "agent",
+		From: wsconfig.MsgRoleAgent,
 		To:   to,
 		Type: msgType,
 		Data: data,
@@ -312,7 +313,7 @@ func (a *Agent) sendOutput(msgID string, content string) {
 		"msg_id":  msgID,
 		"content": content,
 	})
-	a.send(config.WsTypeLongCliCommandResult, data)
+	a.send(wsconfig.WsTypeLongCliCommandResult, data)
 }
 
 // sendShellOutput 发送实时输出（终端模式，base64编码的原始字节）
@@ -320,7 +321,7 @@ func (a *Agent) sendShellOutput(content string) {
 	data, _ := json.Marshal(map[string]string{
 		"content": content,
 	})
-	a.send(config.WsTypeLongCliShellOutput, data)
+	a.send(wsconfig.WsTypeLongCliShellOutput, data)
 }
 
 // sendResult 发送执行结果
@@ -330,7 +331,7 @@ func (a *Agent) sendResult(msgID string, exitCode int, output string) {
 		"exit_code": exitCode,
 		"output":    output,
 	})
-	a.send(config.WsTypeLongCliCommandResult, data)
+	a.send(wsconfig.WsTypeLongCliCommandResult, data)
 }
 
 // RunAgent 启动Agent的入口函数
