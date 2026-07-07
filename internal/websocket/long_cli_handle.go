@@ -278,12 +278,12 @@ func LongCliHandleAgent(ctx *gin.Context) {
 				// 心跳时检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
 				latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
 				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-					libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", userInfo.Uid, agentInfo.Version, latestMD5))
-					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleWeb, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, userInfo.Uid, nil)
-
 					// 推送 updating 状态给前端
 					agentInfo.Status = wsconfig.AgentStatusUpdating
 					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+
+					libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", userInfo.Uid, agentInfo.Version, latestMD5))
+					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleWeb, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, userInfo.Uid, nil)
 				}
 			}
 		}
