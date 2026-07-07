@@ -1,6 +1,8 @@
-package websocketregistry
+package websocketcore
 
-import "sync"
+import (
+	"sync"
+)
 
 const (
 	AgentStatusOnline  = "online"

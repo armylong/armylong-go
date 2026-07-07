@@ -6,11 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/armylong/armylong-go/internal/common/config"
 	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
-	ws "github.com/armylong/armylong-go/internal/websocket"
-	libWs "github.com/armylong/go-library/service/websocket"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
 type messageBusiness struct{}
@@ -110,11 +108,6 @@ func (b *messageBusiness) buildLastMsg(ctx context.Context, msg *chatModel.TbLon
 
 // pushToMembers 通过WebSocket推送消息给在线成员，统一走 PushToGroup 频道推送
 func (b *messageBusiness) pushToMembers(ctx context.Context, chatId string, fromUid int64, msg *chatModel.TbLongChatMessage) {
-	manager := ws.GetManager(ws.ConnLongChat)
-	if manager == nil {
-		return
-	}
-
 	// 查发送者昵称
 	senderName := ""
 	u, err := userModel.TbUserModel.GetByUid(ctx, fromUid)
@@ -131,6 +124,5 @@ func (b *messageBusiness) pushToMembers(ctx context.Context, chatId string, from
 		"content":     msg.Content,
 		"created_at":  msg.CreatedAt.Format(time.RFC3339),
 	}
-	wsMsg := libWs.NewMessage(msg.FromUid, msg.ChatId, config.WsTypeLongChat, pushData)
-	manager.PushToGroup(chatId, wsMsg)
+	websocketcore.LongChatPushMsgToMembers(ctx, chatId, fromUid, pushData)
 }

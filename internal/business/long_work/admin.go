@@ -7,7 +7,7 @@ import (
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
-	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
 // 后台管理
@@ -48,7 +48,7 @@ func (b *adminBusiness) GetWorkUserDetailList(ctx context.Context, page, limit i
 				workUserDetial.User = user
 			}
 		}
-		workUserDetial.Agent = websocketregistry.GetAgent(workUser.Uid)
+		workUserDetial.Agent = websocketcore.GetAgent(workUser.Uid)
 		ret = append(ret, &workUserDetial)
 	}
 

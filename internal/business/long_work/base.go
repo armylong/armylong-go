@@ -5,7 +5,7 @@ import (
 
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
-	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
 	libraryGithub "github.com/armylong/go-library/service/github"
 )
@@ -31,7 +31,7 @@ func (b *baseBusiness) GetUserAccess(ctx context.Context, uid, workId int64) (re
 	ret.Configured = ConfiguredYes
 
 	// long-cli是所有地方都需要校验的配置
-	agentInfo := websocketregistry.GetAgent(uid)
+	agentInfo := websocketcore.GetAgent(uid)
 	if agentInfo == nil {
 		ret.Configured = ConfiguredNo
 		ret.LongCliConfigured = ConfiguredNo

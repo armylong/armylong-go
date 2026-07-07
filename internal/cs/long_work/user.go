@@ -3,7 +3,7 @@ package long_work
 import (
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	userModel "github.com/armylong/armylong-go/internal/model/user"
-	websocketregistry "github.com/armylong/armylong-go/internal/websocket_registry"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
 // 封禁/解封用户-请求
@@ -32,5 +32,5 @@ type UserListResponse struct {
 type WorkUserDetail struct {
 	WorkUser *longWorkModel.TbLongWorkUser `json:"work_user"` // 工作用户详情
 	User     *userModel.TbUser             `json:"user"`      // 用户详情
-	Agent    *websocketregistry.AgentInfo  `json:"agent"`     // agent详情
+	Agent    *websocketcore.AgentInfo      `json:"agent"`     // agent详情
 }

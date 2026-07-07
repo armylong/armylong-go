@@ -5,6 +5,7 @@ import (
 
 	"github.com/armylong/armylong-go/internal/middlewares"
 	chatModel "github.com/armylong/armylong-go/internal/model/long_chat"
+	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
@@ -43,7 +44,7 @@ func LongChatHandleWebSocket(ctx *gin.Context) {
 	}
 
 	// AddConn 自动调用 resolver.GetGroups(uid) 加入群组
-	manager := GetManager(ConnLongChat)
+	manager := websocketcore.GetManager(websocketcore.ConnLongChat)
 	if manager == nil {
 		return
 	}
