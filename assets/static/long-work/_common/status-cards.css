@@ -83,8 +83,8 @@
 /* 操作按钮 */
 .status-card-btn {
   flex-shrink: 0;
-  padding: 3cqh 10cqh;  /* 按钮内边距 */
-  font-size: 30cqh;  /* 按钮字号 */
+  padding: 5cqh 15cqh;  /* 按钮内边距 */
+  font-size: 28cqh;  /* 按钮字号 */
   border: none;
   border-radius: var(--radius-sm);
   background: var(--primary-color);
