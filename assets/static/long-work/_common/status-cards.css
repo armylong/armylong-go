@@ -10,7 +10,7 @@
   top: 0;
   z-index: 100;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
+  /* border-bottom: 1px solid var(--border-color); */
   container-type: size; /* 开启容器查询，下面的 cqh 才能基于本卡片高度生效 */
 }
 
@@ -20,7 +20,7 @@
 /* 单张卡片 */
 .status-card {
   flex: 1; /* 等分宽度 */
-  height: 90%; /* 卡片高度 */
+  height: 100%; /* 卡片高度 */
   display: flex;
   align-items: center;
   gap: 25cqh; /* icon↔body↔按钮 的统一间距 */
@@ -62,19 +62,9 @@
 
 /* 标题 */
 .status-card-title {
-  font-size: 30cqh;  /* 标题字号 */
+  font-size: 35cqh;  /* 标题字号 */
   font-weight: 600;
   color: var(--text-primary);
-}
-
-/* 描述 */
-.status-card-desc {
-  font-size: 25cqh;  /* 描述字号 */
-  color: var(--text-secondary);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* 操作按钮 */
