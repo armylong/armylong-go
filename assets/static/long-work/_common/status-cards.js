@@ -284,10 +284,9 @@ class StatusCards {
     }
 
     // 标题
-    el.querySelector('.status-card-title').textContent = title;
-
-    // 描述
-    el.querySelector('.status-card-desc').textContent = desc;
+    // 标题：title (desc)，不再单独渲染desc节点
+    const titleEl = el.querySelector('.status-card-title');
+    titleEl.textContent = desc ? `${title} (${desc})` : title;
 
     // 按钮
     const btnEl = el.querySelector('.status-card-btn');
