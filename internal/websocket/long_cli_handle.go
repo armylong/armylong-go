@@ -282,7 +282,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleAgent, config.WsTypeLongCliUpdate, userInfo.Uid, nil)
 
 					// 推送 updating 状态给前端
-					// agentInfo.Status = websocketcore.AgentStatusUpdating
+					agentInfo.Status = websocketcore.AgentStatusUpdating
 					websocketcore.LongCliPushMsgToUid(websocketcore.MsgRoleServer, websocketcore.MsgRoleWeb, config.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
 				}
 			}

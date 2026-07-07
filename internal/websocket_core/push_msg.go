@@ -24,9 +24,6 @@ func PushMsgToUid(connName string, from, to, msgType string, uid int64, data any
 	if uid <= 0 {
 		return fmt.Errorf("uid不能为空")
 	}
-	if data == nil {
-		return fmt.Errorf("data不能为空")
-	}
 
 	manager := GetManager(connName)
 	if manager == nil {
