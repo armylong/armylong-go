@@ -8,6 +8,8 @@
 /* 状态栏容器（组件 JS 自动给 mountTo 加此类）：横向等分布局 */
 .status-bar {
   display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 顶部吸附修饰类（调用方按需在容器上加）：sticky 吸顶 + 上下留白 + 背景 + 底边线 */
@@ -23,10 +25,10 @@
 /* 单张卡片 */
 .status-card {
   flex: 1; /* 等分宽度 */
-  height: 100%; /* 卡片高度 = 容器高度（跟随容器） */
+  height: 90%; /* 卡片高度 = 容器高度（跟随容器） */
   display: flex;
   align-items: center;
-  gap: 25cqh; /* icon↔body↔按钮 的统一间距（固定，不随高度缩放） */
+  gap: 25cqh; /* icon↔body↔按钮 的统一间距 */
   padding: 5cqh 15cqh; /* 上下/左右留白，跟容器高度缩放 */
   margin: 0 10cqh;
   border-radius: var(--radius-md);
