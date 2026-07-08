@@ -515,7 +515,7 @@ func setTaskScreenshotToken(ctx context.Context, taskDir string, taskReadyList [
 			continue
 		}
 
-		token, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, screenshotPath, SoloCoderFeishuDocAppToken)
+		token, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, screenshotPath, SoloCoderFeishuDocAppToken, "")
 		if err != nil {
 			return fmt.Errorf("上传截图文件 %s 失败: %v", screenshotPath, err)
 		}

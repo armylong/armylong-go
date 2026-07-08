@@ -9,7 +9,7 @@ import (
 )
 
 func TestDriveBusiness_UploadAll(t *testing.T) {
-	ret, err := DriveBusiness.UploadAll(context.Background(), 1, "/Users/zhangzelong/code/go-code/armylong-go/docker-file.md", "ULuObnT5cajntxsxZiGc4YyOnDh")
+	ret, err := DriveBusiness.UploadAll(context.Background(), 1, "/Users/zhangzelong/code/go-code/armylong-go/docker-file.md", "ULuObnT5cajntxsxZiGc4YyOnDh", "")
 	if err != nil {
 		t.Errorf("上传文件失败: %v", err)
 	}

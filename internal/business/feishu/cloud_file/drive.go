@@ -20,18 +20,18 @@ type driveBusiness struct{}
 
 var DriveBusiness = &driveBusiness{}
 
-func (b *driveBusiness) Upload(ctx context.Context, uid int64, filePath string, tableToken string) (fileToken string, err error) {
+func (b *driveBusiness) Upload(ctx context.Context, uid int64, filePath string, tableToken string, userAccessToken string) (fileToken string, err error) {
 	stat, err := os.Stat(filePath)
 	if err != nil {
 		return "", fmt.Errorf("获取文件信息失败: %w", err)
 	}
 	if stat.Size() <= uploadAllMaxSize {
-		return b.UploadAll(ctx, uid, filePath, tableToken)
+		return b.UploadAll(ctx, uid, filePath, tableToken, userAccessToken)
 	}
-	return b.UploadMultipart(ctx, uid, filePath, tableToken)
+	return b.UploadMultipart(ctx, uid, filePath, tableToken, userAccessToken)
 }
 
-func (b *driveBusiness) UploadAll(ctx context.Context, uid int64, filePath string, tableToken string) (fileToken string, err error) {
+func (b *driveBusiness) UploadAll(ctx context.Context, uid int64, filePath string, tableToken string, userAccessToken string) (fileToken string, err error) {
 	f, err := os.Open(filePath)
 	if err != nil {
 		return "", fmt.Errorf("打开文件失败: %w", err)
@@ -44,7 +44,9 @@ func (b *driveBusiness) UploadAll(ctx context.Context, uid int64, filePath strin
 	}
 
 	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
-	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	if userAccessToken == "" {
+		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	}
 
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 
@@ -79,7 +81,7 @@ func (b *driveBusiness) UploadAll(ctx context.Context, uid int64, filePath strin
 	return *resp.Data.FileToken, nil
 }
 
-func (b *driveBusiness) UploadMultipart(ctx context.Context, uid int64, filePath string, tableToken string) (fileToken string, err error) {
+func (b *driveBusiness) UploadMultipart(ctx context.Context, uid int64, filePath string, tableToken string, userAccessToken string) (fileToken string, err error) {
 	f, err := os.Open(filePath)
 	if err != nil {
 		return "", fmt.Errorf("打开文件失败: %w", err)
@@ -92,7 +94,9 @@ func (b *driveBusiness) UploadMultipart(ctx context.Context, uid int64, filePath
 	}
 
 	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
-	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	if userAccessToken == "" {
+		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	}
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 
 	prepareReq := larkdrive.NewUploadPrepareMediaReqBuilder().

@@ -34,8 +34,7 @@ func RegisterCmd(command command.BaseCommand) {
 		Name:  "hello",
 		Usage: "打印hello world",
 		Action: func(c *cli.Context) error {
-			longCliWorkBiz.HelloBusiness.Hello(c.Context)
-			return nil
+			return longCliWorkBiz.HelloBusiness.Hello(c.Context)
 		},
 	})
 
@@ -47,8 +46,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "pull-work",
 				Usage: "从远程同步工作资源目录",
 				Action: func(c *cli.Context) error {
-					longCliWorkBiz.ResourceBusiness.PullWorkResource(c.Context, c.String("workHome"))
-					return nil
+					return longCliWorkBiz.ResourceBusiness.PullWorkResource(c.Context, c.String("workHome"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -61,8 +59,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "create-task",
 				Usage: "创建任务",
 				Action: func(c *cli.Context) error {
-					longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.String("workHome"), c.Int64("taskId"))
-					return nil
+					return longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.String("workHome"), c.Int64("taskId"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -79,8 +76,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "delete-task",
 				Usage: "删除任务",
 				Action: func(c *cli.Context) error {
-					longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.String("workHome"), c.Int64("taskId"))
-					return nil
+					return longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.String("workHome"), c.Int64("taskId"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -97,8 +93,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "submit-task",
 				Usage: "提交任务",
 				Action: func(c *cli.Context) error {
-					longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"))
-					return nil
+					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.String("tableToken"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -108,6 +103,10 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
+					},
+					&cli.StringFlag{
+						Name:  "tableToken",
+						Usage: "表格token",
 					},
 				},
 			},
