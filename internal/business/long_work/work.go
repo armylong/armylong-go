@@ -71,11 +71,16 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, err
 	}
 
-	// 校验工作表格id是否为空
+	// 组装工作视图
 	workDetail, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
 	if err != nil {
 		return nil, err
 	}
+
+	go func() {
+		// 更新工作资源目录
+		CommandBusiness.updateWorkResource(ctx, uid, workDetailData.Work.Home)
+	}()
 
 	return &longWorkCs.WorkDetailResponse{
 		Work: workDetail,
