@@ -40,8 +40,8 @@ func RegisterCmd(command command.BaseCommand) {
 	})
 
 	command.AddCliCommand(&cli.Command{
-		Name:  "resource",
-		Usage: "更新工作资源目录",
+		Name:  "long-work",
+		Usage: "龙的工作相关操作",
 		Subcommands: []*cli.Command{
 			{
 				Name:  "pull-work",
@@ -80,6 +80,24 @@ func RegisterCmd(command command.BaseCommand) {
 				Usage: "删除任务",
 				Action: func(c *cli.Context) error {
 					longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.String("workHome"), c.Int64("taskId"))
+					return nil
+				},
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "workHome",
+						Usage: "工作目录",
+					},
+					&cli.IntFlag{
+						Name:  "taskId",
+						Usage: "任务ID",
+					},
+				},
+			},
+			{
+				Name:  "submit-task",
+				Usage: "提交任务",
+				Action: func(c *cli.Context) error {
+					longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"))
 					return nil
 				},
 				Flags: []cli.Flag{

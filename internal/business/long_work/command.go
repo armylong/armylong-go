@@ -19,7 +19,7 @@ var CommandBusiness = &commandBusiness{}
 
 // 从远程同步工作资源目录
 func (b *commandBusiness) pullWorkResource(ctx context.Context, uid int64, workHome string) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli resource pull-work --workHome=%s", workHome), commandAgentTimeout, commandWaitTimeout)
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work pull-work --workHome=%s", workHome), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
@@ -31,7 +31,7 @@ func (b *commandBusiness) pullWorkResource(ctx context.Context, uid int64, workH
 
 // 创建任务目录
 func (b *commandBusiness) createTask(ctx context.Context, uid int64, workHome string, taskId int64) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli resource create-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work create-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
@@ -43,12 +43,24 @@ func (b *commandBusiness) createTask(ctx context.Context, uid int64, workHome st
 
 // 删除任务目录
 func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, workHome string, taskId int64) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli resource delete-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work delete-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
 	if r.ExitCode != 0 {
 		return fmt.Errorf("删除任务目录 失败(%d): %s", r.ExitCode, r.Output)
+	}
+	return nil
+}
+
+// 提交任务
+func (b *commandBusiness) submitTask(ctx context.Context, uid int64, workHome string, taskId int64) error {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+	if err != nil {
+		return err
+	}
+	if r.ExitCode != 0 {
+		return fmt.Errorf("提交任务 失败(%d): %s", r.ExitCode, r.Output)
 	}
 	return nil
 }
