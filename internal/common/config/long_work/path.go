@@ -1,17 +1,15 @@
 package longwork
 
 import (
-	"fmt"
 	"os"
+	"path/filepath"
 )
 
 const (
-	SystemDirName   = "works"
+	SystemHome      = "works"    // 系统总目录名
+	TaskHome        = "tasks"    // 任务目录名
 	VersionFileName = ".version" // 版本文件名
 )
 
-// 系统相对路径
-var SystemPathRel = fmt.Sprintf("~/%s", SystemDirName)
-
-// 系统绝对路径
-var SystemPathAbs = fmt.Sprintf("%s/%s", os.Getenv("HOME"), SystemDirName)
+// 系统总目录 绝对路径
+var SystemHomePathAbs = filepath.Join(os.Getenv("HOME"), SystemHome)

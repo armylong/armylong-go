@@ -27,7 +27,7 @@ func (b *resourceBusiness) UpdateWorkResource(ctx context.Context, workHome stri
 	}
 
 	// 工作对应的本地资源目录
-	targetDir := filepath.Join(longworkConfig.SystemPathAbs, workHome)
+	targetDir := filepath.Join(longworkConfig.SystemHomePathAbs, workHome)
 
 	// 工作对应的远程资源目录
 	baseURL := fmt.Sprintf("%s/%s", longworkConfig.LongWorkCDNBaseURL, workHome)

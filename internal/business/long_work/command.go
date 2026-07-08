@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"path/filepath"
+
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
@@ -19,16 +21,6 @@ type commandBusiness struct{}
 
 var CommandBusiness = &commandBusiness{}
 
-// 获取系统总目录
-func (b *commandBusiness) GetSystemPath(ctx context.Context) string {
-	return longworkConfig.SystemPathRel
-}
-
-// 获取工作目录
-func (b *commandBusiness) GetWorkHome(ctx context.Context, uid int64) string {
-	return fmt.Sprintf("%s/%d", longworkConfig.SystemPathRel, uid)
-}
-
 // 获取任务目录
 func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome string, taskId int64) string {
 	if workHome == "" {
@@ -37,7 +29,19 @@ func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome s
 
 	taskHome := fmt.Sprintf("task_%s_%d", time.Now().Format("20060102"), taskId)
 
-	return fmt.Sprintf("%s/%s/%s", longworkConfig.SystemPathRel, workHome, taskHome)
+	return filepath.Join("~", longworkConfig.SystemHome, workHome, longworkConfig.TaskHome, taskHome)
+}
+
+// 更新工作资源目录
+func (b *commandBusiness) updateWorkResource(ctx context.Context, uid int64, workHome string) error {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli update-resource --workHome=%s", workHome), commandAgentTimeout, commandWaitTimeout)
+	if err != nil {
+		return err
+	}
+	if r.ExitCode != 0 {
+		return fmt.Errorf("更新工作资源目录 失败(%d): %s", r.ExitCode, r.Output)
+	}
+	return nil
 }
 
 // 创建任务目录
@@ -46,6 +50,12 @@ func (b *commandBusiness) createTaskDir(ctx context.Context, uid int64, workHome
 	if taskHome == "" {
 		return fmt.Errorf("任务目录不能为空")
 	}
+
+	// 更新工作资源目录
+	if err := b.updateWorkResource(ctx, uid, workHome); err != nil {
+		return err
+	}
+
 	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("mkdir -p %s", taskHome), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
