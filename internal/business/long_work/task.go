@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
@@ -32,7 +33,7 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 	})
 
 	if err == nil {
-		err = CommandBusiness.createTaskDir(ctx, uid, workDetailModelData.Work.Home, taskId)
+		err = CommandBusiness.createTask(ctx, uid, workDetailModelData.Work.Home, taskId)
 		if err != nil {
 			return err
 		}
@@ -82,7 +83,7 @@ func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId
 		return err
 	}
 	if localDelete {
-		err := CommandBusiness.deleteTaskDir(ctx, uid, workDetailModelData.Work.Home, taskId)
+		err := CommandBusiness.deleteTask(ctx, uid, workDetailModelData.Work.Home, taskId)
 		if err != nil {
 			return err
 		}
@@ -109,7 +110,7 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 		}
 		ret.List = append(ret.List, &longWorkCs.TaskDetail{
 			TbLongWorkTask: task,
-			TaskHome:       CommandBusiness.GetTaskHome(ctx, uid, workDetailModelData.Work.Home, task.TaskId),
+			TaskHome:       longworkConfig.GetTaskHomePath(workDetailModelData.Work.Home, task.TaskId),
 		})
 	}
 

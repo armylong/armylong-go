@@ -20,6 +20,38 @@ type resourceBusiness struct {
 
 var ResourceBusiness = &resourceBusiness{}
 
+// 新建任务目录
+func (b *resourceBusiness) CreateTask(ctx context.Context, workHome string, taskId int64) error {
+	// 任务对应的本地资源目录
+	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+
+	// 确保任务目录存在
+	if err := os.MkdirAll(taskHome, 0755); err != nil {
+		return fmt.Errorf("创建任务目录失败 %s: %w", taskHome, err)
+	}
+
+	return nil
+}
+
+// 删除任务目录
+func (b *resourceBusiness) DeleteTask(ctx context.Context, workHome string, taskId int64) error {
+	// 任务对应的本地资源目录
+	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+
+	// 删除任务目录
+	if err := os.RemoveAll(taskHome); err != nil {
+		return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
+	}
+
+	return nil
+}
+
 // 更新工作资源目录：从远程同步到本地，有则更新无则创建，不删除本地用户文件
 func (b *resourceBusiness) UpdateWorkResource(ctx context.Context, workHome string) error {
 	if workHome == "" {

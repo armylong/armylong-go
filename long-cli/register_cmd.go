@@ -40,17 +40,52 @@ func RegisterCmd(command command.BaseCommand) {
 	})
 
 	command.AddCliCommand(&cli.Command{
-		Name:  "update-resource",
+		Name:  "resource",
 		Usage: "更新工作资源目录",
-		Action: func(c *cli.Context) error {
-			longCliWorkBiz.ResourceBusiness.UpdateWorkResource(c.Context, c.String("workHome"))
-			return nil
-		},
-		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:  "workHome",
-				Value: "",
-				Usage: "工作目录",
+		Subcommands: []*cli.Command{
+			{
+				Name:  "work",
+				Usage: "更新工作资源目录",
+				Action: func(c *cli.Context) error {
+					longCliWorkBiz.ResourceBusiness.UpdateWorkResource(c.Context, c.String("workHome"))
+					return nil
+				},
+			},
+			{
+				Name:  "create-task",
+				Usage: "创建任务",
+				Action: func(c *cli.Context) error {
+					longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.String("workHome"), c.Int64("taskId"))
+					return nil
+				},
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "workHome",
+						Usage: "工作目录",
+					},
+					&cli.IntFlag{
+						Name:  "taskId",
+						Usage: "任务ID",
+					},
+				},
+			},
+			{
+				Name:  "delete-task",
+				Usage: "删除任务",
+				Action: func(c *cli.Context) error {
+					longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.String("workHome"), c.Int64("taskId"))
+					return nil
+				},
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "workHome",
+						Usage: "工作目录",
+					},
+					&cli.IntFlag{
+						Name:  "taskId",
+						Usage: "任务ID",
+					},
+				},
 			},
 		},
 	})
