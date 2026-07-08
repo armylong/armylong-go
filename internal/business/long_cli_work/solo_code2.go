@@ -68,21 +68,17 @@ func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, task
 	for _i, task := range taskList {
 		if task.TraeSessionID != "" {
 			filtered = append(filtered, task)
+			logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
+			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken)
+			if err != nil {
+				return fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
+			}
+			task.LogTrace = fileToken
 		}
-		logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
-		logTraceData, err := os.ReadFile(logTraceFileName)
-		if err != nil {
-			return fmt.Errorf("读取任务目录下的日志轨迹文件 %s失败 %w", logTraceFileName, err)
-		}
-		fmt.Printf("日志轨迹: %s\n", string(logTraceData))
 	}
 	taskList = filtered
 
 	fmt.Printf("任务列表: %v\n", taskList)
 
-	return nil
-}
-
-func (b *soloCodeBusiness) uploadFile(ctx context.Context) error {
 	return nil
 }

@@ -4,8 +4,8 @@ import { renderSidebar } from '../../../_index/js/sidebar.js';
 import { getCachedRemoteTables, buildFeishuProxyRequest } from '../../../_index/js/feishu-api.js';
 import { renderCellValue, renderAttachmentCards, renderPersonCards, getPlainTextFromCellValue, normalizeCellValueForDisplay, getFieldCapabilities, getFieldEditState, isEditableField, setRelationRecordLookup, getRelationRecordLookup } from './cell-renderer.js';
 
-const FEISHU_BITABLE_API_BASE = '/feishu';
-const FEISHU_UPLOAD_API_PATH = '/feishu/upload';
+const FEISHU_BITABLE_API_BASE = '/remote_table';
+const FEISHU_UPLOAD_API_PATH = '/remote_table/upload';
 const UPLOAD_ALL_MAX_SIZE = 20 * 1024 * 1024;
 
 // 关联字段类型（单选关联18、双向关联21）
@@ -14,7 +14,7 @@ const RELATION_FIELD_TYPES_LOCAL = new Set([18, 21]);
 // 飞书API统一请求封装
 // 对飞书代理请求做一层包装，自动处理飞书业务码（code !== 0时弹通知并抛异常）
 async function feishuProxyApi(params) {
-    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'tableProxy', params);
     if (result.code !== 0) {
         const errMsg = (result.error && result.error.message) || result.msg || '飞书接口请求失败';
         const detail = JSON.stringify(result, null, 2);
@@ -29,7 +29,7 @@ async function feishuProxyApi(params) {
 }
 
 async function feishuProxyApiSilent(params) {
-    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'tableProxy', params);
     if (result.code !== 0) {
         const errMsg = (result.error && result.error.message) || result.msg || '飞书接口请求失败';
         const error = new Error(errMsg);

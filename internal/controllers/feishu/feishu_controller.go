@@ -15,7 +15,7 @@ type FeishuController struct{}
 // 通用代理入口
 // 前端传api_path、http_method、query、body等参数，后端直接发起HTTP请求透传
 // 用ctx.Data直接写原始JSON字节，ctx.Abort()阻止框架再包装一层
-func (c *FeishuController) ActionFeishuProxy(ctx *gin.Context, req *feishuCs.FeishuProxyRequest) {
+func (c *FeishuController) ActionTableProxy(ctx *gin.Context, req *feishuCs.FeishuProxyRequest) {
 
 	if req.ApiPath == "" {
 		ctx.JSON(500, gin.H{"code": -1, "msg": "api_path不能为空"})

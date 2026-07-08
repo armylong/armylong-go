@@ -2,7 +2,7 @@ import { Auth } from '/static/_common/auth.js';
 
 const FEISHU_CONFIG_API_BASE = '/feishu_config';
 const FEISHU_BITABLE_CONFIG_API_BASE = '/feishu_bitable_config';
-const FEISHU_BITABLE_API_BASE = '/feishu';
+const FEISHU_BITABLE_API_BASE = '/remote_table';
 
 // sessionStorage缓存key
 const CACHE_AUTH = 'feishu_cache_auth';
@@ -198,7 +198,7 @@ export function getCachedBitableList() {
 }
 
 async function fetchFeishuProxy(params) {
-    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'feishuProxy', params);
+    const result = await Auth.fetchApi(FEISHU_BITABLE_API_BASE, 'tableProxy', params);
     if (result.code !== 0) {
         throw new Error((result.error && result.error.message) || result.msg || '飞书接口请求失败');
     }
