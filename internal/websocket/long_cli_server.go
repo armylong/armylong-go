@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"encoding/json"
 	"fmt"
 	"sync"
 
@@ -28,7 +29,31 @@ func (s *LongCliServer) BusinessRouter(ctx *gin.Context, msg *libWs.ReceiveMessa
 		if msg.From == wsconfig.MsgRoleAgent {
 			s.checkAgentUpdate(ctx)
 		}
+	case wsconfig.WsTypeLongCliCommandResult:
+		// 一次性命令执行结果，按 msg_id 派发给等待方
+		s.handleCommandResult(msg)
 	}
+}
+
+// handleCommandResult 解析一次性命令结果，按 msg_id 派发。
+// agent 侧同类型消息有两种：实时输出 {msg_id,content}、最终结果 {msg_id,exit_code,output}，
+// 用 exit_code 是否存在区分；最终结果才派发，实时输出暂不处理。
+func (s *LongCliServer) handleCommandResult(msg *libWs.ReceiveMessage) {
+	var d struct {
+		MsgID    string `json:"msg_id"`
+		ExitCode *int   `json:"exit_code"` // 指针：实时输出没这字段，nil=跳过
+		Output   string `json:"output"`
+	}
+	if err := json.Unmarshal(msg.Data, &d); err != nil {
+		return
+	}
+	if d.ExitCode == nil {
+		return // 实时输出，暂不处理流式
+	}
+	websocketcore.DispatchCommandResult(d.MsgID, websocketcore.CommandResult{
+		ExitCode: *d.ExitCode,
+		Output:   d.Output,
+	})
 }
 
 // 检查token

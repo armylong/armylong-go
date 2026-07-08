@@ -5,10 +5,8 @@ import (
 	"errors"
 	"time"
 
-	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
-	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
 // 任务管理
@@ -26,7 +24,7 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 		return errors.New("工作未开始")
 	}
 
-	_, err = longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
+	taskId, err := longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
 		Uid:         uid,
 		WorkId:      workId,
 		Status:      longWorkModel.TaskStatusNew,
@@ -34,17 +32,10 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 	})
 
 	if err == nil {
-		msgId, err := websocketcore.LongCliPushCommandToUid(
-			wsconfig.MsgRoleWeb,
-			wsconfig.MsgRoleAgent,
-			wsconfig.WsTypeLongCliCommand,
-			uid,
-			"pwd",
-		)
+		err = CommandBusiness.createTaskDir(ctx, uid, taskId)
 		if err != nil {
 			return err
 		}
-		_ = msgId
 	}
 
 	return err

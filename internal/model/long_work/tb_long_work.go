@@ -104,6 +104,7 @@ func (n *NeedAccess) Scan(value interface{}) error {
 type TbLongWork struct {
 	WorkId          int64            `json:"work_id" db:"pk"`   // 工作id，自增主键
 	Name            string           `json:"name"`              // 工作名称
+	Home            string           `json:"home"`              // 工作目录名
 	RemoteTable     *RemoteTable     `json:"remote_table"`      // 远程表格
 	RealPrice       int64            `json:"real_price"`        // 真实定价（甲方给的价格）(单位: 分)
 	BasePrice       int64            `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
