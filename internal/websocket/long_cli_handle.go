@@ -234,9 +234,11 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	// 推送 long_cli_status(online) 给前端
 	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 
+	// 下线清理
+	defer longCliServer.offlineCleanup()
+
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
-
 		// 读取消息
 		msg := manager.ReadMessage(conn)
 		if msg == nil {
@@ -262,9 +264,4 @@ func LongCliHandleAgent(ctx *gin.Context) {
 			longCliServer.BusinessRouter(ctx, msg)
 		}
 	}
-
-	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
-	websocketcore.RemoveAgent(longCliServer.Uid)
-	agentInfo.Status = wsconfig.AgentStatusOffline
-	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 }

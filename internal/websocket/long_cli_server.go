@@ -40,6 +40,24 @@ func (s *LongCliServer) Init(ctx *gin.Context) error {
 	return nil
 }
 
+// 下线清理
+func (s *LongCliServer) offlineCleanup() {
+	agentInfo := websocketcore.GetAgent(s.Uid)
+	if agentInfo == nil {
+		return
+	}
+
+	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
+	websocketcore.RemoveAgent(s.Uid)
+	agentInfo.Status = wsconfig.AgentStatusOffline
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, s.Uid, agentInfo)
+
+	// 清除更新推送记录，重连后能重新检查
+	agentUpdatePushedMD5Lock.Lock()
+	delete(agentUpdatePushedMD5, s.Uid)
+	agentUpdatePushedMD5Lock.Unlock()
+}
+
 // 检测Agent是否需要更新
 func (s *LongCliServer) checkAgentUpdate(ctx *gin.Context) {
 	manager := websocketcore.GetManager(websocketcore.ConnLongCliAgent)
