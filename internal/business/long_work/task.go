@@ -3,7 +3,6 @@ package long_work
 import (
 	"context"
 	"errors"
-	"time"
 
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
@@ -43,16 +42,9 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 }
 
 // 提交任务
-func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLongWorkTask) error {
+func (b *taskBusiness) SubmitTask(ctx context.Context, uid, workId, taskId int64, server string) error {
 
-	if task.DataHash == "" {
-		return errors.New("数据哈希不能为空")
-	}
-	if task.Data == nil {
-		return errors.New("数据不能为空")
-	}
-
-	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, task.Uid, task.WorkId, task.TaskId)
+	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 	if err != nil {
 		return err
 	}
@@ -60,7 +52,7 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 		return errors.New("任务不存在")
 	}
 
-	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, task.Uid, task.WorkId)
+	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return err
 	}
@@ -68,12 +60,7 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 		return errors.New("工作未开始")
 	}
 
-	modelTask.DataHash = task.DataHash
-	modelTask.Data = task.Data
-	modelTask.Status = longWorkModel.TaskStatusUserSubmit
-	modelTask.SubmittedAt = time.Now()
-
-	return longWorkModel.TbLongWorkTaskModel.Update(ctx, modelTask)
+	return CommandBusiness.submitTask(ctx, uid, workDetailModelData.Work.Home, taskId, workDetailModelData.Work.RemoteTable.Token, server)
 }
 
 // 删除任务

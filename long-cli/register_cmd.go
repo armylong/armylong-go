@@ -108,6 +108,10 @@ func RegisterCmd(command command.BaseCommand) {
 						Name:  "tableToken",
 						Usage: "表格token",
 					},
+					&cli.StringFlag{
+						Name:  "server",
+						Usage: "服务器地址",
+					},
 				},
 			},
 		},

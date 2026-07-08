@@ -54,8 +54,8 @@ func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, workHome st
 }
 
 // 提交任务
-func (b *commandBusiness) submitTask(ctx context.Context, uid int64, workHome string, taskId int64) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+func (b *commandBusiness) submitTask(ctx context.Context, uid int64, workHome string, taskId int64, tableToken string, server string) error {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --tableToken=%s --server=%s", workHome, taskId, tableToken, server), 260, 280)
 	if err != nil {
 		return err
 	}

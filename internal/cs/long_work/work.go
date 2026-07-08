@@ -123,6 +123,11 @@ type DeleteTaskRequest struct {
 	LocalDelete bool  `json:"local_delete" form:"local_delete"` // 是否同时删除本地数据
 }
 
+type SubmitTaskRequest struct {
+	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID
+	TaskId int64 `json:"task_id" form:"task_id"` // 任务ID
+}
+
 type TaskDetail struct {
 	*longWorkModel.TbLongWorkTask
 	TaskHome string `json:"task_home"` // 任务目录
