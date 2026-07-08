@@ -265,8 +265,7 @@ html, body { height: 100%; overflow: hidden; }
 /* 任务目录 chip：带底色 + 复制按钮（点击 ✓ 变绿 → 切回 📋） */
 .task-home {
   flex: 0 1 auto;
-  min-width: 0;               /* chip 可收缩，内部路径才能省略号 */
-  max-width: 360px;
+  min-width: 0;               /* 允许 chip 在 flex 容器里收缩 */
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -278,19 +277,22 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--text-secondary);
 }
 
-.task-home-path {
-  min-width: 0;
+/* "工作目录:" 标签强制不换行 */
+.task-home-label {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.task-home-path {
+  white-space: nowrap;        /* 路径完整显示，不截断省略 */
 }
 
 .task-home-copy {
   flex: 0 0 auto;
+  width: 40px;                /* 定宽，避免"复制"/"✓"切换时宽度跳动 */
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0;
   font-size: 12px;
   line-height: 1;
   color: var(--text-muted);
