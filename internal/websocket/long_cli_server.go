@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"fmt"
+	"sync"
 
 	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	"github.com/armylong/armylong-go/internal/middlewares"
@@ -9,6 +10,10 @@ import (
 	libWs "github.com/armylong/go-library/service/websocket"
 	"github.com/gin-gonic/gin"
 )
+
+// agentUpdatePushedMD5 记录每个uid上次推送更新时的MD5，同一个MD5不重复推送
+var agentUpdatePushedMD5 = map[int64]string{}
+var agentUpdatePushedMD5Lock sync.RWMutex
 
 type LongCliServer struct {
 	Uid int64
@@ -47,11 +52,24 @@ func (s *LongCliServer) checkAgentUpdate(ctx *gin.Context) {
 	// 心跳时检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
 	latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
 	if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
+		// 同一个MD5只推送一次，避免心跳频繁重复推送
+		agentUpdatePushedMD5Lock.RLock()
+		pushedMD5 := agentUpdatePushedMD5[s.Uid]
+		agentUpdatePushedMD5Lock.RUnlock()
+		if pushedMD5 == latestMD5 {
+			return
+		}
+
 		// 推送 updating 状态给前端
 		agentInfo.Status = wsconfig.AgentStatusUpdating
 		websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, s.Uid, agentInfo)
 
 		libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", s.Uid, agentInfo.Version, latestMD5))
 		websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, s.Uid, nil)
+
+		// 记录已推送的MD5，同一个MD5不重复推送
+		agentUpdatePushedMD5Lock.Lock()
+		agentUpdatePushedMD5[s.Uid] = latestMD5
+		agentUpdatePushedMD5Lock.Unlock()
 	}
 }
