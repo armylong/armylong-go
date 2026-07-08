@@ -171,6 +171,7 @@ function renderTaskCard(task) {
       </span>
       <span class="task-time">${fmtTaskTime(task)}</span>
       <button class="btn btn-success btn-sm collect-btn">收集数据并提交</button>
+      <button class="btn btn-danger btn-sm delete-btn" title="删除任务">删除</button>
     </div>
     <div class="task-data"></div>
   `;
@@ -198,6 +199,11 @@ function renderTaskCard(task) {
   // 收集数据并提交：占位，逻辑后加
   card.querySelector('.collect-btn').addEventListener('click', () => {
     showToast('功能开发中');
+  });
+
+  // 删除任务：打开确认模态框
+  card.querySelector('.delete-btn').addEventListener('click', () => {
+    openDeleteModal(task.task_id);
   });
 
   const dataWrap = card.querySelector('.task-data');
@@ -287,5 +293,54 @@ createTaskBtn.addEventListener('click', async () => {
 });
 
 // 收集数据并提交：占位按钮在每张任务卡上，逻辑后加
+
+// ========== 删除任务模态框 ==========
+const deleteModal = document.getElementById('deleteModal');
+const deleteModalClose = document.getElementById('deleteModalClose');
+const deleteCancelBtn = document.getElementById('deleteCancelBtn');
+const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+const deleteLocalDir = document.getElementById('deleteLocalDir');
+
+let deleteTaskId = 0;   // 当前待删除的任务ID
+
+// 打开删除确认模态框
+function openDeleteModal(taskId) {
+  deleteTaskId = taskId;
+  deleteLocalDir.checked = false;   // 复选框默认不勾
+  deleteModal.classList.add('open');
+}
+
+// 关闭模态框
+function closeDeleteModal() {
+  deleteModal.classList.remove('open');
+  deleteTaskId = 0;
+}
+
+deleteModalClose.addEventListener('click', closeDeleteModal);
+deleteCancelBtn.addEventListener('click', closeDeleteModal);
+// 点遮罩关闭
+deleteModal.addEventListener('click', (e) => {
+  if (e.target === deleteModal) closeDeleteModal();
+});
+
+// 确认删除：调用接口
+deleteConfirmBtn.addEventListener('click', async () => {
+  if (!deleteTaskId) return;
+  deleteConfirmBtn.disabled = true;
+  try {
+    await Auth.fetchApi('/long_work', 'deleteTask', {
+      work_id: workId,
+      task_id: deleteTaskId,
+      local_delete: deleteLocalDir.checked,
+    });
+    showToast('已删除任务');
+    closeDeleteModal();
+    await loadTasks();
+  } catch (e) {
+    showToast(e.message || '删除失败');
+  } finally {
+    deleteConfirmBtn.disabled = false;
+  }
+});
 
 loadTasks();

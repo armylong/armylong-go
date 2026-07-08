@@ -55,6 +55,27 @@
   <div class="loading" id="loading"><div class="loading-spinner"></div></div>
   <div class="toast" id="toast"></div>
 
+  <!-- 删除任务确认模态框 -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>删除任务</h3>
+        <button class="modal-close" id="deleteModalClose">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-tip">确定删除任务吗？</p>
+        <label class="modal-check">
+          <input type="checkbox" id="deleteLocalDir">
+          <span class="modal-check-text">同时删除本地目录(危险!!)</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="deleteConfirmBtn">确定删除</button>
+        <button class="btn btn-sm" id="deleteCancelBtn">取消</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="_index/js/main.js"></script>
 </body>
 </html>
