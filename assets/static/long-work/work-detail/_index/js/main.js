@@ -152,6 +152,13 @@ async function copyText(text) {
   }
 }
 
+// 格式化单元格值：对象/数组转 JSON 字符串，其他直接转字符串
+function formatCellValue(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
 // 渲染单张任务卡
 function renderTaskCard(task) {
   const st = TASK_STATUS_MAP[task.status] || TASK_STATUS_MAP[0];
@@ -251,7 +258,7 @@ function renderTaskCard(task) {
     keys.forEach(k => {
       const td = document.createElement('td');
       const v = isObj ? row[k] : row;
-      td.textContent = (v === null || v === undefined) ? '' : String(v);
+      td.textContent = formatCellValue(v);
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
