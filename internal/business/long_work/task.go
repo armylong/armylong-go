@@ -76,7 +76,17 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 }
 
 // 删除任务
-func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64) error {
+func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool) error {
+	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
+	if err != nil {
+		return err
+	}
+	if localDelete {
+		err := CommandBusiness.deleteTaskDir(ctx, uid, workDetailModelData.Work.Home, taskId)
+		if err != nil {
+			return err
+		}
+	}
 	return longWorkModel.TbLongWorkTaskModel.DeleteByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 }
 

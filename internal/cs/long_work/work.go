@@ -118,8 +118,9 @@ type CreateTaskRequest struct {
 }
 
 type DeleteTaskRequest struct {
-	WorkId int64 `json:"work_id" form:"work_id"` // 工作ID
-	TaskId int64 `json:"task_id" form:"task_id"` // 任务ID
+	WorkId      int64 `json:"work_id" form:"work_id"`           // 工作ID
+	TaskId      int64 `json:"task_id" form:"task_id"`           // 任务ID
+	LocalDelete bool  `json:"local_delete" form:"local_delete"` // 是否同时删除本地数据
 }
 
 type TaskDetail struct {

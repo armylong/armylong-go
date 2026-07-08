@@ -97,7 +97,7 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}
-	return longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId)
+	return longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
 }
 
 // ############################################ 任务 ############################################

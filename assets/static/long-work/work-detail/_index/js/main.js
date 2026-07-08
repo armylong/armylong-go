@@ -129,6 +129,29 @@ function fmtTaskTime(task) {
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+// 复制到剪贴板：优先 navigator.clipboard，http 非安全上下文退回 execCommand
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* 落到 fallback */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 // 渲染单张任务卡
 function renderTaskCard(task) {
   const st = TASK_STATUS_MAP[task.status] || TASK_STATUS_MAP[0];
@@ -141,11 +164,36 @@ function renderTaskCard(task) {
       <span class="task-id">#${task.task_id}</span>
       <span class="task-status ${st.cls}">${st.text}</span>
       <span class="task-reject ${reject > 0 ? 'has-reject' : 'no-reject'}">驳回 ${reject} 次</span>
+      <span class="task-home">
+        <span class="task-home-label">工作目录:</span>
+        <span class="task-home-path"></span>
+        <button class="task-home-copy" type="button" title="复制路径">复制</button>
+      </span>
       <span class="task-time">${fmtTaskTime(task)}</span>
       <button class="btn btn-success btn-sm collect-btn">收集数据并提交</button>
     </div>
     <div class="task-data"></div>
   `;
+
+  // 任务目录 chip：路径 + 复制按钮（点击复制 → ✓ 变绿 → 切回 📋）
+  const homeEl = card.querySelector('.task-home');
+  const home = task.task_home || '';
+  if (home) {
+    card.querySelector('.task-home-path').textContent = home;
+    homeEl.title = home;                 // hover 路径区看完整路径
+    const copyBtn = card.querySelector('.task-home-copy');
+    copyBtn.addEventListener('click', async () => {
+      const ok = await copyText(home);   // 只复制 path，不含"工作目录:"
+      copyBtn.textContent = ok ? '✓' : '✗';
+      copyBtn.classList.toggle('copied', ok);
+      setTimeout(() => {
+        copyBtn.textContent = '复制';
+        copyBtn.classList.remove('copied');
+      }, 1500);
+    });
+  } else {
+    homeEl.style.display = 'none';
+  }
 
   // 收集数据并提交：占位，逻辑后加
   card.querySelector('.collect-btn').addEventListener('click', () => {

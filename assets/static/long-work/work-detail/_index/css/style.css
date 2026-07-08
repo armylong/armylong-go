@@ -262,6 +262,44 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--text-primary);
 }
 
+/* 任务目录 chip：带底色 + 复制按钮（点击 ✓ 变绿 → 切回 📋） */
+.task-home {
+  flex: 0 1 auto;
+  min-width: 0;               /* chip 可收缩，内部路径才能省略号 */
+  max-width: 360px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  background: var(--bg-tertiary);
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: monospace;
+  color: var(--text-secondary);
+}
+
+.task-home-path {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-home-copy {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-muted);
+  border-radius: 999px;
+  transition: color var(--transition-fast);
+}
+.task-home-copy:hover { color: var(--primary-color); }
+.task-home-copy.copied { color: var(--success-color); }
+
 .task-status {
   flex: 0 0 auto;
   font-size: 12px;

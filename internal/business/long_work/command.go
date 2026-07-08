@@ -31,6 +31,10 @@ func (b *commandBusiness) GetWorkHome(ctx context.Context, uid int64) string {
 
 // 获取任务目录
 func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome string, taskId int64) string {
+	if workHome == "" {
+		return ""
+	}
+
 	taskHome := fmt.Sprintf("task_%s_%d", time.Now().Format("20060102"), taskId)
 
 	return fmt.Sprintf("%s/%s/%s", longworkConfig.SystemPath, workHome, taskHome)
@@ -38,12 +42,32 @@ func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome s
 
 // 创建任务目录
 func (b *commandBusiness) createTaskDir(ctx context.Context, uid int64, workHome string, taskId int64) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("mkdir -p %s", b.GetTaskHome(ctx, uid, workHome, taskId)), commandAgentTimeout, commandWaitTimeout)
+	taskHome := b.GetTaskHome(ctx, uid, workHome, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("mkdir -p %s", taskHome), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
 	if r.ExitCode != 0 {
 		return fmt.Errorf("创建任务目录 失败(%d): %s", r.ExitCode, r.Output)
+	}
+	return nil
+}
+
+// 删除任务目录
+func (b *commandBusiness) deleteTaskDir(ctx context.Context, uid int64, workHome string, taskId int64) error {
+	taskHome := b.GetTaskHome(ctx, uid, workHome, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("rm -rf %s", taskHome), commandAgentTimeout, commandWaitTimeout)
+	if err != nil {
+		return err
+	}
+	if r.ExitCode != 0 {
+		return fmt.Errorf("删除任务目录 失败(%d): %s", r.ExitCode, r.Output)
 	}
 	return nil
 }
