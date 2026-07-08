@@ -228,6 +228,10 @@ function renderTaskCard(task) {
 
   const thead = document.createElement('thead');
   const headTr = document.createElement('tr');
+  const seqTh = document.createElement('th');
+  seqTh.textContent = '#';
+  seqTh.className = 'task-data-seq';
+  headTr.appendChild(seqTh);
   keys.forEach(k => {
     const th = document.createElement('th');
     th.textContent = k;
@@ -237,9 +241,13 @@ function renderTaskCard(task) {
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  data.forEach(row => {
+  data.forEach((row, idx) => {
     const isObj = row && typeof row === 'object';
     const tr = document.createElement('tr');
+    const seqTd = document.createElement('td');
+    seqTd.textContent = idx + 1;
+    seqTd.className = 'task-data-seq';
+    tr.appendChild(seqTd);
     keys.forEach(k => {
       const td = document.createElement('td');
       const v = isObj ? row[k] : row;
