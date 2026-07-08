@@ -1,0 +1,195 @@
+package longcliwork
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
+)
+
+type resourceBusiness struct {
+}
+
+var ResourceBusiness = &resourceBusiness{}
+
+// 更新工作资源目录：从远程同步到本地，有则更新无则创建，不删除本地用户文件
+func (b *resourceBusiness) UpdateWorkResource(ctx context.Context, workHome string) error {
+	if workHome == "" {
+		return fmt.Errorf("workHome is empty")
+	}
+
+	// 工作对应的本地资源目录
+	targetDir := filepath.Join(longworkConfig.SystemPathAbs, workHome)
+
+	// 工作对应的远程资源目录
+	baseURL := fmt.Sprintf("%s/%s", longworkConfig.LongWorkCDNBaseURL, workHome)
+
+	// 版本检查：远程 .version 与本地对比，相同则跳过
+	if !b.needUpdate(baseURL, targetDir) {
+		return nil
+	}
+
+	// 递归下载远程目录到本地
+	return b.downloadDir(baseURL, targetDir)
+}
+
+// needUpdate 检查远程 .version 与本地是否不同，不同或不存在则需更新
+func (b *resourceBusiness) needUpdate(baseURL, targetDir string) bool {
+	remoteVersion, err := b.fetchText(baseURL + "/" + longworkConfig.VersionFileName)
+	if err != nil {
+		// 远程没有 .version 文件，直接下载
+		return true
+	}
+
+	localVersion, err := os.ReadFile(filepath.Join(targetDir, longworkConfig.VersionFileName))
+	if err != nil {
+		// 本地没有 .version 文件，直接下载
+		return true
+	}
+
+	return strings.TrimSpace(remoteVersion) != strings.TrimSpace(string(localVersion))
+}
+
+// downloadDir 递归下载远程目录到本地
+func (b *resourceBusiness) downloadDir(baseURL, targetDir string) error {
+	entries, err := b.listDir(baseURL)
+	if err != nil {
+		return fmt.Errorf("读取目录列表失败 %s: %w", baseURL, err)
+	}
+
+	// 确保本地目录存在
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
+		return fmt.Errorf("创建本地目录失败 %s: %w", targetDir, err)
+	}
+
+	for _, entry := range entries {
+		// 跳过上级目录链接
+		if entry == "../" {
+			continue
+		}
+
+		// entry 是 URL 编码的，URL 用原值，本地文件名用 decode 后的
+		entryURL := baseURL + "/" + entry
+		decoded, err := url.PathUnescape(strings.TrimSuffix(entry, "/"))
+		if err != nil {
+			return fmt.Errorf("文件名解码失败 %s: %w", entry, err)
+		}
+		entryPath := filepath.Join(targetDir, decoded)
+
+		if strings.HasSuffix(entry, "/") {
+			// 子目录，递归下载
+			if err := b.downloadDir(entryURL, entryPath); err != nil {
+				return err
+			}
+		} else {
+			// 文件，直接下载（覆盖）
+			if err := b.downloadFile(entryURL, entryPath); err != nil {
+				return fmt.Errorf("下载文件失败 %s: %w", entryURL, err)
+			}
+		}
+	}
+
+	return nil
+}
+
+// http 客户端，设了超时
+var httpClient = &http.Client{Timeout: 5 * time.Minute}
+
+// listDir 解析 http.FileServer 返回的目录列表 HTML，提取文件和子目录名
+func (b *resourceBusiness) listDir(baseURL string) ([]string, error) {
+	// 确保以 / 结尾，http.FileServer 靠这个区分目录
+	if !strings.HasSuffix(baseURL, "/") {
+		baseURL += "/"
+	}
+
+	resp, err := httpClient.Get(baseURL)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	// http.FileServer 目录列表格式：<a href="filename">filename</a>
+	// 子目录的 href 以 / 结尾
+	hrefRe := regexp.MustCompile(`<a href="([^"]+)">`)
+	matches := hrefRe.FindAllStringSubmatch(string(body), -1)
+
+	var entries []string
+	for _, m := range matches {
+		href := m[1]
+		// 跳过根目录和上级目录链接
+		if href == "/" || strings.HasPrefix(href, "?") {
+			continue
+		}
+		entries = append(entries, href)
+	}
+
+	if len(entries) == 0 {
+		return nil, fmt.Errorf("目录为空或无法解析")
+	}
+
+	return entries, nil
+}
+
+// downloadFile 下载单个文件到本地路径
+func (b *resourceBusiness) downloadFile(url, destPath string) error {
+	resp, err := httpClient.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+
+	// 确保父目录存在
+	if err := os.MkdirAll(filepath.Dir(destPath), 0755); err != nil {
+		return err
+	}
+
+	f, err := os.Create(destPath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	_, err = io.Copy(f, resp.Body)
+	return err
+}
+
+// fetchText 下载远程文本文件内容
+func (b *resourceBusiness) fetchText(url string) (string, error) {
+	resp, err := httpClient.Get(url)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+
+	return string(body), nil
+}

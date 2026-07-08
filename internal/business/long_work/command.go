@@ -21,12 +21,12 @@ var CommandBusiness = &commandBusiness{}
 
 // 获取系统总目录
 func (b *commandBusiness) GetSystemPath(ctx context.Context) string {
-	return longworkConfig.SystemPath
+	return longworkConfig.SystemPathRel
 }
 
 // 获取工作目录
 func (b *commandBusiness) GetWorkHome(ctx context.Context, uid int64) string {
-	return fmt.Sprintf("%s/%d", longworkConfig.SystemPath, uid)
+	return fmt.Sprintf("%s/%d", longworkConfig.SystemPathRel, uid)
 }
 
 // 获取任务目录
@@ -37,7 +37,7 @@ func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome s
 
 	taskHome := fmt.Sprintf("task_%s_%d", time.Now().Format("20060102"), taskId)
 
-	return fmt.Sprintf("%s/%s/%s", longworkConfig.SystemPath, workHome, taskHome)
+	return fmt.Sprintf("%s/%s/%s", longworkConfig.SystemPathRel, workHome, taskHome)
 }
 
 // 创建任务目录

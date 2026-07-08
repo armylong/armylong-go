@@ -39,4 +39,20 @@ func RegisterCmd(command command.BaseCommand) {
 		},
 	})
 
+	command.AddCliCommand(&cli.Command{
+		Name:  "update-resource",
+		Usage: "更新工作资源目录",
+		Action: func(c *cli.Context) error {
+			longCliWorkBiz.ResourceBusiness.UpdateWorkResource(c.Context, c.String("workHome"))
+			return nil
+		},
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:  "workHome",
+				Value: "",
+				Usage: "工作目录",
+			},
+		},
+	})
+
 }
