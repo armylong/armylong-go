@@ -44,11 +44,17 @@ func RegisterCmd(command command.BaseCommand) {
 		Usage: "更新工作资源目录",
 		Subcommands: []*cli.Command{
 			{
-				Name:  "work",
-				Usage: "更新工作资源目录",
+				Name:  "pull-work",
+				Usage: "从远程同步工作资源目录",
 				Action: func(c *cli.Context) error {
-					longCliWorkBiz.ResourceBusiness.UpdateWorkResource(c.Context, c.String("workHome"))
+					longCliWorkBiz.ResourceBusiness.PullWorkResource(c.Context, c.String("workHome"))
 					return nil
+				},
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "workHome",
+						Usage: "工作目录",
+					},
 				},
 			},
 			{

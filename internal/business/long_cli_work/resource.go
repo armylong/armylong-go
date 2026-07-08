@@ -53,7 +53,7 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, workHome string, task
 }
 
 // 更新工作资源目录：从远程同步到本地，有则更新无则创建，不删除本地用户文件
-func (b *resourceBusiness) UpdateWorkResource(ctx context.Context, workHome string) error {
+func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string) error {
 	if workHome == "" {
 		return fmt.Errorf("workHome is empty")
 	}

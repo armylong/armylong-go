@@ -17,14 +17,14 @@ type commandBusiness struct{}
 
 var CommandBusiness = &commandBusiness{}
 
-// 更新工作资源目录
-func (b *commandBusiness) updateWorkResource(ctx context.Context, uid int64, workHome string) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli resource work --workHome=%s", workHome), commandAgentTimeout, commandWaitTimeout)
+// 从远程同步工作资源目录
+func (b *commandBusiness) pullWorkResource(ctx context.Context, uid int64, workHome string) error {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli resource pull-work --workHome=%s", workHome), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
 	if r.ExitCode != 0 {
-		return fmt.Errorf("更新工作资源目录 失败(%d): %s", r.ExitCode, r.Output)
+		return fmt.Errorf("从远程同步工作资源目录 失败(%d): %s", r.ExitCode, r.Output)
 	}
 	return nil
 }

@@ -78,8 +78,8 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	}
 
 	go func() {
-		// 更新工作资源目录
-		CommandBusiness.updateWorkResource(ctx, uid, workDetailData.Work.Home)
+		// 从远程同步工作资源目录
+		CommandBusiness.pullWorkResource(ctx, uid, workDetailData.Work.Home)
 	}()
 
 	return &longWorkCs.WorkDetailResponse{
