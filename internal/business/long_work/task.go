@@ -92,13 +92,16 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 		return ret, err
 	}
 
-	if workDetailModelData.WorkUser.Uid != workDetailModelData.WorkUser.TokenUid {
-		for _, task := range tasks {
+	for _, task := range tasks {
+		if workDetailModelData.WorkUser.Uid != workDetailModelData.WorkUser.TokenUid {
 			task.RemoteRecordId = ""
 			task.RemoteTable = nil
 		}
+		ret.List = append(ret.List, &longWorkCs.TaskDetail{
+			TbLongWorkTask: task,
+			TaskHome:       CommandBusiness.GetTaskHome(ctx, uid, workDetailModelData.Work.Home, task.TaskId),
+		})
 	}
 
-	ret.List = tasks
 	return ret, nil
 }
