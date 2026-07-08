@@ -244,7 +244,10 @@ html, body { height: 100%; overflow: hidden; }
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);   /* 轻微抬起，卡片间更易区分 */
+  transition: box-shadow var(--transition-fast);
 }
+.task-card:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
 
 .task-card-header {
   display: flex;
@@ -340,14 +343,6 @@ html, body { height: 100%; overflow: hidden; }
 }
 
 /* ========== 任务数据表（表头 = data key 并集；多行时内部滚动 + 表头吸顶） ========== */
-.task-data-caption {
-  padding: 6px 14px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: var(--bg-primary);
-  border-bottom: 1px solid var(--border-color);
-}
-
 .task-data-scroll {
   max-height: 240px;         /* 1~5 条自然高度不滚；几十条卡在此高度内滚 */
   overflow: auto;
@@ -389,6 +384,14 @@ html, body { height: 100%; overflow: hidden; }
   text-align: center;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/* 底部轻量汇总行：小字、淡色、无重背景，1 条数据时也不显臃肿 */
+.task-data-footer {
+  padding: 4px 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
 }
 
 /* ========== 删除任务模态框 ========== */

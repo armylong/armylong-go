@@ -221,11 +221,6 @@ function renderTaskCard(task) {
     }
   });
 
-  const caption = document.createElement('div');
-  caption.className = 'task-data-caption';
-  caption.textContent = `数据 ${data.length} 条`;
-  dataWrap.appendChild(caption);
-
   const scroll = document.createElement('div');
   scroll.className = 'task-data-scroll';
   const table = document.createElement('table');
@@ -256,6 +251,12 @@ function renderTaskCard(task) {
   table.appendChild(tbody);
   scroll.appendChild(table);
   dataWrap.appendChild(scroll);
+
+  // 底部轻量汇总行：数据条数
+  const footer = document.createElement('div');
+  footer.className = 'task-data-footer';
+  footer.textContent = `共 ${data.length} 条`;
+  dataWrap.appendChild(footer);
 
   return card;
 }
