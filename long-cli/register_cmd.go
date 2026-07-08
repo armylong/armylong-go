@@ -2,6 +2,7 @@ package main // 包名=目录名，适配internal/根目录
 
 import (
 	longCliBiz "github.com/armylong/armylong-go/internal/business/long_cli"
+	longCliWorkBiz "github.com/armylong/armylong-go/internal/business/long_cli_work"
 	"github.com/armylong/go-library/service/command"
 	"github.com/urfave/cli/v2"
 )
@@ -26,6 +27,15 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "token",
 				Usage: "认证token",
 			},
+		},
+	})
+
+	command.AddCliCommand(&cli.Command{
+		Name:  "hello",
+		Usage: "打印hello world",
+		Action: func(c *cli.Context) error {
+			longCliWorkBiz.HelloBusiness.Hello(c.Context)
+			return nil
 		},
 	})
 

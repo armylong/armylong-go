@@ -262,9 +262,7 @@ main() {
     mkdir -p "$INSTALL_DIR"
 
     # 首次下载 Agent
-    if [ ! -f "$BINARY_PATH" ]; then
-        download_agent || { log "下载失败，退出"; exit 1; }
-    fi
+    download_agent || { log "下载失败，退出"; exit 1; }
 
     # 注册 long-cli 到 PATH：优先软链，失败则追加到 shell profile
     setup_path
