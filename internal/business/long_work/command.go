@@ -3,6 +3,7 @@ package long_work
 import (
 	"context"
 	"fmt"
+	"time"
 
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
@@ -18,27 +19,31 @@ type commandBusiness struct{}
 
 var CommandBusiness = &commandBusiness{}
 
-// 初始化工作目录
-func (b *commandBusiness) initWorkDir(ctx context.Context, uid int64, workSpace string) error {
-	r, err := websocketcore.RunCommand(uid, "mkdir -p ~/works/", commandAgentTimeout, commandWaitTimeout)
-	if err != nil {
-		return err
-	}
-	if r.ExitCode != 0 {
-		return fmt.Errorf("mkdir 失败(%d): %s", r.ExitCode, r.Output)
-	}
-	return nil
+// 获取系统总目录
+func (b *commandBusiness) GetSystemPath(ctx context.Context) string {
+	return longworkConfig.SystemPath
+}
+
+// 获取工作目录
+func (b *commandBusiness) GetWorkHome(ctx context.Context, uid int64) string {
+	return fmt.Sprintf("%s/%d", longworkConfig.SystemPath, uid)
+}
+
+// 获取任务目录
+func (b *commandBusiness) GetTaskHome(ctx context.Context, uid int64, workHome string, taskId int64) string {
+	taskHome := fmt.Sprintf("task_%s_%d", time.Now().Format("20060102"), taskId)
+
+	return fmt.Sprintf("%s/%s/%s", longworkConfig.SystemPath, workHome, taskHome)
 }
 
 // 创建任务目录
-func (b *commandBusiness) createTaskDir(ctx context.Context, uid int64, taskId int64) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("mkdir -p %s/%d/", longworkConfig.WorkHome, taskId), commandAgentTimeout, commandWaitTimeout)
-	fmt.Println(r)
+func (b *commandBusiness) createTaskDir(ctx context.Context, uid int64, workHome string, taskId int64) error {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("mkdir -p %s", b.GetTaskHome(ctx, uid, workHome, taskId)), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return err
 	}
 	if r.ExitCode != 0 {
-		return fmt.Errorf("mkdir 失败(%d): %s", r.ExitCode, r.Output)
+		return fmt.Errorf("创建任务目录 失败(%d): %s", r.ExitCode, r.Output)
 	}
 	return nil
 }

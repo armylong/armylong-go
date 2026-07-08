@@ -32,7 +32,7 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 	})
 
 	if err == nil {
-		err = CommandBusiness.createTaskDir(ctx, uid, taskId)
+		err = CommandBusiness.createTaskDir(ctx, uid, workDetailModelData.Work.Home, taskId)
 		if err != nil {
 			return err
 		}

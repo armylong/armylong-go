@@ -138,6 +138,7 @@ func (m *tbLongWorkModel) CreateTable() error {
 	CREATE TABLE IF NOT EXISTS tb_long_work (
 		work_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
+		home TEXT NOT NULL,
 		remote_table TEXT NOT NULL,
 		real_price INTEGER NOT NULL,
 		base_price INTEGER NOT NULL,

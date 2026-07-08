@@ -119,6 +119,7 @@ window.openModal = function(work) {
   document.getElementById('modalTitle').textContent = work ? '编辑工作' : '新建工作';
   document.getElementById('editWorkId').value = work ? (work.work_id || '') : '';
   document.getElementById('editName').value = work ? (work.name || '') : '';
+  document.getElementById('editHome').value = work ? (work.home || '') : '';
   document.getElementById('editBasePrice').value = work ? (work.base_price / 100).toFixed(2) : '';
   document.getElementById('editRealPrice').value = work ? (work.real_price / 100).toFixed(2) : '';
   document.getElementById('editDailyTotal').value = work ? (work.daily_total_limit || 0) : 0;
@@ -161,6 +162,7 @@ window.saveWork = async function() {
   const work = {
     work_id: parseInt(document.getElementById('editWorkId').value) || 0,
     name: document.getElementById('editName').value.trim(),
+    home: document.getElementById('editHome').value.trim(),
     base_price: Math.round(parseFloat(document.getElementById('editBasePrice').value || '0') * 100),
     real_price: Math.round(parseFloat(document.getElementById('editRealPrice').value || '0') * 100),
     daily_total_limit: parseInt(document.getElementById('editDailyTotal').value) || 0,
