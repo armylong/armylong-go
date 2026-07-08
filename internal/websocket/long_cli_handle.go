@@ -11,7 +11,6 @@ import (
 
 	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
-	"github.com/armylong/armylong-go/internal/middlewares"
 	longCliModel "github.com/armylong/armylong-go/internal/model/long_cli"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 	libWs "github.com/armylong/go-library/service/websocket"
@@ -123,15 +122,11 @@ func (r *longCliGroupResolver) GetGroups(uid int64) []string {
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
 // 前端WS既收又发：收Agent输出/状态，发终端按键输入
 func LongCliHandleWeb(ctx *gin.Context) {
-	token := ctx.Query("token")
-	if token == "" {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "缺少token"})
-		return
-	}
+	longCliServer := &LongCliServer{}
 
-	userInfo, err := middlewares.LoadUserByToken(token)
-	if err != nil || userInfo == nil {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "token无效或已过期"})
+	// 初始化long cli server
+	if err := longCliServer.Init(ctx); err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": err.Error()})
 		return
 	}
 
@@ -145,20 +140,20 @@ func LongCliHandleWeb(ctx *gin.Context) {
 	if manager == nil {
 		return
 	}
-	client := manager.AddConn(userInfo.Uid, conn)
+	client := manager.AddConn(longCliServer.Uid, conn)
 	defer func() {
 		// RemoveConn 自动清理群组关系
-		manager.RemoveConn(userInfo.Uid, client)
+		manager.RemoveConn(longCliServer.Uid, client)
 		_ = client.Close()
 	}()
 
 	// web连接后立即推送当前agent状态
-	agentInfo := websocketcore.GetAgent(userInfo.Uid)
+	agentInfo := websocketcore.GetAgent(longCliServer.Uid)
 	if agentInfo == nil {
 		agentInfo = &websocketcore.AgentInfo{Status: "offline"}
 	}
 
-	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 
 	// 读取循环：根据 msg.To 路由
 	for {
@@ -170,7 +165,7 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		// agent:<uid> 格式表示发给指定用户的agent
 		parts := strings.SplitN(fmt.Sprintf("%v", msg.To), ":", 2)
 		msg.To = parts[0]
-		targetUid := userInfo.Uid
+		targetUid := longCliServer.Uid
 		if len(parts) > 1 {
 			targetUid = cast.ToInt64(parts[1])
 		}
@@ -179,17 +174,14 @@ func LongCliHandleWeb(ctx *gin.Context) {
 		case wsconfig.MsgRoleAgent:
 			// 前端发给Agent的消息，直接转发
 			// 转发给其他用户的agent时，from 带上管理员uid用于回传
-			if targetUid != userInfo.Uid {
-				msg.From = fmt.Sprintf("%s:%d", msg.From, userInfo.Uid)
+			if targetUid != longCliServer.Uid {
+				msg.From = fmt.Sprintf("%s:%d", msg.From, longCliServer.Uid)
 			}
 			websocketcore.LongCliPushMsgToUid(cast.ToString(msg.From), cast.ToString(msg.To), msg.Type, targetUid, msg.Data)
 
 		case wsconfig.MsgRoleServer:
-			// 发给服务端的消息（如心跳）
-			switch msg.Type {
-			case libWs.WsTypePing:
-				// 心跳，忽略
-			}
+			// 服务端路由
+			longCliServer.BusinessRouter(ctx, msg)
 		}
 	}
 }
@@ -198,15 +190,10 @@ func LongCliHandleWeb(ctx *gin.Context) {
 // 鉴权方式：通过query参数 ?token=xxx 传入登录token
 // 连接即注册：os/arch/version 通过query参数传入，连接成功自动注册并通知前端
 func LongCliHandleAgent(ctx *gin.Context) {
-	token := ctx.Query("token")
-	if token == "" {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "缺少token"})
-		return
-	}
-
-	userInfo, err := middlewares.LoadUserByToken(token)
-	if err != nil || userInfo == nil {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "token无效或已过期"})
+	longCliServer := &LongCliServer{}
+	// 初始化long cli server
+	if err := longCliServer.Init(ctx); err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": err.Error()})
 		return
 	}
 
@@ -220,12 +207,12 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	}
 
 	// 注册cli设备
-	if err := registerMachine(userInfo.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
+	if err := registerMachine(longCliServer.Uid, agentInfo.Os, agentInfo.MachineId); err != nil {
 		ctx.JSON(http.StatusUnauthorized, gin.H{"message": fmt.Sprintf("注册cli设备失败: %s", err.Error())})
 		return
 	}
 
-	websocketcore.SetAgent(userInfo.Uid, agentInfo)
+	websocketcore.SetAgent(longCliServer.Uid, agentInfo)
 
 	conn, err := libWs.Upgrade(ctx)
 	if err != nil {
@@ -237,15 +224,15 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	if manager == nil {
 		return
 	}
-	client := manager.AddConn(userInfo.Uid, conn)
+	client := manager.AddConn(longCliServer.Uid, conn)
 	defer func() {
 		// RemoveConn 自动清理群组关系
-		manager.RemoveConn(userInfo.Uid, client)
+		manager.RemoveConn(longCliServer.Uid, client)
 		_ = client.Close()
 	}()
 
 	// 推送 long_cli_status(online) 给前端
-	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 
 	// 读取循环：根据 msg.To 路由，不再逐个 type 判断
 	for {
@@ -259,7 +246,7 @@ func LongCliHandleAgent(ctx *gin.Context) {
 		// web:<uid> 格式表示发给指定用户的前端
 		parts := strings.SplitN(fmt.Sprintf("%v", msg.To), ":", 2)
 		msg.To = parts[0]
-		targetUid := userInfo.Uid
+		targetUid := longCliServer.Uid
 		if len(parts) > 1 {
 			targetUid = cast.ToInt64(parts[1])
 		}
@@ -271,26 +258,13 @@ func LongCliHandleAgent(ctx *gin.Context) {
 			websocketcore.LongCliPushMsgToUid(cast.ToString(msg.From), cast.ToString(msg.To), msg.Type, targetUid, msg.Data)
 
 		case wsconfig.MsgRoleServer:
-			// 发给服务端的消息（如心跳）
-			switch msg.Type {
-			case libWs.WsTypePing:
-				// Agent心跳，保活
-				// 心跳时检查新版本（频率由全局缓存控制，5分钟内不会重复请求CDN）
-				latestMD5 := getAgentBinaryMD5(manager.Name(), agentInfo.Os, agentInfo.Arch)
-				if agentInfo.Version != "" && latestMD5 != "" && agentInfo.Version != latestMD5 {
-					// 推送 updating 状态给前端
-					agentInfo.Status = wsconfig.AgentStatusUpdating
-					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
-
-					libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", userInfo.Uid, agentInfo.Version, latestMD5))
-					websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleWeb, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, userInfo.Uid, nil)
-				}
-			}
+			// 服务端路由
+			longCliServer.BusinessRouter(ctx, msg)
 		}
 	}
 
 	// Agent断线，移除注册信息，推送 long_cli_status(offline) 给前端
-	websocketcore.RemoveAgent(userInfo.Uid)
+	websocketcore.RemoveAgent(longCliServer.Uid)
 	agentInfo.Status = wsconfig.AgentStatusOffline
-	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, userInfo.Uid, agentInfo)
+	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 }

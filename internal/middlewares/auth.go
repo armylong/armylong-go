@@ -84,6 +84,12 @@ func ParseToken(tokenString string) (*Claims, error) {
 	return nil, jwt.ErrTokenInvalidClaims
 }
 
+// 根据token获取uid
+func GetLoginUIDByToken(token string) int64 {
+	user, _ := LoadUserByToken(token)
+	return user.Uid
+}
+
 // 根据Token加载用户信息
 func LoadUserByToken(token string) (*LoginUserInfo, error) {
 	tokenRecord, err := user.TbUserTokenModel.GetByToken(token)
