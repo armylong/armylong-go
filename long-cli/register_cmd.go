@@ -113,6 +113,10 @@ func RegisterCmd(command command.BaseCommand) {
 						Usage: "表格token",
 					},
 					&cli.StringFlag{
+						Name:  "dataHash",
+						Usage: "数据哈希值",
+					},
+					&cli.StringFlag{
 						Name:  "server",
 						Usage: "服务器地址",
 					},

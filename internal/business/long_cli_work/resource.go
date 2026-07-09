@@ -38,7 +38,7 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 }
 
 // 提交任务
-func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error {
+func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash, server string) error {
 	// 任务对应的本地资源目录
 	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
@@ -48,6 +48,11 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 	// 目录不存在返回错误
 	if _, err := os.Stat(taskHome); os.IsNotExist(err) {
 		return fmt.Errorf("任务目录不存在 %s", taskHome)
+	}
+
+	// 压缩任务目录到/tmp并且计算md5值, 然后校验是否与参数中的dataHash一致, 如果不一致则重新上传任务, 否则直接提示无需上传
+	if dataHash != "" {
+
 	}
 
 	handler, ok := workHandlers[workHome]

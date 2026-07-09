@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 	websocketcore "github.com/armylong/armylong-go/internal/websocket_core"
 )
 
@@ -54,8 +55,8 @@ func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, workHome st
 }
 
 // 通知上传任务(agent专用)
-func (b *commandBusiness) preSubmitTask(ctx context.Context, uid int64, workHome string, taskId int64, workId int64, tableToken string, server string) error {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --workId=%d --tableToken=%s --server=%s", workHome, taskId, workId, tableToken, server), 260, 280)
+func (b *commandBusiness) preSubmitTask(ctx context.Context, tableToken string, server string, workHome string, task *longWorkModel.TbLongWorkTask) error {
+	r, err := websocketcore.RunCommand(task.Uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --workId=%d --tableToken=%s --dataHash=%s --server=%s", workHome, task.TaskId, task.WorkId, tableToken, task.DataHash, server), 260, 280)
 	if err != nil {
 		return err
 	}
