@@ -203,9 +203,24 @@ function renderTaskCard(task) {
     homeEl.style.display = 'none';
   }
 
-  // 收集数据并提交：占位，逻辑后加
-  card.querySelector('.collect-btn').addEventListener('click', () => {
-    showToast('功能开发中');
+  // 收集数据并提交
+  card.querySelector('.collect-btn').addEventListener('click', async () => {
+    const btn = card.querySelector('.collect-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-spinner"></span>提交中...';
+    try {
+      await Auth.fetchApi('/long_work', 'submitTask', {
+        work_id: workId,
+        task_id: task.task_id,
+      });
+      showToast('提交成功');
+      await loadTasks();
+    } catch (e) {
+      showToast(e.message || '提交失败');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '收集数据并提交';
+    }
   });
 
   // 删除任务：打开确认模态框
@@ -307,8 +322,6 @@ createTaskBtn.addEventListener('click', async () => {
     createTaskBtn.disabled = false;
   }
 });
-
-// 收集数据并提交：占位按钮在每张任务卡上，逻辑后加
 
 // ========== 删除任务模态框 ==========
 const deleteModal = document.getElementById('deleteModal');

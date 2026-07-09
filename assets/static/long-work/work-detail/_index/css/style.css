@@ -401,7 +401,21 @@ html, body { height: 100%; overflow: hidden; }
   text-align: center;
 }
 
-/* ========== 删除任务模态框 ========== */
+/* 按钮内转圈动画 */
+.btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
 .modal-overlay {
   position: fixed;
   inset: 0;
