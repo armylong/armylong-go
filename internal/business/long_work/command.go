@@ -55,13 +55,13 @@ func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, workHome st
 }
 
 // 通知上传任务(agent专用)
-func (b *commandBusiness) preSubmitTask(ctx context.Context, tableToken string, server string, workHome string, task *longWorkModel.TbLongWorkTask) error {
+func (b *commandBusiness) preSubmitTask(ctx context.Context, tableToken string, server string, workHome string, task *longWorkModel.TbLongWorkTask) (msg string, err error) {
 	r, err := websocketcore.RunCommand(task.Uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --workId=%d --tableToken=%s --dataHash=%s --server=%s", workHome, task.TaskId, task.WorkId, tableToken, task.DataHash, server), 260, 280)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if r.ExitCode != 0 {
-		return fmt.Errorf("提交任务 失败(%d): %s", r.ExitCode, r.Output)
+		return "", fmt.Errorf("提交任务 失败(%d): %s", r.ExitCode, r.Output)
 	}
-	return nil
+	return r.Output, nil
 }

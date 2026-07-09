@@ -43,25 +43,29 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 }
 
 // 通知上传任务(agent专用)
-func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) error {
+func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) (msg string, err error) {
 
 	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if modelTask == nil {
-		return errors.New("任务不存在")
+		return "", errors.New("任务不存在")
 	}
 
 	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if workDetailModelData.Work.Status != longWorkModel.WorkStatusRunning {
-		return errors.New("工作未开始")
+		return "", errors.New("工作未开始")
 	}
 
-	return CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, server, workDetailModelData.Work.Home, modelTask)
+	msg, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, server, workDetailModelData.Work.Home, modelTask)
+	if err != nil {
+		return "", err
+	}
+	return msg, nil
 }
 
 // 提交任务

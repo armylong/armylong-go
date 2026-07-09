@@ -8,6 +8,7 @@ import (
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+	"github.com/armylong/go-library/service/longgin"
 
 	"github.com/gin-gonic/gin"
 )
@@ -101,13 +102,17 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 }
 
 // ActionPreSubmitTask 通知上传任务(agent专用)
-func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.SubmitTaskRequest) (err error) {
+func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.SubmitTaskRequest) *longgin.GinRawResp {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
-		return fmt.Errorf("用户id不能为空")
+		return longgin.RawResp(longgin.CodeUnknown, "用户id不能为空", nil)
 	}
 	server := ctx.Request.Host
-	return longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, server)
+	msg, err := longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, server)
+	if err != nil {
+		return longgin.RawResp(longgin.CodeUnknown, err.Error(), nil)
+	}
+	return longgin.RawResp(longgin.CodeOK, msg, nil)
 }
 
 // ActionSubmitTask 提交任务
