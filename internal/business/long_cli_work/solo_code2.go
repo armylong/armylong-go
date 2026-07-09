@@ -2,6 +2,7 @@ package longcliwork
 
 import (
 	"context"
+	"crypto/md5"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -27,7 +28,7 @@ func (b *soloCodeBusiness) DeleteTask(ctx context.Context, workHome string, task
 	return nil
 }
 
-func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, tableToken string) error {
+func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error {
 
 	// 任务对应的本地资源目录
 	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
@@ -69,7 +70,7 @@ func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, task
 		if task.TraeSessionID != "" {
 			filtered = append(filtered, task)
 			logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
-			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken)
+			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken, server)
 			if err != nil {
 				return fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
 			}
@@ -78,7 +79,30 @@ func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, task
 	}
 	taskList = filtered
 
-	fmt.Printf("任务列表: %v\n", taskList)
+	// 序列化任务数据
+	dataBytes, err := json.Marshal(taskList)
+	if err != nil {
+		return fmt.Errorf("序列化任务数据失败: %w", err)
+	}
 
+	// 计算数据哈希
+	dataHash := fmt.Sprintf("%x", md5.Sum(dataBytes))
+
+	// 提交到服务器
+	submitBody := map[string]interface{}{
+		"task_id":   taskId,
+		"work_id":   workId,
+		"data_hash": dataHash,
+		"data":      taskList,
+	}
+
+	fmt.Printf("提交任务数据到服务器 (task_id=%d, work_id=%d, %d条记录)...\n", taskId, workId, len(taskList))
+
+	_, err = RequestAPI(server, "/long_work/submitTask", submitBody)
+	if err != nil {
+		return fmt.Errorf("提交任务数据失败: %w", err)
+	}
+
+	fmt.Println("提交成功")
 	return nil
 }

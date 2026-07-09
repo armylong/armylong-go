@@ -23,7 +23,7 @@ var ResourceBusiness = &resourceBusiness{}
 
 // WorkHandler 工作处理器接口
 type WorkHandler interface {
-	SubmitTask(ctx context.Context, workHome string, taskId int64, tableToken string) error
+	SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error
 	CreateTask(ctx context.Context, workHome string, taskId int64) error
 	DeleteTask(ctx context.Context, workHome string, taskId int64) error
 	// PullWorkResource(ctx context.Context, workHome string) error
@@ -38,7 +38,7 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 }
 
 // 提交任务
-func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, tableToken string) error {
+func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error {
 	// 任务对应的本地资源目录
 	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
@@ -54,7 +54,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 	if !ok {
 		return errors.New("未识别的工作")
 	}
-	return handler.SubmitTask(ctx, workHome, taskId, tableToken)
+	return handler.SubmitTask(ctx, workHome, taskId, workId, tableToken, server)
 }
 
 // 新建任务目录

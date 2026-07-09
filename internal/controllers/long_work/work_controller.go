@@ -116,6 +116,7 @@ func (c *WorkController) ActionSubmitTask(ctx *gin.Context, req *longWorkModel.T
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}
+	req.Uid = uid
 	return longWorkBiz.TaskBusiness.SubmitTask(ctx, req)
 }
 

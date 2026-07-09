@@ -61,7 +61,7 @@ func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId in
 		return errors.New("工作未开始")
 	}
 
-	return CommandBusiness.preSubmitTask(ctx, uid, workDetailModelData.Work.Home, taskId, workDetailModelData.Work.RemoteTable.Token, server)
+	return CommandBusiness.preSubmitTask(ctx, uid, workDetailModelData.Work.Home, taskId, workId, workDetailModelData.Work.RemoteTable.Token, server)
 }
 
 // 提交任务
