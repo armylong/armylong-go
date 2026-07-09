@@ -3,6 +3,7 @@ package longcliwork
 import (
 	"context"
 	"crypto/md5"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -25,12 +26,10 @@ var ResourceBusiness = &resourceBusiness{}
 
 // WorkHandler 工作处理器接口
 type WorkHandler interface {
-	SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error
 	CreateTask(ctx context.Context, workHome string, taskId int64) error
 	DeleteTask(ctx context.Context, workHome string, taskId int64) error
-	// GetHashFiles 返回参与 hash 计算的文件相对路径列表（相对于 taskHome），返回 nil 则默认全部文件
-	GetHashFiles(taskHome string) ([]string, error)
-	// PullWorkResource(ctx context.Context, workHome string) error
+	GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error)
+	GetHashFiles(taskHome string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
 
 // 工作处理器注册表
@@ -42,7 +41,8 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 }
 
 // 提交任务
-func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash, server string) error {
+// go run ./long-cli long-work submit-task --workHome=solo-coder2 --workId=1 --taskId=38 --tableToken=IaBvbWMNbaUHqrsI0lucHQ4XnGn --server=192.168.1.14 --dataHash=694f51d0b7297cef283c8fb3fa2fc3d3
+func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash, server string) (err error) {
 	// 任务对应的本地资源目录
 	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
@@ -50,33 +50,57 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 	}
 
 	// 目录不存在返回错误
-	if _, err := os.Stat(taskHome); os.IsNotExist(err) {
+	if _, err = os.Stat(taskHome); os.IsNotExist(err) {
 		return fmt.Errorf("任务目录不存在 %s", taskHome)
-	}
-
-	// 校验 dataHash：如果一致则无需重新上传
-	if dataHash != "" {
-		handler, ok := workHandlers[workHome]
-		if ok {
-			hashFiles, _ := handler.GetHashFiles(taskHome)
-			localHash, err := b.calcFilesMD5(taskHome, hashFiles)
-			if err != nil {
-				return fmt.Errorf("计算目录哈希失败: %w", err)
-			}
-			fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
-			fmt.Printf("任务数据哈希 本地: %s\n", localHash)
-			if localHash == dataHash {
-				fmt.Println("任务数据未变化，无需重新提交")
-				return nil
-			}
-		}
 	}
 
 	handler, ok := workHandlers[workHome]
 	if !ok {
 		return errors.New("未识别的工作")
 	}
-	return handler.SubmitTask(ctx, workHome, taskId, workId, tableToken, server)
+
+	// 校验 dataHash：如果一致则无需重新上传
+	localHash := dataHash
+	if dataHash != "" {
+		hashFiles, _ := handler.GetHashFiles(taskHome)
+		localHash, err = b.calcFilesMD5(taskHome, hashFiles)
+		if err != nil {
+			return fmt.Errorf("计算目录哈希失败: %w", err)
+		}
+		fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
+		fmt.Printf("任务数据哈希 本地: %s\n", localHash)
+		if localHash == dataHash {
+			fmt.Println("任务数据未变化，无需重新提交")
+			return nil
+		}
+	}
+
+	taskList, err := handler.GetTaskData(ctx, workHome, taskId, workId, tableToken, server)
+	if err != nil {
+		return fmt.Errorf("获取任务数据失败: %w", err)
+	}
+	if taskList == nil {
+		return fmt.Errorf("任务数据为空")
+	}
+
+	// 提交到服务器
+	submitBody := map[string]interface{}{
+		"task_id":   taskId,
+		"work_id":   workId,
+		"data_hash": localHash,
+	}
+	fmt.Printf("提交任务数据到服务器 %v\n", submitBody)
+
+	submitBody["data"] = taskList
+	fmt.Println(string(taskList))
+
+	_, err = RequestAPI(server, "/long_work/submitTask", submitBody)
+	if err != nil {
+		return fmt.Errorf("提交任务数据失败: %w", err)
+	}
+
+	fmt.Println("提交成功")
+	return nil
 }
 
 // 新建任务目录
@@ -119,7 +143,7 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, workHome string, task
 	return handler.DeleteTask(ctx, workHome, taskId)
 }
 
-// 从远程同步工作资源目录，有则更新无则创建，不删除本地用户文件
+// 从远程同步工作资源(主要是工作流)，有则更新无则创建，不删除本地用户文件
 func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string) error {
 	if workHome == "" {
 		return fmt.Errorf("workHome is empty")

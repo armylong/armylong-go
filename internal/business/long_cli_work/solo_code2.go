@@ -2,7 +2,6 @@ package longcliwork
 
 import (
 	"context"
-	"crypto/md5"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -29,7 +28,7 @@ func (b *soloCodeBusiness) DeleteTask(ctx context.Context, workHome string, task
 	return nil
 }
 
-// GetHashFiles 返回参与 hash 计算的文件列表（work.json + round_*.log）
+// GetHashFiles 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 	var files []string
 
@@ -50,12 +49,13 @@ func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 	return files, nil
 }
 
-func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error {
+// GetTaskData 获取任务数据的逻辑写在这里
+func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error) {
 
 	// 任务对应的本地资源目录
 	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
-		return fmt.Errorf("任务目录不能为空")
+		return nil, fmt.Errorf("任务目录不能为空")
 	}
 
 	type SoloCoderTask struct {
@@ -80,11 +80,11 @@ func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, task
 	workFilePath := filepath.Join(taskHome, config.WorkFileName)
 	workJsonData, err := os.ReadFile(workFilePath)
 	if err != nil {
-		return fmt.Errorf("读取任务目录下的work.json文件失败 %s: %w", workFilePath, err)
+		return nil, fmt.Errorf("读取任务目录下的work.json文件失败 %s: %w", workFilePath, err)
 	}
 	var taskList []*SoloCoderTask
 	if err := json.Unmarshal(workJsonData, &taskList); err != nil {
-		return fmt.Errorf("解析工作文件 %s 失败, 请停止工作流并通知用户:\n %v", workFilePath, err)
+		return nil, fmt.Errorf("解析工作文件 %s 失败, 请停止工作流并通知用户:\n %v", workFilePath, err)
 	}
 
 	var filtered []*SoloCoderTask
@@ -94,37 +94,16 @@ func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, task
 			logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
 			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken, server)
 			if err != nil {
-				return fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
+				return nil, fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
 			}
 			task.LogTrace = fileToken
 		}
 	}
 	taskList = filtered
 
-	// 序列化任务数据
-	dataBytes, err := json.Marshal(taskList)
+	ret, err = json.Marshal(taskList)
 	if err != nil {
-		return fmt.Errorf("序列化任务数据失败: %w", err)
+		return nil, err
 	}
-
-	// 计算数据哈希
-	dataHash := fmt.Sprintf("%x", md5.Sum(dataBytes))
-
-	// 提交到服务器
-	submitBody := map[string]interface{}{
-		"task_id":   taskId,
-		"work_id":   workId,
-		"data_hash": dataHash,
-		"data":      taskList,
-	}
-
-	fmt.Printf("提交任务数据到服务器 (task_id=%d, work_id=%d, %d条记录)...\n", taskId, workId, len(taskList))
-
-	_, err = RequestAPI(server, "/long_work/submitTask", submitBody)
-	if err != nil {
-		return fmt.Errorf("提交任务数据失败: %w", err)
-	}
-
-	fmt.Println("提交成功")
-	return nil
+	return json.RawMessage(ret), nil
 }
