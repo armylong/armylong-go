@@ -93,7 +93,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "submit-task",
 				Usage: "提交任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.Int64("workId"), c.String("tableToken"), c.String("server"))
+					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.Int64("workId"), c.String("tableToken"), c.String("dataHash"), c.String("server"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
