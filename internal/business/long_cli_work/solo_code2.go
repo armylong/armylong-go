@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/armylong/armylong-go/internal/common/config"
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
@@ -26,6 +27,27 @@ func (b *soloCodeBusiness) CreateTask(ctx context.Context, workHome string, task
 
 func (b *soloCodeBusiness) DeleteTask(ctx context.Context, workHome string, taskId int64) error {
 	return nil
+}
+
+// GetHashFiles 返回参与 hash 计算的文件列表（work.json + round_*.log）
+func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
+	var files []string
+
+	// work.json
+	files = append(files, config.WorkFileName)
+
+	// round_*.log
+	entries, err := os.ReadDir(taskHome)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasPrefix(entry.Name(), "round_") && strings.HasSuffix(entry.Name(), ".log") {
+			files = append(files, entry.Name())
+		}
+	}
+
+	return files, nil
 }
 
 func (b *soloCodeBusiness) SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error {

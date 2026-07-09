@@ -2,6 +2,7 @@ package longcliwork
 
 import (
 	"context"
+	"crypto/md5"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -26,6 +28,8 @@ type WorkHandler interface {
 	SubmitTask(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) error
 	CreateTask(ctx context.Context, workHome string, taskId int64) error
 	DeleteTask(ctx context.Context, workHome string, taskId int64) error
+	// GetHashFiles 返回参与 hash 计算的文件相对路径列表（相对于 taskHome），返回 nil 则默认全部文件
+	GetHashFiles(taskHome string) ([]string, error)
 	// PullWorkResource(ctx context.Context, workHome string) error
 }
 
@@ -50,9 +54,22 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return fmt.Errorf("任务目录不存在 %s", taskHome)
 	}
 
-	// 压缩任务目录到/tmp并且计算md5值, 然后校验是否与参数中的dataHash一致, 如果不一致则重新上传任务, 否则直接提示无需上传
+	// 校验 dataHash：如果一致则无需重新上传
 	if dataHash != "" {
-
+		handler, ok := workHandlers[workHome]
+		if ok {
+			hashFiles, _ := handler.GetHashFiles(taskHome)
+			localHash, err := b.calcFilesMD5(taskHome, hashFiles)
+			if err != nil {
+				return fmt.Errorf("计算目录哈希失败: %w", err)
+			}
+			fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
+			fmt.Printf("任务数据哈希 本地: %s\n", localHash)
+			if localHash == dataHash {
+				fmt.Println("任务数据未变化，无需重新提交")
+				return nil
+			}
+		}
 	}
 
 	handler, ok := workHandlers[workHome]
@@ -180,6 +197,47 @@ func (b *resourceBusiness) downloadDir(baseURL, targetDir string) error {
 	}
 
 	return nil
+}
+
+// calcFilesMD5 计算文件的 MD5 哈希
+// files 为相对路径列表，为空则遍历 taskHome 下所有文件
+func (b *resourceBusiness) calcFilesMD5(taskHome string, files []string) (string, error) {
+	h := md5.New()
+
+	if len(files) == 0 {
+		// 默认遍历全部文件
+		var allFiles []string
+		err := filepath.Walk(taskHome, func(path string, info os.FileInfo, err error) error {
+			if err != nil || info.IsDir() {
+				return err
+			}
+			allFiles = append(allFiles, path)
+			return nil
+		})
+		if err != nil {
+			return "", err
+		}
+		files = allFiles
+	}
+
+	sort.Strings(files)
+
+	for _, path := range files {
+		absPath := path
+		if !filepath.IsAbs(absPath) {
+			absPath = filepath.Join(taskHome, path)
+		}
+		rel, _ := filepath.Rel(taskHome, absPath)
+		h.Write([]byte(rel))
+		f, err := os.Open(absPath)
+		if err != nil {
+			return "", err
+		}
+		io.Copy(h, f)
+		f.Close()
+	}
+
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
 // http 客户端，设了超时
