@@ -56,6 +56,7 @@ export function showToast(message, options = {}) {
     toast.style.top = topOffset + 'px';
 
     const msgSpan = document.createElement('span');
+    msgSpan.style.whiteSpace = 'pre-line';
     msgSpan.textContent = message;
     toast.appendChild(msgSpan);
 

@@ -213,10 +213,10 @@ function renderTaskCard(task) {
         work_id: workId,
         task_id: task.task_id,
       });
-      showToast(result.message || '提交成功');
+      showToast(result.message || '提交成功', { duration: 0, closable: true });
       await loadTasks();
     } catch (e) {
-      showToast(e.message || '提交失败');
+      showToast(e.message || '提交失败', { duration: 0, closable: true });
     } finally {
       btn.disabled = false;
       btn.textContent = '收集数据并提交';
