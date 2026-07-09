@@ -209,7 +209,7 @@ function renderTaskCard(task) {
     btn.disabled = true;
     btn.innerHTML = '<span class="btn-spinner"></span>提交中...';
     try {
-      await Auth.fetchApi('/long_work', 'submitTask', {
+      await Auth.fetchApi('/long_work', 'preSubmitTask', {
         work_id: workId,
         task_id: task.task_id,
       });

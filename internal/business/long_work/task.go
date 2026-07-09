@@ -3,6 +3,7 @@ package long_work
 import (
 	"context"
 	"errors"
+	"time"
 
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
@@ -41,8 +42,8 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 	return err
 }
 
-// 提交任务
-func (b *taskBusiness) SubmitTask(ctx context.Context, uid, workId, taskId int64, server string) error {
+// 通知上传任务(agent专用)
+func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) error {
 
 	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 	if err != nil {
@@ -60,7 +61,40 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, uid, workId, taskId int64
 		return errors.New("工作未开始")
 	}
 
-	return CommandBusiness.submitTask(ctx, uid, workDetailModelData.Work.Home, taskId, workDetailModelData.Work.RemoteTable.Token, server)
+	return CommandBusiness.preSubmitTask(ctx, uid, workDetailModelData.Work.Home, taskId, workDetailModelData.Work.RemoteTable.Token, server)
+}
+
+// 提交任务
+func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLongWorkTask) error {
+	if task.DataHash == "" {
+		return errors.New("数据哈希不能为空")
+	}
+	if task.Data == nil {
+		return errors.New("数据不能为空")
+	}
+
+	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, task.Uid, task.WorkId, task.TaskId)
+	if err != nil {
+		return err
+	}
+	if modelTask == nil {
+		return errors.New("任务不存在")
+	}
+
+	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, task.Uid, task.WorkId)
+	if err != nil {
+		return err
+	}
+	if workDetailModelData.Work.Status != longWorkModel.WorkStatusRunning {
+		return errors.New("工作未开始")
+	}
+
+	modelTask.DataHash = task.DataHash
+	modelTask.Data = task.Data
+	modelTask.Status = longWorkModel.TaskStatusUserSubmit
+	modelTask.SubmittedAt = time.Now()
+
+	return longWorkModel.TbLongWorkTaskModel.Update(ctx, modelTask)
 }
 
 // 删除任务

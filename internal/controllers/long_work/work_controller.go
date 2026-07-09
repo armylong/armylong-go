@@ -100,14 +100,23 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 	return longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
 }
 
-// ActionSubmitTask 提交任务
-func (c *WorkController) ActionSubmitTask(ctx *gin.Context, req *longWorkCS.SubmitTaskRequest) (err error) {
+// ActionPreSubmitTask 通知上传任务(agent专用)
+func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.SubmitTaskRequest) (err error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
 		return fmt.Errorf("用户id不能为空")
 	}
 	server := ctx.Request.Host
-	return longWorkBiz.TaskBusiness.SubmitTask(ctx, uid, req.WorkId, req.TaskId, server)
+	return longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, server)
+}
+
+// ActionSubmitTask 提交任务
+func (c *WorkController) ActionSubmitTask(ctx *gin.Context, req *longWorkModel.TbLongWorkTask) (err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.TaskBusiness.SubmitTask(ctx, req)
 }
 
 // ############################################ 任务 ############################################
