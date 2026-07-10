@@ -2,11 +2,12 @@
 set -euo pipefail
 
 # ========== 由命令行参数server指定服务器地址 默认localhost ==========
-WS_SERVER="localhost"
-# ======================================WS_SERVER="localhost"
+SERVER=""
+# ======================================SERVER="localhost"
 CDN_BASE=""
 
 INSTALL_DIR="$HOME/.armylong/long-cli"
+CONFIG_PATH="$INSTALL_DIR/.config"
 BINARY_PATH="$INSTALL_DIR/long-cli"
 BOOTSTRAP_FILENAME="long-cli-bootstrap.sh"
 BOOTSTRAP_PATH="$INSTALL_DIR/$BOOTSTRAP_FILENAME"
@@ -22,9 +23,15 @@ PLIST_PATH=""
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [bootstrap] $1"; }
 
 parse_args() {
+    # 1. 从 .config 加载已有配置（如果文件存在）
+    if [ -f "$CONFIG_PATH" ]; then
+        source "$CONFIG_PATH"
+    fi
+
+    # 2. 解析命令行参数，覆盖已有配置
     while [[ $# -gt 0 ]]; do
         case $1 in
-            --server=*)    WS_SERVER="${1#*=}"; shift ;;
+            --server=*)    SERVER="${1#*=}"; shift ;;
             --cdn=*)       CDN_BASE="${1#*=}"; shift ;;
             --token=*)     TOKEN="${1#*=}"; shift ;;
             --daemon)      DAEMON_MODE=true; shift ;;
@@ -32,12 +39,24 @@ parse_args() {
             *) shift ;;
         esac
     done
-    # 不传cdn时，用server拼接
-    if [ -z "$CDN_BASE" ]; then
-        CDN_BASE="http://${WS_SERVER}/static/long-cli/_index/assets/shell"
-    fi
+
+    # 3. 默认值处理
+    [ -z "$SERVER" ] && SERVER="localhost"
+    [ -z "$CDN_BASE" ] && CDN_BASE="http://${SERVER}/static/long-cli/_index/assets/shell"
+    [ -z "$TOKEN" ] && { log "配置缺少 TOKEN"; exit 1; }
+
+    # 4. 写回 .config
+    cat > "$CONFIG_PATH" << EOF
+TOKEN=${TOKEN}
+SERVER=${SERVER}
+CDN_BASE=${CDN_BASE}
+EOF
+    chmod 600 "$CONFIG_PATH"
+
+    # 5. 设置下载地址
     DOWNLOAD_BASE="$CDN_BASE"
 }
+
 
 detect_platform() {
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -308,7 +327,7 @@ main() {
     fi
 
     # 构建 Agent 参数
-    local AGENT_ARGS="agent -server=${WS_SERVER}"
+    local AGENT_ARGS="agent -server=${SERVER}"
     [ -n "$TOKEN" ] && AGENT_ARGS="${AGENT_ARGS} -token=${TOKEN}"
 
     # 守护循环
