@@ -27,8 +27,8 @@ var ResourceBusiness = &resourceBusiness{}
 
 // WorkHandler 工作处理器接口
 type WorkHandler interface {
-	CreateTask(ctx context.Context, workHome string, taskId int64) error
-	DeleteTask(ctx context.Context, workHome string, taskId int64) error
+	CreateTask(ctx context.Context, taskId int64, server string) error
+	DeleteTask(ctx context.Context, taskId int64, server string) error
 	GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error)
 	GetHashFiles(taskHome string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
@@ -45,7 +45,7 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 // go run ./long-cli long-work submit-task --workHome=solo-coder2 --workId=1 --taskId=38 --tableToken=IaBvbWMNbaUHqrsI0lucHQ4XnGn --server=192.168.1.14 --dataHash=694f51d0b7297cef283c8fb3fa2fc3d3
 func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash, server string) (err error) {
 	// 任务对应的本地资源目录
-	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
+	taskHome := GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
 		return fmt.Errorf("任务目录不能为空")
 	}
@@ -60,7 +60,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return errors.New("未识别的工作")
 	}
 
-	task, err := b.GetTaskDetail(ctx, taskId, server)
+	task, err := b.getTaskDetail(ctx, taskId, server)
 	if err != nil {
 		return fmt.Errorf("获取任务详情失败: %w", err)
 	}
@@ -111,43 +111,72 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 }
 
 // 新建任务目录
-func (b *resourceBusiness) CreateTask(ctx context.Context, workHome string, taskId int64) error {
+func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server string) error {
+
+	task, err := b.getTaskDetail(ctx, taskId, server)
+	if err != nil {
+		return fmt.Errorf("获取任务详情失败: %w", err)
+	}
+
+	if task == nil {
+		return fmt.Errorf("任务不存在")
+	}
+
+	work, err := b.getWorkDetail(ctx, task.WorkId, server)
+	if err != nil {
+		return fmt.Errorf("获取工作详情失败: %w", err)
+	}
+
+	if work == nil {
+		return fmt.Errorf("工作不存在")
+	}
+
+	// 工作对应的本地资源目录
+	workHome := work.Home
+	fmt.Printf("工作目录 %s\n", workHome)
+
 	// 任务对应的本地资源目录
-	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
-	if taskHome == "" {
+	localPath := GetTaskHomePath(workHome, taskId)
+	if localPath == "" {
 		return fmt.Errorf("任务目录不能为空")
 	}
 
 	// 确保任务目录存在
-	if err := os.MkdirAll(taskHome, 0755); err != nil {
-		return fmt.Errorf("创建任务目录失败 %s: %w", taskHome, err)
+	if err := os.MkdirAll(localPath, 0755); err != nil {
+		return fmt.Errorf("创建任务目录失败 %s: %w", localPath, err)
+	}
+
+	// 更新远程的任务本地路径
+	if err := b.updateTaskLocalPath(ctx, taskId, localPath, server); err != nil {
+		return fmt.Errorf("更新任务本地路径失败: %w", err)
 	}
 
 	handler, ok := workHandlers[workHome]
 	if !ok {
 		return nil
 	}
-	return handler.CreateTask(ctx, workHome, taskId)
+	return handler.CreateTask(ctx, taskId, server)
 }
 
 // 删除任务目录
-func (b *resourceBusiness) DeleteTask(ctx context.Context, workHome string, taskId int64) error {
-	// 任务对应的本地资源目录
-	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
-	if taskHome == "" {
-		return fmt.Errorf("任务目录不能为空")
-	}
+func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64, server string) error {
+	// // 任务对应的本地资源目录
+	// taskHome := longworkConfig.GetTaskHomePath(workId, taskId)
+	// if taskHome == "" {
+	// 	return fmt.Errorf("任务目录不能为空")
+	// }
 
-	// 删除任务目录
-	if err := os.RemoveAll(taskHome); err != nil {
-		return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
-	}
+	// // 删除任务目录
+	// if err := os.RemoveAll(taskHome); err != nil {
+	// 	return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
+	// }
 
-	handler, ok := workHandlers[workHome]
-	if !ok {
-		return nil
-	}
-	return handler.DeleteTask(ctx, workHome, taskId)
+	// handler, ok := workHandlers[workHome]
+	// if !ok {
+	// 	return nil
+	// }
+	// return handler.DeleteTask(ctx, workHome, taskId)
+	return nil
 }
 
 // 从远程同步工作资源(主要是工作流)，有则更新无则创建，不删除本地用户文件
@@ -157,7 +186,7 @@ func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string
 	}
 
 	// 工作对应的本地资源目录
-	targetDir := filepath.Join(longworkConfig.SystemHomePathAbs, workHome)
+	targetDir := GetWorkHomePath(workHome)
 
 	// 工作对应的远程资源目录
 	baseURL := fmt.Sprintf("%s/%s", longworkConfig.LongWorkCDNBaseURL, workHome)
@@ -171,8 +200,24 @@ func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string
 	return b.downloadDir(baseURL, targetDir)
 }
 
+// 获取工作详情
+func (b *resourceBusiness) getWorkDetail(ctx context.Context, workId int64, server string) (workDetail *longWorkModel.TbLongWork, err error) {
+	respData, err := RequestAPI(server, "/long_work/getWork", map[string]interface{}{
+		"work_id": workId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("获取工作详情失败: %w", err)
+	}
+
+	workDetail = &longWorkModel.TbLongWork{}
+	if err := json.Unmarshal(respData, workDetail); err != nil {
+		return nil, fmt.Errorf("解析工作详情失败: %w", err)
+	}
+	return workDetail, nil
+}
+
 // 获取任务详情
-func (b *resourceBusiness) GetTaskDetail(ctx context.Context, taskId int64, server string) (task *longWorkModel.TbLongWorkTask, err error) {
+func (b *resourceBusiness) getTaskDetail(ctx context.Context, taskId int64, server string) (task *longWorkModel.TbLongWorkTask, err error) {
 	respData, err := RequestAPI(server, "/long_work/getTaskDetail", map[string]interface{}{
 		"task_id": taskId,
 	})
@@ -188,15 +233,28 @@ func (b *resourceBusiness) GetTaskDetail(ctx context.Context, taskId int64, serv
 	return task, nil
 }
 
+// 更新任务本地路径
+func (b *resourceBusiness) updateTaskLocalPath(ctx context.Context, taskId int64, localPath string, server string) error {
+	_, err := RequestAPI(server, "/long_work/updateTaskLocalPath", map[string]interface{}{
+		"task_id":    taskId,
+		"local_path": localPath,
+	})
+	if err != nil {
+		return fmt.Errorf("更新任务本地路径失败: %w", err)
+	}
+
+	return nil
+}
+
 // needUpdate 检查远程 .version 与本地是否不同，不同或不存在则需更新
 func (b *resourceBusiness) needUpdate(baseURL, targetDir string) bool {
-	remoteVersion, err := b.fetchText(baseURL + "/" + longworkConfig.VersionFileName)
+	remoteVersion, err := b.fetchText(baseURL + "/" + VersionFileName)
 	if err != nil {
 		// 远程没有 .version 文件，直接下载
 		return true
 	}
 
-	localVersion, err := os.ReadFile(filepath.Join(targetDir, longworkConfig.VersionFileName))
+	localVersion, err := os.ReadFile(filepath.Join(targetDir, VersionFileName))
 	if err != nil {
 		// 本地没有 .version 文件，直接下载
 		return true

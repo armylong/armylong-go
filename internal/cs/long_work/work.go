@@ -128,4 +128,9 @@ type TaskRequest struct {
 	TaskId int64 `json:"task_id" form:"task_id"` // 任务ID
 }
 
+type UpdateTaskLocalPathRequest struct {
+	TaskId    int64  `json:"task_id" form:"task_id"`       // 任务ID
+	LocalPath string `json:"local_path" form:"local_path"` // 本地本地路径
+}
+
 // #################################### 任务列表 ####################################

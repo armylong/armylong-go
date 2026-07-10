@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"time"
 
 	longcliConfig "github.com/armylong/armylong-go/internal/common/config/long_cli"
 	"github.com/armylong/go-library/service/httpx"
@@ -67,4 +69,28 @@ func readToken() (string, error) {
 		return "", fmt.Errorf("读取 token 失败: %w", err)
 	}
 	return string(token), nil
+}
+
+const (
+	SystemHomeName  = "works"    // 系统总目录名
+	TaskHomeName    = "tasks"    // 任务目录名
+	VersionFileName = ".version" // 版本文件名
+)
+
+// 获取工作目录路径
+func GetWorkHomePath(workHome string) string {
+	// 系统总目录 绝对路径
+	systemHomePathAbs := filepath.Join(os.Getenv("HOME"), SystemHomeName)
+	// 工作目录路径
+	return filepath.Join(systemHomePathAbs, workHome)
+}
+
+// 获取任务目录路径
+func GetTaskHomePath(workHome string, taskId int64) string {
+	// 系统总目录 绝对路径
+	workHomePath := GetWorkHomePath(workHome)
+	// 任务空间名
+	taskSpaceName := fmt.Sprintf("task_%s_%d", time.Now().Format("20060102"), taskId)
+	// 任务目录路径 绝对路径
+	return filepath.Join(workHomePath, TaskHomeName, taskSpaceName)
 }

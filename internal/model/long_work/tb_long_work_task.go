@@ -117,6 +117,11 @@ func (m *tbLongWorkTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*T
 	return &task, nil
 }
 
+// 按taskId删除
+func (m *tbLongWorkTaskModel) DeleteByTaskId(ctx context.Context, taskId int64) error {
+	return sqlite.DB.DeleteByPkId(m.TableName(), taskId)
+}
+
 // 按uid+task_id查询
 func (m *tbLongWorkTaskModel) GetByUidAndTaskId(ctx context.Context, uid int64, taskId int64) (*TbLongWorkTask, error) {
 	var task TbLongWorkTask

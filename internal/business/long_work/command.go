@@ -31,8 +31,8 @@ func (b *commandBusiness) pullWorkResource(ctx context.Context, uid int64, workH
 }
 
 // 创建任务目录
-func (b *commandBusiness) createTask(ctx context.Context, uid int64, workHome string, taskId int64) (output string, err error) {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work create-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+func (b *commandBusiness) createTask(ctx context.Context, uid int64, taskId int64, server string) (output string, err error) {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work create-task --taskId=%d --server=%s", taskId, server), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return "", err
 	}
@@ -43,8 +43,8 @@ func (b *commandBusiness) createTask(ctx context.Context, uid int64, workHome st
 }
 
 // 删除任务目录
-func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, workHome string, taskId int64) (output string, err error) {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work delete-task --workHome=%s --taskId=%d", workHome, taskId), commandAgentTimeout, commandWaitTimeout)
+func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, taskId int64, server string) (output string, err error) {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work delete-task --taskId=%d --server=%s", taskId, server), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return "", err
 	}

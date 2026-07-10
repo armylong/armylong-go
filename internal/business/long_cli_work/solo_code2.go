@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/armylong/armylong-go/internal/common/config"
-	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 )
 
 type soloCodeBusiness struct{}
@@ -20,11 +19,11 @@ func init() {
 	RegisterWorkHandler("solo-coder2", SoloCodeBusiness)
 }
 
-func (b *soloCodeBusiness) CreateTask(ctx context.Context, workHome string, taskId int64) error {
+func (b *soloCodeBusiness) CreateTask(ctx context.Context, taskId int64, server string) error {
 	return nil
 }
 
-func (b *soloCodeBusiness) DeleteTask(ctx context.Context, workHome string, taskId int64) error {
+func (b *soloCodeBusiness) DeleteTask(ctx context.Context, taskId int64, server string) error {
 	return nil
 }
 
@@ -53,7 +52,7 @@ func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error) {
 
 	// 任务对应的本地资源目录
-	taskHome := longworkConfig.GetTaskHomePath(workHome, taskId)
+	taskHome := GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
 		return nil, fmt.Errorf("任务目录不能为空")
 	}

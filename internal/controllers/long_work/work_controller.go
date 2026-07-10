@@ -74,6 +74,16 @@ func (c *WorkController) ActionGetUserAccess(ctx *gin.Context, req *longWorkCS.G
 	return longWorkBiz.BaseBusiness.GetUserAccess(ctx, uid, req.WorkId)
 }
 
+// 获取工作详情 (agent专用)
+func (c *WorkController) ActionGetWork(ctx *gin.Context, req *longWorkCS.WorkDetailRequest) (*longWorkModel.TbLongWork, error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+
+	return longWorkModel.TbLongWorkModel.GetByWorkId(ctx, req.WorkID)
+}
+
 // ############################################ 任务 ############################################
 func (c *WorkController) ActionGetWorkTasks(ctx *gin.Context, req *longWorkCS.GetWorkTasksRequest) (ret longWorkCs.GetWorkTasksResponse, err error) {
 	uid := middlewares.GetLoginUID(ctx)
@@ -91,7 +101,7 @@ func (c *WorkController) ActionCreateTask(ctx *gin.Context, req *longWorkCS.Crea
 		ctx.Abort()
 		return
 	}
-	msg, err := longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId)
+	msg, err := longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId, ctx.Request.Host)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
@@ -110,7 +120,8 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 		ctx.Abort()
 		return
 	}
-	msg, err := longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
+
+	msg, err := longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete, ctx.Request.Host)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
@@ -129,8 +140,8 @@ func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.T
 		ctx.Abort()
 		return
 	}
-	server := ctx.Request.Host
-	msg, err := longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, server)
+
+	msg, err := longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, ctx.Request.Host)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
@@ -158,6 +169,24 @@ func (c *WorkController) ActionGetTaskDetail(ctx *gin.Context, req *longWorkCS.T
 		return nil, fmt.Errorf("用户id不能为空")
 	}
 	return longWorkBiz.TaskBusiness.GetTaskDetail(ctx, uid, req.TaskId)
+}
+
+// 更新任务本地路径 (agent专用)
+func (c *WorkController) ActionUpdateTaskLocalPath(ctx *gin.Context, req *longWorkCS.UpdateTaskLocalPathRequest) error {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return fmt.Errorf("用户id不能为空")
+	}
+
+	err := longWorkModel.TbLongWorkTaskModel.UpdateByPkId(ctx, &longWorkModel.TbLongWorkTask{
+		TaskId:    req.TaskId,
+		LocalPath: req.LocalPath,
+	}, "local_path")
+	if err != nil {
+		return fmt.Errorf("更新任务本地路径失败: %w", err)
+	}
+
+	return nil
 }
 
 // ############################################ 任务 ############################################

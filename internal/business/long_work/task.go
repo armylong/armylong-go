@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
@@ -16,7 +15,7 @@ type taskBusiness struct{}
 var TaskBusiness = &taskBusiness{}
 
 // 创建任务
-func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (output string, err error) {
+func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64, server string) (output string, err error) {
 	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return "", err
@@ -26,26 +25,18 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (outpu
 	}
 
 	taskId, err := longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
-		Uid:         uid,
-		WorkId:      workId,
-		Status:      longWorkModel.TaskStatusNew,
-		RemoteTable: workDetailModelData.Work.RemoteTable,
+		Uid:    uid,
+		WorkId: workId,
+		Status: longWorkModel.TaskStatusNew,
 	})
 	if err != nil {
 		return "", err
 	}
-	localPath := longworkConfig.GetTaskHomePath(workDetailModelData.Work.Home, taskId)
 
-	err = longWorkModel.TbLongWorkTaskModel.UpdateByPkId(ctx, &longWorkModel.TbLongWorkTask{
-		TaskId:    taskId,
-		LocalPath: localPath,
-	}, "local_path")
+	output, err = CommandBusiness.createTask(ctx, uid, taskId, server)
 	if err != nil {
-		return "", err
-	}
-
-	output, err = CommandBusiness.createTask(ctx, uid, workDetailModelData.Work.Home, taskId)
-	if err != nil {
+		// 命令执行失败补偿：删除刚创建的记录
+		longWorkModel.TbLongWorkTaskModel.DeleteByTaskId(ctx, taskId)
 		return "", err
 	}
 
@@ -112,13 +103,13 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 }
 
 // 删除任务
-func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool) (output string, err error) {
-	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
+func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool, server string) (output string, err error) {
+	_, err = WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return "", err
 	}
 	if localDelete {
-		output, err = CommandBusiness.deleteTask(ctx, uid, workDetailModelData.Work.Home, taskId)
+		output, err = CommandBusiness.deleteTask(ctx, uid, taskId, server)
 		if err != nil {
 			return "", err
 		}

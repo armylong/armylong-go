@@ -59,16 +59,16 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "create-task",
 				Usage: "创建任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.String("workHome"), c.Int64("taskId"))
+					return longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.Int64("taskId"), c.String("server"))
 				},
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "workHome",
-						Usage: "工作目录",
-					},
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
+					},
+					&cli.StringFlag{
+						Name:  "server",
+						Usage: "服务端地址",
 					},
 				},
 			},
@@ -76,16 +76,16 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "delete-task",
 				Usage: "删除任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.String("workHome"), c.Int64("taskId"))
+					return longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.Int64("taskId"), c.String("server"))
 				},
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "workHome",
-						Usage: "工作目录",
-					},
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
+					},
+					&cli.StringFlag{
+						Name:  "server",
+						Usage: "服务端地址",
 					},
 				},
 			},
