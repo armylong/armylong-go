@@ -31,14 +31,6 @@ func RegisterCmd(command command.BaseCommand) {
 	})
 
 	command.AddCliCommand(&cli.Command{
-		Name:  "hello",
-		Usage: "打印hello world",
-		Action: func(c *cli.Context) error {
-			return longCliWorkBiz.HelloBusiness.Hello(c.Context)
-		},
-	})
-
-	command.AddCliCommand(&cli.Command{
 		Name:  "long-work",
 		Usage: "龙的工作相关操作",
 		Subcommands: []*cli.Command{

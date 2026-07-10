@@ -132,11 +132,10 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 	}
 
 	// 工作对应的本地资源目录
-	workHome := work.Home
-	fmt.Printf("工作目录 %s\n", workHome)
+	fmt.Printf("工作目录 %s\n", work.Home)
 
 	// 任务对应的本地资源目录
-	localPath := GetTaskHomePath(workHome, taskId)
+	localPath := GetTaskHomePath(work.Home, taskId)
 	if localPath == "" {
 		return fmt.Errorf("任务目录不能为空")
 	}
@@ -151,7 +150,7 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 		return fmt.Errorf("更新任务本地路径失败: %w", err)
 	}
 
-	handler, ok := workHandlers[workHome]
+	handler, ok := workHandlers[work.Home]
 	if !ok {
 		return nil
 	}
@@ -160,23 +159,43 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 
 // 删除任务目录
 func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64, server string) error {
-	// // 任务对应的本地资源目录
-	// taskHome := longworkConfig.GetTaskHomePath(workId, taskId)
-	// if taskHome == "" {
-	// 	return fmt.Errorf("任务目录不能为空")
-	// }
+	task, err := b.getTaskDetail(ctx, taskId, server)
+	if err != nil {
+		return fmt.Errorf("获取任务详情失败: %w", err)
+	}
 
-	// // 删除任务目录
-	// if err := os.RemoveAll(taskHome); err != nil {
-	// 	return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
-	// }
+	if task == nil {
+		return fmt.Errorf("任务不存在")
+	}
 
-	// handler, ok := workHandlers[workHome]
-	// if !ok {
-	// 	return nil
-	// }
-	// return handler.DeleteTask(ctx, workHome, taskId)
-	return nil
+	work, err := b.getWorkDetail(ctx, task.WorkId, server)
+	if err != nil {
+		return fmt.Errorf("获取工作详情失败: %w", err)
+	}
+
+	if work == nil {
+		return fmt.Errorf("工作不存在")
+	}
+
+	// 工作对应的本地资源目录
+	fmt.Printf("工作目录 %s\n", work.Home)
+
+	// 任务对应的本地资源目录
+	taskHome := GetTaskHomePath(work.Home, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+
+	// 删除任务目录
+	if err := os.RemoveAll(taskHome); err != nil {
+		return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
+	}
+
+	handler, ok := workHandlers[work.Home]
+	if !ok {
+		return nil
+	}
+	return handler.DeleteTask(ctx, taskId, server)
 }
 
 // 从远程同步工作资源(主要是工作流)，有则更新无则创建，不删除本地用户文件
