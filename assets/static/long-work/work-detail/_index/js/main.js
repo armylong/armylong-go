@@ -185,7 +185,7 @@ function renderTaskCard(task) {
 
   // 任务目录 chip：路径 + 复制按钮（点击复制 → ✓ 变绿 → 切回 📋）
   const homeEl = card.querySelector('.task-home');
-  const home = task.task_home || '';
+  const home = task.local_path || '';
   if (home) {
     card.querySelector('.task-home-path').textContent = home;
     homeEl.title = home;                 // hover 路径区看完整路径

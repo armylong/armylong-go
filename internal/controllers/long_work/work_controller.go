@@ -122,7 +122,7 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 }
 
 // ActionPreSubmitTask 通知上传任务(agent专用)
-func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.SubmitTaskRequest) {
+func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.TaskRequest) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
 		ctx.JSON(500, longgin.Error("用户id不能为空"))
@@ -149,6 +149,15 @@ func (c *WorkController) ActionSubmitTask(ctx *gin.Context, req *longWorkModel.T
 	}
 	req.Uid = uid
 	return longWorkBiz.TaskBusiness.SubmitTask(ctx, req)
+}
+
+// ActionGetTaskDetail 获取任务详情
+func (c *WorkController) ActionGetTaskDetail(ctx *gin.Context, req *longWorkCS.TaskRequest) (ret *longWorkModel.TbLongWorkTask, err error) {
+	uid := middlewares.GetLoginUID(ctx)
+	if uid <= 0 {
+		return nil, fmt.Errorf("用户id不能为空")
+	}
+	return longWorkBiz.TaskBusiness.GetTaskDetail(ctx, uid, req.TaskId)
 }
 
 // ############################################ 任务 ############################################

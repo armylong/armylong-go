@@ -98,11 +98,29 @@ func (m *tbLongWorkTaskModel) Create(ctx context.Context, task *TbLongWorkTask) 
 	return sqlite.DB.Insert(m.TableName(), task)
 }
 
+// 按主键更新
+func (m *tbLongWorkTaskModel) UpdateByPkId(ctx context.Context, task *TbLongWorkTask, cols ...string) error {
+	return sqlite.DB.UpdateByPkId(m.TableName(), task, cols...)
+}
+
 // 按taskId查询
 func (m *tbLongWorkTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*TbLongWorkTask, error) {
 	var task TbLongWorkTask
 	task.TaskId = taskId
 	err := sqlite.DB.GetByPkId(m.TableName(), &task)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
+		return nil, nil // err
+	}
+	return &task, nil
+}
+
+// 按uid+task_id查询
+func (m *tbLongWorkTaskModel) GetByUidAndTaskId(ctx context.Context, uid int64, taskId int64) (*TbLongWorkTask, error) {
+	var task TbLongWorkTask
+	err := sqlite.DB.FindOne(m.TableName(), &task, "uid = ? AND task_id = ?", uid, taskId)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil // 不存在

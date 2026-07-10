@@ -36,10 +36,10 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (outpu
 	}
 	localPath := longworkConfig.GetTaskHomePath(workDetailModelData.Work.Home, taskId)
 
-	err = longWorkModel.TbLongWorkTaskModel.Update(ctx, &longWorkModel.TbLongWorkTask{
+	err = longWorkModel.TbLongWorkTaskModel.UpdateByPkId(ctx, &longWorkModel.TbLongWorkTask{
 		TaskId:    taskId,
 		LocalPath: localPath,
-	})
+	}, "local_path")
 	if err != nil {
 		return "", err
 	}
@@ -147,4 +147,9 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 	}
 
 	return ret, nil
+}
+
+// 获取任务详情 agent专用
+func (b *taskBusiness) GetTaskDetail(ctx context.Context, uid int64, taskId int64) (ret *longWorkModel.TbLongWorkTask, err error) {
+	return longWorkModel.TbLongWorkTaskModel.GetByUidAndTaskId(ctx, uid, taskId)
 }

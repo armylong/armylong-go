@@ -60,20 +60,27 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return errors.New("未识别的工作")
 	}
 
+	task, err := b.GetTaskDetail(ctx, taskId, server)
+	if err != nil {
+		return fmt.Errorf("获取任务详情失败: %w", err)
+	}
+
+	if task == nil {
+		return fmt.Errorf("任务不存在")
+	}
+
 	// 校验 dataHash：如果一致则无需重新上传
 	localHash := dataHash
-	if dataHash != "" {
-		hashFiles, _ := handler.GetHashFiles(taskHome)
-		localHash, err = b.calcFilesMD5(taskHome, hashFiles)
-		if err != nil {
-			return fmt.Errorf("计算目录哈希失败: %w", err)
-		}
-		fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
-		fmt.Printf("任务数据哈希 本地: %s\n", localHash)
-		if localHash == dataHash {
-			fmt.Println("任务数据未变化，无需重新提交")
-			return nil
-		}
+	hashFiles, _ := handler.GetHashFiles(taskHome)
+	localHash, err = b.calcFilesMD5(taskHome, hashFiles)
+	if err != nil {
+		return fmt.Errorf("计算目录哈希失败: %w", err)
+	}
+	fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
+	fmt.Printf("任务数据哈希 本地: %s\n", localHash)
+	if dataHash != "" && localHash == dataHash {
+		fmt.Println("任务数据未变化，无需重新提交")
+		return nil
 	}
 
 	taskList, err := handler.GetTaskData(ctx, workHome, taskId, workId, tableToken, server)
@@ -165,9 +172,20 @@ func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string
 }
 
 // 获取任务详情
-func (b *resourceBusiness) GetTaskDetail(ctx context.Context, taskId int64) (task *longWorkModel.TbLongWorkTask, err error) {
-	// 任务对应的本地资源目录
-	return nil, nil
+func (b *resourceBusiness) GetTaskDetail(ctx context.Context, taskId int64, server string) (task *longWorkModel.TbLongWorkTask, err error) {
+	respData, err := RequestAPI(server, "/long_work/getTaskDetail", map[string]interface{}{
+		"task_id": taskId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("获取任务详情失败: %w", err)
+	}
+
+	task = &longWorkModel.TbLongWorkTask{}
+	if err := json.Unmarshal(respData, task); err != nil {
+		return nil, fmt.Errorf("解析任务详情失败: %w", err)
+	}
+
+	return task, nil
 }
 
 // needUpdate 检查远程 .version 与本地是否不同，不同或不存在则需更新
