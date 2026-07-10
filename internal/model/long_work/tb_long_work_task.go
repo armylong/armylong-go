@@ -43,6 +43,7 @@ type TbLongWorkTask struct {
 	TaskId         int64        `json:"task_id" db:"pk"`  // 任务id，自增主键
 	Uid            int64        `json:"uid"`              // 用户uid
 	WorkId         int64        `json:"work_id"`          // 工作id
+	LocalPath      string       `json:"local_path"`       // 任务对应的本地资源目录
 	DataHash       string       `json:"data_hash"`        // 任务数据MD5，防重复提交
 	Data           *TaskData    `json:"data"`             // 任务数据
 	RemoteRecordId string       `json:"remote_record_id"` // 远程记录id，非空=已提交远程表格
@@ -73,6 +74,7 @@ func (m *tbLongWorkTaskModel) CreateTable() error {
 		task_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		uid INTEGER NOT NULL,
 		work_id INTEGER NOT NULL,
+		local_path TEXT NOT NULL DEFAULT '',
 		data_hash TEXT NOT NULL DEFAULT '',
 		data TEXT,
 		remote_record_id TEXT NOT NULL DEFAULT '',

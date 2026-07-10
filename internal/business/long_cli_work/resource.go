@@ -17,6 +17,7 @@ import (
 	"time"
 
 	longworkConfig "github.com/armylong/armylong-go/internal/common/config/long_work"
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
 type resourceBusiness struct {
@@ -92,7 +93,6 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 	fmt.Printf("提交任务数据到服务器 %v\n", submitBody)
 
 	submitBody["data"] = taskList
-	fmt.Println(string(taskList))
 
 	_, err = RequestAPI(server, "/long_work/submitTask", submitBody)
 	if err != nil {
@@ -162,6 +162,12 @@ func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string
 
 	// 递归下载远程目录到本地
 	return b.downloadDir(baseURL, targetDir)
+}
+
+// 获取任务详情
+func (b *resourceBusiness) GetTaskDetail(ctx context.Context, taskId int64) (task *longWorkModel.TbLongWorkTask, err error) {
+	// 任务对应的本地资源目录
+	return nil, nil
 }
 
 // needUpdate 检查远程 .version 与本地是否不同，不同或不存在则需更新

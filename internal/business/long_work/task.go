@@ -16,13 +16,13 @@ type taskBusiness struct{}
 var TaskBusiness = &taskBusiness{}
 
 // 创建任务
-func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error {
+func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (output string, err error) {
 	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if workDetailModelData.Work.Status != longWorkModel.WorkStatusRunning {
-		return errors.New("工作未开始")
+		return "", errors.New("工作未开始")
 	}
 
 	taskId, err := longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
@@ -31,19 +31,29 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) error 
 		Status:      longWorkModel.TaskStatusNew,
 		RemoteTable: workDetailModelData.Work.RemoteTable,
 	})
+	if err != nil {
+		return "", err
+	}
+	localPath := longworkConfig.GetTaskHomePath(workDetailModelData.Work.Home, taskId)
 
-	if err == nil {
-		err = CommandBusiness.createTask(ctx, uid, workDetailModelData.Work.Home, taskId)
-		if err != nil {
-			return err
-		}
+	err = longWorkModel.TbLongWorkTaskModel.Update(ctx, &longWorkModel.TbLongWorkTask{
+		TaskId:    taskId,
+		LocalPath: localPath,
+	})
+	if err != nil {
+		return "", err
 	}
 
-	return err
+	output, err = CommandBusiness.createTask(ctx, uid, workDetailModelData.Work.Home, taskId)
+	if err != nil {
+		return "", err
+	}
+
+	return output, nil
 }
 
 // 通知上传任务(agent专用)
-func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) (msg string, err error) {
+func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) (output string, err error) {
 
 	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 	if err != nil {
@@ -61,11 +71,11 @@ func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId in
 		return "", errors.New("工作未开始")
 	}
 
-	msg, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, server, workDetailModelData.Work.Home, modelTask)
+	output, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, server, workDetailModelData.Work.Home, modelTask)
 	if err != nil {
 		return "", err
 	}
-	return msg, nil
+	return output, nil
 }
 
 // 提交任务
@@ -102,18 +112,18 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 }
 
 // 删除任务
-func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool) error {
+func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool) (output string, err error) {
 	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if localDelete {
-		err := CommandBusiness.deleteTask(ctx, uid, workDetailModelData.Work.Home, taskId)
+		output, err = CommandBusiness.deleteTask(ctx, uid, workDetailModelData.Work.Home, taskId)
 		if err != nil {
-			return err
+			return "", err
 		}
 	}
-	return longWorkModel.TbLongWorkTaskModel.DeleteByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
+	return output, longWorkModel.TbLongWorkTaskModel.DeleteByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 }
 
 // 获取工作的任务列表
@@ -133,10 +143,7 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 			task.RemoteRecordId = ""
 			task.RemoteTable = nil
 		}
-		ret.List = append(ret.List, &longWorkCs.TaskDetail{
-			TbLongWorkTask: task,
-			TaskHome:       longworkConfig.GetTaskHomePath(workDetailModelData.Work.Home, task.TaskId),
-		})
+		ret.List = append(ret.List, task)
 	}
 
 	return ret, nil

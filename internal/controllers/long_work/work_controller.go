@@ -84,21 +84,41 @@ func (c *WorkController) ActionGetWorkTasks(ctx *gin.Context, req *longWorkCS.Ge
 }
 
 // ActionCreateTask 创建任务
-func (c *WorkController) ActionCreateTask(ctx *gin.Context, req *longWorkCS.CreateTaskRequest) (err error) {
+func (c *WorkController) ActionCreateTask(ctx *gin.Context, req *longWorkCS.CreateTaskRequest) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
-		return fmt.Errorf("用户id不能为空")
+		ctx.JSON(500, longgin.Error("用户id不能为空"))
+		ctx.Abort()
+		return
 	}
-	return longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId)
+	msg, err := longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId)
+	if err != nil {
+		ctx.JSON(500, longgin.Error(err.Error()))
+		ctx.Abort()
+		return
+	}
+	ctx.JSON(200, longgin.Success(nil, msg))
+	ctx.Abort()
+	return
 }
 
 // ActionDeleteTask 删除任务
-func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.DeleteTaskRequest) (err error) {
+func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.DeleteTaskRequest) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
-		return fmt.Errorf("用户id不能为空")
+		ctx.JSON(500, longgin.Error("用户id不能为空"))
+		ctx.Abort()
+		return
 	}
-	return longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
+	msg, err := longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
+	if err != nil {
+		ctx.JSON(500, longgin.Error(err.Error()))
+		ctx.Abort()
+		return
+	}
+	ctx.JSON(200, longgin.Success(nil, msg))
+	ctx.Abort()
+	return
 }
 
 // ActionPreSubmitTask 通知上传任务(agent专用)
