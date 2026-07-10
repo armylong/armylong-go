@@ -38,12 +38,12 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "pull-work",
 				Usage: "从远程同步工作资源目录",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.PullWorkResource(c.Context, c.String("workHome"))
+					return longCliWorkBiz.ResourceBusiness.PullWorkResource(c.Context, c.Int64("workId"))
 				},
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "workHome",
-						Usage: "工作目录",
+					&cli.IntFlag{
+						Name:  "workId",
+						Usage: "工作ID",
 					},
 				},
 			},
@@ -77,28 +77,12 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "submit-task",
 				Usage: "提交任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.Int64("workId"), c.String("tableToken"), c.String("dataHash"))
+					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.Int64("taskId"))
 				},
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "workHome",
-						Usage: "工作目录",
-					},
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
-					},
-					&cli.IntFlag{
-						Name:  "workId",
-						Usage: "工作ID",
-					},
-					&cli.StringFlag{
-						Name:  "tableToken",
-						Usage: "表格token",
-					},
-					&cli.StringFlag{
-						Name:  "dataHash",
-						Usage: "数据哈希值",
 					},
 				},
 			},

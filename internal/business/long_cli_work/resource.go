@@ -29,7 +29,7 @@ var ResourceBusiness = &resourceBusiness{}
 type WorkHandler interface {
 	CreateTask(ctx context.Context, taskId int64) error
 	DeleteTask(ctx context.Context, taskId int64) error
-	GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken string) (ret json.RawMessage, err error)
+	GetTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (ret json.RawMessage, err error)
 	GetHashFiles(taskHome string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
 
@@ -42,24 +42,8 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 }
 
 // 提交任务
-// go run ./long-cli long-work submit-task --workHome=solo-coder2 --workId=1 --taskId=38 --tableToken=IaBvbWMNbaUHqrsI0lucHQ4XnGn --dataHash=694f51d0b7297cef283c8fb3fa2fc3d3
-func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash string) (err error) {
-	// 任务对应的本地资源目录
-	taskHome := GetTaskHomePath(workHome, taskId)
-	if taskHome == "" {
-		return fmt.Errorf("任务目录不能为空")
-	}
-
-	// 目录不存在返回错误
-	if _, err = os.Stat(taskHome); os.IsNotExist(err) {
-		return fmt.Errorf("任务目录不存在 %s", taskHome)
-	}
-
-	handler, ok := workHandlers[workHome]
-	if !ok {
-		return errors.New("未识别的工作")
-	}
-
+// go run ./long-cli long-work submit-task --taskId=38
+func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err error) {
 	task, err := b.getTaskDetail(ctx, taskId)
 	if err != nil {
 		return fmt.Errorf("获取任务详情失败: %w", err)
@@ -69,37 +53,62 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return fmt.Errorf("任务不存在")
 	}
 
+	work, err := b.getWorkDetail(ctx, task.WorkId)
+	if err != nil {
+		return fmt.Errorf("获取工作详情失败: %w", err)
+	}
+
+	if work == nil {
+		return fmt.Errorf("工作不存在")
+	}
+
+	// 任务对应的本地资源目录
+	taskHome := GetTaskHomePath(work.Home, taskId)
+	if taskHome == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+
+	// 目录不存在返回错误
+	if _, err = os.Stat(taskHome); os.IsNotExist(err) {
+		return fmt.Errorf("任务目录不存在 %s", taskHome)
+	}
+
+	handler, ok := workHandlers[work.Home]
+	if !ok {
+		return errors.New("未识别的工作")
+	}
+
 	// 校验 dataHash：如果一致则无需重新上传
-	localHash := dataHash
+	localHash := task.DataHash
 	hashFiles, _ := handler.GetHashFiles(taskHome)
 	localHash, err = b.calcFilesMD5(taskHome, hashFiles)
 	if err != nil {
 		return fmt.Errorf("计算目录哈希失败: %w", err)
 	}
-	fmt.Printf("任务数据哈希 远程: %s\n", dataHash)
+	fmt.Printf("任务数据哈希 远程: %s\n", task.DataHash)
 	fmt.Printf("任务数据哈希 本地: %s\n", localHash)
-	if dataHash != "" && localHash == dataHash {
+	if task.DataHash != "" && localHash == task.DataHash {
 		fmt.Println("任务数据未变化，无需重新提交")
 		return nil
 	}
 
-	taskList, err := handler.GetTaskData(ctx, workHome, taskId, workId, tableToken)
+	taskDataList, err := handler.GetTaskData(ctx, task, work)
 	if err != nil {
 		return fmt.Errorf("获取任务数据失败: %w", err)
 	}
-	if taskList == nil {
+	if taskDataList == nil {
 		return fmt.Errorf("任务数据为空")
 	}
 
 	// 提交到服务器
 	submitBody := map[string]interface{}{
 		"task_id":   taskId,
-		"work_id":   workId,
+		"work_id":   task.WorkId,
 		"data_hash": localHash,
 	}
 	fmt.Printf("提交任务数据到服务器 %v\n", submitBody)
 
-	submitBody["data"] = taskList
+	submitBody["data"] = taskDataList
 
 	_, err = RequestAPI("/long_work/submitTask", submitBody)
 	if err != nil {
@@ -199,16 +208,21 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64) error {
 }
 
 // 从远程同步工作资源(主要是工作流)，有则更新无则创建，不删除本地用户文件
-func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string) error {
-	if workHome == "" {
-		return fmt.Errorf("workHome is empty")
+func (b *resourceBusiness) PullWorkResource(ctx context.Context, workID int64) error {
+	work, err := b.getWorkDetail(ctx, workID)
+	if err != nil {
+		return fmt.Errorf("获取工作详情失败: %w", err)
+	}
+
+	if work == nil {
+		return fmt.Errorf("工作不存在")
 	}
 
 	// 工作对应的本地资源目录
-	targetDir := GetWorkHomePath(workHome)
+	targetDir := GetWorkHomePath(work.Home)
 
 	// 工作对应的远程资源目录
-	baseURL := fmt.Sprintf("%s/%s", longworkConfig.LongWorkCDNBaseURL, workHome)
+	baseURL := fmt.Sprintf("%s/%s", longworkConfig.LongWorkCDNBaseURL, work.Home)
 
 	// 版本检查：远程 .version 与本地对比，相同则跳过
 	if !b.needUpdate(baseURL, targetDir) {

@@ -25,9 +25,10 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (outpu
 	}
 
 	taskId, err := longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
-		Uid:    uid,
-		WorkId: workId,
-		Status: longWorkModel.TaskStatusNew,
+		Uid:         uid,
+		WorkId:      workId,
+		RemoteTable: workDetailModelData.Work.RemoteTable,
+		Status:      longWorkModel.TaskStatusNew,
 	})
 	if err != nil {
 		return "", err
@@ -62,7 +63,7 @@ func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId in
 		return "", errors.New("工作未开始")
 	}
 
-	output, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, workDetailModelData.Work.Home, modelTask)
+	output, err = CommandBusiness.preSubmitTask(ctx, uid, taskId)
 	if err != nil {
 		return "", err
 	}

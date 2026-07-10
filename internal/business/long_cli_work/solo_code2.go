@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/armylong/armylong-go/internal/common/config"
+	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
 )
 
 type soloCodeBusiness struct{}
@@ -49,11 +50,10 @@ func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 }
 
 // GetTaskData 获取任务数据的逻辑写在这里
-func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken string) (ret json.RawMessage, err error) {
+func (b *soloCodeBusiness) GetTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (ret json.RawMessage, err error) {
 
 	// 任务对应的本地资源目录
-	taskHome := GetTaskHomePath(workHome, taskId)
-	if taskHome == "" {
+	if task.LocalPath == "" {
 		return nil, fmt.Errorf("任务目录不能为空")
 	}
 
@@ -76,31 +76,31 @@ func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, tas
 	}
 
 	// 读取任务目录下的work.json文件
-	workFilePath := filepath.Join(taskHome, config.WorkFileName)
+	workFilePath := filepath.Join(task.LocalPath, config.WorkFileName)
 	workJsonData, err := os.ReadFile(workFilePath)
 	if err != nil {
 		return nil, fmt.Errorf("读取任务目录下的work.json文件失败 %s: %w", workFilePath, err)
 	}
-	var taskList []*SoloCoderTask
-	if err := json.Unmarshal(workJsonData, &taskList); err != nil {
+	var taskDataList []*SoloCoderTask
+	if err := json.Unmarshal(workJsonData, &taskDataList); err != nil {
 		return nil, fmt.Errorf("解析工作文件 %s 失败, 请停止工作流并通知用户:\n %v", workFilePath, err)
 	}
 
 	var filtered []*SoloCoderTask
-	for _i, task := range taskList {
-		if task.TraeSessionID != "" {
-			filtered = append(filtered, task)
-			logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
-			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken)
+	for _i, taskData := range taskDataList {
+		if taskData.TraeSessionID != "" {
+			filtered = append(filtered, taskData)
+			logTraceFileName := filepath.Join(task.LocalPath, fmt.Sprintf("round_%d.log", _i+1))
+			fileToken, err := UploadFile(ctx, logTraceFileName, task.RemoteTable.Token)
 			if err != nil {
 				return nil, fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
 			}
-			task.LogTrace = fileToken
+			taskData.LogTrace = fileToken
 		}
 	}
-	taskList = filtered
+	taskDataList = filtered
 
-	ret, err = json.Marshal(taskList)
+	ret, err = json.Marshal(taskDataList)
 	if err != nil {
 		return nil, err
 	}

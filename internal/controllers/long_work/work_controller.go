@@ -74,7 +74,7 @@ func (c *WorkController) ActionGetUserAccess(ctx *gin.Context, req *longWorkCS.G
 	return longWorkBiz.BaseBusiness.GetUserAccess(ctx, uid, req.WorkId)
 }
 
-// 获取工作详情 (agent专用)
+// 获取工作model数据 (agent专用)
 func (c *WorkController) ActionGetWork(ctx *gin.Context, req *longWorkCS.WorkDetailRequest) (*longWorkModel.TbLongWork, error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
@@ -162,7 +162,7 @@ func (c *WorkController) ActionSubmitTask(ctx *gin.Context, req *longWorkModel.T
 	return longWorkBiz.TaskBusiness.SubmitTask(ctx, req)
 }
 
-// ActionGetTaskDetail 获取任务详情
+// ActionGetTaskDetail 获取任务model数据 (agent专用)
 func (c *WorkController) ActionGetTaskDetail(ctx *gin.Context, req *longWorkCS.TaskRequest) (ret *longWorkModel.TbLongWorkTask, err error) {
 	uid := middlewares.GetLoginUID(ctx)
 	if uid <= 0 {
