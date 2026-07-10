@@ -138,18 +138,18 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64) error {
 	fmt.Printf("工作目录 %s\n", work.Home)
 
 	// 任务对应的本地资源目录
-	localPath := GetTaskHomePath(work.Home, taskId)
-	if localPath == "" {
+	taskLocalPath := GetTaskHomePath(work.Home, taskId)
+	if taskLocalPath == "" {
 		return fmt.Errorf("任务目录不能为空")
 	}
 
 	// 确保任务目录存在
-	if err := os.MkdirAll(localPath, 0755); err != nil {
-		return fmt.Errorf("创建任务目录失败 %s: %w", localPath, err)
+	if err := os.MkdirAll(taskLocalPath, 0755); err != nil {
+		return fmt.Errorf("创建任务目录失败 %s: %w", taskLocalPath, err)
 	}
 
 	// 更新远程的任务本地路径
-	if err := b.updateTaskLocalPath(ctx, taskId, localPath); err != nil {
+	if err := b.updateTaskLocalPath(ctx, taskId, taskLocalPath); err != nil {
 		return fmt.Errorf("更新任务本地路径失败: %w", err)
 	}
 
