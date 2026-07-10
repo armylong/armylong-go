@@ -2,23 +2,24 @@
 set -euo pipefail
 
 # ========== 由命令行参数server指定服务器地址 默认localhost ==========
+# 参数配置
 SERVER=""
-# ======================================SERVER="localhost"
 CDN_BASE=""
+TOKEN=""
+DAEMON_MODE=false
+AUTOSTART=false
 
+# 路径配置
 INSTALL_DIR="$HOME/.armylong/long-cli"
 CONFIG_PATH="$INSTALL_DIR/.config"
 BINARY_PATH="$INSTALL_DIR/long-cli"
 BOOTSTRAP_FILENAME="long-cli-bootstrap.sh"
 BOOTSTRAP_PATH="$INSTALL_DIR/$BOOTSTRAP_FILENAME"
 PID_FILE="$INSTALL_DIR/.bootstrap.pid"
-TOKEN_PATH="$INSTALL_DIR/.token"
-TOKEN=""
-DAEMON_MODE=false
-AUTOSTART=false
+
+# 服务配置
 SERVICE_ID="com.long-cli"
 PLIST_PATH=""
-
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [bootstrap] $1"; }
 
@@ -277,23 +278,14 @@ uninstall_autostart() {
 }
 
 main() {
-    parse_args "$@"
     mkdir -p "$INSTALL_DIR"
+	parse_args "$@"
 
     # 首次下载 Agent
     download_agent || { log "下载失败，退出"; exit 1; }
 
     # 注册 long-cli 到 PATH：优先软链，失败则追加到 shell profile
     setup_path
-
-    # Token 持久化：传入 --token 时保存到本地文件，启动 Agent 时从文件读取
-    if [ -n "$TOKEN" ]; then
-        echo -n "$TOKEN" > "$TOKEN_PATH"
-        chmod 600 "$TOKEN_PATH"
-    fi
-    if [ -z "$TOKEN" ] && [ -f "$TOKEN_PATH" ]; then
-        TOKEN=$(cat "$TOKEN_PATH")
-    fi
 
 	# 手动模式
     if [ "$DAEMON_MODE" = false ]; then
@@ -327,8 +319,7 @@ main() {
     fi
 
     # 构建 Agent 参数
-    local AGENT_ARGS="agent -server=${SERVER}"
-    [ -n "$TOKEN" ] && AGENT_ARGS="${AGENT_ARGS} -token=${TOKEN}"
+    local AGENT_ARGS="agent -server=${SERVER} -token=${TOKEN}"
 
     # 守护循环
     local UPDATE_RETRIES=0
