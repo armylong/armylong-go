@@ -216,7 +216,7 @@ function renderTaskCard(task) {
       showToast(result.message || '提交成功', { duration: 0, closable: true });
       await loadTasks();
     } catch (e) {
-      showToast(e.message || '提交失败', { duration: 0, closable: true });
+      showToast(e.message || '提交失败', { duration: 0, closable: true, type: 'error' });
     } finally {
       btn.disabled = false;
       btn.textContent = '收集数据并提交';
