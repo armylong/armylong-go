@@ -51,16 +51,12 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "create-task",
 				Usage: "创建任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.Int64("taskId"), c.String("server"))
+					return longCliWorkBiz.ResourceBusiness.CreateTask(c.Context, c.Int64("taskId"))
 				},
 				Flags: []cli.Flag{
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
-					},
-					&cli.StringFlag{
-						Name:  "server",
-						Usage: "服务端地址",
 					},
 				},
 			},
@@ -68,16 +64,12 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "delete-task",
 				Usage: "删除任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.Int64("taskId"), c.String("server"))
+					return longCliWorkBiz.ResourceBusiness.DeleteTask(c.Context, c.Int64("taskId"))
 				},
 				Flags: []cli.Flag{
 					&cli.IntFlag{
 						Name:  "taskId",
 						Usage: "任务ID",
-					},
-					&cli.StringFlag{
-						Name:  "server",
-						Usage: "服务端地址",
 					},
 				},
 			},
@@ -85,7 +77,7 @@ func RegisterCmd(command command.BaseCommand) {
 				Name:  "submit-task",
 				Usage: "提交任务",
 				Action: func(c *cli.Context) error {
-					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.Int64("workId"), c.String("tableToken"), c.String("dataHash"), c.String("server"))
+					return longCliWorkBiz.ResourceBusiness.SubmitTask(c.Context, c.String("workHome"), c.Int64("taskId"), c.Int64("workId"), c.String("tableToken"), c.String("dataHash"))
 				},
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -107,10 +99,6 @@ func RegisterCmd(command command.BaseCommand) {
 					&cli.StringFlag{
 						Name:  "dataHash",
 						Usage: "数据哈希值",
-					},
-					&cli.StringFlag{
-						Name:  "server",
-						Usage: "服务器地址",
 					},
 				},
 			},

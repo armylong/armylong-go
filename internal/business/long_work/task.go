@@ -15,7 +15,7 @@ type taskBusiness struct{}
 var TaskBusiness = &taskBusiness{}
 
 // 创建任务
-func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64, server string) (output string, err error) {
+func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (output string, err error) {
 	workDetailModelData, err := WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return "", err
@@ -33,7 +33,7 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64, server
 		return "", err
 	}
 
-	output, err = CommandBusiness.createTask(ctx, uid, taskId, server)
+	output, err = CommandBusiness.createTask(ctx, uid, taskId)
 	if err != nil {
 		// 命令执行失败补偿：删除刚创建的记录
 		longWorkModel.TbLongWorkTaskModel.DeleteByTaskId(ctx, taskId)
@@ -44,7 +44,7 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64, server
 }
 
 // 通知上传任务(agent专用)
-func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64, server string) (output string, err error) {
+func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId int64) (output string, err error) {
 
 	modelTask, err := longWorkModel.TbLongWorkTaskModel.GetByUidAndWorkIdAndTaskId(ctx, uid, workId, taskId)
 	if err != nil {
@@ -62,7 +62,7 @@ func (b *taskBusiness) PreSubmitTask(ctx context.Context, uid, workId, taskId in
 		return "", errors.New("工作未开始")
 	}
 
-	output, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, server, workDetailModelData.Work.Home, modelTask)
+	output, err = CommandBusiness.preSubmitTask(ctx, workDetailModelData.Work.RemoteTable.Token, workDetailModelData.Work.Home, modelTask)
 	if err != nil {
 		return "", err
 	}
@@ -103,13 +103,13 @@ func (b *taskBusiness) SubmitTask(ctx context.Context, task *longWorkModel.TbLon
 }
 
 // 删除任务
-func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool, server string) (output string, err error) {
+func (b *taskBusiness) DeleteTask(ctx context.Context, uid, workId int64, taskId int64, localDelete bool) (output string, err error) {
 	_, err = WorkBusiness.GetWorkDetailModelData(ctx, uid, workId)
 	if err != nil {
 		return "", err
 	}
 	if localDelete {
-		output, err = CommandBusiness.deleteTask(ctx, uid, taskId, server)
+		output, err = CommandBusiness.deleteTask(ctx, uid, taskId)
 		if err != nil {
 			return "", err
 		}

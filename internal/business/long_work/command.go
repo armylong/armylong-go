@@ -31,8 +31,8 @@ func (b *commandBusiness) pullWorkResource(ctx context.Context, uid int64, workH
 }
 
 // 创建任务目录
-func (b *commandBusiness) createTask(ctx context.Context, uid int64, taskId int64, server string) (output string, err error) {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work create-task --taskId=%d --server=%s", taskId, server), commandAgentTimeout, commandWaitTimeout)
+func (b *commandBusiness) createTask(ctx context.Context, uid int64, taskId int64) (output string, err error) {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work create-task --taskId=%d", taskId), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return "", err
 	}
@@ -43,8 +43,8 @@ func (b *commandBusiness) createTask(ctx context.Context, uid int64, taskId int6
 }
 
 // 删除任务目录
-func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, taskId int64, server string) (output string, err error) {
-	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work delete-task --taskId=%d --server=%s", taskId, server), commandAgentTimeout, commandWaitTimeout)
+func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, taskId int64) (output string, err error) {
+	r, err := websocketcore.RunCommand(uid, fmt.Sprintf("long-cli long-work delete-task --taskId=%d", taskId), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return "", err
 	}
@@ -55,8 +55,8 @@ func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, taskId int6
 }
 
 // 通知上传任务(agent专用)
-func (b *commandBusiness) preSubmitTask(ctx context.Context, tableToken string, server string, workHome string, task *longWorkModel.TbLongWorkTask) (output string, err error) {
-	r, err := websocketcore.RunCommand(task.Uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --workId=%d --tableToken=%s --dataHash=%s --server=%s", workHome, task.TaskId, task.WorkId, tableToken, task.DataHash, server), 260, 280)
+func (b *commandBusiness) preSubmitTask(ctx context.Context, tableToken, workHome string, task *longWorkModel.TbLongWorkTask) (output string, err error) {
+	r, err := websocketcore.RunCommand(task.Uid, fmt.Sprintf("long-cli long-work submit-task --workHome=%s --taskId=%d --workId=%d --tableToken=%s --dataHash=%s", workHome, task.TaskId, task.WorkId, tableToken, task.DataHash), commandAgentTimeout, commandWaitTimeout)
 	if err != nil {
 		return "", err
 	}

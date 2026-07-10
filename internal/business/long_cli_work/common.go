@@ -57,11 +57,15 @@ type apiResponse struct {
 // path: 接口路径（如 /long_work/submitTask）
 // body: 请求体（会被 JSON 序列化）
 // 返回 longgin 响应中的 data 字段
-func RequestAPI(server, path string, body interface{}) (json.RawMessage, error) {
+func RequestAPI(path string, body interface{}) (json.RawMessage, error) {
 	// 读取本地 agent token
-	token := CliConfig.Token
-	if token == "" {
+	if CliConfig.Token == "" {
 		return nil, fmt.Errorf("读取 token 失败")
+	}
+
+	// 检查服务器地址是否为空
+	if CliConfig.Server == "" {
+		return nil, fmt.Errorf("服务器地址为空")
 	}
 
 	// 序列化请求体
@@ -75,10 +79,10 @@ func RequestAPI(server, path string, body interface{}) (json.RawMessage, error) 
 	}
 
 	// 发送请求
-	url := fmt.Sprintf("http://%s%s", server, path)
+	url := fmt.Sprintf("http://%s%s", CliConfig.Server, path)
 	resp, err := httpx.PostWithHeader(url, bodyBytes, map[string]string{
 		"Content-Type":  "application/json;charset=UTF-8",
-		"Authorization": token,
+		"Authorization": CliConfig.Token,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("请求失败: %w", err)

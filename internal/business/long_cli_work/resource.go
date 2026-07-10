@@ -27,9 +27,9 @@ var ResourceBusiness = &resourceBusiness{}
 
 // WorkHandler 工作处理器接口
 type WorkHandler interface {
-	CreateTask(ctx context.Context, taskId int64, server string) error
-	DeleteTask(ctx context.Context, taskId int64, server string) error
-	GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error)
+	CreateTask(ctx context.Context, taskId int64) error
+	DeleteTask(ctx context.Context, taskId int64) error
+	GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken string) (ret json.RawMessage, err error)
 	GetHashFiles(taskHome string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
 
@@ -42,8 +42,8 @@ func RegisterWorkHandler(workHome string, handler WorkHandler) {
 }
 
 // 提交任务
-// go run ./long-cli long-work submit-task --workHome=solo-coder2 --workId=1 --taskId=38 --tableToken=IaBvbWMNbaUHqrsI0lucHQ4XnGn --server=192.168.1.14 --dataHash=694f51d0b7297cef283c8fb3fa2fc3d3
-func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash, server string) (err error) {
+// go run ./long-cli long-work submit-task --workHome=solo-coder2 --workId=1 --taskId=38 --tableToken=IaBvbWMNbaUHqrsI0lucHQ4XnGn --dataHash=694f51d0b7297cef283c8fb3fa2fc3d3
+func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, taskId, workId int64, tableToken, dataHash string) (err error) {
 	// 任务对应的本地资源目录
 	taskHome := GetTaskHomePath(workHome, taskId)
 	if taskHome == "" {
@@ -60,7 +60,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return errors.New("未识别的工作")
 	}
 
-	task, err := b.getTaskDetail(ctx, taskId, server)
+	task, err := b.getTaskDetail(ctx, taskId)
 	if err != nil {
 		return fmt.Errorf("获取任务详情失败: %w", err)
 	}
@@ -83,7 +83,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 		return nil
 	}
 
-	taskList, err := handler.GetTaskData(ctx, workHome, taskId, workId, tableToken, server)
+	taskList, err := handler.GetTaskData(ctx, workHome, taskId, workId, tableToken)
 	if err != nil {
 		return fmt.Errorf("获取任务数据失败: %w", err)
 	}
@@ -101,7 +101,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 
 	submitBody["data"] = taskList
 
-	_, err = RequestAPI(server, "/long_work/submitTask", submitBody)
+	_, err = RequestAPI("/long_work/submitTask", submitBody)
 	if err != nil {
 		return fmt.Errorf("提交任务数据失败: %w", err)
 	}
@@ -111,9 +111,9 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, workHome string, task
 }
 
 // 新建任务目录
-func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server string) error {
+func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64) error {
 
-	task, err := b.getTaskDetail(ctx, taskId, server)
+	task, err := b.getTaskDetail(ctx, taskId)
 	if err != nil {
 		return fmt.Errorf("获取任务详情失败: %w", err)
 	}
@@ -122,7 +122,7 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 		return fmt.Errorf("任务不存在")
 	}
 
-	work, err := b.getWorkDetail(ctx, task.WorkId, server)
+	work, err := b.getWorkDetail(ctx, task.WorkId)
 	if err != nil {
 		return fmt.Errorf("获取工作详情失败: %w", err)
 	}
@@ -146,7 +146,7 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 	}
 
 	// 更新远程的任务本地路径
-	if err := b.updateTaskLocalPath(ctx, taskId, localPath, server); err != nil {
+	if err := b.updateTaskLocalPath(ctx, taskId, localPath); err != nil {
 		return fmt.Errorf("更新任务本地路径失败: %w", err)
 	}
 
@@ -154,12 +154,12 @@ func (b *resourceBusiness) CreateTask(ctx context.Context, taskId int64, server 
 	if !ok {
 		return nil
 	}
-	return handler.CreateTask(ctx, taskId, server)
+	return handler.CreateTask(ctx, taskId)
 }
 
 // 删除任务目录
-func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64, server string) error {
-	task, err := b.getTaskDetail(ctx, taskId, server)
+func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64) error {
+	task, err := b.getTaskDetail(ctx, taskId)
 	if err != nil {
 		return fmt.Errorf("获取任务详情失败: %w", err)
 	}
@@ -168,7 +168,7 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64, server 
 		return fmt.Errorf("任务不存在")
 	}
 
-	work, err := b.getWorkDetail(ctx, task.WorkId, server)
+	work, err := b.getWorkDetail(ctx, task.WorkId)
 	if err != nil {
 		return fmt.Errorf("获取工作详情失败: %w", err)
 	}
@@ -195,7 +195,7 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64, server 
 	if !ok {
 		return nil
 	}
-	return handler.DeleteTask(ctx, taskId, server)
+	return handler.DeleteTask(ctx, taskId)
 }
 
 // 从远程同步工作资源(主要是工作流)，有则更新无则创建，不删除本地用户文件
@@ -220,8 +220,8 @@ func (b *resourceBusiness) PullWorkResource(ctx context.Context, workHome string
 }
 
 // 获取工作详情
-func (b *resourceBusiness) getWorkDetail(ctx context.Context, workId int64, server string) (workDetail *longWorkModel.TbLongWork, err error) {
-	respData, err := RequestAPI(server, "/long_work/getWork", map[string]interface{}{
+func (b *resourceBusiness) getWorkDetail(ctx context.Context, workId int64) (workDetail *longWorkModel.TbLongWork, err error) {
+	respData, err := RequestAPI("/long_work/getWork", map[string]interface{}{
 		"work_id": workId,
 	})
 	if err != nil {
@@ -236,8 +236,8 @@ func (b *resourceBusiness) getWorkDetail(ctx context.Context, workId int64, serv
 }
 
 // 获取任务详情
-func (b *resourceBusiness) getTaskDetail(ctx context.Context, taskId int64, server string) (task *longWorkModel.TbLongWorkTask, err error) {
-	respData, err := RequestAPI(server, "/long_work/getTaskDetail", map[string]interface{}{
+func (b *resourceBusiness) getTaskDetail(ctx context.Context, taskId int64) (task *longWorkModel.TbLongWorkTask, err error) {
+	respData, err := RequestAPI("/long_work/getTaskDetail", map[string]interface{}{
 		"task_id": taskId,
 	})
 	if err != nil {
@@ -253,8 +253,8 @@ func (b *resourceBusiness) getTaskDetail(ctx context.Context, taskId int64, serv
 }
 
 // 更新任务本地路径
-func (b *resourceBusiness) updateTaskLocalPath(ctx context.Context, taskId int64, localPath string, server string) error {
-	_, err := RequestAPI(server, "/long_work/updateTaskLocalPath", map[string]interface{}{
+func (b *resourceBusiness) updateTaskLocalPath(ctx context.Context, taskId int64, localPath string) error {
+	_, err := RequestAPI("/long_work/updateTaskLocalPath", map[string]interface{}{
 		"task_id":    taskId,
 		"local_path": localPath,
 	})

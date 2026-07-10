@@ -19,11 +19,11 @@ func init() {
 	RegisterWorkHandler("solo-coder2", SoloCodeBusiness)
 }
 
-func (b *soloCodeBusiness) CreateTask(ctx context.Context, taskId int64, server string) error {
+func (b *soloCodeBusiness) CreateTask(ctx context.Context, taskId int64) error {
 	return nil
 }
 
-func (b *soloCodeBusiness) DeleteTask(ctx context.Context, taskId int64, server string) error {
+func (b *soloCodeBusiness) DeleteTask(ctx context.Context, taskId int64) error {
 	return nil
 }
 
@@ -49,7 +49,7 @@ func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 }
 
 // GetTaskData 获取任务数据的逻辑写在这里
-func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken, server string) (ret json.RawMessage, err error) {
+func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, taskId int64, workId int64, tableToken string) (ret json.RawMessage, err error) {
 
 	// 任务对应的本地资源目录
 	taskHome := GetTaskHomePath(workHome, taskId)
@@ -91,7 +91,7 @@ func (b *soloCodeBusiness) GetTaskData(ctx context.Context, workHome string, tas
 		if task.TraeSessionID != "" {
 			filtered = append(filtered, task)
 			logTraceFileName := filepath.Join(taskHome, fmt.Sprintf("round_%d.log", _i+1))
-			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken, server)
+			fileToken, err := UploadFile(ctx, logTraceFileName, tableToken)
 			if err != nil {
 				return nil, fmt.Errorf("上传日志轨迹文件 %s失败 %w", logTraceFileName, err)
 			}

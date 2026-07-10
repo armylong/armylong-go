@@ -19,20 +19,20 @@ const uploadAllMaxSize = 20 * 1024 * 1024
 // filePath: 本地文件路径
 // tableToken: 飞书表格 token（公开信息）
 // 返回飞书 file_token
-func UploadFile(ctx context.Context, filePath, tableToken, server string) (string, error) {
+func UploadFile(ctx context.Context, filePath, tableToken string) (string, error) {
 	stat, err := os.Stat(filePath)
 	if err != nil {
 		return "", fmt.Errorf("获取文件信息失败: %w", err)
 	}
 
 	if stat.Size() <= uploadAllMaxSize {
-		return uploadAll(filePath, tableToken, stat.Size(), server)
+		return uploadAll(filePath, tableToken, stat.Size())
 	}
-	return uploadMultipart(filePath, tableToken, stat.Size(), server)
+	return uploadMultipart(filePath, tableToken, stat.Size())
 }
 
 // uploadAll 单次上传（文件 <= 20MB）
-func uploadAll(filePath, tableToken string, fileSize int64, server string) (string, error) {
+func uploadAll(filePath, tableToken string, fileSize int64) (string, error) {
 	// 构造 multipart/form-data 请求
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -58,7 +58,7 @@ func uploadAll(filePath, tableToken string, fileSize int64, server string) (stri
 	writer.Close()
 
 	// 发送请求
-	respData, err := doUploadRequest(writer.FormDataContentType(), &body, server)
+	respData, err := doUploadRequest(writer.FormDataContentType(), &body)
 	if err != nil {
 		return "", err
 	}
@@ -70,7 +70,7 @@ func uploadAll(filePath, tableToken string, fileSize int64, server string) (stri
 }
 
 // uploadMultipart 分片上传（文件 > 20MB）
-func uploadMultipart(filePath, tableToken string, fileSize int64, server string) (string, error) {
+func uploadMultipart(filePath, tableToken string, fileSize int64) (string, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return "", fmt.Errorf("打开文件失败: %w", err)
@@ -78,7 +78,7 @@ func uploadMultipart(filePath, tableToken string, fileSize int64, server string)
 	defer file.Close()
 
 	// 1. 预上传：拿 upload_id + block_size + block_num
-	prepareResp, err := doPrepareRequest(filepath.Base(filePath), tableToken, fileSize, server)
+	prepareResp, err := doPrepareRequest(filepath.Base(filePath), tableToken, fileSize)
 	if err != nil {
 		return "", fmt.Errorf("预上传失败: %w", err)
 	}
@@ -121,7 +121,7 @@ func uploadMultipart(filePath, tableToken string, fileSize int64, server string)
 		writer.Close()
 
 		// 发送请求
-		respData, err := doUploadRequest(writer.FormDataContentType(), &body, server)
+		respData, err := doUploadRequest(writer.FormDataContentType(), &body)
 		if err != nil {
 			return "", fmt.Errorf("上传分片%d失败: %w", seq, err)
 		}
@@ -149,21 +149,23 @@ type uploadResponse struct {
 }
 
 // doUploadRequest 发送上传请求，携带 agent token 认证
-func doUploadRequest(contentType string, body io.Reader, server string) (*uploadResponse, error) {
-	token := CliConfig.Token
-	if token == "" {
+func doUploadRequest(contentType string, body io.Reader) (*uploadResponse, error) {
+	if CliConfig.Token == "" {
 		return nil, fmt.Errorf("读取 token 失败")
+	}
+	if CliConfig.Server == "" {
+		return nil, fmt.Errorf("服务器地址为空")
 	}
 
 	// 上传接口地址
-	url := fmt.Sprintf("http://%s/remote_table/upload", server)
+	url := fmt.Sprintf("http://%s/remote_table/upload", CliConfig.Server)
 
 	req, err := http.NewRequest("POST", url, body)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", contentType)
-	req.Header.Set("Authorization", token)
+	req.Header.Set("Authorization", CliConfig.Token)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
@@ -205,10 +207,12 @@ type tableProxyResponse struct {
 }
 
 // doPrepareRequest 调用预上传接口，获取 upload_id + block_size + block_num
-func doPrepareRequest(fileName, tableToken string, fileSize int64, server string) (*prepareResponse, error) {
-	token := CliConfig.Token
-	if token == "" {
+func doPrepareRequest(fileName, tableToken string, fileSize int64) (*prepareResponse, error) {
+	if CliConfig.Token == "" {
 		return nil, fmt.Errorf("读取 token 失败")
+	}
+	if CliConfig.Server == "" {
+		return nil, fmt.Errorf("服务器地址为空")
 	}
 
 	// 预上传请求体
@@ -234,13 +238,13 @@ func doPrepareRequest(fileName, tableToken string, fileSize int64, server string
 	})
 
 	// 发送请求
-	url := fmt.Sprintf("http://%s/remote_table/tableProxy", server)
+	url := fmt.Sprintf("http://%s/remote_table/tableProxy", CliConfig.Server)
 	req, err := http.NewRequest("POST", url, bytes.NewReader(proxyBytes))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", token)
+	req.Header.Set("Authorization", CliConfig.Token)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {

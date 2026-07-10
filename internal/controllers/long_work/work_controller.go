@@ -101,7 +101,7 @@ func (c *WorkController) ActionCreateTask(ctx *gin.Context, req *longWorkCS.Crea
 		ctx.Abort()
 		return
 	}
-	msg, err := longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId, ctx.Request.Host)
+	msg, err := longWorkBiz.TaskBusiness.CreateTask(ctx, uid, req.WorkId)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
@@ -121,7 +121,7 @@ func (c *WorkController) ActionDeleteTask(ctx *gin.Context, req *longWorkCS.Dele
 		return
 	}
 
-	msg, err := longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete, ctx.Request.Host)
+	msg, err := longWorkBiz.TaskBusiness.DeleteTask(ctx, uid, req.WorkId, req.TaskId, req.LocalDelete)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
@@ -141,7 +141,7 @@ func (c *WorkController) ActionPreSubmitTask(ctx *gin.Context, req *longWorkCS.T
 		return
 	}
 
-	msg, err := longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId, ctx.Request.Host)
+	msg, err := longWorkBiz.TaskBusiness.PreSubmitTask(ctx, uid, req.WorkId, req.TaskId)
 	if err != nil {
 		ctx.JSON(500, longgin.Error(err.Error()))
 		ctx.Abort()
