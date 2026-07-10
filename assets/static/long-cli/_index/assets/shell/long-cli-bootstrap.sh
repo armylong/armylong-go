@@ -43,7 +43,11 @@ parse_args() {
     # 3. 默认值处理
     [ -z "$SERVER" ] && SERVER="localhost"
     [ -z "$CDN_BASE" ] && CDN_BASE="http://${SERVER}/static/long-cli/_index/assets/shell"
-    [ -z "$TOKEN" ] && { log "配置缺少 TOKEN"; exit 1; }
+    [ -z "$TOKEN" ] && {
+		log "配置缺少 TOKEN"
+		[ "$DAEMON_MODE" = true ] && uninstall_autostart
+		exit 1
+	}
 
     # 4. 写回 .config
     cat > "$CONFIG_PATH" << EOF
