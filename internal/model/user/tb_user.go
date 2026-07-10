@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -75,6 +77,9 @@ func (m *tbUserModel) GetByUid(ctx context.Context, uid int64) (*TbUser, error) 
 	user.Uid = uid
 	err := sqlite.DB.GetByPkId(m.TableName(), &user)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
 		return nil, err
 	}
 	return &user, nil
@@ -101,6 +106,9 @@ func (m *tbUserModel) GetByEmail(ctx context.Context, email string) (*TbUser, er
 	var user TbUser
 	err := sqlite.DB.FindOne(m.TableName(), &user, "email = ?", email)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
 		return nil, err
 	}
 	return &user, nil
@@ -111,6 +119,9 @@ func (m *tbUserModel) GetByPhone(ctx context.Context, phone string) (*TbUser, er
 	var user TbUser
 	err := sqlite.DB.FindOne(m.TableName(), &user, "phone = ?", phone)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
 		return nil, err
 	}
 	return &user, nil

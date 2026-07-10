@@ -30,7 +30,7 @@ type WorkHandler interface {
 	CreateTask(ctx context.Context, taskId int64) error
 	DeleteTask(ctx context.Context, taskId int64) error
 	GetTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (ret json.RawMessage, err error)
-	GetHashFiles(taskHome string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
+	GetHashFiles(taskLocalPath string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
 
 // 工作处理器注册表
@@ -62,15 +62,9 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 		return fmt.Errorf("工作不存在")
 	}
 
-	// 任务对应的本地资源目录
-	taskHome := GetTaskHomePath(work.Home, taskId)
-	if taskHome == "" {
-		return fmt.Errorf("任务目录不能为空")
-	}
-
 	// 目录不存在返回错误
-	if _, err = os.Stat(taskHome); os.IsNotExist(err) {
-		return fmt.Errorf("任务目录不存在 %s", taskHome)
+	if _, err = os.Stat(task.LocalPath); os.IsNotExist(err) {
+		return fmt.Errorf("任务目录不存在 %s", task.LocalPath)
 	}
 
 	handler, ok := workHandlers[work.Home]
@@ -80,8 +74,8 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 
 	// 校验 dataHash：如果一致则无需重新上传
 	localHash := task.DataHash
-	hashFiles, _ := handler.GetHashFiles(taskHome)
-	localHash, err = b.calcFilesMD5(taskHome, hashFiles)
+	hashFiles, _ := handler.GetHashFiles(task.LocalPath)
+	localHash, err = b.calcFilesMD5(task.LocalPath, hashFiles)
 	if err != nil {
 		return fmt.Errorf("计算目录哈希失败: %w", err)
 	}
@@ -189,15 +183,9 @@ func (b *resourceBusiness) DeleteTask(ctx context.Context, taskId int64) error {
 	// 工作对应的本地资源目录
 	fmt.Printf("工作目录 %s\n", work.Home)
 
-	// 任务对应的本地资源目录
-	taskHome := GetTaskHomePath(work.Home, taskId)
-	if taskHome == "" {
-		return fmt.Errorf("任务目录不能为空")
-	}
-
 	// 删除任务目录
-	if err := os.RemoveAll(taskHome); err != nil {
-		return fmt.Errorf("删除任务目录失败 %s: %w", taskHome, err)
+	if err := os.RemoveAll(task.LocalPath); err != nil {
+		return fmt.Errorf("删除任务目录失败 %s: %w", task.LocalPath, err)
 	}
 
 	handler, ok := workHandlers[work.Home]
@@ -339,14 +327,14 @@ func (b *resourceBusiness) downloadDir(baseURL, targetDir string) error {
 }
 
 // calcFilesMD5 计算文件的 MD5 哈希
-// files 为相对路径列表，为空则遍历 taskHome 下所有文件
-func (b *resourceBusiness) calcFilesMD5(taskHome string, files []string) (string, error) {
+// files 为相对路径列表，为空则遍历 taskLocalPath 下所有文件
+func (b *resourceBusiness) calcFilesMD5(taskLocalPath string, files []string) (string, error) {
 	h := md5.New()
 
 	if len(files) == 0 {
 		// 默认遍历全部文件
 		var allFiles []string
-		err := filepath.Walk(taskHome, func(path string, info os.FileInfo, err error) error {
+		err := filepath.Walk(taskLocalPath, func(path string, info os.FileInfo, err error) error {
 			if err != nil || info.IsDir() {
 				return err
 			}
@@ -364,9 +352,9 @@ func (b *resourceBusiness) calcFilesMD5(taskHome string, files []string) (string
 	for _, path := range files {
 		absPath := path
 		if !filepath.IsAbs(absPath) {
-			absPath = filepath.Join(taskHome, path)
+			absPath = filepath.Join(taskLocalPath, path)
 		}
-		rel, _ := filepath.Rel(taskHome, absPath)
+		rel, _ := filepath.Rel(taskLocalPath, absPath)
 		h.Write([]byte(rel))
 		f, err := os.Open(absPath)
 		if err != nil {

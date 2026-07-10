@@ -2,8 +2,10 @@ package long_work
 
 import (
 	"context"
+	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"time"
@@ -172,6 +174,9 @@ func (m *tbLongWorkModel) GetByWorkId(ctx context.Context, workId int64) (*TbLon
 	work.WorkId = workId
 	err := sqlite.DB.GetByPkId(m.TableName(), &work)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
 		return nil, err
 	}
 	return &work, nil
