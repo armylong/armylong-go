@@ -57,7 +57,6 @@ EOF
     DOWNLOAD_BASE="$CDN_BASE"
 }
 
-
 detect_platform() {
     local OS=$(uname -s | tr '[:upper:]' '[:lower:]')
     local ARCH=$(uname -m)
@@ -121,9 +120,6 @@ setup_launchd() {
     <array>
         <string>/bin/bash</string>
         <string>${BINARY_ABS}</string>
-        <string>agent</string>
-        <string>--server=${WS_SERVER}</string>
-        <string>--cdn=${CDN_BASE}</string>
         <string>--daemon</string>
     </array>
     <key>RunAtLoad</key>
@@ -180,7 +176,7 @@ setup_systemd() {
 Description=龙的CLI Agent
 
 [Service]
-ExecStart=/bin/bash ${BINARY_ABS} agent --server=${WS_SERVER} --cdn=${CDN_BASE} --daemon
+ExecStart=/bin/bash ${BINARY_ABS} --daemon
 Environment=HOME=${HOME}
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 Environment=LANG=en_US.UTF-8
