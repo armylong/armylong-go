@@ -150,9 +150,9 @@ type uploadResponse struct {
 
 // doUploadRequest 发送上传请求，携带 agent token 认证
 func doUploadRequest(contentType string, body io.Reader, server string) (*uploadResponse, error) {
-	token, err := readToken()
-	if err != nil {
-		return nil, err
+	token := CliConfig.Token
+	if token == "" {
+		return nil, fmt.Errorf("读取 token 失败")
 	}
 
 	// 上传接口地址
@@ -163,7 +163,7 @@ func doUploadRequest(contentType string, body io.Reader, server string) (*upload
 		return nil, err
 	}
 	req.Header.Set("Content-Type", contentType)
-	req.Header.Set("Authorization", string(token))
+	req.Header.Set("Authorization", token)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
@@ -206,9 +206,9 @@ type tableProxyResponse struct {
 
 // doPrepareRequest 调用预上传接口，获取 upload_id + block_size + block_num
 func doPrepareRequest(fileName, tableToken string, fileSize int64, server string) (*prepareResponse, error) {
-	token, err := readToken()
-	if err != nil {
-		return nil, err
+	token := CliConfig.Token
+	if token == "" {
+		return nil, fmt.Errorf("读取 token 失败")
 	}
 
 	// 预上传请求体
@@ -240,7 +240,7 @@ func doPrepareRequest(fileName, tableToken string, fileSize int64, server string
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", string(token))
+	req.Header.Set("Authorization", token)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {

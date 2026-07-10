@@ -5,11 +5,45 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	longcliConfig "github.com/armylong/armylong-go/internal/common/config/long_cli"
 	"github.com/armylong/go-library/service/httpx"
 )
+
+// 获取.config配置
+type cliConfig struct {
+	Server string `json:"server"`
+	Token  string `json:"token"`
+}
+
+var CliConfig = &cliConfig{}
+
+// GetCliConfig 获取 .config 配置（单例）
+func init() {
+	configPath := filepath.Join(longcliConfig.HomeDirPath, longcliConfig.ConfigFileName)
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return
+	}
+	cfg := &cliConfig{}
+	for _, line := range strings.Split(string(data), "\n") {
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		key := strings.TrimSpace(parts[0])
+		val := strings.TrimSpace(parts[1])
+		switch key {
+		case "TOKEN":
+			cfg.Token = val
+		case "SERVER":
+			cfg.Server = val
+		}
+	}
+	CliConfig = cfg
+}
 
 // apiResponse longgin 统一响应格式
 type apiResponse struct {
@@ -25,13 +59,14 @@ type apiResponse struct {
 // 返回 longgin 响应中的 data 字段
 func RequestAPI(server, path string, body interface{}) (json.RawMessage, error) {
 	// 读取本地 agent token
-	token, err := os.ReadFile(longcliConfig.TokenPath)
-	if err != nil {
-		return nil, fmt.Errorf("读取 token 失败: %w", err)
+	token := CliConfig.Token
+	if token == "" {
+		return nil, fmt.Errorf("读取 token 失败")
 	}
 
 	// 序列化请求体
 	var bodyBytes []byte
+	var err error
 	if body != nil {
 		bodyBytes, err = json.Marshal(body)
 		if err != nil {
@@ -43,7 +78,7 @@ func RequestAPI(server, path string, body interface{}) (json.RawMessage, error) 
 	url := fmt.Sprintf("http://%s%s", server, path)
 	resp, err := httpx.PostWithHeader(url, bodyBytes, map[string]string{
 		"Content-Type":  "application/json;charset=UTF-8",
-		"Authorization": string(token),
+		"Authorization": token,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("请求失败: %w", err)
@@ -60,15 +95,6 @@ func RequestAPI(server, path string, body interface{}) (json.RawMessage, error) 
 	}
 
 	return result.Data, nil
-}
-
-// readToken 读取本地 agent token（公共方法，供 upload_file.go 等复用）
-func readToken() (string, error) {
-	token, err := os.ReadFile(longcliConfig.TokenPath)
-	if err != nil {
-		return "", fmt.Errorf("读取 token 失败: %w", err)
-	}
-	return string(token), nil
 }
 
 const (

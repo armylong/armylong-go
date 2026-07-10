@@ -7,10 +7,8 @@ import (
 )
 
 const (
-	HomeDirName   = "long-cli"
-	TokenFileName = ".token"
+	LongCliHomeDirName = "long-cli"
+	ConfigFileName     = ".config"
 )
 
-var HomeDirPath = filepath.Join(libConf.DataDir(), HomeDirName)
-
-var TokenPath = filepath.Join(HomeDirPath, TokenFileName)
+var HomeDirPath = filepath.Join(libConf.DataDir(), LongCliHomeDirName)
