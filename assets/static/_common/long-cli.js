@@ -135,8 +135,12 @@ class LongCli {
 
         // Agent上线时发空输入，发resize信号触发shell重绘prompt，让prompt显示出来
         if (status === CLI_STATUS.ONLINE) {
-            // longCliClient.sendShellInput('');
-            longCliClient.sendShellResize(this._term.cols, this._term.rows);
+            if (!this._shellInited) {
+                this._shellInited = true;
+                longCliClient.sendShellInput('');
+            } else {
+                longCliClient.sendShellResize(this._term.cols, this._term.rows);
+            }
         }
     }
 
