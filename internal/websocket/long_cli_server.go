@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	wsconfig "github.com/armylong/armylong-go/internal/common/config/ws_config"
 	"github.com/armylong/armylong-go/internal/middlewares"
@@ -27,7 +28,7 @@ func (s *LongCliServer) BusinessRouter(ctx *gin.Context, msg *libWs.ReceiveMessa
 	case libWs.WsTypePing:
 		// 心跳，忽略
 		if msg.From == wsconfig.MsgRoleAgent {
-			s.checkAgentUpdate(ctx)
+			s.CheckAgentUpdate(ctx)
 		}
 	case wsconfig.WsTypeLongCliCommandResult:
 		// 一次性命令执行结果，按 msg_id 派发给等待方
@@ -84,7 +85,7 @@ func (s *LongCliServer) offlineCleanup() {
 }
 
 // 检测Agent是否需要更新
-func (s *LongCliServer) checkAgentUpdate(ctx *gin.Context) {
+func (s *LongCliServer) CheckAgentUpdate(ctx *gin.Context) {
 	manager := websocketcore.GetManager(websocketcore.ConnLongCliAgent)
 	agentInfo := websocketcore.GetAgent(s.Uid)
 	if agentInfo == nil {
@@ -103,12 +104,17 @@ func (s *LongCliServer) checkAgentUpdate(ctx *gin.Context) {
 			return
 		}
 
+		libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", s.Uid, agentInfo.Version, latestMD5))
+
 		// 推送 updating 状态给前端
 		agentInfo.Status = wsconfig.AgentStatusUpdating
 		websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, s.Uid, agentInfo)
 
-		libWs.WsLog(manager.Name(), fmt.Sprintf("发现版本落后: uid=%d, agent=%s, latest=%s, 推送更新", s.Uid, agentInfo.Version, latestMD5))
-		websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, s.Uid, nil)
+		// 延迟推送更新指令给Agent，让前端先看到更新中状态
+		go func() {
+			time.Sleep(3 * time.Second)
+			websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleAgent, wsconfig.WsTypeLongCliUpdate, s.Uid, nil)
+		}()
 
 		// 记录已推送的MD5，同一个MD5不重复推送
 		agentUpdatePushedMD5Lock.Lock()

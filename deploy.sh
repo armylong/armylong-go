@@ -8,6 +8,8 @@ HTTP_PORT=${1:-80}
 
 set -e
 
+# Ubuntu得先安装lsof: apt install lsof -y
+
 # kill[SIGTERM]等待优雅退出, 切记不能kill -9[SIGKILL]
 # cd /Users/zhangzelong/code/armylong-go \
 # && GOOS=darwin GOARCH=amd64 go build -o /tmp/app \
@@ -22,8 +24,8 @@ set -e
 # kill[SIGTERM]等待优雅退出, 切记不能kill -9[SIGKILL]
 cd /Users/zhangzelong/code/armylong-go \
 && GOOS=linux GOARCH=amd64 go build -o /tmp/app \
+&& scp /tmp/app ubt1:/tmp/app \
 && ssh ubt1 "lsof -iTCP:80 -sTCP:LISTEN -c app -t | xargs kill 2>/dev/null; sleep 2" \
-&& scp /tmp/app ubt1:~ \
-&& rm /tmp/app \
+&& ssh ubt1 "mv /tmp/app ~/app && chmod +x ~/app" \
 && ssh ubt1 "nohup env HTTP_PORT=$HTTP_PORT ~/app > ~/app.log 2>&1 &" \
 && ssh ubt1 "tail -f ~/app.log"

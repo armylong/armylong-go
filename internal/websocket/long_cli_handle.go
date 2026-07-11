@@ -235,6 +235,9 @@ func LongCliHandleAgent(ctx *gin.Context) {
 	// 推送 long_cli_status(online) 给前端
 	websocketcore.LongCliPushMsgToUid(wsconfig.MsgRoleServer, wsconfig.MsgRoleWeb, wsconfig.WsTypeLongCliStatus, longCliServer.Uid, agentInfo)
 
+	// 连接成功后立即检查更新
+	longCliServer.CheckAgentUpdate(ctx)
+
 	// 下线清理
 	defer longCliServer.offlineCleanup()
 
