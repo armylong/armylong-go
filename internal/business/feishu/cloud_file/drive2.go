@@ -201,3 +201,9 @@ func newDrive2Client(uid int64) (*lark.Client, string) {
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	return client, userAccessToken
 }
+
+// 上传文件 根据路径上传文件
+func (b *drive2Business) UploadByPath(ctx context.Context, uid int64, filePath string, tableToken string) (fileToken string, err error) {
+
+	return "", nil
+}
