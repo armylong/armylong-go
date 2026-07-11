@@ -335,8 +335,11 @@ func (b *resourceBusiness) calcFilesMD5(taskLocalPath string, files []string) (s
 		// 默认遍历全部文件
 		var allFiles []string
 		err := filepath.Walk(taskLocalPath, func(path string, info os.FileInfo, err error) error {
-			if err != nil || info.IsDir() {
-				return err
+			if err != nil {
+				return fmt.Errorf("缺少任务文件: %s", path)
+			}
+			if info.IsDir() {
+				return nil
 			}
 			allFiles = append(allFiles, path)
 			return nil
@@ -358,7 +361,7 @@ func (b *resourceBusiness) calcFilesMD5(taskLocalPath string, files []string) (s
 		h.Write([]byte(rel))
 		f, err := os.Open(absPath)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("缺少任务文件: %s", path)
 		}
 		io.Copy(h, f)
 		f.Close()
