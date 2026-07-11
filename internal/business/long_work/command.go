@@ -36,7 +36,7 @@ func (b *commandBusiness) createTask(ctx context.Context, uid int64, taskId int6
 		return "", err
 	}
 	if r.ExitCode != 0 {
-		return "", fmt.Errorf("创建任务目录 失败(%d): %s", r.ExitCode, r.Output)
+		return "", fmt.Errorf("%s", r.Output)
 	}
 	return r.Output, nil
 }
@@ -48,7 +48,7 @@ func (b *commandBusiness) deleteTask(ctx context.Context, uid int64, taskId int6
 		return "", err
 	}
 	if r.ExitCode != 0 {
-		return "", fmt.Errorf("删除任务目录 失败(%d): %s", r.ExitCode, r.Output)
+		return "", fmt.Errorf("%s", r.Output)
 	}
 	return r.Output, nil
 }
@@ -60,7 +60,7 @@ func (b *commandBusiness) preSubmitTask(ctx context.Context, uid, taskId int64) 
 		return "", err
 	}
 	if r.ExitCode != 0 {
-		return "", fmt.Errorf("提交任务 失败(%d): %s", r.ExitCode, r.Output)
+		return "", fmt.Errorf("%s", r.Output)
 	}
 	return r.Output, nil
 }
