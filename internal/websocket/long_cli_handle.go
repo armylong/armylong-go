@@ -46,7 +46,7 @@ func getAgentBinaryMD5(channel, osName, arch string) string {
 	}
 
 	// 从CDN读取 .md5 文件
-	url := fmt.Sprintf("%s/long-cli-%s.md5", longcliConfig.LongCliCDNBaseURL, key)
+	url := longcliConfig.AgentBinaryMD5URL(osName, arch)
 	resp, err := http.Get(url)
 	if err != nil {
 		libWs.WsLog(channel, fmt.Sprintf("获取MD5失败: %v", err))

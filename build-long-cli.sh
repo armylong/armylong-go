@@ -23,6 +23,6 @@ for f in "${OUTPUT_DIR}"/long-cli-darwin-* "${OUTPUT_DIR}"/long-cli-linux-*; do
     echo "  $(basename $f) -> $(cat $f.md5)"
 done
 
-echo "完成 ✓"
+echo "cli二进制编译完成 ✓"
 
-./deploy.sh
+./deploy-static.sh

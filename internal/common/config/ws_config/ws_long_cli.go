@@ -4,9 +4,6 @@ package wsconfig
 // 路由方式：根据 msg.To 字段路由，不再按 msg.Type 逐个判断
 // 业务层通过 libWs.NewMessage(from, to, TypeXxx, data) 构造消息
 
-// LongCliCDNBaseURL Agent二进制CDN基础路径 (没有部署静态服务器的时候, localhost就相当于用当前服务器的静态文件目录)
-var LongCliCDNBaseURL = "http://localhost/static/long-cli/_index/assets/shell/"
-
 const (
 	// 发送或接收角色
 	MsgRoleWeb    = "web"

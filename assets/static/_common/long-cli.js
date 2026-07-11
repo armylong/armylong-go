@@ -12,6 +12,7 @@ class LongCli {
         this._fitAddon = null;
         this._status = CLI_STATUS.OFFLINE;
         this._agentInfo = null;
+        this._agentServer = null;
         this._resizeObserver = null;
         // 绑定回调，方便取消订阅
         this._onStatusChange = this._onStatusChange.bind(this);
@@ -28,6 +29,9 @@ class LongCli {
 
         // 连接SharedWorker并建立WS
         longCliClient.connect();
+
+        // 获取服务器配置（server、cdn、bootstrap）
+        this._loadAgentServer();
 
         // 订阅状态变更
         longCliClient.onStatusChange(this._onStatusChange);
@@ -129,9 +133,10 @@ class LongCli {
         this._agentInfo = agentInfo;
         this._updateStatusBar();
 
-        // Agent上线时发空输入，触发shell启动，让prompt显示出来
+        // Agent上线时发空输入，发resize信号触发shell重绘prompt，让prompt显示出来
         if (status === CLI_STATUS.ONLINE) {
-            longCliClient.sendShellInput('');
+            // longCliClient.sendShellInput('');
+            longCliClient.sendShellResize(this._term.cols, this._term.rows);
         }
     }
 
@@ -229,6 +234,24 @@ class LongCli {
         });
     }
 
+    // 获取服务器配置（带sessionStorage缓存）
+    async _loadAgentServer() {
+        let cached = sessionStorage.getItem('agentServer');
+        if (cached) {
+            this._agentServer = JSON.parse(cached);
+            return;
+        }
+        try {
+            const result = await Auth.fetchApi('/long_cli', 'getAgentServer', {});
+            this._agentServer = result.data;
+            sessionStorage.setItem('agentServer', JSON.stringify(result.data));
+            // 如果当前是离线状态，更新安装命令
+            if (this._status === CLI_STATUS.OFFLINE) {
+                this._updateInstallCmd();
+            }
+        } catch (e) {}
+    }
+
     // 构建安装命令，masked=true 显示***，masked=false 用真实token（用于复制）
     _buildInstallCmd(masked = true) {
         const token = Auth.getToken() || '';
@@ -236,9 +259,11 @@ class LongCli {
         const checkbox = this._container.querySelector('#cliAutostartCheck');
         const autostart = checkbox ? checkbox.checked : true;
         const autostartArg = autostart ? ' --autostart' : '';
-        const baseUrl = location.origin;
-        const server = location.host;
-        return `curl -fsSL ${baseUrl}/static/long-cli/_index/assets/shell/long-cli-bootstrap.sh | bash -s -- --server=${server} --cdn=${baseUrl}/static/long-cli/_index/assets/shell${autostartArg} --token=${displayToken}`;
+        // 从接口获取的配置，未拿到时用 fallback
+        const server = this._agentServer?.server || location.host;
+        const cdn = this._agentServer?.cdn || `${location.origin}/static/long-cli/_index/assets/shell`;
+        const bootstrap = this._agentServer?.bootstrap || `${cdn}/long-cli-bootstrap.sh`;
+        return `curl -fsSL ${bootstrap} | bash -s -- --server=${server} --cdn=${cdn}${autostartArg} --token=${displayToken}`;
     }
 
     // 更新安装命令显示

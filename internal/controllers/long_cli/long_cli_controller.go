@@ -1,22 +1,20 @@
 package long_cli
 
+import (
+	longcliConfig "github.com/armylong/armylong-go/internal/common/config/long_cli"
+	"github.com/gin-gonic/gin"
+)
+
 // LongCliController 龙的cli远程命令执行
 type LongCliController struct{}
 
-// ActionGetAgentStatus 查询Agent状态
-// func (c *LongCliController) ActionGetAgentStatus(ctx context.Context, req *longCliCs.GetAgentStatusRequest) (*longCliCs.GetAgentStatusResponse, error) {
-// 	uid := middlewares.GetLoginUIDFromContext(ctx)
+// ActionGetAgentServer 查询Agent状态
+func (c *LongCliController) ActionGetAgentServer(ctx *gin.Context) (*map[string]string, error) {
 
-// 	agent := ws.GetAgent(uid)
-// 	if agent == nil {
-// 		return &longCliCs.GetAgentStatusResponse{Online: false}, nil
-// 	}
-
-// 	return &longCliCs.GetAgentStatusResponse{
-// 		Online:    true,
-// 		Os:        agent.Os,
-// 		Arch:      agent.Arch,
-// 		Version:   agent.Version,
-// 		MachineId: agent.MachineId,
-// 	}, nil
-// }
+	ret := map[string]string{
+		"server":    ctx.Request.Host,
+		"cdn":       longcliConfig.LongCliCDNBaseURL,
+		"bootstrap": longcliConfig.BootstrapURL(),
+	}
+	return &ret, nil
+}
