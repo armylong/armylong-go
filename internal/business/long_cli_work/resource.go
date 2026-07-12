@@ -100,7 +100,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 		"work_id":   task.WorkId,
 		"data_hash": localHash,
 	}
-	fmt.Printf("提交任务数据到服务器 %v\n", submitBody)
+	fmt.Printf("提交任务数据到服务器\n")
 
 	submitBody["data"] = taskDataList
 
