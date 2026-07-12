@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
+	feishuBusiness "github.com/armylong/armylong-go/internal/business/feishu"
 	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
-	feishuDriveBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
@@ -1011,7 +1011,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 	}
 
 	if !libraryUtils.InArray(`repo.zip`, repoIgnoreFields) {
-		repoZipFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, filepath.Join(workDir, "repo.zip"), feishuDocAppToken, "")
+		repoZipFileToken, err := feishuBusiness.DriveBusiness.UploadByPath(ctx, 1, filepath.Join(workDir, "repo.zip"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传仓库文件失败: %v", err)
 		}
@@ -1026,7 +1026,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 	}
 
 	if !libraryUtils.InArray(`Dockerfile`, repoIgnoreFields) {
-		dockerfileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken, "")
+		dockerfileToken, err := feishuBusiness.DriveBusiness.UploadByPath(ctx, 1, filepath.Join(workDir, "Dockerfile"), feishuDocAppToken)
 		if err != nil {
 			return nil, fmt.Errorf("上传Dockerfile文件失败: %v", err)
 		}
@@ -1135,7 +1135,7 @@ func Coding700FormatJsonFile(ctx context.Context, projectName string, checkPromp
 						return nil, err
 					}
 
-					gitDiffFileToken, err := feishuDriveBusiness.DriveBusiness.Upload(ctx, 1, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken, "")
+					gitDiffFileToken, err := feishuBusiness.DriveBusiness.UploadByPath(ctx, 1, fmt.Sprintf("%s", rolloutDiffFilePath), feishuDocAppToken)
 					if err != nil {
 						return nil, fmt.Errorf("rollout_id: %d, 上传%s文件失败: %v", rolloutId, diffFileName, err)
 					}

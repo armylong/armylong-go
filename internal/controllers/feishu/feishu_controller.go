@@ -2,7 +2,6 @@ package feishu
 
 import (
 	feishuBiz "github.com/armylong/armylong-go/internal/business/feishu"
-	cloudfileBiz "github.com/armylong/armylong-go/internal/business/feishu/cloud_file"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	"github.com/armylong/armylong-go/internal/middlewares"
 	"github.com/gin-gonic/gin"
@@ -44,8 +43,8 @@ func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUp
 	}
 	defer file.Close()
 
-	uploadReq := &cloudfileBiz.Drive2UploadRequest{
-		Type:       cloudfileBiz.Drive2UploadType(req.Type),
+	uploadReq := &feishuBiz.DriveUploadRequest{
+		Type:       feishuBiz.DriveUploadType(req.Type),
 		TableToken: req.TableToken,
 		ParentType: req.ParentType,
 		FileName:   fileHeader.Filename,
@@ -56,7 +55,7 @@ func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUp
 		BlockNum:   req.BlockNum,
 	}
 
-	uploadResp, err := cloudfileBiz.Drive2Business.Upload(ctx.Request.Context(), middlewares.GetLoginUID(ctx), uploadReq)
+	uploadResp, err := feishuBiz.DriveBusiness.Upload(ctx.Request.Context(), middlewares.GetLoginUID(ctx), "", uploadReq)
 	if err != nil {
 		return nil, err
 	}
