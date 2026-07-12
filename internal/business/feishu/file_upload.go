@@ -1,11 +1,16 @@
 package feishu
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
+	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
 	lark "github.com/larksuite/oapi-sdk-go/v3"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
@@ -51,15 +56,15 @@ func (b *drive2Business) Upload(ctx context.Context, uid int64, req *Drive2Uploa
 
 	switch req.Type {
 	case Drive2UploadTypeAll:
-		return b.UploadAll(ctx, uid, req)
+		return b.uploadAll(ctx, uid, req)
 	case Drive2UploadTypeMultipart:
-		return b.UploadMultipart(ctx, uid, req)
+		return b.uploadMultipart(ctx, uid, req)
 	default:
 		return nil, fmt.Errorf("不支持的上传类型: %s", req.Type)
 	}
 }
 
-func (b *drive2Business) UploadAll(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) uploadAll(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadAllRequest(req); err != nil {
 		return nil, err
 	}
@@ -101,7 +106,7 @@ func (b *drive2Business) UploadAll(ctx context.Context, uid int64, req *Drive2Up
 	}, nil
 }
 
-func (b *drive2Business) UploadMultipart(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) uploadMultipart(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadMultipartRequest(req); err != nil {
 		return nil, err
 	}
@@ -206,6 +211,112 @@ func newDrive2Client(uid int64) (*lark.Client, string) {
 
 // 上传文件 根据路径上传文件
 func (b *drive2Business) UploadByPath(ctx context.Context, uid int64, filePath string, tableToken string) (fileToken string, err error) {
+	// 打开文件
+	f, err := os.Open(filePath)
+	if err != nil {
+		return "", fmt.Errorf("打开文件失败: %w", err)
+	}
+	defer f.Close()
 
-	return "", nil
+	// 获取文件信息
+	stat, err := f.Stat()
+	if err != nil {
+		return "", fmt.Errorf("获取文件信息失败: %w", err)
+	}
+	fileSize := stat.Size()
+	fileName := filepath.Base(filePath)
+
+	// 小于等于20MB走单次上传
+	if fileSize <= uploadAllMaxSize {
+		fmt.Printf("%s 上传文件...", fileName)
+		resp, err := b.Upload(ctx, uid, &Drive2UploadRequest{
+			Type:       Drive2UploadTypeAll,
+			TableToken: tableToken,
+			FileName:   fileName,
+			Size:       fileSize,
+			File:       f,
+		})
+		if err != nil {
+			return "", err
+		}
+		fmt.Printf(" 完成 %s\n", resp.FileToken)
+		return resp.FileToken, nil
+	}
+
+	// 大于20MB走分片上传
+	// 1. 预上传：通过 ProxyFeishu 透传飞书 upload_prepare 接口
+	prepareBody, _ := json.Marshal(map[string]any{
+		"file_name":   fileName,
+		"parent_type": "bitable_file",
+		"parent_node": tableToken,
+		"size":        fileSize,
+		"extra":       fmt.Sprintf(`{"drive_route_token":"%s"}`, tableToken),
+	})
+	prepareReq := &feishuCs.FeishuProxyRequest{
+		ApiPath:    "/open-apis/drive/v1/medias/upload_prepare",
+		HttpMethod: "POST",
+		Body:       prepareBody,
+	}
+	prepareResp, err := FeishuProxyBusiness.ProxyFeishu(ctx, uid, prepareReq)
+	if err != nil {
+		return "", fmt.Errorf("预上传失败: %w", err)
+	}
+
+	// 解析预上传响应
+	var prepareResult struct {
+		Code int `json:"code"`
+		Data struct {
+			UploadID  string `json:"upload_id"`
+			BlockSize int    `json:"block_size"`
+			BlockNum  int    `json:"block_num"`
+		} `json:"data"`
+		Msg string `json:"msg"`
+	}
+	if err := json.Unmarshal(*prepareResp, &prepareResult); err != nil {
+		return "", fmt.Errorf("解析预上传响应失败: %w", err)
+	}
+	if prepareResult.Code != 0 {
+		return "", fmt.Errorf("预上传失败: %s", prepareResult.Msg)
+	}
+
+	uploadID := prepareResult.Data.UploadID
+	blockSize := int64(prepareResult.Data.BlockSize)
+	blockNum := prepareResult.Data.BlockNum
+
+	// 2. 逐片上传
+	for seq := 0; seq < blockNum; seq++ {
+		fmt.Printf("\r%s 上传分片 %d/%d...", fileName, seq+1, blockNum)
+		offset := int64(seq) * blockSize
+		chunkSize := blockSize
+		if fileSize-offset < chunkSize {
+			chunkSize = fileSize - offset
+		}
+
+		// 读取分片
+		chunk := make([]byte, chunkSize)
+		if _, err := f.ReadAt(chunk, offset); err != nil && err != io.EOF {
+			return "", fmt.Errorf("读取分片%d失败: %w", seq, err)
+		}
+
+		resp, err := b.Upload(ctx, uid, &Drive2UploadRequest{
+			Type:       Drive2UploadTypeMultipart,
+			TableToken: tableToken,
+			UploadID:   uploadID,
+			Seq:        seq,
+			BlockNum:   blockNum,
+			Size:       chunkSize,
+			File:       bytes.NewReader(chunk),
+		})
+		if err != nil {
+			return "", fmt.Errorf("上传分片%d失败: %w", seq, err)
+		}
+
+		// 最后一片返回 file_token
+		if resp.Done {
+			fmt.Printf(" 完成 %s\n", resp.FileToken)
+			return resp.FileToken, nil
+		}
+	}
+
+	return "", fmt.Errorf("分片上传完成但未收到 file_token")
 }

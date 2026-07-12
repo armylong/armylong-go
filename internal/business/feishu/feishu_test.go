@@ -40,3 +40,14 @@ func TestGetUserAccessToken(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestUploadFile(t *testing.T) {
+	// 上传文件
+	// filePath := "/Users/zhangzelong/works/19m.file"
+	filePath := "/Users/zhangzelong/works/23m.file"
+	fileToken, err := Drive2Business.UploadByPath(ctx, 1, filePath, "IaBvbWMNbaUHqrsI0lucHQ4XnGn")
+	if err != nil {
+		t.Errorf("上传文件失败: %v", err)
+	}
+	fmt.Println(fileToken)
+}
