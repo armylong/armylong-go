@@ -53,26 +53,22 @@ var DriveBusiness = &driveBusiness{}
 
 // Upload 上传文件统一入口 目前只有上传接口和此文件内的UploadByPath两次调用
 // userAccessToken非必填，若为空则从数据库中获取用户token
-func (b *driveBusiness) Upload(ctx context.Context, uid int64, userAccessToken string, req *DriveUploadRequest) (*DriveUploadResponse, error) {
+func (b *driveBusiness) Upload(ctx context.Context, uid int64, req *DriveUploadRequest) (*DriveUploadResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("上传参数不能为空")
 	}
 
-	if userAccessToken == "" {
-		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
-	}
-
 	switch req.Type {
 	case Drive2UploadTypeAll:
-		return b.uploadAll(ctx, uid, userAccessToken, req)
+		return b.uploadAll(ctx, uid, req)
 	case Drive2UploadTypeMultipart:
-		return b.uploadMultipart(ctx, uid, userAccessToken, req)
+		return b.uploadMultipart(ctx, uid, req)
 	default:
 		return nil, fmt.Errorf("不支持的上传类型: %s", req.Type)
 	}
 }
 
-func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, userAccessToken string, req *DriveUploadRequest) (*DriveUploadResponse, error) {
+func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, req *DriveUploadRequest) (*DriveUploadResponse, error) {
 	if err := validateDrive2UploadAllRequest(req); err != nil {
 		return nil, err
 	}
@@ -80,9 +76,7 @@ func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, userAccessToke
 		return nil, fmt.Errorf("文件大小超过20MB，请改用分片上传")
 	}
 
-	if userAccessToken == "" {
-		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
-	}
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	if userAccessToken == "" {
 		return nil, fmt.Errorf("获取远程token失败")
 	}
@@ -90,6 +84,12 @@ func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, userAccessToke
 	parentType := strings.TrimSpace(req.ParentType)
 	if parentType == "" {
 		parentType = `bitable_file`
+	}
+
+	// 频控
+	appId := libraryFeishu.GetFsConfigByUid(uid).AppId
+	if err := WaitFeishuLimit(ctx, appId, "_upload_file_sdk", http.MethodPost); err != nil {
+		return nil, err
 	}
 
 	client := newDrive2Client(uid)
@@ -121,16 +121,20 @@ func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, userAccessToke
 	}, nil
 }
 
-func (b *driveBusiness) uploadMultipart(ctx context.Context, uid int64, userAccessToken string, req *DriveUploadRequest) (*DriveUploadResponse, error) {
+func (b *driveBusiness) uploadMultipart(ctx context.Context, uid int64, req *DriveUploadRequest) (*DriveUploadResponse, error) {
 	if err := validateDrive2UploadMultipartRequest(req); err != nil {
 		return nil, err
 	}
 
-	if userAccessToken == "" {
-		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
-	}
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	if userAccessToken == "" {
 		return nil, fmt.Errorf("获取远程token失败")
+	}
+
+	// 频控
+	appId := libraryFeishu.GetFsConfigByUid(uid).AppId
+	if err := WaitFeishuLimit(ctx, appId, "_upload_file_sdk", http.MethodPost); err != nil {
+		return nil, err
 	}
 
 	client := newDrive2Client(uid)
@@ -254,12 +258,10 @@ func (b *driveBusiness) UploadByPath(ctx context.Context, uid int64, filePath st
 	fileSize := stat.Size()
 	fileName := filepath.Base(filePath)
 
-	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
-
 	// 小于等于20MB走单次上传
 	if fileSize <= uploadAllMaxSize {
 		fmt.Printf("%s 上传文件...", fileName)
-		resp, err := b.Upload(ctx, uid, userAccessToken, &DriveUploadRequest{
+		resp, err := b.Upload(ctx, uid, &DriveUploadRequest{
 			Type:       Drive2UploadTypeAll,
 			TableToken: tableToken,
 			FileName:   fileName,
@@ -328,7 +330,7 @@ func (b *driveBusiness) UploadByPath(ctx context.Context, uid int64, filePath st
 			return "", fmt.Errorf("读取分片%d失败: %w", seq, err)
 		}
 
-		resp, err := b.Upload(ctx, uid, userAccessToken, &DriveUploadRequest{
+		resp, err := b.Upload(ctx, uid, &DriveUploadRequest{
 			Type:       Drive2UploadTypeMultipart,
 			TableToken: tableToken,
 			UploadID:   uploadID,

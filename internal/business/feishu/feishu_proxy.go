@@ -22,6 +22,12 @@ var FeishuProxyBusiness = &feishuProxyBusiness{}
 // 不依赖飞书SDK，纯HTTP透传
 func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
 
+	// 频控
+	appId := libraryFeishu.GetFsConfigByUid(uid).AppId
+	if err := WaitFeishuLimit(ctx, appId, req.ApiPath, strings.ToUpper(req.HttpMethod)); err != nil {
+		return nil, err
+	}
+
 	// 构造完整URL
 	fullUrl := feishuConfig.FeishuBaseUrl + req.ApiPath
 	if len(req.Query) > 0 {

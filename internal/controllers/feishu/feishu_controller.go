@@ -55,7 +55,7 @@ func (c *FeishuController) ActionUpload(ctx *gin.Context, req *feishuCs.FeishuUp
 		BlockNum:   req.BlockNum,
 	}
 
-	uploadResp, err := feishuBiz.DriveBusiness.Upload(ctx.Request.Context(), middlewares.GetLoginUID(ctx), "", uploadReq)
+	uploadResp, err := feishuBiz.DriveBusiness.Upload(ctx.Request.Context(), middlewares.GetLoginUID(ctx), uploadReq)
 	if err != nil {
 		return nil, err
 	}
