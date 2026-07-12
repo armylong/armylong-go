@@ -49,22 +49,28 @@ type drive2Business struct{}
 
 var Drive2Business = &drive2Business{}
 
-func (b *drive2Business) Upload(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+// Upload 上传文件统一入口 目前只有上传接口和此文件内的UploadByPath两次调用
+// userAccessToken非必填，若为空则从数据库中获取用户token
+func (b *drive2Business) Upload(ctx context.Context, uid int64, userAccessToken string, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("上传参数不能为空")
 	}
 
+	if userAccessToken == "" {
+		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	}
+
 	switch req.Type {
 	case Drive2UploadTypeAll:
-		return b.uploadAll(ctx, uid, req)
+		return b.uploadAll(ctx, uid, userAccessToken, req)
 	case Drive2UploadTypeMultipart:
-		return b.uploadMultipart(ctx, uid, req)
+		return b.uploadMultipart(ctx, uid, userAccessToken, req)
 	default:
 		return nil, fmt.Errorf("不支持的上传类型: %s", req.Type)
 	}
 }
 
-func (b *drive2Business) uploadAll(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) uploadAll(ctx context.Context, uid int64, userAccessToken string, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadAllRequest(req); err != nil {
 		return nil, err
 	}
@@ -72,12 +78,19 @@ func (b *drive2Business) uploadAll(ctx context.Context, uid int64, req *Drive2Up
 		return nil, fmt.Errorf("文件大小超过20MB，请改用分片上传")
 	}
 
+	if userAccessToken == "" {
+		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	}
+	if userAccessToken == "" {
+		return nil, fmt.Errorf("获取远程token失败")
+	}
+
 	parentType := strings.TrimSpace(req.ParentType)
 	if parentType == "" {
 		parentType = `bitable_file`
 	}
 
-	client, userAccessToken := newDrive2Client(uid)
+	client := newDrive2Client(uid)
 	uploadReq := larkdrive.NewUploadAllMediaReqBuilder().
 		Body(larkdrive.NewUploadAllMediaReqBodyBuilder().
 			FileName(req.FileName).
@@ -106,12 +119,19 @@ func (b *drive2Business) uploadAll(ctx context.Context, uid int64, req *Drive2Up
 	}, nil
 }
 
-func (b *drive2Business) uploadMultipart(ctx context.Context, uid int64, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
+func (b *drive2Business) uploadMultipart(ctx context.Context, uid int64, userAccessToken string, req *Drive2UploadRequest) (*Drive2UploadResponse, error) {
 	if err := validateDrive2UploadMultipartRequest(req); err != nil {
 		return nil, err
 	}
 
-	client, userAccessToken := newDrive2Client(uid)
+	if userAccessToken == "" {
+		userAccessToken = libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	}
+	if userAccessToken == "" {
+		return nil, fmt.Errorf("获取远程token失败")
+	}
+
+	client := newDrive2Client(uid)
 	partReq := larkdrive.NewUploadPartMediaReqBuilder().
 		Body(larkdrive.NewUploadPartMediaReqBodyBuilder().
 			UploadId(req.UploadID).
@@ -202,11 +222,10 @@ func validateDrive2UploadMultipartRequest(req *Drive2UploadRequest) error {
 	return nil
 }
 
-func newDrive2Client(uid int64) (*lark.Client, string) {
+func newDrive2Client(uid int64) *lark.Client {
 	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
-	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
 	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
-	return client, userAccessToken
+	return client
 }
 
 // 上传文件 根据路径上传文件
@@ -226,10 +245,12 @@ func (b *drive2Business) UploadByPath(ctx context.Context, uid int64, filePath s
 	fileSize := stat.Size()
 	fileName := filepath.Base(filePath)
 
+	userAccessToken := libraryFeishu.GetUserAccessToken(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+
 	// 小于等于20MB走单次上传
 	if fileSize <= uploadAllMaxSize {
 		fmt.Printf("%s 上传文件...", fileName)
-		resp, err := b.Upload(ctx, uid, &Drive2UploadRequest{
+		resp, err := b.Upload(ctx, uid, userAccessToken, &Drive2UploadRequest{
 			Type:       Drive2UploadTypeAll,
 			TableToken: tableToken,
 			FileName:   fileName,
@@ -298,7 +319,7 @@ func (b *drive2Business) UploadByPath(ctx context.Context, uid int64, filePath s
 			return "", fmt.Errorf("读取分片%d失败: %w", seq, err)
 		}
 
-		resp, err := b.Upload(ctx, uid, &Drive2UploadRequest{
+		resp, err := b.Upload(ctx, uid, userAccessToken, &Drive2UploadRequest{
 			Type:       Drive2UploadTypeMultipart,
 			TableToken: tableToken,
 			UploadID:   uploadID,
