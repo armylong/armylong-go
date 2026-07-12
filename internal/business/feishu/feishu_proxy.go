@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	feishuConfig "github.com/armylong/armylong-go/internal/common/config/feishu"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
 	"github.com/armylong/go-library/service/httpx"
@@ -15,16 +16,13 @@ type feishuProxyBusiness struct{}
 
 var FeishuProxyBusiness = &feishuProxyBusiness{}
 
-// 飞书开放平台基础URL
-const feishuBaseUrl = "https://open.feishu.cn"
-
 // 飞书通用代理
 // 前端传api_path+http_method+参数，后端直接发起HTTP请求透传到飞书开放平台
 // 不依赖飞书SDK，纯HTTP透传
 func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *feishuCs.FeishuProxyRequest) (*feishuCs.FeishuProxyResponse, error) {
 
 	// 构造完整URL
-	fullUrl := feishuBaseUrl + req.ApiPath
+	fullUrl := feishuConfig.FeishuBaseUrl + req.ApiPath
 	if len(req.Query) > 0 {
 		params := url.Values{}
 		for k, v := range req.Query {

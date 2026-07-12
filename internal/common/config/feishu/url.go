@@ -2,6 +2,9 @@ package config
 
 import "fmt"
 
+// 飞书开放平台基础URL
+const FeishuBaseUrl = "https://open.feishu.cn"
+
 // 飞书API地址
 const (
 	// 多维表格记录搜索
