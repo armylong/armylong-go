@@ -29,35 +29,35 @@ type limitConfig struct {
 }
 
 const (
-	apiKeyMediasUpload       = "medias_upload"
-	apiKeyAppMeta            = "app_meta"
-	apiKeyTablesList         = "tables_list"
-	apiKeyFields             = "fields"
-	apiKeyRecordsSearch      = "records/search"
-	apiKeyRecordsBatchGet    = "records/batch_get"
-	apiKeyRecordsBatchDelete = "records/batch_delete"
-	apiKeyRecordsCreate      = "records/create"
-	apiKeyRecordsUpdate      = "records/update"
-	apiKeyRecordsDelete      = "records/delete"
-	apiKeyUserSearch         = "user_search"
-	apiKeyDefault            = "default"
+	apiKeyMediasUpload       = "medias_upload"        // 文件上传sdk
+	apiKeyAppMeta            = "app_meta"             // 飞书表格 - 获取表格元数据
+	apiKeyTablesList         = "tables_list"          // 飞书表格 - 表格列表
+	apiKeyFields             = "fields"               // 飞书表格 - 列出字段
+	apiKeyRecordsSearch      = "records/search"       // 飞书表格 - 记录查询
+	apiKeyRecordsBatchGet    = "records/batch_get"    // 飞书表格 - 记录批量查询
+	apiKeyRecordsBatchDelete = "records/batch_delete" // 飞书表格 - 记录批量删除
+	apiKeyRecordsCreate      = "records/create"       // 飞书表格 - 记录创建
+	apiKeyRecordsUpdate      = "records/update"       // 飞书表格 - 记录更新
+	apiKeyRecordsDelete      = "records/delete"       // 飞书表格 - 记录删除
+	apiKeyUserSearch         = "user_search"          // 飞书用户 - 搜索
+	apiKeyDefault            = "default"              // 默认限流
 )
 
 // feishuApiLimits 飞书各接口的限流配置
 // key 为接口分组名，upload_all/prepare/part/finish 共享 medias_upload
 var feishuApiLimits = map[string]limitConfig{
-	apiKeyMediasUpload:       {qps: 5, burst: 5, daily: 10000}, // 文件上传sdk
-	apiKeyAppMeta:            {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 获取表格元数据
-	apiKeyTablesList:         {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 表格列表
-	apiKeyFields:             {qps: 10, burst: 10, daily: 0},   // 飞书表格 - 列出字段
-	apiKeyRecordsSearch:      {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录查询
-	apiKeyRecordsBatchGet:    {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录批量查询
-	apiKeyRecordsBatchDelete: {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录批量删除
-	apiKeyRecordsCreate:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录创建
-	apiKeyRecordsUpdate:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录更新
-	apiKeyRecordsDelete:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录删除
-	apiKeyUserSearch:         {qps: 50, burst: 50, daily: 0},   // 飞书用户 - 搜索
-	apiKeyDefault:            {qps: 50, burst: 50, daily: 0},   // 默认限流
+	apiKeyMediasUpload:       {qps: 5, burst: 5, daily: 10000},
+	apiKeyAppMeta:            {qps: 20, burst: 20, daily: 0},
+	apiKeyTablesList:         {qps: 20, burst: 20, daily: 0},
+	apiKeyFields:             {qps: 10, burst: 10, daily: 0},
+	apiKeyRecordsSearch:      {qps: 20, burst: 20, daily: 0},
+	apiKeyRecordsBatchGet:    {qps: 20, burst: 20, daily: 0},
+	apiKeyRecordsBatchDelete: {qps: 50, burst: 50, daily: 0},
+	apiKeyRecordsCreate:      {qps: 50, burst: 50, daily: 0},
+	apiKeyRecordsUpdate:      {qps: 50, burst: 50, daily: 0},
+	apiKeyRecordsDelete:      {qps: 50, burst: 50, daily: 0},
+	apiKeyUserSearch:         {qps: 50, burst: 50, daily: 0},
+	apiKeyDefault:            {qps: 50, burst: 50, daily: 0},
 }
 
 // apiMatchRule URL 匹配规则，按顺序匹配，先匹配到的优先
