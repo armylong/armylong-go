@@ -86,13 +86,14 @@ func (b *driveBusiness) uploadAll(ctx context.Context, uid int64, req *DriveUplo
 		parentType = `bitable_file`
 	}
 
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+
 	// 频控
-	appId := libraryFeishu.GetFsConfigByUid(uid).AppId
-	if err := WaitFeishuLimit(ctx, appId, "_upload_file_sdk", http.MethodPost); err != nil {
+	if err := WaitFeishuLimit(ctx, fsConfig.AppId, "_upload_file_sdk", http.MethodPost); err != nil {
 		return nil, err
 	}
 
-	client := newDrive2Client(uid)
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	uploadReq := larkdrive.NewUploadAllMediaReqBuilder().
 		Body(larkdrive.NewUploadAllMediaReqBodyBuilder().
 			FileName(req.FileName).
@@ -131,13 +132,14 @@ func (b *driveBusiness) uploadMultipart(ctx context.Context, uid int64, req *Dri
 		return nil, fmt.Errorf("获取远程token失败")
 	}
 
+	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
+
 	// 频控
-	appId := libraryFeishu.GetFsConfigByUid(uid).AppId
-	if err := WaitFeishuLimit(ctx, appId, "_upload_file_sdk", http.MethodPost); err != nil {
+	if err := WaitFeishuLimit(ctx, fsConfig.AppId, "_upload_file_sdk", http.MethodPost); err != nil {
 		return nil, err
 	}
 
-	client := newDrive2Client(uid)
+	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
 	partReq := larkdrive.NewUploadPartMediaReqBuilder().
 		Body(larkdrive.NewUploadPartMediaReqBodyBuilder().
 			UploadId(req.UploadID).
@@ -233,12 +235,6 @@ func validateDrive2UploadMultipartRequest(req *DriveUploadRequest) error {
 		return fmt.Errorf("分片内容不能为空")
 	}
 	return nil
-}
-
-func newDrive2Client(uid int64) *lark.Client {
-	fsConfig := libraryFeishu.GetFsConfigByUid(uid)
-	client := lark.NewClient(fsConfig.AppId, fsConfig.AppSecret)
-	return client
 }
 
 // 上传文件 根据路径上传文件
