@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	feishuConfig "github.com/armylong/armylong-go/internal/common/config/feishu"
 )
 
 // uploadAllMaxSize 单次上传上限 20MB（与飞书限制一致）
@@ -232,7 +234,7 @@ func doPrepareRequest(fileName, tableToken string, fileSize int64) (*prepareResp
 		Body       json.RawMessage `json:"body"`
 	}
 	proxyBytes, _ := json.Marshal(tableProxyRequest{
-		ApiPath:    "/open-apis/drive/v1/medias/upload_prepare",
+		ApiPath:    feishuConfig.FeishuApiUploadPrepareUrl(),
 		HttpMethod: "POST",
 		Body:       bodyBytes,
 	})
