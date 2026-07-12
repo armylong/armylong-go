@@ -70,6 +70,7 @@ type apiMatchRule struct {
 // apiMatchRules URL 匹配规则表（顺序敏感：具体的前面，宽泛的后面）
 var apiMatchRules = []apiMatchRule{
 	// 上传类
+	{apiKeyMediasUpload, http.MethodPost, regexp.MustCompile(`^_upload_file_sdk$`)},
 	{apiKeyMediasUpload, http.MethodPost, regexp.MustCompile(`^/open-apis/drive/v1/medias/upload_prepare$`)},
 	{apiKeyMediasUpload, http.MethodPost, regexp.MustCompile(`^/open-apis/drive/v1/medias/upload_finish$`)},
 	// 多维表格
@@ -151,12 +152,5 @@ func (r *feishuLimiter) Wait(ctx context.Context) error {
 func WaitFeishuLimit(ctx context.Context, appId, apiPath, method string) error {
 	apiGroup := matchApiPath(apiPath, method)
 	fl := getLimiter(appId, apiGroup)
-	return fl.Wait(ctx)
-}
-
-// WaitFeishuUploadLimit 飞书上传接口限流入口（SDK 调用专用，直接写死 medias_upload）
-// appId: 飞书应用 ID
-func WaitFeishuUploadLimit(ctx context.Context, appId string) error {
-	fl := getLimiter(appId, "medias_upload")
 	return fl.Wait(ctx)
 }
