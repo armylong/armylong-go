@@ -2,9 +2,9 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
-	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/urfave/cli/v2"
@@ -115,14 +115,15 @@ func (d *doubaoProTestingCmd) DoubaoProTestingHandler(c *cli.Context) error {
 
 // 从飞书下载未完成的评测任务
 func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
-	workBusiness.DownloadBusiness.WorkHome = d.workHome
-	workBusiness.DownloadBusiness.DownloadFields = d.downloadFields
-	workBusiness.DownloadBusiness.FeishuDocAppToken = d.feishuDocAppToken
-	workBusiness.DownloadBusiness.FeishuDocTableId = d.feishuDocTableId
-	workBusiness.DownloadBusiness.FeishuDocViewId = d.feishuDocViewId
-	workBusiness.DownloadBusiness.FilterConditions = d.getUncompletedWorksFilter()
+	// workBusiness.DownloadBusiness.WorkHome = d.workHome
+	// workBusiness.DownloadBusiness.DownloadFields = d.downloadFields
+	// workBusiness.DownloadBusiness.FeishuDocAppToken = d.feishuDocAppToken
+	// workBusiness.DownloadBusiness.FeishuDocTableId = d.feishuDocTableId
+	// workBusiness.DownloadBusiness.FeishuDocViewId = d.feishuDocViewId
+	// workBusiness.DownloadBusiness.FilterConditions = d.getUncompletedWorksFilter()
 
-	err := workBusiness.DownloadBusiness.DownloadWorks(ctx, 1)
+	// err := workBusiness.DownloadBusiness.DownloadWorks(ctx, 1)
+	err := errors.New("任务模块删掉了, 以后都走飞书接口")
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -131,15 +132,16 @@ func (d *doubaoProTestingCmd) downloadWorks(ctx context.Context) {
 
 // 上传评测结果到飞书
 func (d *doubaoProTestingCmd) uploadWorks(ctx context.Context) {
-	workBusiness.UploadBusiness.WorkHome = d.workHome
-	workBusiness.UploadBusiness.UploadFields = d.uploadFields
-	workBusiness.UploadBusiness.UploadRequiredFields = d.uploadRequiredFields
-	workBusiness.UploadBusiness.FeishuDocAppToken = d.feishuDocAppToken
-	workBusiness.UploadBusiness.FeishuDocTableId = d.feishuDocTableId
-	workBusiness.UploadBusiness.FeishuDocViewId = d.feishuDocViewId
-	workBusiness.UploadBusiness.FilterConditions = d.getUncompletedWorksFilter()
+	// workBusiness.UploadBusiness.WorkHome = d.workHome
+	// workBusiness.UploadBusiness.UploadFields = d.uploadFields
+	// workBusiness.UploadBusiness.UploadRequiredFields = d.uploadRequiredFields
+	// workBusiness.UploadBusiness.FeishuDocAppToken = d.feishuDocAppToken
+	// workBusiness.UploadBusiness.FeishuDocTableId = d.feishuDocTableId
+	// workBusiness.UploadBusiness.FeishuDocViewId = d.feishuDocViewId
+	// workBusiness.UploadBusiness.FilterConditions = d.getUncompletedWorksFilter()
 
-	err := workBusiness.UploadBusiness.UploadWorks(ctx, 1)
+	// err := workBusiness.UploadBusiness.UploadWorks(ctx, 1)
+	err := errors.New("任务模块删掉了, 以后都走飞书接口")
 	if err != nil {
 		fmt.Println(err)
 	}

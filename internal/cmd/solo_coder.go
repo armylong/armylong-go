@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,7 +13,6 @@ import (
 	"encoding/json"
 
 	feishuBusiness "github.com/armylong/armylong-go/internal/business/feishu"
-	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryUtils "github.com/armylong/go-library/utils"
@@ -129,10 +129,12 @@ func SoloCoderSessionHandler(c *cli.Context) error {
 // 新建任务
 func SoloCoderNewTaskHandler(c *cli.Context) error {
 
-	ctx := c.Context
+	// ctx := c.Context
 
 	// 新建任务目录 ---------------------------------------------------------------------------------
-	taskId, err := workBusiness.WorkBusiness.CreateTaskDir(ctx, SoloCoderWorkPath)
+	// taskId, err := workBusiness.WorkBusiness.CreateTaskDir(ctx, SoloCoderWorkPath)
+	taskId := ``
+	err := errors.New("任务模块删掉了, 以后都走飞书接口")
 	if err != nil {
 		return err
 	}

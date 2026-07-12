@@ -3,13 +3,12 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
-	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
-	workBusiness "github.com/armylong/armylong-go/internal/business/work"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
 	"github.com/urfave/cli/v2"
@@ -253,17 +252,19 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 		return
 	}
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, larkbitable.NewSearchAppTableRecordReqBuilder().
-		AppToken(d.feishuDocAppToken).
-		TableId(d.feishuDocTableId).
-		PageSize(10).
-		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-			ViewId(d.feishuDocViewId).
-			Filter(&larkbitable.FilterInfo{
-				Conjunction: &configWork.ConjunctionAnd,
-				Conditions:  d.getQuestionWorksFilter(questionId),
-			}).
-			Build()).Build())
+	// feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, larkbitable.NewSearchAppTableRecordReqBuilder().
+	// 	AppToken(d.feishuDocAppToken).
+	// 	TableId(d.feishuDocTableId).
+	// 	PageSize(10).
+	// 	Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+	// 		ViewId(d.feishuDocViewId).
+	// 		Filter(&larkbitable.FilterInfo{
+	// 			Conjunction: &configWork.ConjunctionAnd,
+	// 			Conditions:  d.getQuestionWorksFilter(questionId),
+	// 		}).
+	// 		Build()).Build())
+	feishuResp := &larkbitable.SearchAppTableRecordResp{}
+	err := errors.New("sdk调用都删掉了, 以后都走飞书接口")
 	if err != nil {
 		fmt.Println(err.Error())
 		return
@@ -310,14 +311,15 @@ func (d *dogfoodingTestingCmd) downloadWorks(ctx context.Context, questionId str
 
 // 上传评测结果到飞书
 func (d *dogfoodingTestingCmd) uploadWorks(ctx context.Context) {
-	workBusiness.CreateBusiness.WorkHome = d.workHome
-	workBusiness.CreateBusiness.UploadFields = d.uploadFields
-	workBusiness.CreateBusiness.UploadRequiredFields = d.uploadRequiredFields
-	workBusiness.CreateBusiness.FeishuDocAppToken = d.feishuDocAppToken
-	workBusiness.CreateBusiness.FeishuDocTableId = d.feishuDocTableId
-	workBusiness.CreateBusiness.FeishuDocViewId = d.feishuDocViewId
+	// workBusiness.CreateBusiness.WorkHome = d.workHome
+	// workBusiness.CreateBusiness.UploadFields = d.uploadFields
+	// workBusiness.CreateBusiness.UploadRequiredFields = d.uploadRequiredFields
+	// workBusiness.CreateBusiness.FeishuDocAppToken = d.feishuDocAppToken
+	// workBusiness.CreateBusiness.FeishuDocTableId = d.feishuDocTableId
+	// workBusiness.CreateBusiness.FeishuDocViewId = d.feishuDocViewId
 
-	err := workBusiness.CreateBusiness.CreateWorks(ctx, 1)
+	// err := workBusiness.CreateBusiness.CreateWorks(ctx, 1)
+	err := errors.New("任务模块删掉了, 以后都走飞书接口")
 	if err != nil {
 		fmt.Println(err)
 	}

@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,7 +13,6 @@ import (
 	"time"
 
 	feishuBusiness "github.com/armylong/armylong-go/internal/business/feishu"
-	feishuCloudDocBusiness "github.com/armylong/armylong-go/internal/business/feishu/cloud_doc"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
@@ -1192,41 +1192,43 @@ func Coding700GetRepoRecord(ctx context.Context, repoUidStr, repoUrl string) (re
 		return "", fmt.Errorf("repo_uid 和 repo_url 不能同时为空")
 	}
 
-	var conditions []*larkbitable.Condition
-	if repoUID > 0 {
-		conditions = []*larkbitable.Condition{
-			{
-				FieldName: larkcore.StringPtr(`题目 id`),
-				Operator:  larkcore.StringPtr(`is`),
-				Value:     []string{fmt.Sprintf("%d", repoUID)},
-			},
-		}
-	} else if repoUrl != "" && repoUrl != "-" {
-		conditions = []*larkbitable.Condition{
-			{
-				FieldName: larkcore.StringPtr(`repo_url`),
-				Operator:  larkcore.StringPtr(`is`),
-				Value:     []string{repoUrl},
-			},
-		}
-	}
+	// var conditions []*larkbitable.Condition
+	// if repoUID > 0 {
+	// 	conditions = []*larkbitable.Condition{
+	// 		{
+	// 			FieldName: larkcore.StringPtr(`题目 id`),
+	// 			Operator:  larkcore.StringPtr(`is`),
+	// 			Value:     []string{fmt.Sprintf("%d", repoUID)},
+	// 		},
+	// 	}
+	// } else if repoUrl != "" && repoUrl != "-" {
+	// 	conditions = []*larkbitable.Condition{
+	// 		{
+	// 			FieldName: larkcore.StringPtr(`repo_url`),
+	// 			Operator:  larkcore.StringPtr(`is`),
+	// 			Value:     []string{repoUrl},
+	// 		},
+	// 	}
+	// }
 
 	time.Sleep(1 * time.Second)
-	req := larkbitable.NewSearchAppTableRecordReqBuilder().
-		AppToken(feishuDocAppToken).
-		TableId(feishuDocTableId).
-		PageSize(1).
-		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-			ViewId(feishuDocViewId).
-			Filter(&larkbitable.FilterInfo{
-				Conjunction: larkcore.StringPtr(`and`),
-				Conditions:  conditions,
-			}).
-			// AutomaticFields().
-			Build()).
-		Build()
+	// req := larkbitable.NewSearchAppTableRecordReqBuilder().
+	// 	AppToken(feishuDocAppToken).
+	// 	TableId(feishuDocTableId).
+	// 	PageSize(1).
+	// 	Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+	// 		ViewId(feishuDocViewId).
+	// 		Filter(&larkbitable.FilterInfo{
+	// 			Conjunction: larkcore.StringPtr(`and`),
+	// 			Conditions:  conditions,
+	// 		}).
+	// 		// AutomaticFields().
+	// 		Build()).
+	// 	Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	// feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	feishuResp := &larkbitable.SearchAppTableRecordResp{}
+	err = errors.New("sdk调用都删掉了, 以后都走飞书接口")
 	if err != nil {
 		return "", err
 	}
@@ -1243,32 +1245,34 @@ func Coding700GetPromptRecord(ctx context.Context, repoRecordId string, promptId
 	}()
 
 	time.Sleep(1 * time.Second)
-	req := larkbitable.NewSearchAppTableRecordReqBuilder().
-		AppToken(feishuDocAppToken).
-		TableId(feishuDocTableId).
-		PageSize(1).
-		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-			ViewId(feishuDocViewId).
-			Filter(&larkbitable.FilterInfo{
-				Conjunction: larkcore.StringPtr(`and`),
-				Conditions: []*larkbitable.Condition{
-					{
-						FieldName: larkcore.StringPtr(`prompt_index`),
-						Operator:  larkcore.StringPtr(`is`),
-						Value:     []string{fmt.Sprintf("%d", promptId)},
-					},
-					{
-						FieldName: larkcore.StringPtr(`父记录`),
-						Operator:  larkcore.StringPtr(`is`),
-						Value:     []string{repoRecordId},
-					},
-				},
-			}).
-			// AutomaticFields().
-			Build()).
-		Build()
+	// req := larkbitable.NewSearchAppTableRecordReqBuilder().
+	// 	AppToken(feishuDocAppToken).
+	// 	TableId(feishuDocTableId).
+	// 	PageSize(1).
+	// 	Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+	// 		ViewId(feishuDocViewId).
+	// 		Filter(&larkbitable.FilterInfo{
+	// 			Conjunction: larkcore.StringPtr(`and`),
+	// 			Conditions: []*larkbitable.Condition{
+	// 				{
+	// 					FieldName: larkcore.StringPtr(`prompt_index`),
+	// 					Operator:  larkcore.StringPtr(`is`),
+	// 					Value:     []string{fmt.Sprintf("%d", promptId)},
+	// 				},
+	// 				{
+	// 					FieldName: larkcore.StringPtr(`父记录`),
+	// 					Operator:  larkcore.StringPtr(`is`),
+	// 					Value:     []string{repoRecordId},
+	// 				},
+	// 			},
+	// 		}).
+	// 		// AutomaticFields().
+	// 		Build()).
+	// 	Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	// feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	feishuResp := &larkbitable.SearchAppTableRecordResp{}
+	err = errors.New("sdk调用都删掉了, 以后都走飞书接口")
 	if err != nil {
 		return "", err
 	}
@@ -1285,32 +1289,34 @@ func Coding700GetRolloutRecord(ctx context.Context, promptRecordId string, rollo
 	}()
 
 	time.Sleep(1 * time.Second)
-	req := larkbitable.NewSearchAppTableRecordReqBuilder().
-		AppToken(feishuDocAppToken).
-		TableId(feishuDocTableId).
-		PageSize(1).
-		Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
-			ViewId(feishuDocViewId).
-			Filter(&larkbitable.FilterInfo{
-				Conjunction: larkcore.StringPtr(`and`),
-				Conditions: []*larkbitable.Condition{
-					{
-						FieldName: larkcore.StringPtr(`rollout_id`),
-						Operator:  larkcore.StringPtr(`is`),
-						Value:     []string{fmt.Sprintf("%d", rolloutId)},
-					},
-					{
-						FieldName: larkcore.StringPtr(`父记录`),
-						Operator:  larkcore.StringPtr(`is`),
-						Value:     []string{promptRecordId},
-					},
-				},
-			}).
-			// AutomaticFields().
-			Build()).
-		Build()
+	// req := larkbitable.NewSearchAppTableRecordReqBuilder().
+	// 	AppToken(feishuDocAppToken).
+	// 	TableId(feishuDocTableId).
+	// 	PageSize(1).
+	// 	Body(larkbitable.NewSearchAppTableRecordReqBodyBuilder().
+	// 		ViewId(feishuDocViewId).
+	// 		Filter(&larkbitable.FilterInfo{
+	// 			Conjunction: larkcore.StringPtr(`and`),
+	// 			Conditions: []*larkbitable.Condition{
+	// 				{
+	// 					FieldName: larkcore.StringPtr(`rollout_id`),
+	// 					Operator:  larkcore.StringPtr(`is`),
+	// 					Value:     []string{fmt.Sprintf("%d", rolloutId)},
+	// 				},
+	// 				{
+	// 					FieldName: larkcore.StringPtr(`父记录`),
+	// 					Operator:  larkcore.StringPtr(`is`),
+	// 					Value:     []string{promptRecordId},
+	// 				},
+	// 			},
+	// 		}).
+	// 		// AutomaticFields().
+	// 		Build()).
+	// 	Build()
 
-	feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	// feishuResp, err := feishuCloudDocBusiness.BaseTablesBusiness.SearchBaseTables(ctx, 1, req)
+	feishuResp := &larkbitable.SearchAppTableRecordResp{}
+	err = errors.New("sdk调用都删掉了, 以后都走飞书接口")
 	if err != nil {
 		return "", err
 	}
@@ -1363,14 +1369,16 @@ func uploadFeishuData(ctx context.Context, feishuData *Coding700FeishuData, repo
 func addFeishuRecord(ctx context.Context, Fields map[string]any) (resp *larkbitable.CreateAppTableRecordResp, err error) {
 	time.Sleep(1 * time.Second)
 	// 创建请求对象
-	req := larkbitable.NewCreateAppTableRecordReqBuilder().
-		AppToken(feishuDocAppToken).
-		TableId(feishuDocTableId).
-		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
-			Fields(Fields).
-			Build()).
-		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, 1, req)
+	// req := larkbitable.NewCreateAppTableRecordReqBuilder().
+	// 	AppToken(feishuDocAppToken).
+	// 	TableId(feishuDocTableId).
+	// 	AppTableRecord(larkbitable.NewAppTableRecordBuilder().
+	// 		Fields(Fields).
+	// 		Build()).
+	// 	Build()
+	// resp, err = feishuCloudDocBusiness.BaseTablesBusiness.CreateBaseTables(ctx, 1, req)
+
+	err = errors.New("sdk调用都删掉了, 以后都走飞书接口")
 
 	// fmt.Println(larkcore.Prettify(resp))
 	return
@@ -1379,18 +1387,19 @@ func addFeishuRecord(ctx context.Context, Fields map[string]any) (resp *larkbita
 func updateFeishuRecord(ctx context.Context, recordId string, Fields map[string]any) (resp *larkbitable.UpdateAppTableRecordResp, err error) {
 	time.Sleep(1 * time.Second)
 	// 创建请求对象
-	req := larkbitable.NewUpdateAppTableRecordReqBuilder().
-		AppToken(feishuDocAppToken).
-		TableId(feishuDocTableId).
-		RecordId(recordId).
-		// UserIdType(`open_id`).
-		// IgnoreConsistencyCheck(true).
-		AppTableRecord(larkbitable.NewAppTableRecordBuilder().
-			Fields(Fields).
-			Build()).
-		Build()
-	resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, 1, req)
+	// req := larkbitable.NewUpdateAppTableRecordReqBuilder().
+	// 	AppToken(feishuDocAppToken).
+	// 	TableId(feishuDocTableId).
+	// 	RecordId(recordId).
+	// 	// UserIdType(`open_id`).
+	// 	// IgnoreConsistencyCheck(true).
+	// 	AppTableRecord(larkbitable.NewAppTableRecordBuilder().
+	// 		Fields(Fields).
+	// 		Build()).
+	// 	Build()
+	// resp, err = feishuCloudDocBusiness.BaseTablesBusiness.UpdateBaseTables(ctx, 1, req)
 
+	err = errors.New("sdk调用都删掉了, 以后都走飞书接口")
 	// fmt.Println(larkcore.Prettify(resp))
 	return
 }
