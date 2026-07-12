@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -47,7 +48,7 @@ func (b *githubProxyBusiness) ProxyGithub(ctx context.Context, uid int64, req *g
 	// POST/PUT/PATCH时，如果body为空，默认补{}
 	method := strings.ToUpper(req.HttpMethod)
 	body := req.Body
-	if (method == "POST" || method == "PUT") && len(body) == 0 {
+	if (method == http.MethodPost || method == http.MethodPut) && len(body) == 0 {
 		body = []byte("{}")
 	}
 
@@ -55,13 +56,13 @@ func (b *githubProxyBusiness) ProxyGithub(ctx context.Context, uid int64, req *g
 	var resp *httpx.Response
 	var err error
 	switch method {
-	case "GET":
+	case http.MethodGet:
 		resp, err = httpx.GetWithHeader(fullUrl, headers)
-	case "POST":
+	case http.MethodPost:
 		resp, err = httpx.PostWithHeader(fullUrl, body, headers)
-	case "PUT":
+	case http.MethodPut:
 		resp, err = httpx.PutWithHeader(fullUrl, body, headers)
-	case "DELETE":
+	case http.MethodDelete:
 		resp, err = httpx.DeleteWithHeader(fullUrl, headers)
 	default:
 		return nil, 0, fmt.Errorf("不支持的HTTP方法: %s", req.HttpMethod)

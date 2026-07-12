@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -165,7 +166,7 @@ func (b *driveBusiness) uploadMultipart(ctx context.Context, uid int64, userAcce
 	})
 	finishReq := &feishuCs.FeishuProxyRequest{
 		ApiPath:    feishuConfig.FeishuApiUploadFinishUrl(),
-		HttpMethod: "POST",
+		HttpMethod: http.MethodPost,
 		Body:       finishBody,
 	}
 	finishRespJson, err := FeishuProxyBusiness.ProxyFeishu(ctx, uid, finishReq)
@@ -283,7 +284,7 @@ func (b *driveBusiness) UploadByPath(ctx context.Context, uid int64, filePath st
 	})
 	prepareReq := &feishuCs.FeishuProxyRequest{
 		ApiPath:    feishuConfig.FeishuApiUploadPrepareUrl(),
-		HttpMethod: "POST",
+		HttpMethod: http.MethodPost,
 		Body:       prepareBody,
 	}
 	prepareResp, err := FeishuProxyBusiness.ProxyFeishu(ctx, uid, prepareReq)

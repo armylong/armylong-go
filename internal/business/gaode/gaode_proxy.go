@@ -51,13 +51,13 @@ func (b *GaodeBusiness) Proxy(ctx context.Context, apiPath string, req *gaodeCs.
 				form.Set(k, v)
 			}
 		}
-		httpReq, err = http.NewRequest("POST", apiURL, bytes.NewBufferString(form.Encode()))
+		httpReq, err = http.NewRequest(http.MethodPost, apiURL, bytes.NewBufferString(form.Encode()))
 		if err != nil {
 			return nil, fmt.Errorf("创建高德API请求失败: %w", err)
 		}
 		httpReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	} else {
-		httpReq, err = http.NewRequest("GET", apiURL, nil)
+		httpReq, err = http.NewRequest(http.MethodGet, apiURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("创建高德API请求失败: %w", err)
 		}

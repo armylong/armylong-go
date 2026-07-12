@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
+	"net/http"
+	"regexp"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,56 +28,71 @@ type limitConfig struct {
 	daily int64      // 每日上限，0 表示不限
 }
 
+const (
+	apiKeyMediasUpload       = "medias_upload"
+	apiKeyAppMeta            = "app_meta"
+	apiKeyTablesList         = "tables_list"
+	apiKeyFields             = "fields"
+	apiKeyRecordsSearch      = "records/search"
+	apiKeyRecordsBatchGet    = "records/batch_get"
+	apiKeyRecordsBatchDelete = "records/batch_delete"
+	apiKeyRecordsCreate      = "records/create"
+	apiKeyRecordsUpdate      = "records/update"
+	apiKeyRecordsDelete      = "records/delete"
+	apiKeyUserSearch         = "user_search"
+	apiKeyDefault            = "default"
+)
+
 // feishuApiLimits 飞书各接口的限流配置
 // key 为接口分组名，upload_all/prepare/part/finish 共享 medias_upload
 var feishuApiLimits = map[string]limitConfig{
-	"medias_upload":        {qps: 5, burst: 5, daily: 10000}, // 文件上传sdk
-	"records/search":       {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录查询
-	"records/batch_get":    {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录批量查询
-	"records/batch_delete": {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录批量删除
-	"records/create":       {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录创建
-	"records/update":       {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录更新
-	"records/delete":       {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录删除
-	"fields":               {qps: 10, burst: 10, daily: 0},   // 飞书表格 - 列出字段
-	"tables_list":          {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 表格列表
-	"user_search":          {qps: 50, burst: 50, daily: 0},   // 飞书用户 - 搜索
-	"default":              {qps: 50, burst: 50, daily: 0},   // 默认限流
+	apiKeyMediasUpload:       {qps: 5, burst: 5, daily: 10000}, // 文件上传sdk
+	apiKeyAppMeta:            {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 获取表格元数据
+	apiKeyTablesList:         {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 表格列表
+	apiKeyFields:             {qps: 10, burst: 10, daily: 0},   // 飞书表格 - 列出字段
+	apiKeyRecordsSearch:      {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录查询
+	apiKeyRecordsBatchGet:    {qps: 20, burst: 20, daily: 0},   // 飞书表格 - 记录批量查询
+	apiKeyRecordsBatchDelete: {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录批量删除
+	apiKeyRecordsCreate:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录创建
+	apiKeyRecordsUpdate:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录更新
+	apiKeyRecordsDelete:      {qps: 50, burst: 50, daily: 0},   // 飞书表格 - 记录删除
+	apiKeyUserSearch:         {qps: 50, burst: 50, daily: 0},   // 飞书用户 - 搜索
+	apiKeyDefault:            {qps: 50, burst: 50, daily: 0},   // 默认限流
 }
 
 // apiMatchRule URL 匹配规则，按顺序匹配，先匹配到的优先
 type apiMatchRule struct {
-	contains string // 路径包含的字符串
-	method   string // HTTP 方法，空表示不限
-	key      string // 限流器 key
+	key     string         // 限流器 key
+	method  string         // HTTP 方法
+	pattern *regexp.Regexp // 正则匹配公式
 }
 
 // apiMatchRules URL 匹配规则表（顺序敏感：具体的前面，宽泛的后面）
 var apiMatchRules = []apiMatchRule{
-	// 上传类（medias/upload_prepare、medias/upload_finish、media/upload_prepare 前端单数）
-	{"upload_prepare", "", "medias_upload"},
-	{"upload_finish", "", "medias_upload"},
-	// records 子接口（具体的在前）
-	{"records/search", "", "records/search"},
-	{"records/batch_get", "", "records/batch_get"},
-	{"records/batch_delete", "", "records/batch_delete"},
-	// records 通用（按 method 区分）
-	{"records", "POST", "records/create"},
-	{"records", "PUT", "records/update"},
-	{"records", "DELETE", "records/delete"},
-	// 其他
-	{"fields", "", "fields"},
-	{"tables", "GET", "tables_list"},
-	{"search/v1/user", "", "user_search"},
+	// 上传类
+	{apiKeyMediasUpload, http.MethodPost, regexp.MustCompile(`^/open-apis/drive/v1/medias/upload_prepare$`)},
+	{apiKeyMediasUpload, http.MethodPost, regexp.MustCompile(`^/open-apis/drive/v1/medias/upload_finish$`)},
+	// 多维表格
+	{apiKeyAppMeta, http.MethodGet, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+$`)},
+	{apiKeyTablesList, http.MethodGet, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables$`)},
+	{apiKeyFields, http.MethodGet, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/fields$`)},
+	{apiKeyRecordsSearch, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/search$`)},
+	{apiKeyRecordsBatchGet, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_get$`)},
+	{apiKeyRecordsBatchDelete, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_delete$`)},
+	{apiKeyRecordsCreate, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records$`)},
+	{apiKeyRecordsUpdate, http.MethodPut, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/[^/]+$`)},
+	{apiKeyRecordsDelete, http.MethodDelete, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/[^/]+$`)},
+	// 通讯录
+	{apiKeyUserSearch, http.MethodGet, regexp.MustCompile(`^/open-apis/search/v1/user$`)},
 }
 
 // matchApiPath 根据 api_path 和 method 匹配限流 key
 func matchApiPath(apiPath, method string) string {
-	upperMethod := strings.ToUpper(method)
 	for _, rule := range apiMatchRules {
-		if !strings.Contains(apiPath, rule.contains) {
+		if !rule.pattern.MatchString(apiPath) {
 			continue
 		}
-		if rule.method != "" && upperMethod != rule.method {
+		if method != rule.method {
 			continue
 		}
 		return rule.key

@@ -3,6 +3,7 @@ package api_catcher
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"testing"
 
 	apiCatcherCs "github.com/armylong/armylong-go/internal/cs/api_catcher"
@@ -18,7 +19,7 @@ func TestUpload(t *testing.T) {
 			apiData: map[string]interface{}{
 				"id":            "1712345678901_abc123",
 				"url":           "https://example.com/api/user/info",
-				"method":        "GET",
+				"method":        http.MethodGet,
 				"headers":       map[string]interface{}{"Content-Type": "application/json"},
 				"params":        map[string]interface{}{"page": 1, "size": 10},
 				"request_body":  nil,
@@ -33,7 +34,7 @@ func TestUpload(t *testing.T) {
 			apiData: map[string]interface{}{
 				"id":            "1712345678902_def456",
 				"url":           "https://example.com/api/product/list",
-				"method":        "POST",
+				"method":        http.MethodPost,
 				"headers":       map[string]interface{}{"Content-Type": "application/json", "Authorization": "Bearer token123"},
 				"params":        nil,
 				"request_body":  map[string]interface{}{"category": "electronics"},
@@ -48,7 +49,7 @@ func TestUpload(t *testing.T) {
 			apiData: map[string]interface{}{
 				"id":            "1712345678903_ghi789",
 				"url":           "https://example.com/api/order/create",
-				"method":        "POST",
+				"method":        http.MethodPost,
 				"headers":       map[string]interface{}{"Content-Type": "application/json"},
 				"params":        nil,
 				"request_body":  map[string]interface{}{"product_id": 123, "quantity": 2},
@@ -63,7 +64,7 @@ func TestUpload(t *testing.T) {
 			apiData: map[string]interface{}{
 				"id":            "1712345678904_jkl012",
 				"url":           "https://example.com/api/user/profile",
-				"method":        "PUT",
+				"method":        http.MethodPut,
 				"headers":       map[string]interface{}{"Content-Type": "application/json"},
 				"params":        nil,
 				"request_body":  map[string]interface{}{"nickname": "新昵称"},
@@ -78,7 +79,7 @@ func TestUpload(t *testing.T) {
 			apiData: map[string]interface{}{
 				"id":            "1712345678905_mno345",
 				"url":           "https://example.com/api/admin/users",
-				"method":        "DELETE",
+				"method":        http.MethodDelete,
 				"headers":       map[string]interface{}{"Authorization": "Bearer admin_token"},
 				"params":        map[string]interface{}{"user_id": 999},
 				"request_body":  nil,

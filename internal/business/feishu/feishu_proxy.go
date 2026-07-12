@@ -3,6 +3,7 @@ package feishu
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -49,7 +50,7 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *f
 	// POST/PUT时，如果body为空，默认补{}，避免飞书报参数错误
 	method := strings.ToUpper(req.HttpMethod)
 	body := req.Body
-	if (method == "POST" || method == "PUT") && len(body) == 0 {
+	if (method == http.MethodPost || method == http.MethodPut) && len(body) == 0 {
 		body = []byte("{}")
 	}
 
@@ -57,13 +58,13 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *f
 	var resp *httpx.Response
 	var err error
 	switch method {
-	case "GET":
+	case http.MethodGet:
 		resp, err = httpx.GetWithHeader(fullUrl, headers)
-	case "POST":
+	case http.MethodPost:
 		resp, err = httpx.PostWithHeader(fullUrl, body, headers)
-	case "PUT":
+	case http.MethodPut:
 		resp, err = httpx.PutWithHeader(fullUrl, body, headers)
-	case "DELETE":
+	case http.MethodDelete:
 		resp, err = httpx.DeleteWithHeader(fullUrl, headers)
 	default:
 		return nil, fmt.Errorf("不支持的HTTP方法: %s", req.HttpMethod)

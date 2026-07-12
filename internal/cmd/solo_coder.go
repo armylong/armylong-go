@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -640,7 +641,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 	// 读取是不是有已存在的
 	req1 := &feishuCs.FeishuProxyRequest{
 		ApiPath:    feishuConfig.FeishuApiTablesSearchUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
-		HttpMethod: "POST",
+		HttpMethod: http.MethodPost,
 		Query: map[string]string{
 			"page_size": "1",
 		},
@@ -667,7 +668,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 	if recordId == "" {
 		req2 := &feishuCs.FeishuProxyRequest{
 			ApiPath:    feishuConfig.FeishuApiTablesSearchUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
-			HttpMethod: "POST",
+			HttpMethod: http.MethodPost,
 			Query: map[string]string{
 				"page_size": "1",
 			},
@@ -722,7 +723,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 	}
 	req3 := &feishuCs.FeishuProxyRequest{
 		ApiPath:    feishuConfig.FeishuApiTablesUpdateUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId, recordId),
-		HttpMethod: "PUT",
+		HttpMethod: http.MethodPut,
 		Body:       json.RawMessage(taskJson),
 	}
 	feishuApiResp3, err3 := feishuBusiness.FeishuProxyBusiness.ProxyFeishu(ctx, 1, req3)

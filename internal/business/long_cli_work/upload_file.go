@@ -162,7 +162,7 @@ func doUploadRequest(contentType string, body io.Reader) (*uploadResponse, error
 	// 上传接口地址
 	url := fmt.Sprintf("http://%s/remote_table/upload", CliConfig.Server)
 
-	req, err := http.NewRequest("POST", url, body)
+	req, err := http.NewRequest(http.MethodPost, url, body)
 	if err != nil {
 		return nil, err
 	}
@@ -235,13 +235,13 @@ func doPrepareRequest(fileName, tableToken string, fileSize int64) (*prepareResp
 	}
 	proxyBytes, _ := json.Marshal(tableProxyRequest{
 		ApiPath:    feishuConfig.FeishuApiUploadPrepareUrl(),
-		HttpMethod: "POST",
+		HttpMethod: http.MethodPost,
 		Body:       bodyBytes,
 	})
 
 	// 发送请求
 	url := fmt.Sprintf("http://%s/remote_table/tableProxy", CliConfig.Server)
-	req, err := http.NewRequest("POST", url, bytes.NewReader(proxyBytes))
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(proxyBytes))
 	if err != nil {
 		return nil, err
 	}
