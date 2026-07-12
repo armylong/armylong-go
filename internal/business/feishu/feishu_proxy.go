@@ -33,9 +33,14 @@ func (b *feishuProxyBusiness) ProxyFeishu(ctx context.Context, uid int64, req *f
 		fullUrl = fullUrl + "?" + params.Encode()
 	}
 
+	userAccessToken := libraryFeishu.GetUserAccessTokenHeader(&libraryFeishu.GetUserAccessTokenRequest{UID: uid})
+	if userAccessToken == "" {
+		return nil, fmt.Errorf("token失效请重新授权")
+	}
+
 	// 构造请求头
 	headers := map[string]string{
-		"Authorization": libraryFeishu.GetUserAccessTokenHeader(&libraryFeishu.GetUserAccessTokenRequest{UID: uid}),
+		"Authorization": userAccessToken,
 		"Content-Type":  "application/json; charset=utf-8",
 	}
 	// 合并自定义header
