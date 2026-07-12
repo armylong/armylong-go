@@ -29,7 +29,7 @@ var ResourceBusiness = &resourceBusiness{}
 type WorkHandler interface {
 	CreateTask(ctx context.Context, taskId int64) error
 	DeleteTask(ctx context.Context, taskId int64) error
-	GetTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (ret json.RawMessage, err error)
+	BuildTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (err error)
 	GetHashFiles(taskLocalPath string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
 }
 
@@ -62,6 +62,10 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 		return fmt.Errorf("工作不存在")
 	}
 
+	if task.LocalPath == "" {
+		return fmt.Errorf("任务目录不能为空")
+	}
+
 	// 目录不存在返回错误
 	if _, err = os.Stat(task.LocalPath); os.IsNotExist(err) {
 		return fmt.Errorf("任务目录不存在 %s", task.LocalPath)
@@ -73,7 +77,7 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 	}
 
 	// 校验 dataHash：如果一致则无需重新上传
-	localHash := task.DataHash
+	localHash := ""
 	hashFiles, _ := handler.GetHashFiles(task.LocalPath)
 	localHash, err = b.calcFilesMD5(task.LocalPath, hashFiles)
 	if err != nil {
@@ -85,26 +89,13 @@ func (b *resourceBusiness) SubmitTask(ctx context.Context, taskId int64) (err er
 		fmt.Println("任务数据未变化，无需重新提交")
 		return nil
 	}
+	task.DataHash = localHash
 
-	taskDataList, err := handler.GetTaskData(ctx, task, work)
-	if err != nil {
-		return fmt.Errorf("获取任务数据失败: %w", err)
-	}
-	if taskDataList == nil {
-		return fmt.Errorf("任务数据为空")
+	if err := handler.BuildTaskData(ctx, task, work); err != nil {
+		return fmt.Errorf("构建任务数据失败: %w", err)
 	}
 
-	// 提交到服务器
-	submitBody := map[string]interface{}{
-		"task_id":   taskId,
-		"work_id":   task.WorkId,
-		"data_hash": localHash,
-	}
-	fmt.Printf("提交任务数据到服务器\n")
-
-	submitBody["data"] = taskDataList
-
-	_, err = RequestAPI("/long_work/submitTask", submitBody)
+	_, err = RequestAPI("/long_work/submitTask", task)
 	if err != nil {
 		return fmt.Errorf("提交任务数据失败: %w", err)
 	}

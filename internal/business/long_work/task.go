@@ -132,7 +132,6 @@ func (b *taskBusiness) GetWorkTasks(ctx context.Context, uid int64, workId int64
 
 	for _, task := range tasks {
 		if workDetailModelData.WorkUser.Uid != workDetailModelData.WorkUser.TokenUid {
-			task.RemoteRecordId = ""
 			task.RemoteTable = nil
 		}
 		ret.List = append(ret.List, task)

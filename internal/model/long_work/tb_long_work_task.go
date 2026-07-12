@@ -1,6 +1,7 @@
 package long_work
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"database/sql/driver"
@@ -13,7 +14,64 @@ import (
 )
 
 // 任务数据（JSON数组，可直接展示为表格）
-type TaskData []json.RawMessage
+type TaskDataItem struct {
+	RecordId string `json:"record_id"`
+	json.RawMessage
+}
+
+func (i TaskDataItem) MarshalJSON() ([]byte, error) {
+	if len(i.RawMessage) == 0 {
+		return []byte("null"), nil
+	}
+
+	rid, _ := json.Marshal(i.RecordId)
+
+	dec := json.NewDecoder(bytes.NewReader(i.RawMessage))
+	tok, err := dec.Token()
+	if err != nil || tok != json.Delim('{') {
+		return i.RawMessage, nil
+	}
+
+	var buf bytes.Buffer
+	buf.WriteByte('{')
+	buf.WriteString(`"record_id":`)
+	buf.Write(rid)
+
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		key := tok.(string)
+		var val json.RawMessage
+		dec.Decode(&val)
+
+		if key == "record_id" {
+			continue
+		}
+
+		buf.WriteByte(',')
+		k, _ := json.Marshal(key)
+		buf.Write(k)
+		buf.WriteByte(':')
+		buf.Write(val)
+	}
+	buf.WriteByte('}')
+	return buf.Bytes(), nil
+}
+
+func (i *TaskDataItem) UnmarshalJSON(data []byte) error {
+	i.RawMessage = data
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err == nil {
+		if rid, ok := m["record_id"]; ok {
+			json.Unmarshal(rid, &i.RecordId)
+		}
+	}
+	return nil
+}
+
+type TaskData []TaskDataItem
 
 func (d *TaskData) Value() (driver.Value, error) {
 	if d == nil {
@@ -40,19 +98,18 @@ func (d *TaskData) Scan(value interface{}) error {
 
 // 用户工作任务
 type TbLongWorkTask struct {
-	TaskId         int64        `json:"task_id" db:"pk"`  // 任务id，自增主键
-	Uid            int64        `json:"uid"`              // 用户uid
-	WorkId         int64        `json:"work_id"`          // 工作id
-	LocalPath      string       `json:"local_path"`       // 任务对应的本地资源目录
-	DataHash       string       `json:"data_hash"`        // 任务数据MD5，防重复提交
-	Data           *TaskData    `json:"data"`             // 任务数据
-	RemoteRecordId string       `json:"remote_record_id"` // 远程记录id，非空=已提交远程表格
-	RemoteTable    *RemoteTable `json:"remote_table"`     // 远程表格(快照, 防止后期变更表格后, 任务修改还是得提交到原表格内)
-	RejectCount    int          `json:"reject_count"`     // 驳回次数
-	Status         int          `json:"status"`           // 任务状态: 0新创建 1用户提交 2系统提交 3审核通过 4审核驳回 5废弃
-	SubmittedAt    time.Time    `json:"submitted_at"`     // 提交时间
-	CreatedAt      time.Time    `json:"created_at"`
-	UpdatedAt      time.Time    `json:"updated_at"`
+	TaskId      int64        `json:"task_id" db:"pk"` // 任务id，自增主键
+	Uid         int64        `json:"uid"`             // 用户uid
+	WorkId      int64        `json:"work_id"`         // 工作id
+	LocalPath   string       `json:"local_path"`      // 任务对应的本地资源目录
+	DataHash    string       `json:"data_hash"`       // 任务数据MD5，防重复提交
+	Data        *TaskData    `json:"data"`            // 任务数据
+	RemoteTable *RemoteTable `json:"remote_table"`    // 远程表格(快照, 防止后期变更表格后, 任务修改还是得提交到原表格内)
+	RejectCount int          `json:"reject_count"`    // 驳回次数
+	Status      int          `json:"status"`          // 任务状态: 0新创建 1用户提交 2系统提交 3审核通过 4审核驳回 5废弃
+	SubmittedAt time.Time    `json:"submitted_at"`    // 提交时间
+	CreatedAt   time.Time    `json:"created_at"`
+	UpdatedAt   time.Time    `json:"updated_at"`
 }
 
 type tbLongWorkTaskModel struct{}
@@ -77,7 +134,6 @@ func (m *tbLongWorkTaskModel) CreateTable() error {
 		local_path TEXT NOT NULL DEFAULT '',
 		data_hash TEXT NOT NULL DEFAULT '',
 		data TEXT,
-		remote_record_id TEXT NOT NULL DEFAULT '',
 		remote_table TEXT,
 		reject_count INTEGER NOT NULL DEFAULT 0,
 		status INTEGER NOT NULL DEFAULT 0,
@@ -112,7 +168,7 @@ func (m *tbLongWorkTaskModel) GetByTaskId(ctx context.Context, taskId int64) (*T
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil // 不存在
 		}
-		return nil, nil // err
+		return nil, err
 	}
 	return &task, nil
 }
@@ -130,7 +186,7 @@ func (m *tbLongWorkTaskModel) GetByUidAndTaskId(ctx context.Context, uid int64, 
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil // 不存在
 		}
-		return nil, nil // err
+		return nil, err
 	}
 	return &task, nil
 }
@@ -143,7 +199,7 @@ func (m *tbLongWorkTaskModel) GetByUidAndWorkIdAndTaskId(ctx context.Context, ui
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil // 不存在
 		}
-		return nil, nil // err
+		return nil, err
 	}
 	return &task, nil
 }
@@ -178,6 +234,9 @@ func (m *tbLongWorkTaskModel) GetByDataHash(ctx context.Context, uid, workId int
 	var task TbLongWorkTask
 	err := sqlite.DB.FindOne(m.TableName(), &task, "uid = ? AND work_id = ? AND data_hash = ?", uid, workId, dataHash)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // 不存在
+		}
 		return nil, err
 	}
 	return &task, nil
