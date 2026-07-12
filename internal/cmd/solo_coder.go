@@ -14,6 +14,7 @@ import (
 
 	feishuBusiness "github.com/armylong/armylong-go/internal/business/feishu"
 	configWork "github.com/armylong/armylong-go/internal/common/config"
+	feishuConfig "github.com/armylong/armylong-go/internal/common/config/feishu"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryUtils "github.com/armylong/go-library/utils"
 	larkbitable "github.com/larksuite/oapi-sdk-go/v3/service/bitable/v1"
@@ -638,7 +639,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 	var recordId string
 	// 读取是不是有已存在的
 	req1 := &feishuCs.FeishuProxyRequest{
-		ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/search", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
+		ApiPath:    feishuConfig.FeishuApiTablesSearchUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
 		HttpMethod: "POST",
 		Query: map[string]string{
 			"page_size": "1",
@@ -665,7 +666,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 
 	if recordId == "" {
 		req2 := &feishuCs.FeishuProxyRequest{
-			ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/search", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
+			ApiPath:    feishuConfig.FeishuApiTablesSearchUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId),
 			HttpMethod: "POST",
 			Query: map[string]string{
 				"page_size": "1",
@@ -720,7 +721,7 @@ func uploadTaskToFeishu(ctx context.Context, task *SoloCoderTask) error {
 		return fmt.Errorf("task转json失败: %v", err)
 	}
 	req3 := &feishuCs.FeishuProxyRequest{
-		ApiPath:    fmt.Sprintf("/open-apis/bitable/v1/apps/%s/tables/%s/records/%s", SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId, recordId),
+		ApiPath:    feishuConfig.FeishuApiTablesUpdateUrl(SoloCoderFeishuDocAppToken, SoloCoderFeishuDocTableId, recordId),
 		HttpMethod: "PUT",
 		Body:       json.RawMessage(taskJson),
 	}

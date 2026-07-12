@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	feishuConfig "github.com/armylong/armylong-go/internal/common/config/feishu"
 	feishuCs "github.com/armylong/armylong-go/internal/cs/feishu"
 	libraryFeishu "github.com/armylong/go-library/service/feishu"
 	lark "github.com/larksuite/oapi-sdk-go/v3"
@@ -274,7 +275,7 @@ func (b *driveBusiness) UploadByPath(ctx context.Context, uid int64, filePath st
 		"extra":       fmt.Sprintf(`{"drive_route_token":"%s"}`, tableToken),
 	})
 	prepareReq := &feishuCs.FeishuProxyRequest{
-		ApiPath:    "/open-apis/drive/v1/medias/upload_prepare",
+		ApiPath:    feishuConfig.FeishuApiUploadPrepareUrl(),
 		HttpMethod: "POST",
 		Body:       prepareBody,
 	}
