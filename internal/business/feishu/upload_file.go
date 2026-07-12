@@ -159,17 +159,24 @@ func (b *driveBusiness) uploadMultipart(ctx context.Context, uid int64, userAcce
 		return result, nil
 	}
 
-	finishReq := larkdrive.NewUploadFinishMediaReqBuilder().
-		Body(larkdrive.NewUploadFinishMediaReqBodyBuilder().
-			UploadId(req.UploadID).
-			BlockNum(req.BlockNum).
-			Build()).
-		Build()
-
-	finishResp, err := client.Drive.V1.Media.UploadFinish(ctx, finishReq, larkcore.WithUserAccessToken(userAccessToken))
+	finishBody, _ := json.Marshal(map[string]any{
+		"upload_id": req.UploadID,
+		"block_num": req.BlockNum,
+	})
+	finishReq := &feishuCs.FeishuProxyRequest{
+		ApiPath:    feishuConfig.FeishuApiUploadFinishUrl(),
+		HttpMethod: "POST",
+		Body:       finishBody,
+	}
+	finishRespJson, err := FeishuProxyBusiness.ProxyFeishu(ctx, uid, finishReq)
 	if err != nil {
 		return nil, fmt.Errorf("完成上传失败: %w", err)
 	}
+	var finishResp larkdrive.UploadFinishMediaResp
+	if _err := json.Unmarshal(*finishRespJson, &finishResp); _err != nil {
+		return nil, fmt.Errorf("解析飞书响应失败: %v", _err)
+	}
+
 	if !finishResp.Success() {
 		return nil, fmt.Errorf("完成上传失败: %s", larkcore.Prettify(finishResp.CodeError))
 	}
