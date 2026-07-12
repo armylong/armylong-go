@@ -61,7 +61,7 @@ export const FEISHU_API_CONFIG = {
     },
     driveMediaUploadPrepare: {  // 分片上传预上传 https://open.feishu.cn/document/server-docs/docs/drive-v1/media/multipart-upload-media/upload_prepare
         method: 'POST',
-        path: '/open-apis/drive/v1/media/upload_prepare',
+        path: '/open-apis/drive/v1/medias/upload_prepare',
         scopes: ['bitable:app'],
     },
     contactUserSearch: {  // 搜索用户 https://open.feishu.cn/document/server-docs/contact-v3/user/search-users
