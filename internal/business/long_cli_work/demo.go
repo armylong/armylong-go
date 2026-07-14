@@ -54,14 +54,15 @@ func (b *demoBusiness) GetTaskOriginalData(ctx context.Context, task *longWorkMo
 		if _taskData.PingfenDesc == "" {
 			return nil, fmt.Errorf("task.json文件中评分理由为空")
 		}
+		_taskData.Fujian = []string{}
 
 		// 本地上传文件换取文件token
-		fujianFilePath := filepath.Join(task.LocalPath, `23m.file`)
+		fujianFilePath := filepath.Join(task.LocalPath, `1m.file`)
 		fileToken, err := UploadFile(ctx, fujianFilePath, task.RemoteTable.Token)
 		if err != nil {
 			return nil, fmt.Errorf("上传附件文件 %s失败 %w", fujianFilePath, err)
 		}
-		_taskData.Fujian = append(_taskData.Fujian, fileToken)
+		_taskData.Fujian = []string{fileToken}
 
 		taskOriginalList = append(taskOriginalList, _taskData)
 	}
@@ -87,6 +88,7 @@ func (b *demoBusiness) WriteTaskOriginalData(ctx context.Context, task *longWork
 			needUpdate = true
 		}
 		taskOriginalData.RecordId = taskData.RecordId
+		taskOriginalData.Fujian = []string{}
 	}
 	if !needUpdate {
 		return nil
@@ -110,6 +112,7 @@ func (b *demoBusiness) GetHashFiles(taskHome string) ([]string, error) {
 
 	// task.json
 	files = append(files, config.TaskFileName)
+	files = append(files, `1m.file`)
 
 	return files, nil
 }
@@ -121,7 +124,7 @@ type DemoDataStruct struct {
 	PingfenDesc   string   `json:"评分理由"`
 	Danxuan       string   `json:"单选"`
 	Multiplexuan  []string `json:"多选"`
-	Fujian        []string `json:"附件"`
+	Fujian        []string `json:"附件,omitempty"`
 }
 
 // 构建任务数据的逻辑写在这里
