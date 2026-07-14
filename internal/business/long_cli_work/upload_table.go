@@ -159,7 +159,12 @@ func callTableProxy(apiPath string, body []byte) (json.RawMessage, error) {
 	}
 
 	if proxyResp.Code != 0 {
-		return nil, fmt.Errorf("飞书接口错误: %s", proxyResp.Msg)
+		fmt.Println(proxyResp)
+		if proxyResp.Code == 1254043 {
+			return nil, fmt.Errorf("远程表格接口错误: record_id不存在")
+		}
+
+		return nil, fmt.Errorf("远程表格接口错误: %s", proxyResp.Msg)
 	}
 
 	return proxyResp.Data, nil
