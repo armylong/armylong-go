@@ -75,8 +75,6 @@ func (b *demoBusiness) WriteTaskOriginalData(ctx context.Context, task *longWork
 	if taskOriginalList == nil {
 		return fmt.Errorf("taskOriginalListAny is not []*DemoDataStruct")
 	}
-	fmt.Println(libJson.ToJsonIgnoreError(task.Data))
-	fmt.Println(libJson.ToJsonIgnoreError(taskOriginalList))
 
 	if len(taskOriginalList) != len(*task.Data) {
 		return fmt.Errorf("任务数据回写异常: 任务原始数据列表长度与任务数据长度不一致")
