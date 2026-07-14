@@ -84,7 +84,7 @@ func UploadTable(ctx context.Context, task *longWorkModel.TbLongWorkTask, upload
 				RecordId string `json:"record_id"`
 			} `json:"records"`
 		}
-		if err := json.Unmarshal(respData, &resp); err != nil {
+		if err := json.Unmarshal(respData.Data, &resp); err != nil {
 			return fmt.Errorf("解析新增响应失败: %w", err)
 		}
 		// 按顺序回写
@@ -109,7 +109,7 @@ func UploadTable(ctx context.Context, task *longWorkModel.TbLongWorkTask, upload
 
 // callTableProxy 通过服务器的 tableProxy 接口透传调用飞书API
 // 参考doPrepareRequest的写法，直接发HTTP请求，不走RequestAPI（tableProxy返回飞书原始响应，格式不匹配）
-func callTableProxy(apiPath string, body []byte) (json.RawMessage, error) {
+func callTableProxy(apiPath string, body []byte) (*tableProxyResponse, error) {
 	if CliConfig.Token == "" {
 		return nil, fmt.Errorf("读取 token 失败")
 	}
@@ -167,5 +167,5 @@ func callTableProxy(apiPath string, body []byte) (json.RawMessage, error) {
 		return nil, fmt.Errorf("远程表格接口错误: %s", proxyResp.Msg)
 	}
 
-	return proxyResp.Data, nil
+	return &proxyResp, nil
 }

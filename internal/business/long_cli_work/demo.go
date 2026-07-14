@@ -185,7 +185,7 @@ func (b *demoBusiness) BuildTaskData(ctx context.Context, task *longWorkModel.Tb
 		uploadRemotes = append(uploadRemotes, tmp)
 	}
 	if err := UploadTable(ctx, task, uploadRemotes); err != nil {
-		return fmt.Errorf("上传任务数据到远程失败 %w", err)
+		return err
 	}
 
 	return b.WriteTaskOriginalData(ctx, task, taskOriginalList)
