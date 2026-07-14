@@ -12,6 +12,7 @@ const (
 	WorkHome           = `/root/works/doubao_testing`
 	WorkSpace          = WorkHome + `/works`
 	WorkFileName       = `work.json`   // 工作数据文件名
+	TaskFileName       = `task.json`   // 任务数据文件名
 	WorkDoneFileName   = `work.done`   // 工作完成标记文件名
 	QaDoneFileName     = `qa.done`     // 质检完成标记文件名
 	QaFileName         = `qa.json`     // 质检数据文件名

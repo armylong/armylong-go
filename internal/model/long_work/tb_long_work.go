@@ -17,7 +17,6 @@ import (
 type RemoteTable struct {
 	Token   string `json:"token"`    // 远程表格token
 	TableId string `json:"table_id"` // 远程表格id
-
 }
 
 func (r *RemoteTable) Value() (driver.Value, error) {

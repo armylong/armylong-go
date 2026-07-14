@@ -36,6 +36,8 @@ const (
 	apiKeyRecordsSearch      = "records/search"       // 飞书表格 - 记录查询
 	apiKeyRecordsBatchGet    = "records/batch_get"    // 飞书表格 - 记录批量查询
 	apiKeyRecordsBatchDelete = "records/batch_delete" // 飞书表格 - 记录批量删除
+	apiKeyRecordsBatchCreate = "records/batch_create" // 飞书表格 - 记录批量创建
+	apiKeyRecordsBatchUpdate = "records/batch_update" // 飞书表格 - 记录批量更新
 	apiKeyRecordsCreate      = "records/create"       // 飞书表格 - 记录创建
 	apiKeyRecordsUpdate      = "records/update"       // 飞书表格 - 记录更新
 	apiKeyRecordsDelete      = "records/delete"       // 飞书表格 - 记录删除
@@ -53,6 +55,8 @@ var feishuApiLimits = map[string]limitConfig{
 	apiKeyRecordsSearch:      {qps: 20, burst: 20, daily: 0},
 	apiKeyRecordsBatchGet:    {qps: 20, burst: 20, daily: 0},
 	apiKeyRecordsBatchDelete: {qps: 50, burst: 50, daily: 0},
+	apiKeyRecordsBatchCreate: {qps: 50, burst: 50, daily: 0},
+	apiKeyRecordsBatchUpdate: {qps: 50, burst: 50, daily: 0},
 	apiKeyRecordsCreate:      {qps: 50, burst: 50, daily: 0},
 	apiKeyRecordsUpdate:      {qps: 50, burst: 50, daily: 0},
 	apiKeyRecordsDelete:      {qps: 50, burst: 50, daily: 0},
@@ -80,6 +84,8 @@ var apiMatchRules = []apiMatchRule{
 	{apiKeyRecordsSearch, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/search$`)},
 	{apiKeyRecordsBatchGet, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_get$`)},
 	{apiKeyRecordsBatchDelete, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_delete$`)},
+	{apiKeyRecordsBatchCreate, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_create$`)},
+	{apiKeyRecordsBatchUpdate, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/batch_update$`)},
 	{apiKeyRecordsCreate, http.MethodPost, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records$`)},
 	{apiKeyRecordsUpdate, http.MethodPut, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/[^/]+$`)},
 	{apiKeyRecordsDelete, http.MethodDelete, regexp.MustCompile(`^/open-apis/bitable/v1/apps/[^/]+/tables/[^/]+/records/[^/]+$`)},

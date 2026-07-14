@@ -30,7 +30,9 @@ type WorkHandler interface {
 	CreateTask(ctx context.Context, taskId int64) error
 	DeleteTask(ctx context.Context, taskId int64) error
 	BuildTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (err error)
-	GetHashFiles(taskLocalPath string) ([]string, error) // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
+	GetHashFiles(taskLocalPath string) ([]string, error)                                                          // 返回任务里参与hash计算的文件列表, 如果返回空列表, 则任务目录下所有文件都会参与hash计算
+	GetTaskOriginalData(ctx context.Context, task *longWorkModel.TbLongWorkTask) (any, error)                     // 返回任务原始数据列表
+	WriteTaskOriginalData(ctx context.Context, task *longWorkModel.TbLongWorkTask, taskOriginalListAny any) error // 回写任务原始数据列表
 }
 
 // 工作处理器注册表

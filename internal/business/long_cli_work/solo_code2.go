@@ -16,6 +16,25 @@ type soloCodeBusiness struct{}
 
 var SoloCodeBusiness = &soloCodeBusiness{}
 
+type SoloCoderTask struct {
+	RecordId         string `json:"record_id,omitempty"`
+	TraeSessionID    string `json:"Trae Session ID"`
+	Round            string `json:"轮次,omitempty"`
+	UserPrompt       string `json:"User Prompt,omitempty"`
+	TaskType         string `json:"任务类型,omitempty"`
+	BusinessDomain   string `json:"业务领域,omitempty"`
+	ModifyScope      string `json:"修改范围"`
+	IsCompleted      string `json:"任务是否完成"`
+	IsSatisfied      string `json:"产物及过程是否满意"`
+	DissatisfyReason string `json:"不满意原因"`
+	GithubURL        string `json:"github地址,omitempty"`
+	CommitID         string `json:"commit id,omitempty"`
+	BranchOrFolder   string `json:"分支/文件夹,omitempty"`
+	LogTrace         string `json:"日志轨迹,omitempty"`
+	// Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话),omitempty"`
+	Screenshots string `json:"截图（userprompt附件/产物/运行结果/对话）,omitempty"`
+}
+
 func init() {
 	RegisterWorkHandler("solo-coder2", SoloCodeBusiness)
 }
@@ -49,27 +68,18 @@ func (b *soloCodeBusiness) GetHashFiles(taskHome string) ([]string, error) {
 	return files, nil
 }
 
+// 获取任务原始数据列表
+func (b *soloCodeBusiness) GetTaskOriginalData(ctx context.Context, task *longWorkModel.TbLongWorkTask) (any, error) {
+	return nil, nil
+}
+
+// 回写任务原始数据列表
+func (b *soloCodeBusiness) WriteTaskOriginalData(ctx context.Context, task *longWorkModel.TbLongWorkTask, taskOriginalListAny any) error {
+	return nil
+}
+
 // BuildTaskData 构建任务数据的逻辑写在这里
 func (b *soloCodeBusiness) BuildTaskData(ctx context.Context, task *longWorkModel.TbLongWorkTask, work *longWorkModel.TbLongWork) (err error) {
-
-	type SoloCoderTask struct {
-		RecordId         string `json:"record_id,omitempty"`
-		TraeSessionID    string `json:"Trae Session ID"`
-		Round            string `json:"轮次,omitempty"`
-		UserPrompt       string `json:"User Prompt,omitempty"`
-		TaskType         string `json:"任务类型,omitempty"`
-		BusinessDomain   string `json:"业务领域,omitempty"`
-		ModifyScope      string `json:"修改范围"`
-		IsCompleted      string `json:"任务是否完成"`
-		IsSatisfied      string `json:"产物及过程是否满意"`
-		DissatisfyReason string `json:"不满意原因"`
-		GithubURL        string `json:"github地址,omitempty"`
-		CommitID         string `json:"commit id,omitempty"`
-		BranchOrFolder   string `json:"分支/文件夹,omitempty"`
-		LogTrace         string `json:"日志轨迹,omitempty"`
-		// Screenshots      string `json:"截图(userprompt附件/产物/运行结果/对话),omitempty"`
-		Screenshots string `json:"截图（userprompt附件/产物/运行结果/对话）,omitempty"`
-	}
 
 	// 读取任务目录下的work.json文件
 	workFilePath := filepath.Join(task.LocalPath, config.WorkFileName)
@@ -99,9 +109,11 @@ func (b *soloCodeBusiness) BuildTaskData(ctx context.Context, task *longWorkMode
 
 	taskData := make(longWorkModel.TaskData, 0, len(list))
 	for _, t := range list {
+		recordId := t.RecordId
+		t.RecordId = ""
 		raw, _ := json.Marshal(t)
 		taskData = append(taskData, longWorkModel.TaskDataItem{
-			RecordId:   t.RecordId,
+			RecordId:   recordId,
 			RawMessage: json.RawMessage(raw),
 		})
 	}
