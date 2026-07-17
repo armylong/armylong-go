@@ -120,6 +120,27 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--text-muted);
 }
 
+/* ========== 定价卡片 ========== */
+.pricing-base {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.pricing-divider {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 8px 0 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--border-color);
+}
+.pricing-tier {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.8;
+}
+
 /* 中屏 3+2 */
 @media (max-width: 1199px) {
   .card-grid { grid-template-columns: 1.5fr 1fr 1fr; }

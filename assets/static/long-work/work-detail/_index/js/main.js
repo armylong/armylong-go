@@ -96,8 +96,55 @@ async function loadWork() {
       descText = '';
       descBtn.hidden = true;
     }
+
+    renderPricingCard(work);
   } catch (e) {
     showToast(e.message || '加载失败');
+  }
+}
+
+// ========== 定价卡片 ==========
+function renderPricingCard(work) {
+  const card = document.querySelector('.card-grid .card:nth-child(1)');
+  if (!card) return;
+  card.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = '定价';
+  card.appendChild(title);
+
+  // 基础价
+  const baseRow = document.createElement('div');
+  baseRow.className = 'pricing-base';
+  baseRow.textContent = `基础  ¥${(work.base_price / 100).toFixed(2)}/条`;
+  card.appendChild(baseRow);
+
+  // 激励档位
+  const policy = work.incentive_policy;
+  if (policy && policy.length) {
+    const divider = document.createElement('div');
+    divider.className = 'pricing-divider';
+    divider.textContent = '激励档位';
+    card.appendChild(divider);
+
+    policy.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'pricing-tier';
+
+      // 周期括号
+      let cycle = '';
+      if (item.cycle_days === 1) cycle = '（每天）';
+      else if (item.cycle_days > 1) cycle = `（每${item.cycle_days}天）`;
+
+      // 奖励类型
+      if (item.bonus_type === 1) {
+        row.textContent = `满 ${item.count}条${cycle}（总计）  +¥${(item.bonus / 100).toFixed(2)}`;
+      } else {
+        row.textContent = `满 ${item.count}条${cycle}  +¥${(item.bonus / 100).toFixed(2)}/条`;
+      }
+      card.appendChild(row);
+    });
   }
 }
 
