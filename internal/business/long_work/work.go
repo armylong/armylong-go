@@ -145,14 +145,12 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 		DailyUidLimit:   work.DailyUidLimit,
 		Description:     work.Description,
 		Status:          work.Status,
-		// BasePrice:       workDetailData.Work.BasePrice,
+		BasePrice:       work.BasePrice,
 	}
 
 	// 定价脱敏
 	if workUser.Uid == workUser.TokenUid {
 		ret.BasePrice = work.RealPrice
-	} else {
-		ret.BasePrice = work.BasePrice
 	}
 
 	// 只返回生效的奖励政策
