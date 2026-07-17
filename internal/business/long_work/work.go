@@ -350,6 +350,14 @@ func (b *workBusiness) BuildStatsData(ctx context.Context, workDetailData *longW
 		return nil, nil
 	}
 
-	workDetailData.TaskStats.PassRate = cast.ToFloat64(workDetailData.TaskStats.PassRate) / cast.ToFloat64(workDetailData.TaskStats.Total)
+	ret = &longWorkCs.TaskStatsData{
+		TodayTotal: workDetailData.TaskStats.TodayTotal,
+		Total:      workDetailData.TaskStats.Total,
+		Passed:     workDetailData.TaskStats.Passed,
+		Rejected:   workDetailData.TaskStats.Rejected,
+		Pending:    workDetailData.TaskStats.Pending,
+		Discarded:  workDetailData.TaskStats.Discarded,
+		PassRate:   cast.ToFloat64(workDetailData.TaskStats.PassRate) / cast.ToFloat64(workDetailData.TaskStats.Total),
+	}
 	return ret, nil
 }

@@ -185,6 +185,31 @@ html, body { height: 100%; overflow: hidden; }
 }
 .quota-bar-fill.exhausted { background: var(--danger-color); }
 
+/* ========== 工作数据卡片 ========== */
+.stats-highlight {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+.stats-highlight strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-left: 4px;
+}
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.stats-label { color: var(--text-secondary); }
+.stats-value { font-weight: 600; }
+.stats-passed .stats-value { color: var(--success-color); }
+.stats-pending .stats-value { color: var(--info-color); }
+.stats-rejected .stats-value { color: var(--danger-color); }
+.stats-abandoned .stats-value { color: var(--text-muted); }
+
 /* 中屏 3+2 */
 @media (max-width: 1199px) {
   .card-grid { grid-template-columns: 1.5fr 1fr 1fr; }

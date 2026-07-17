@@ -110,7 +110,12 @@ async function loadWork() {
       cards[1].style.display = 'none';
     }
 
-    if (!(res.data && res.data.task_stats)) cards[2].style.display = 'none';
+    const taskStats = res.data && res.data.task_stats;
+    if (taskStats) {
+      renderTaskStatsCard(taskStats, cards[2]);
+    } else {
+      cards[2].style.display = 'none';
+    }
     if (!(res.data && res.data.settlement)) cards[3].style.display = 'none';
     if (!(res.data && res.data.leaderboard && res.data.leaderboard.length)) cards[4].style.display = 'none';
   } catch (e) {
@@ -235,6 +240,48 @@ function createQuotaBar(label, quota) {
   wrap.appendChild(track);
 
   return wrap;
+}
+
+// ========== 工作数据卡片 ==========
+function renderTaskStatsCard(stats, card) {
+  if (!card) return;
+  card.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = '我的工作数据';
+  card.appendChild(title);
+
+  // 累计提交
+  const totalRow = document.createElement('div');
+  totalRow.className = 'stats-highlight';
+  totalRow.innerHTML = `累计提交  <strong>${stats.total}</strong>`;
+  card.appendChild(totalRow);
+
+  // 通过率
+  const rateRow = document.createElement('div');
+  rateRow.className = 'stats-highlight';
+  rateRow.innerHTML = `通过率  <strong>${stats.pass_rate}%</strong>`;
+  card.appendChild(rateRow);
+
+  // 分割线
+  const divider = document.createElement('div');
+  divider.className = 'progress-divider';
+  card.appendChild(divider);
+
+  // 明细
+  const items = [
+    { label: '审核通过', value: stats.passed, cls: 'stats-passed' },
+    { label: '审核驳回', value: stats.rejected, cls: 'stats-rejected' },
+    { label: '待审', value: stats.pending, cls: 'stats-pending' },
+    { label: '废弃', value: stats.discarded, cls: 'stats-abandoned' },
+  ];
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'stats-row ' + item.cls;
+    row.innerHTML = `<span class="stats-label">${item.label}</span><span class="stats-value">${item.value}</span>`;
+    card.appendChild(row);
+  });
 }
 
 loadWork();
