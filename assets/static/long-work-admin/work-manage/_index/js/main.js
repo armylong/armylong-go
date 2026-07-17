@@ -91,21 +91,97 @@ function renderIncentiveRows() {
     tbody.innerHTML = '<tr><td colspan="8" style="padding:16px;text-align:center;color:var(--text-secondary);font-size:13px">暂无激励策略，点击下方添加</td></tr>';
     return;
   }
-  tbody.innerHTML = incentiveData.map(function(item, i) {
-    return '<tr>' +
-      '<td style="padding:4px"><input type="date" value="' + (item.start_date || '') + '" onchange="incentiveData[' + i + '].start_date=this.value" style="width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><input type="date" value="' + (item.end_date || '') + '" onchange="incentiveData[' + i + '].end_date=this.value" style="width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><input type="number" value="' + (item.cycle_days || 0) + '" onchange="incentiveData[' + i + '].cycle_days=parseInt(this.value)||0" style="width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><input type="number" value="' + (item.count || 0) + '" onchange="incentiveData[' + i + '].count=parseInt(this.value)||0" style="width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><select onchange="incentiveData[' + i + '].bonus_type=parseInt(this.value)" style="padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px">' +
-        '<option value="0"' + (item.bonus_type === 0 ? ' selected' : '') + '>每条加成</option>' +
-        '<option value="1"' + (item.bonus_type === 1 ? ' selected' : '') + '>一次性奖励</option>' +
-      '</select></td>' +
-      '<td style="padding:4px"><input type="text" value="' + ((item.bonus || 0) / 100).toFixed(2) + '" onchange="incentiveData[' + i + '].bonus=Math.round(parseFloat(this.value||\'0\')*100)" style="width:70px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><input type="number" value="' + (item.group || 0) + '" onchange="incentiveData[' + i + '].group=parseInt(this.value)||0" style="width:50px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px"></td>' +
-      '<td style="padding:4px"><button class="btn btn-danger btn-sm" onclick="incentiveData.splice(' + i + ',1);renderIncentiveRows()">删除</button></td>' +
-      '</tr>';
-  }).join('');
+  tbody.innerHTML = '';
+  incentiveData.forEach(function(item, i) {
+    const tr = document.createElement('tr');
+
+    const tdStart = document.createElement('td');
+    tdStart.style.padding = '4px';
+    const inpStart = document.createElement('input');
+    inpStart.type = 'date';
+    inpStart.value = item.start_date || '';
+    inpStart.style.cssText = 'width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpStart.addEventListener('change', function() { incentiveData[i].start_date = this.value; });
+    tdStart.appendChild(inpStart);
+
+    const tdEnd = document.createElement('td');
+    tdEnd.style.padding = '4px';
+    const inpEnd = document.createElement('input');
+    inpEnd.type = 'date';
+    inpEnd.value = item.end_date || '';
+    inpEnd.style.cssText = 'width:120px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpEnd.addEventListener('change', function() { incentiveData[i].end_date = this.value; });
+    tdEnd.appendChild(inpEnd);
+
+    const tdCycle = document.createElement('td');
+    tdCycle.style.padding = '4px';
+    const inpCycle = document.createElement('input');
+    inpCycle.type = 'number';
+    inpCycle.value = item.cycle_days || 0;
+    inpCycle.style.cssText = 'width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpCycle.addEventListener('change', function() { incentiveData[i].cycle_days = parseInt(this.value) || 0; });
+    tdCycle.appendChild(inpCycle);
+
+    const tdCount = document.createElement('td');
+    tdCount.style.padding = '4px';
+    const inpCount = document.createElement('input');
+    inpCount.type = 'number';
+    inpCount.value = item.count || 0;
+    inpCount.style.cssText = 'width:60px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpCount.addEventListener('change', function() { incentiveData[i].count = parseInt(this.value) || 0; });
+    tdCount.appendChild(inpCount);
+
+    const tdType = document.createElement('td');
+    tdType.style.padding = '4px';
+    const selType = document.createElement('select');
+    selType.style.cssText = 'padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    const opt0 = document.createElement('option');
+    opt0.value = '0'; opt0.textContent = '每条加成';
+    if (item.bonus_type === 0) opt0.selected = true;
+    const opt1 = document.createElement('option');
+    opt1.value = '1'; opt1.textContent = '一次性奖励';
+    if (item.bonus_type === 1) opt1.selected = true;
+    selType.appendChild(opt0);
+    selType.appendChild(opt1);
+    selType.addEventListener('change', function() { incentiveData[i].bonus_type = parseInt(this.value); });
+    tdType.appendChild(selType);
+
+    const tdBonus = document.createElement('td');
+    tdBonus.style.padding = '4px';
+    const inpBonus = document.createElement('input');
+    inpBonus.type = 'text';
+    inpBonus.value = ((item.bonus || 0) / 100).toFixed(2);
+    inpBonus.style.cssText = 'width:70px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpBonus.addEventListener('change', function() { incentiveData[i].bonus = Math.round(parseFloat(this.value || '0') * 100); });
+    tdBonus.appendChild(inpBonus);
+
+    const tdGroup = document.createElement('td');
+    tdGroup.style.padding = '4px';
+    const inpGroup = document.createElement('input');
+    inpGroup.type = 'number';
+    inpGroup.value = item.group || 0;
+    inpGroup.style.cssText = 'width:50px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpGroup.addEventListener('change', function() { incentiveData[i].group = parseInt(this.value) || 0; });
+    tdGroup.appendChild(inpGroup);
+
+    const tdDel = document.createElement('td');
+    tdDel.style.padding = '4px';
+    const btnDel = document.createElement('button');
+    btnDel.className = 'btn btn-danger btn-sm';
+    btnDel.textContent = '删除';
+    btnDel.addEventListener('click', function() { incentiveData.splice(i, 1); renderIncentiveRows(); });
+    tdDel.appendChild(btnDel);
+
+    tr.appendChild(tdStart);
+    tr.appendChild(tdEnd);
+    tr.appendChild(tdCycle);
+    tr.appendChild(tdCount);
+    tr.appendChild(tdType);
+    tr.appendChild(tdBonus);
+    tr.appendChild(tdGroup);
+    tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
 }
 
 window.addIncentiveRow = function() {
