@@ -33,3 +33,14 @@ func TestBaseBusiness_GetUserAccess(t *testing.T) {
 		t.Errorf("GetUserAccess failed: %v", access)
 	}
 }
+
+func TestWorkBusiness_GetWorkDetail(t *testing.T) {
+	// 测试用例
+	workDetailData, err := WorkBusiness.GetWorkDetail(ctx, 1, 1)
+	if err != nil {
+		t.Errorf("GetWorkDetail failed: %v", err)
+	}
+	if workDetailData == nil {
+		t.Errorf("GetWorkDetail failed: workDetailData is nil")
+	}
+}

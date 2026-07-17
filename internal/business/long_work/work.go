@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	longWorkCs "github.com/armylong/armylong-go/internal/cs/long_work"
 	longWorkModel "github.com/armylong/armylong-go/internal/model/long_work"
+	"github.com/spf13/cast"
 )
 
 // 工作管理
@@ -46,7 +48,11 @@ func (b *workBusiness) GetWorkList(ctx context.Context, uid int64) (ret *longWor
 		return nil, err
 	}
 	for _, work := range workList {
-		tbLongWork, err := b.BuildTbLongWork(ctx, work, workUser)
+		workDetailData := &longWorkCs.WorkDetailModelData{
+			Work:     work,
+			WorkUser: workUser,
+		}
+		tbLongWork, err := b.BuildTbLongWork(ctx, workDetailData)
 		if err != nil {
 			return nil, err
 		}
@@ -71,8 +77,16 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, err
 	}
 
+	hitPolicies := IncentiveBusiness.GetHitPolicies(ctx, uid, workID, workDetailData.Work.IncentivePolicy, time.Now(), []int{longWorkModel.TaskStatusUserSubmit, longWorkModel.TaskStatusSystemSubmit, longWorkModel.TaskStatusPassed, longWorkModel.TaskStatusRejected})
+
 	// 组装工作视图
-	workDetail, err := b.BuildTbLongWork(ctx, workDetailData.Work, workDetailData.WorkUser)
+	workDetail, err := b.BuildTbLongWork(ctx, workDetailData)
+	if err != nil {
+		return nil, err
+	}
+
+	// 组装进度视图
+	progressData, err := b.BuildProgressData(ctx, workDetailData, hitPolicies)
 	if err != nil {
 		return nil, err
 	}
@@ -83,25 +97,74 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 	}()
 
 	return &longWorkCs.WorkDetailResponse{
-		Work: workDetail,
+		Work:     workDetail,
+		Progress: progressData,
 	}, nil
 }
 
 // 获取工作数据
 func (b *workBusiness) GetWorkDetailModelData(ctx context.Context, uid, workID int64) (*longWorkCs.WorkDetailModelData, error) {
-	workDetailData := &longWorkCs.WorkDetailModelData{}
-	var workErr, workUserErr error
+	workDetailData := &longWorkCs.WorkDetailModelData{
+		TaskStats: &longWorkCs.TaskStatsData{},
+	}
+	var workErr, workUserErr, taskTotalErr, taskTodayTotalErr, taskTotalPassedErr, taskTotalRejectedErr, taskTotalPendingErr, taskTotalDiscardedErr error
 
 	var waitGroup sync.WaitGroup
+
+	// 查询用户数据
 	waitGroup.Add(1)
 	go func() {
 		defer waitGroup.Done()
 		workDetailData.WorkUser, workUserErr = UserBusiness.GetWorkUser(ctx, uid)
 	}()
+
+	// 查询工作数据
 	waitGroup.Add(1)
 	go func() {
 		defer waitGroup.Done()
 		workDetailData.Work, workErr = longWorkModel.TbLongWorkModel.GetByWorkId(ctx, workID)
+	}()
+
+	// 查询今日提交数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.TodayTotal, taskTodayTotalErr = longWorkModel.TbLongWorkTaskModel.CountTodayByUid(ctx, uid, workID)
+	}()
+
+	// 查询总提交数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.Total, taskTotalErr = longWorkModel.TbLongWorkTaskModel.CountByWhere(ctx, "status > ? AND uid = ? AND work_id = ?", longWorkModel.TaskStatusNew, uid, workID)
+	}()
+
+	// 查询总审核通过数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.Passed, taskTotalPassedErr = longWorkModel.TbLongWorkTaskModel.CountByWhere(ctx, "status = ? AND uid = ? AND work_id = ?", longWorkModel.TaskStatusPassed, uid, workID)
+	}()
+
+	// 查询总审核驳回数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.Rejected, taskTotalRejectedErr = longWorkModel.TbLongWorkTaskModel.CountByWhere(ctx, "status = ? AND uid = ? AND work_id = ?", longWorkModel.TaskStatusRejected, uid, workID)
+	}()
+
+	// 查询总审核中数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.Pending, taskTotalPendingErr = longWorkModel.TbLongWorkTaskModel.CountByWhere(ctx, "status in (?, ?) AND uid = ? AND work_id = ?", longWorkModel.TaskStatusUserSubmit, longWorkModel.TaskStatusSystemSubmit, uid, workID)
+	}()
+
+	// 查询总废弃数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.Discarded, taskTotalDiscardedErr = longWorkModel.TbLongWorkTaskModel.CountByWhere(ctx, "status = ? AND uid = ? AND work_id = ?", longWorkModel.TaskStatusDiscarded, uid, workID)
 	}()
 	waitGroup.Wait()
 
@@ -123,18 +186,44 @@ func (b *workBusiness) GetWorkDetailModelData(ctx context.Context, uid, workID i
 		return nil, fmt.Errorf("工作不存在")
 	}
 
+	if taskTotalErr != nil {
+		return nil, taskTotalErr
+	}
+	if taskTodayTotalErr != nil {
+		return nil, taskTodayTotalErr
+	}
+	if taskTotalPassedErr != nil {
+		return nil, taskTotalPassedErr
+	}
+	if taskTotalRejectedErr != nil {
+		return nil, taskTotalRejectedErr
+	}
+	if taskTotalPendingErr != nil {
+		return nil, taskTotalPendingErr
+	}
+	if taskTotalDiscardedErr != nil {
+		return nil, taskTotalDiscardedErr
+	}
+
 	return workDetailData, nil
 }
 
 // 组装工作视图
-func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.TbLongWork, workUser *longWorkModel.TbLongWorkUser) (ret *longWorkCs.WorkDetail, err error) {
+func (b *workBusiness) BuildTbLongWork(ctx context.Context, workDetailData *longWorkCs.WorkDetailModelData) (ret *longWorkCs.WorkDetail, err error) {
 
-	if work == nil {
+	if workDetailData == nil {
 		return nil, fmt.Errorf("工作数据不能为空")
 	}
-	if workUser == nil {
+
+	if workDetailData.Work == nil {
+		return nil, fmt.Errorf("工作数据不能为空")
+	}
+	if workDetailData.WorkUser == nil {
 		return nil, fmt.Errorf("用户不存在")
 	}
+
+	work := workDetailData.Work
+	workUser := workDetailData.WorkUser
 
 	ret = &longWorkCs.WorkDetail{
 		WorkId:          work.WorkId,
@@ -155,6 +244,86 @@ func (b *workBusiness) BuildTbLongWork(ctx context.Context, work *longWorkModel.
 
 	// 只返回生效的奖励政策
 	ret.IncentivePolicy = IncentiveBusiness.FormatIncentiveResult(ctx, work.IncentivePolicy)
+
+	return ret, nil
+}
+
+// 组装进度视图
+func (b *workBusiness) BuildProgressData(ctx context.Context, workDetailData *longWorkCs.WorkDetailModelData, hitPolicies []longWorkModel.IncentiveItem) (ret *longWorkCs.ProgressData, err error) {
+	if workDetailData == nil {
+		return nil, fmt.Errorf("工作数据不能为空")
+	}
+
+	if workDetailData.Work == nil {
+		return nil, fmt.Errorf("工作数据不能为空")
+	}
+	if workDetailData.WorkUser == nil {
+		return nil, fmt.Errorf("用户不存在")
+	}
+	if workDetailData.TaskStats == nil {
+		return nil, nil
+	}
+
+	work := workDetailData.Work
+	// workUser := workDetailData.WorkUser
+	taskStats := workDetailData.TaskStats
+
+	ret = &longWorkCs.ProgressData{}
+
+	// 命中的奖励政策金额
+	var todayEarnings, totalEarnings int64
+	if len(hitPolicies) > 0 {
+		for _, item := range hitPolicies {
+			switch item.BonusType {
+			case longWorkModel.BonusTypePerItem:
+				// 每条加成
+				todayEarnings += item.Bonus
+			case longWorkModel.BonusTypeLumpSum:
+				// 一次性奖励
+				totalEarnings += item.Bonus
+			}
+		}
+	}
+
+	// 累计收益
+	if taskStats.Total > 0 {
+		ret.TotalEstimate = taskStats.Total * work.BasePrice
+		ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100))
+		if totalEarnings > 0 {
+			ret.TotalEstimate = taskStats.Total*work.BasePrice + totalEarnings
+			ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(totalEarnings/100))
+		}
+		if todayEarnings > 0 {
+			ret.TotalEstimate = taskStats.Total*(work.BasePrice+todayEarnings) + totalEarnings
+			ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f) + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100), cast.ToFloat64(totalEarnings/100))
+		}
+	}
+
+	// 今日收益
+	if taskStats.TodayTotal > 0 {
+		ret.TodayEstimate = todayEarnings * work.BasePrice
+		ret.TodayEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100))
+		if todayEarnings > 0 {
+			ret.TodayEstimate = todayEarnings * (work.BasePrice + todayEarnings)
+			ret.TodayEstimateFormula = fmt.Sprintf("公式: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f)", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100))
+		}
+	}
+
+	// 我的配额
+	if work.DailyUidLimit > 0 {
+		ret.MyQuota = &longWorkCs.Quota{
+			Total: work.DailyUidLimit,
+			Used:  taskStats.TodayTotal,
+		}
+	}
+
+	// 全局配额
+	if work.DailyTotalLimit > 0 {
+		ret.GlobalQuota = &longWorkCs.Quota{
+			Total: work.DailyTotalLimit,
+			Used:  taskStats.Total,
+		}
+	}
 
 	return ret, nil
 }

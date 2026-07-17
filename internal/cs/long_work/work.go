@@ -37,8 +37,9 @@ type WorkDetailResponse struct {
 }
 
 type WorkDetailModelData struct {
-	Work     *longWorkModel.TbLongWork
-	WorkUser *longWorkModel.TbLongWorkUser
+	Work      *longWorkModel.TbLongWork
+	WorkUser  *longWorkModel.TbLongWorkUser
+	TaskStats *TaskStatsData
 }
 
 // 工作详情
@@ -48,26 +49,20 @@ type WorkDetail struct {
 	BasePrice       int64                          `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
 	IncentivePolicy *longWorkModel.IncentivePolicy `json:"incentive_policy"`  // 激励策略
 	NeedTrial       int                            `json:"need_trial"`        // 是否需要试标: 0不需要 1需要
-	DailyTotalLimit int                            `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
-	DailyUidLimit   int                            `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
+	DailyTotalLimit int64                          `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
+	DailyUidLimit   int64                          `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	Description     string                         `json:"description"`       // 工作说明（Markdown格式）
 	Status          int                            `json:"status"`            // 工作状态 0=待开始 1=进行中 2=已结束 3=已打款并封存 4=已删除
 }
 
 // 进度卡
 type ProgressData struct {
-	TodayCount    int64  `json:"today_count"`    // 今日提交条数
-	TodayEstimate int64  `json:"today_estimate"` // 今日预估收益（分）
-	BasePrice     int64  `json:"base_price"`     // 单价（分，脱敏后）
-	BonusPerItem  int64  `json:"bonus_per_item"` // 命中的每条加成（分，policy空为0）
-	NextTier      *Tier  `json:"next_tier"`      // 距下档（nil=无policy或全命中）
-	MyQuota       *Quota `json:"my_quota"`       // 我的配额（nil=daily_uid_limit=0）
-	GlobalQuota   *Quota `json:"global_quota"`   // 全局配额（nil=daily_total_limit=0）
-}
-
-type Tier struct {
-	DiffCount int64 `json:"diff_count"` // 距下档还差条数
-	Bonus     int64 `json:"bonus"`      // 档位奖励（分）
+	TotalEstimate        int64  `json:"total_estimate"`         // 累计收益（分）
+	TotalEstimateFormula string `json:"total_estimate_formula"` // 累计收益（计算公式）
+	TodayEstimate        int64  `json:"today_estimate"`         // 今日预估收益（分）
+	TodayEstimateFormula string `json:"today_estimate_formula"` // 今日预估收益(计算公式)
+	MyQuota              *Quota `json:"my_quota"`               // 我的配额（nil=daily_uid_limit=0）
+	GlobalQuota          *Quota `json:"global_quota"`           // 全局配额（nil=daily_total_limit=0）
 }
 
 type Quota struct {
@@ -77,13 +72,13 @@ type Quota struct {
 
 // 工作数据卡
 type TaskStatsData struct {
-	Total       int64 `json:"total"`        // 累计提交（所有状态）
-	Passed      int64 `json:"passed"`       // 审核通过(2)
-	Rejected    int64 `json:"rejected"`     // 审核驳回(3)
-	Pending     int64 `json:"pending"`      // 待审(1)
-	Abandoned   int64 `json:"abandoned"`    // 废弃(4)
-	RejectCount int64 `json:"reject_count"` // 驳回次数求和
-	PassRate    int   `json:"pass_rate"`    // 通过率%（通过/累计）
+	TodayTotal int64 `json:"today_total"` // 今日提交（所有状态）
+	Total      int64 `json:"total"`       // 累计提交（所有状态）
+	Passed     int64 `json:"passed"`      // 审核通过(2)
+	Rejected   int64 `json:"rejected"`    // 审核驳回(3)
+	Pending    int64 `json:"pending"`     // 待审(1)
+	Discarded  int64 `json:"discarded"`   // 废弃(4)
+	PassRate   int64 `json:"pass_rate"`   // 通过率%（通过/累计）
 }
 
 // 结算卡（settlement_amount=0 时整个返回 nil）

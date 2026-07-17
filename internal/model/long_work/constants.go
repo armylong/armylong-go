@@ -52,5 +52,5 @@ const (
 	TaskStatusSystemSubmit = 2 // 系统提交
 	TaskStatusPassed       = 3 // 审核通过
 	TaskStatusRejected     = 4 // 审核驳回
-	TaskStatusAbandoned    = 5 // 废弃
+	TaskStatusDiscarded    = 5 // 废弃
 )

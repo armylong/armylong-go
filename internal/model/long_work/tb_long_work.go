@@ -111,8 +111,8 @@ type TbLongWork struct {
 	BasePrice       int64            `json:"base_price"`        // 基础定价（给工人的价格）(单位: 分)
 	IncentivePolicy *IncentivePolicy `json:"incentive_policy"`  // 激励策略
 	NeedTrial       int              `json:"need_trial"`        // 是否需要试标: 0不需要 1需要
-	DailyTotalLimit int              `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
-	DailyUidLimit   int              `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
+	DailyTotalLimit int64            `json:"daily_total_limit"` // 每天允许的总提交条数，0=不限制
+	DailyUidLimit   int64            `json:"daily_uid_limit"`   // 每天每个uid允许的提交条数，0=不限制
 	DetailUrl       string           `json:"detail_url"`        // 当前工作的任务详情链接地址
 	NeedAccess      NeedAccess       `json:"need_access"`       // 需要的权限 如 ["github"]
 	Description     string           `json:"description"`       // 工作说明（Markdown格式）

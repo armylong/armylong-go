@@ -98,6 +98,21 @@ async function loadWork() {
     }
 
     renderPricingCard(work);
+
+    // 进度卡 / 数据卡 / 结算卡 / 排行榜：nil 或空则隐藏卡片
+    const cards = document.querySelectorAll('.card-grid .card');
+    // cards[0]=定价(已渲染), [1]=进度, [2]=数据, [3]=结算, [4]=排行榜
+
+    const progress = res.data && res.data.progress;
+    if (progress) {
+      renderProgressCard(progress, cards[1]);
+    } else {
+      cards[1].style.display = 'none';
+    }
+
+    if (!(res.data && res.data.task_stats)) cards[2].style.display = 'none';
+    if (!(res.data && res.data.settlement)) cards[3].style.display = 'none';
+    if (!(res.data && res.data.leaderboard && res.data.leaderboard.length)) cards[4].style.display = 'none';
   } catch (e) {
     showToast(e.message || '加载失败');
   }
@@ -146,6 +161,80 @@ function renderPricingCard(work) {
       card.appendChild(row);
     });
   }
+}
+
+// ========== 收益卡片 ==========
+function renderProgressCard(progress, card) {
+  if (!card) return;
+  card.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = '我的收益';
+  card.appendChild(title);
+
+  // 累计预估
+  if (progress.total_estimate !== undefined) {
+    const totalRow = document.createElement('div');
+    totalRow.className = 'progress-estimate';
+    totalRow.textContent = `累计预估  ¥${(progress.total_estimate / 100).toFixed(2)}`;
+    card.appendChild(totalRow);
+
+    if (progress.total_estimate_formula) {
+      const totalFormula = document.createElement('div');
+      totalFormula.className = 'progress-formula';
+      totalFormula.textContent = progress.total_estimate_formula;
+      card.appendChild(totalFormula);
+    }
+  }
+
+  // 分割线
+  const divider = document.createElement('div');
+  divider.className = 'progress-divider';
+  card.appendChild(divider);
+
+  // 今日预估
+  const todayRow = document.createElement('div');
+  todayRow.className = 'progress-estimate';
+  todayRow.textContent = `今日预估  ¥${(progress.today_estimate / 100).toFixed(2)}`;
+  card.appendChild(todayRow);
+
+  if (progress.today_estimate_formula) {
+    const todayFormula = document.createElement('div');
+    todayFormula.className = 'progress-formula';
+    todayFormula.textContent = progress.today_estimate_formula;
+    card.appendChild(todayFormula);
+  }
+
+  // 配额条
+  if (progress.my_quota) {
+    card.appendChild(createQuotaBar('单个用户额度/今日', progress.my_quota));
+  }
+  if (progress.global_quota) {
+    card.appendChild(createQuotaBar('全部用户额度/今日', progress.global_quota));
+  }
+}
+
+function createQuotaBar(label, quota) {
+  const wrap = document.createElement('div');
+  wrap.className = 'quota-bar';
+
+  const head = document.createElement('div');
+  head.className = 'quota-bar-head';
+  const pct = quota.total > 0 ? Math.min(100, Math.round(quota.used / quota.total * 100)) : 0;
+  const exhausted = quota.total > 0 && quota.used >= quota.total;
+  head.innerHTML = `<span class="quota-bar-label">${label}</span><span class="quota-bar-num${exhausted ? ' exhausted' : ''}">${quota.used}/${quota.total}</span>`;
+  wrap.appendChild(head);
+
+  const track = document.createElement('div');
+  track.className = 'quota-bar-track';
+  const fill = document.createElement('div');
+  fill.className = 'quota-bar-fill' + (exhausted ? ' exhausted' : '');
+  fill.style.width = pct + '%';
+  track.appendChild(fill);
+  wrap.appendChild(track);
+
+  return wrap;
 }
 
 loadWork();
