@@ -295,24 +295,24 @@ func (b *workBusiness) BuildProgressData(ctx context.Context, workDetailData *lo
 	// 累计收益
 	if taskStats.Total > 0 {
 		ret.TotalEstimate = taskStats.Total * work.BasePrice
-		ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100))
+		ret.TotalEstimateFormula = fmt.Sprintf("累计: 提交%d条 * 基础定价¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100))
 		if totalEarnings > 0 {
 			ret.TotalEstimate = taskStats.Total*work.BasePrice + totalEarnings
-			ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(totalEarnings/100))
+			ret.TotalEstimateFormula = fmt.Sprintf("累计: 提交%d条 * 基础定价¥%.2f + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(totalEarnings/100))
 		}
 		if todayEarnings > 0 {
 			ret.TotalEstimate = taskStats.Total*(work.BasePrice+todayEarnings) + totalEarnings
-			ret.TotalEstimateFormula = fmt.Sprintf("公式: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f) + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100), cast.ToFloat64(totalEarnings/100))
+			ret.TotalEstimateFormula = fmt.Sprintf("累计: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f) + 一次性奖励¥%.2f", taskStats.Total, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100), cast.ToFloat64(totalEarnings/100))
 		}
 	}
 
 	// 今日收益
+	ret.TodayEstimate = todayEarnings * work.BasePrice
+	ret.TodayEstimateFormula = fmt.Sprintf("今日: 提交%d条 * 基础定价¥%.2f", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100))
 	if taskStats.TodayTotal > 0 {
-		ret.TodayEstimate = todayEarnings * work.BasePrice
-		ret.TodayEstimateFormula = fmt.Sprintf("公式: 提交%d条 * 基础定价¥%.2f", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100))
 		if todayEarnings > 0 {
 			ret.TodayEstimate = todayEarnings * (work.BasePrice + todayEarnings)
-			ret.TodayEstimateFormula = fmt.Sprintf("公式: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f)", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100))
+			ret.TodayEstimateFormula = fmt.Sprintf("今日: 提交%d条 * (基础定价¥%.2f + 每条奖励¥%.2f)", taskStats.TodayTotal, cast.ToFloat64(work.BasePrice/100), cast.ToFloat64(todayEarnings/100))
 		}
 	}
 

@@ -213,10 +213,10 @@ function renderProgressCard(progress, card) {
 
   // 配额条
   if (progress.my_quota) {
-    card.appendChild(createQuotaBar('单个用户额度/今日', progress.my_quota));
+    card.appendChild(createQuotaBar('今日提交上限', progress.my_quota));
   }
   if (progress.global_quota) {
-    card.appendChild(createQuotaBar('全部用户额度/今日', progress.global_quota));
+    card.appendChild(createQuotaBar('今日池子额度', progress.global_quota));
   }
 }
 
