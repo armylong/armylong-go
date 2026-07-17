@@ -94,7 +94,7 @@ html, body { height: 100%; overflow: hidden; }
 .card-grid {
   display: grid;
   gap: 12px;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr; /* 宽屏 5 列,进度卡 1.5 宽 */
+  grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr; /* 宽屏 5 列,收益卡 1.5 宽 */
   align-items: stretch;                          /* 同行卡片等高 */
 }
 
@@ -212,7 +212,7 @@ html, body { height: 100%; overflow: hidden; }
 
 /* 中屏 3+2 */
 @media (max-width: 1199px) {
-  .card-grid { grid-template-columns: 1.5fr 1fr 1fr; }
+  .card-grid { grid-template-columns: 1fr 1.5fr 1fr; } /* 中屏: 收益卡 1.5 宽 */
 }
 /* 窄屏单栏 */
 @media (max-width: 767px) {
