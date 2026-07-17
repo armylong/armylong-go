@@ -274,7 +274,7 @@ function renderTaskStatsCard(stats, card) {
     { label: '审核通过', value: stats.passed, cls: 'stats-passed' },
     { label: '审核驳回', value: stats.rejected, cls: 'stats-rejected' },
     { label: '待审', value: stats.pending, cls: 'stats-pending' },
-    { label: '废弃', value: stats.discarded, cls: 'stats-abandoned' },
+    { label: '废弃', value: stats.discarded, cls: 'stats-discarded' },
   ];
   items.forEach(item => {
     const row = document.createElement('div');
@@ -295,7 +295,7 @@ const TASK_STATUS_MAP = {
   2: { text: '待审核', cls: 'st-submit' },
   3: { text: '审核通过', cls: 'st-passed' },
   4: { text: '审核驳回', cls: 'st-rejected' },
-  5: { text: '已废弃', cls: 'st-abandoned' },
+  5: { text: '已废弃', cls: 'st-discarded' },
 };
 
 const taskList = document.getElementById('taskList');

@@ -208,7 +208,7 @@ html, body { height: 100%; overflow: hidden; }
 .stats-passed .stats-value { color: var(--success-color); }
 .stats-pending .stats-value { color: var(--info-color); }
 .stats-rejected .stats-value { color: var(--danger-color); }
-.stats-abandoned .stats-value { color: var(--text-muted); }
+.stats-discarded .stats-value { color: var(--text-muted); }
 
 /* 中屏 3+2 */
 @media (max-width: 1199px) {
@@ -407,7 +407,7 @@ html, body { height: 100%; overflow: hidden; }
 .task-status.st-submit    { background: color-mix(in srgb, var(--info-color) 15%, transparent); color: var(--info-color); }
 .task-status.st-passed    { background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--success-color); }
 .task-status.st-rejected  { background: color-mix(in srgb, var(--danger-color) 15%, transparent); color: var(--danger-color); }
-.task-status.st-abandoned { background: var(--bg-tertiary); color: var(--text-muted); }
+.task-status.st-discarded { background: var(--bg-tertiary); color: var(--text-muted); }
 
 .task-reject {
   flex: 0 0 auto;
