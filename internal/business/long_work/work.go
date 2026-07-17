@@ -91,14 +91,21 @@ func (b *workBusiness) GetWorkDetail(ctx context.Context, uid int64, workID int6
 		return nil, err
 	}
 
+	// 组装数据视图
+	statsData, err := b.BuildStatsData(ctx, workDetailData)
+	if err != nil {
+		return nil, err
+	}
+
 	go func() {
 		// 从远程同步工作资源目录
 		CommandBusiness.pullWorkResource(ctx, uid, workID)
 	}()
 
 	return &longWorkCs.WorkDetailResponse{
-		Work:     workDetail,
-		Progress: progressData,
+		Work:      workDetail,
+		Progress:  progressData,
+		TaskStats: statsData,
 	}, nil
 }
 
@@ -325,5 +332,24 @@ func (b *workBusiness) BuildProgressData(ctx context.Context, workDetailData *lo
 		}
 	}
 
+	return ret, nil
+}
+
+// 组装数据视图
+func (b *workBusiness) BuildStatsData(ctx context.Context, workDetailData *longWorkCs.WorkDetailModelData) (ret *longWorkCs.TaskStatsData, err error) {
+	if workDetailData == nil {
+		return nil, fmt.Errorf("工作数据不能为空")
+	}
+	if workDetailData.Work == nil {
+		return nil, fmt.Errorf("工作数据不能为空")
+	}
+	if workDetailData.WorkUser == nil {
+		return nil, fmt.Errorf("用户不存在")
+	}
+	if workDetailData.TaskStats == nil {
+		return nil, nil
+	}
+
+	workDetailData.TaskStats.PassRate = cast.ToFloat64(workDetailData.TaskStats.PassRate) / cast.ToFloat64(workDetailData.TaskStats.Total)
 	return ret, nil
 }
