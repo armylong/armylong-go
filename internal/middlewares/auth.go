@@ -87,6 +87,9 @@ func ParseToken(tokenString string) (*Claims, error) {
 // 根据token获取uid
 func GetLoginUIDByToken(token string) int64 {
 	user, _ := LoadUserByToken(token)
+	if user == nil {
+		return 0
+	}
 	return user.Uid
 }
 
