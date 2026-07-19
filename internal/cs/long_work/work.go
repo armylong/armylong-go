@@ -72,13 +72,14 @@ type Quota struct {
 
 // 工作数据卡
 type TaskStatsData struct {
-	TodayTotal int64   `json:"today_total"` // 今日提交（所有状态）
-	Total      int64   `json:"total"`       // 累计提交（所有状态）
-	Passed     int64   `json:"passed"`      // 审核通过(2)
-	Rejected   int64   `json:"rejected"`    // 审核驳回(3)
-	Pending    int64   `json:"pending"`     // 待审(1)
-	Discarded  int64   `json:"discarded"`   // 废弃(4)
-	PassRate   float64 `json:"pass_rate"`   // 通过率%（通过/累计）
+	TodayAllUserTotal int64   `json:"today_all_user_total"` // 今日提交（所有用户）
+	TodayTotal        int64   `json:"today_total"`          // 今日提交（当前用户）
+	Total             int64   `json:"total"`                // 累计提交（当前用户）
+	Passed            int64   `json:"passed"`               // 审核通过(2)
+	Rejected          int64   `json:"rejected"`             // 审核驳回(3)
+	Pending           int64   `json:"pending"`              // 待审(1)
+	Discarded         int64   `json:"discarded"`            // 废弃(4)
+	PassRate          float64 `json:"pass_rate"`            // 通过率%（通过/累计）
 }
 
 // 结算卡（settlement_amount=0 时整个返回 nil）

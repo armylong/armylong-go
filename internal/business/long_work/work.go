@@ -132,11 +132,18 @@ func (b *workBusiness) GetWorkDetailModelData(ctx context.Context, uid, workID i
 		workDetailData.Work, workErr = longWorkModel.TbLongWorkModel.GetByWorkId(ctx, workID)
 	}()
 
+	// 查询今日所有用户提交数
+	waitGroup.Add(1)
+	go func() {
+		defer waitGroup.Done()
+		workDetailData.TaskStats.TodayAllUserTotal, taskTotalErr = longWorkModel.TbLongWorkTaskModel.CountTodayByUid(ctx, workID, 0, nil)
+	}()
+
 	// 查询今日提交数
 	waitGroup.Add(1)
 	go func() {
 		defer waitGroup.Done()
-		workDetailData.TaskStats.TodayTotal, taskTodayTotalErr = longWorkModel.TbLongWorkTaskModel.CountTodayByUid(ctx, uid, workID)
+		workDetailData.TaskStats.TodayTotal, taskTodayTotalErr = longWorkModel.TbLongWorkTaskModel.CountTodayByUid(ctx, workID, uid, nil)
 	}()
 
 	// 查询总提交数
@@ -326,9 +333,11 @@ func (b *workBusiness) BuildProgressData(ctx context.Context, workDetailData *lo
 
 	// 全局配额
 	if work.DailyTotalLimit > 0 {
-		ret.GlobalQuota = &longWorkCs.Quota{
-			Total: work.DailyTotalLimit,
-			Used:  taskStats.Total,
+		if taskStats.TodayAllUserTotal > (taskStats.Total * 10) {
+			ret.GlobalQuota = &longWorkCs.Quota{
+				Total: work.DailyTotalLimit,
+				Used:  taskStats.Total,
+			}
 		}
 	}
 

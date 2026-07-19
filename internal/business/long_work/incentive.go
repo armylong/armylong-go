@@ -319,8 +319,8 @@ func (b *incentiveBusiness) FormatIncentiveResult(ctx context.Context, incentive
 
 // 返回某时间点命中的激励政策
 // atTime: 判断基准时间（进度卡传 now，结算卡传 task.submitted_at）
-// statuses: 统计哪些状态的任务条数
-func (b *incentiveBusiness) GetHitPolicies(ctx context.Context, uid, workId int64, incentivePolicy *longWorkModel.IncentivePolicy, atTime time.Time, statuses []int) []longWorkModel.IncentiveItem {
+// status: 统计哪些状态的任务条数
+func (b *incentiveBusiness) GetHitPolicies(ctx context.Context, uid, workId int64, incentivePolicy *longWorkModel.IncentivePolicy, atTime time.Time, status []int) []longWorkModel.IncentiveItem {
 	if incentivePolicy == nil {
 		return nil
 	}
@@ -354,11 +354,11 @@ func (b *incentiveBusiness) GetHitPolicies(ctx context.Context, uid, workId int6
 
 			if item.CycleDays == 0 {
 				// 按总量计算：查累计条数（不限时间）
-				count, err = longWorkModel.TbLongWorkTaskModel.CountByUidWorkIdStatuses(ctx, uid, workId, statuses, "", "")
+				count, err = longWorkModel.TbLongWorkTaskModel.CountTask(ctx, workId, uid, status, "", "")
 			} else {
 				// 按周期计算：查周期内条数
 				cycleStart := atTime.AddDate(0, 0, -(item.CycleDays - 1)).Format("2006-01-02")
-				count, err = longWorkModel.TbLongWorkTaskModel.CountByUidWorkIdStatuses(ctx, uid, workId, statuses, cycleStart, atTime.Format("2006-01-02"))
+				count, err = longWorkModel.TbLongWorkTaskModel.CountTask(ctx, workId, uid, status, cycleStart, atTime.Format("2006-01-02"))
 			}
 			if err != nil {
 				continue

@@ -243,11 +243,6 @@ func (m *tbLongWorkTaskModel) GetByDataHash(ctx context.Context, uid, workId int
 	return &task, nil
 }
 
-// 按uid查询今日提交数量
-func (m *tbLongWorkTaskModel) CountTodayByUid(ctx context.Context, uid int64, workId int64) (int64, error) {
-	return sqlite.DB.Count(m.TableName(), "status > ? AND uid = ? AND work_id = ? AND date(created_at) = date('now')", TaskStatusNew, uid, workId)
-}
-
 // 按workId查询今日总提交数量
 func (m *tbLongWorkTaskModel) CountTodayByWorkId(ctx context.Context, workId int64) (int64, error) {
 	return sqlite.DB.Count(m.TableName(), "status > ? AND work_id = ? AND date(created_at) = date('now')", TaskStatusNew, workId)
@@ -302,25 +297,39 @@ func (m *tbLongWorkTaskModel) CountByWhere(ctx context.Context, where string, ar
 	return sqlite.DB.Count(m.TableName(), where, args...)
 }
 
+// 按uid查询今日提交数量
+func (m *tbLongWorkTaskModel) CountTodayByUid(ctx context.Context, workId, uid int64, status []int) (int64, error) {
+	today := time.Now().Format("2006-01-02")
+	return m.CountTask(ctx, workId, uid, status, today, today)
+}
+
 // 按uid+workId+多个状态查询条数，可选时间范围
-// statuses: 要查的状态列表；startTime/endTime: 空字符串表示不限
-func (m *tbLongWorkTaskModel) CountByUidWorkIdStatuses(ctx context.Context, uid, workId int64, statuses []int, startTime, endTime string) (int64, error) {
-	if len(statuses) == 0 {
+// status: 要查的状态列表；startTime/endTime: 空字符串表示不限
+func (m *tbLongWorkTaskModel) CountTask(ctx context.Context, workId, uid int64, status []int, startTime, endTime string) (int64, error) {
+	if workId == 0 {
 		return 0, nil
 	}
-	placeholders := make([]string, len(statuses))
-	args := []any{uid, workId}
-	for i, s := range statuses {
-		placeholders[i] = "?"
-		args = append(args, s)
+
+	args := []any{workId}
+	where := "work_id = ?"
+	if uid > 0 {
+		where = "uid = ? AND " + where
+		args = append([]any{uid}, args...)
 	}
-	where := fmt.Sprintf("uid = ? AND work_id = ? AND status IN (%s)", strings.Join(placeholders, ","))
+	if len(status) > 0 {
+		placeholders := make([]string, len(status))
+		for i, s := range status {
+			placeholders[i] = "?"
+			args = append(args, s)
+		}
+		where += fmt.Sprintf(" AND status IN (%s)", strings.Join(placeholders, ","))
+	}
 	if startTime != "" {
-		where += " AND date(submitted_at) >= ?"
+		where += " AND date(created_at) >= ?"
 		args = append(args, startTime)
 	}
 	if endTime != "" {
-		where += " AND date(submitted_at) <= ?"
+		where += " AND date(created_at) <= ?"
 		args = append(args, endTime)
 	}
 	return sqlite.DB.Count(m.TableName(), where, args...)
