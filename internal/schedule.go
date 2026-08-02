@@ -12,8 +12,8 @@ import (
 
 var scheduler gocron.Scheduler
 
-// InitSchedule 初始化定时任务
-func InitSchedule() {
+// registerSchedule 初始化定时任务
+func registerSchedule() {
 	s, err := gocron.NewScheduler(
 		gocron.WithGlobalJobOptions(gocron.WithSingletonMode(gocron.LimitModeReschedule)),
 		gocron.WithDistributedLocker(&scheduleLocker{}),

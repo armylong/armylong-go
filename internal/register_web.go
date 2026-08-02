@@ -14,7 +14,7 @@ func RegisterWeb(command command.BaseCommand) {
 		Name:    "serve",
 		Aliases: []string{"web"},
 		Action: func(ctx *cli.Context) error {
-			InitSchedule() // 初始化定时任务
+			registerSchedule() // 初始化定时任务
 			return longgin.Start(func(engine *gin.Engine) {
 				//engine.Use(middlewares.LogPostData()) // 在日志中记录post参数
 				controllers.RegisterRouters(engine)
