@@ -15,6 +15,8 @@ let currentPage = 1;
 const PAGE_SIZE = 20;
 let totalCount = 0;
 let incentiveData = [];
+let auditSuccessData = [];
+let auditRejectData = [];
 let workList = [];
 
 // ========== 工具 ==========
@@ -189,6 +191,66 @@ window.addIncentiveRow = function() {
   renderIncentiveRows();
 };
 
+// ========== 审核配置 ==========
+
+function renderAuditRows(containerId, data) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  data.forEach(function(item, i) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;align-items:center';
+
+    const inpField = document.createElement('input');
+    inpField.type = 'text';
+    inpField.value = item.field || '';
+    inpField.placeholder = '字段名';
+    inpField.style.cssText = 'flex:1;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpField.addEventListener('change', function() { data[i].field = this.value; });
+
+    const inpValue = document.createElement('input');
+    inpValue.type = 'text';
+    inpValue.value = item.value || '';
+    inpValue.placeholder = '值';
+    inpValue.style.cssText = 'flex:1;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpValue.addEventListener('change', function() { data[i].value = this.value; });
+
+    const selCondition = document.createElement('select');
+    selCondition.style.cssText = 'width:70px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    const optAnd = document.createElement('option');
+    optAnd.value = 'and'; optAnd.textContent = 'AND';
+    if (item.condition !== 'or') optAnd.selected = true;
+    const optOr = document.createElement('option');
+    optOr.value = 'or'; optOr.textContent = 'OR';
+    if (item.condition === 'or') optOr.selected = true;
+    selCondition.appendChild(optAnd);
+    selCondition.appendChild(optOr);
+    selCondition.addEventListener('change', function() { data[i].condition = this.value; });
+
+    const btnDel = document.createElement('button');
+    btnDel.className = 'btn btn-danger btn-sm';
+    btnDel.textContent = '删除';
+    btnDel.addEventListener('click', function() { data.splice(i, 1); renderAuditRows(containerId, data); });
+
+    row.appendChild(inpField);
+    row.appendChild(inpValue);
+    row.appendChild(selCondition);
+    row.appendChild(btnDel);
+    container.appendChild(row);
+  });
+}
+
+function addAuditRow(data, containerId) {
+  data.push({ field: '', value: '', condition: 'and' });
+  renderAuditRows(containerId, data);
+}
+
+document.getElementById('btnAddAuditSuccess').addEventListener('click', function() {
+  addAuditRow(auditSuccessData, 'auditSuccessContainer');
+});
+document.getElementById('btnAddAuditReject').addEventListener('click', function() {
+  addAuditRow(auditRejectData, 'auditRejectContainer');
+});
+
 // ========== 新建/编辑 ==========
 
 window.openModal = function(work) {
@@ -204,6 +266,12 @@ window.openModal = function(work) {
   document.getElementById('editStatus').value = work ? (work.status || 0) : 0;
   document.getElementById('editFeishuToken').value = work && work.remote_table ? (work.remote_table.token || '') : '';
   document.getElementById('editFeishuTable').value = work && work.remote_table ? (work.remote_table.table_id || '') : '';
+
+  // 审核配置回填
+  auditSuccessData = work && work.remote_table && work.remote_table.audit_success ? JSON.parse(JSON.stringify(work.remote_table.audit_success)) : [];
+  auditRejectData = work && work.remote_table && work.remote_table.audit_reject ? JSON.parse(JSON.stringify(work.remote_table.audit_reject)) : [];
+  renderAuditRows('auditSuccessContainer', auditSuccessData);
+  renderAuditRows('auditRejectContainer', auditRejectData);
 
   // 依赖组件
   const needAccess = work && work.need_access ? work.need_access : [];
@@ -248,6 +316,8 @@ window.saveWork = async function() {
     remote_table: {
       token: document.getElementById('editFeishuToken').value.trim(),
       table_id: document.getElementById('editFeishuTable').value.trim(),
+      audit_success: auditSuccessData.length ? auditSuccessData : null,
+      audit_reject: auditRejectData.length ? auditRejectData : null,
     },
     incentive_policy: incentiveData.length ? incentiveData : null,
     need_access: document.getElementById('editNeedGithub').checked ? ['github'] : null,

@@ -334,3 +334,36 @@ func (m *tbLongWorkTaskModel) CountTask(ctx context.Context, workId, uid int64, 
 	}
 	return sqlite.DB.Count(m.TableName(), where, args...)
 }
+
+func (m *tbLongWorkTaskModel) ListTask(ctx context.Context, workId, uid int64, status []int, startTime, endTime string) ([]*TbLongWorkTask, error) {
+	if workId == 0 {
+		return nil, nil
+	}
+
+	args := []any{workId}
+	where := "work_id = ?"
+	if uid > 0 {
+		where = "uid = ? AND " + where
+		args = append([]any{uid}, args...)
+	}
+	if len(status) > 0 {
+		placeholders := make([]string, len(status))
+		for i, s := range status {
+			placeholders[i] = "?"
+			args = append(args, s)
+		}
+		where += fmt.Sprintf(" AND status IN (%s)", strings.Join(placeholders, ","))
+	}
+	if startTime != "" {
+		where += " AND date(created_at) >= ?"
+		args = append(args, startTime)
+	}
+	if endTime != "" {
+		where += " AND date(created_at) <= ?"
+		args = append(args, endTime)
+	}
+
+	var tasks []*TbLongWorkTask
+	err := sqlite.DB.Find(m.TableName(), &tasks, where, args...)
+	return tasks, err
+}

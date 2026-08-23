@@ -53,7 +53,7 @@ const FEISHU_OPTION_COLOR_MAP = Object.freeze({
     30: null,
     31: null,
     32: null,
-    33: null,
+    33: '#F54A45',
     34: null,
     35: null,
     36: null,

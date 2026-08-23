@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	longWorkBiz "github.com/armylong/armylong-go/internal/business/long_work"
 	"github.com/armylong/armylong-go/internal/common/webcache"
 	"github.com/armylong/go-library/service/application"
 	"github.com/go-co-op/gocron/v2"
@@ -31,6 +32,9 @@ func registerSchedule() {
 	// 		// 业务逻辑
 	// 	}, context.Background()),
 	// )
+
+	// 每分钟刷新任务状态
+	_, _ = s.NewJob(gocron.CronJob("* * * * *", false), gocron.NewTask(longWorkBiz.TaskBusiness.UpdateTaskStatus, int64(0), int64(0)))
 
 	s.Start()
 	scheduler = s

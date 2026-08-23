@@ -10,6 +10,9 @@ const (
 	// 多维表格记录搜索
 	feishuApiTablesSearchUrl = "/open-apis/bitable/v1/apps/%s/tables/%s/records/search"
 
+	// 多维表格记录批量获取
+	feishuApiTablesBatchGetUrl = "/open-apis/bitable/v1/apps/%s/tables/%s/records/batch_get"
+
 	// 多维表格记录创建 - 单条
 	feishuApiTablesCreateUrl = "/open-apis/bitable/v1/apps/%s/tables/%s/records"
 
@@ -31,6 +34,10 @@ const (
 
 func FeishuApiTablesSearchUrl(appId, tableToken string) string {
 	return fmt.Sprintf(feishuApiTablesSearchUrl, appId, tableToken)
+}
+
+func FeishuApiTablesBatchGetUrl(appId, tableToken string) string {
+	return fmt.Sprintf(feishuApiTablesBatchGetUrl, appId, tableToken)
 }
 
 func FeishuApiTablesCreateUrl(appId, tableToken string) string {

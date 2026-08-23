@@ -13,10 +13,25 @@ import (
 	"github.com/armylong/go-library/service/sqlite"
 )
 
+const (
+	ConditionAnd = "and"
+	ConditionOr  = "or"
+)
+
 // 远程表格配置
 type RemoteTable struct {
-	Token   string `json:"token"`    // 远程表格token
-	TableId string `json:"table_id"` // 远程表格id
+	Token        string             `json:"token"`         // 远程表格token
+	TableId      string             `json:"table_id"`      // 远程表格id
+	AuditSuccess []AuditFieldConfig `json:"audit_success"` // 审核通过配置
+	AuditReject  []AuditFieldConfig `json:"audit_reject"`  // 审核驳回配置
+}
+
+// 审核字段配置
+type AuditFieldConfig struct {
+	Field       string `json:"field"`        // 审核字段
+	Value       string `json:"value"`        // 审核值
+	Condition   string `json:"condition"`    // 条件 and or 默认 and
+	ReasonField string `json:"reason_field"` // 理由字段
 }
 
 func (r *RemoteTable) Value() (driver.Value, error) {

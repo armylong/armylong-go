@@ -44,3 +44,11 @@ func TestWorkBusiness_GetWorkDetail(t *testing.T) {
 		t.Errorf("GetWorkDetail failed: workDetailData is nil")
 	}
 }
+
+func TestTaskBusiness_UpdateTaskStatus(t *testing.T) {
+	// 测试用例
+	err := TaskBusiness.UpdateTaskStatus(ctx, 0, 0)
+	if err != nil {
+		t.Errorf("UpdateTaskStatus failed: %v", err)
+	}
+}

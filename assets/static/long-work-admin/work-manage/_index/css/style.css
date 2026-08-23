@@ -98,6 +98,21 @@
   font-size: 12px;
 }
 
+.btn-add {
+  padding: 4px 12px;
+  font-size: 12px;
+  background: var(--bg-secondary);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-top: 4px;
+}
+.btn-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* ========== 弹窗 ========== */
 
 .modal-overlay {
