@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	feishuBusiness "github.com/armylong/armylong-go/internal/business/feishu"
@@ -225,7 +226,11 @@ func (b *taskBusiness) updateTaskStatusByTasks(ctx context.Context, tasks []*lon
 	}
 
 	// 获取单个record_id是否通过 0: 未审核 1: 审核通过 2: 审核不通过
-	recordStatusMap := make(map[string]int)
+	type recordStatus struct {
+		Status int
+		Reason string
+	}
+	recordStatusMap := make(map[string]recordStatus)
 	for tableId, recordIds := range tableRecordIds {
 		tableConfig := tableConfigMap[tableId]
 		if tableConfig == nil || tableConfig.Token == "" || tableConfig.TableId == "" || len(recordIds) == 0 {
@@ -257,22 +262,32 @@ func (b *taskBusiness) updateTaskStatusByTasks(ctx context.Context, tasks []*lon
 		}
 		// recordId := *feishuResp.Data.Items[0].RecordId
 		for _, record := range feishuResp.Data.Records {
-			recordStatusMap[*record.RecordId] = b.recordStatus(ctx, record, tableConfig)
+			status, reason := b.recordStatus(ctx, record, tableConfig)
+			recordStatusMap[*record.RecordId] = recordStatus{status, reason}
 		}
 	}
 
 	for _, task := range tasks {
 		var taskAuditStatus = longWorkModel.TaskStatusNew
-		for _, record := range *task.Data {
-			recordStatus := recordStatusMap[record.RecordId]
-			if !libraryUtils.InArray(recordStatus, []int{longWorkModel.TaskStatusPassed, longWorkModel.TaskStatusRejected}) {
+		for _, taskDataItem := range *task.Data {
+			recordStatusData := recordStatusMap[taskDataItem.RecordId]
+			if !libraryUtils.InArray(recordStatusData.Status, []int{longWorkModel.TaskStatusPassed, longWorkModel.TaskStatusRejected}) {
 				taskAuditStatus = longWorkModel.TaskStatusNew
 				break
 			} else {
-				taskAuditStatus = recordStatus
-				if recordStatus == longWorkModel.TaskStatusRejected {
+				taskAuditStatus = recordStatusData.Status
+				if recordStatusData.Status == longWorkModel.TaskStatusRejected {
 					break
 				}
+			}
+		}
+
+		var taskAuditReason = ""
+		for _, taskDataItem := range *task.Data {
+			recordStatusData := recordStatusMap[taskDataItem.RecordId]
+			taskAuditStatus = recordStatusData.Status
+			if recordStatusData.Status == longWorkModel.TaskStatusRejected {
+				taskAuditReason += fmt.Sprintf("record_id[%s]: %s\n", taskDataItem.RecordId, recordStatusData.Reason)
 			}
 		}
 
@@ -280,6 +295,7 @@ func (b *taskBusiness) updateTaskStatusByTasks(ctx context.Context, tasks []*lon
 			continue
 		}
 		task.Status = taskAuditStatus
+		task.AuditReason = taskAuditReason
 		if err := longWorkModel.TbLongWorkTaskModel.Update(ctx, task); err != nil {
 			return err
 		}
@@ -288,7 +304,7 @@ func (b *taskBusiness) updateTaskStatusByTasks(ctx context.Context, tasks []*lon
 	return nil
 }
 
-func (b *taskBusiness) recordStatus(ctx context.Context, record *larkbitable.AppTableRecord, tableConfig *longWorkModel.RemoteTable) (status int) {
+func (b *taskBusiness) recordStatus(ctx context.Context, record *larkbitable.AppTableRecord, tableConfig *longWorkModel.RemoteTable) (status int, reason string) {
 
 	// 审核通过
 	var auditSuccess bool
@@ -324,6 +340,16 @@ func (b *taskBusiness) recordStatus(ctx context.Context, record *larkbitable.App
 		}
 	}
 
+	// 审核不通过原因
+	var auditRejectReasonMap = make(map[string]string)
+	for _, auditRejectItem := range tableConfig.AuditReject {
+		auditRejectReasonMap[auditRejectItem.ReasonField] = getTextFieldValue(record.Fields[auditRejectItem.ReasonField])
+	}
+	reasonList := []string{}
+	for reasonField, reasonValue := range auditRejectReasonMap {
+		reasonList = append(reasonList, fmt.Sprintf("%s: %s", reasonField, reasonValue))
+	}
+
 	if auditSuccess && auditReject {
 		// 废弃
 		status = longWorkModel.TaskStatusNew
@@ -335,7 +361,7 @@ func (b *taskBusiness) recordStatus(ctx context.Context, record *larkbitable.App
 		status = longWorkModel.TaskStatusRejected
 	}
 
-	return status
+	return status, strings.Join(reasonList, "    ")
 }
 
 func getTextFieldValue(field interface{}) string {

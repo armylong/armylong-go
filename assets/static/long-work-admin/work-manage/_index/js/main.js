@@ -214,6 +214,14 @@ function renderAuditRows(containerId, data) {
     inpValue.style.cssText = 'flex:1;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
     inpValue.addEventListener('change', function() { data[i].value = this.value; });
 
+    // 理由字段（可选），用于驳回时读取记录中的理由
+    const inpReasonField = document.createElement('input');
+    inpReasonField.type = 'text';
+    inpReasonField.value = item.reason_field || '';
+    inpReasonField.placeholder = '理由字段';
+    inpReasonField.style.cssText = 'flex:1;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
+    inpReasonField.addEventListener('change', function() { data[i].reason_field = this.value; });
+
     const selCondition = document.createElement('select');
     selCondition.style.cssText = 'width:70px;padding:4px 6px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:12px';
     const optAnd = document.createElement('option');
@@ -233,6 +241,7 @@ function renderAuditRows(containerId, data) {
 
     row.appendChild(inpField);
     row.appendChild(inpValue);
+    row.appendChild(inpReasonField);
     row.appendChild(selCondition);
     row.appendChild(btnDel);
     container.appendChild(row);
@@ -240,7 +249,7 @@ function renderAuditRows(containerId, data) {
 }
 
 function addAuditRow(data, containerId) {
-  data.push({ field: '', value: '', condition: 'and' });
+  data.push({ field: '', value: '', condition: 'and', reason_field: '' });
   renderAuditRows(containerId, data);
 }
 

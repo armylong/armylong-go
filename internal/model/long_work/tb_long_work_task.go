@@ -106,6 +106,7 @@ type TbLongWorkTask struct {
 	DataHash    string       `json:"data_hash"`       // 任务数据MD5，防重复提交
 	Data        *TaskData    `json:"data"`            // 任务数据
 	RemoteTable *RemoteTable `json:"remote_table"`    // 远程表格(快照, 防止后期变更表格后, 任务修改还是得提交到原表格内)
+	AuditReason string       `json:"audit_reason"`    // 审核结果理由
 	RejectCount int          `json:"reject_count"`    // 驳回次数
 	Status      int          `json:"status"`          // 任务状态: 0新创建 1用户提交 2系统提交 3审核通过 4审核驳回 5废弃
 	SubmittedAt time.Time    `json:"submitted_at"`    // 提交时间
@@ -136,6 +137,7 @@ func (m *tbLongWorkTaskModel) CreateTable() error {
 		data_hash TEXT NOT NULL DEFAULT '',
 		data TEXT,
 		remote_table TEXT,
+		audit_reason TEXT NOT NULL DEFAULT '',
 		reject_count INTEGER NOT NULL DEFAULT 0,
 		status INTEGER NOT NULL DEFAULT 0,
 		submitted_at DATETIME,

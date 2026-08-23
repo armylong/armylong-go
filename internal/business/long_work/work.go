@@ -359,6 +359,11 @@ func (b *workBusiness) BuildStatsData(ctx context.Context, workDetailData *longW
 		return nil, nil
 	}
 
+	var passRate float64
+	if workDetailData.TaskStats.Total > 0 {
+		passRate = cast.ToFloat64(workDetailData.TaskStats.PassRate) / cast.ToFloat64(workDetailData.TaskStats.Total)
+	}
+
 	ret = &longWorkCs.TaskStatsData{
 		TodayTotal: workDetailData.TaskStats.TodayTotal,
 		Total:      workDetailData.TaskStats.Total,
@@ -366,7 +371,7 @@ func (b *workBusiness) BuildStatsData(ctx context.Context, workDetailData *longW
 		Rejected:   workDetailData.TaskStats.Rejected,
 		Pending:    workDetailData.TaskStats.Pending,
 		Discarded:  workDetailData.TaskStats.Discarded,
-		PassRate:   cast.ToFloat64(workDetailData.TaskStats.PassRate) / cast.ToFloat64(workDetailData.TaskStats.Total),
+		PassRate:   passRate,
 	}
 	return ret, nil
 }
