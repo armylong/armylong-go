@@ -366,7 +366,16 @@ function renderTaskCard(task) {
     <div class="task-data"></div>
   `;
 
-  // 任务目录 chip：路径 + 复制按钮（点击复制 → ✓ 变绿 → 切回 📋）
+  // 有审核理由时：hover 用原生 title 预览，点击弹窗查看完整理由
+  const statusEl = card.querySelector('.task-status');
+  const auditReason = (task.audit_reason || '').trim();
+  if ((task.status === 3 || task.status === 4) && auditReason) {
+    statusEl.classList.add('has-reason');
+    statusEl.title = auditReason;   // 鼠标悬停预览理由
+    statusEl.addEventListener('click', () => openReasonModal(task));
+  }
+
+  // 任务目录 chip：路径 + 复制按钮（点击复制 -> ✓ 变绿 -> 切回 📋）
   const homeEl = card.querySelector('.task-home');
   const home = task.local_path || '';
   if (home) {
@@ -504,6 +513,31 @@ createTaskBtn.addEventListener('click', async () => {
   } finally {
     createTaskBtn.disabled = false;
   }
+});
+
+// ========== 审核理由查看模态框 ==========
+const reasonModal = document.getElementById('reasonModal');
+const reasonModalClose = document.getElementById('reasonModalClose');
+const reasonModalTitle = document.getElementById('reasonModalTitle');
+const reasonModalText = document.getElementById('reasonModalText');
+
+// 打开审核理由弹窗：标题带任务号和状态文案
+function openReasonModal(task) {
+  const st = TASK_STATUS_MAP[task.status] || {};
+  reasonModalTitle.textContent = `#${task.task_id} ${st.text || ''}理由`;
+  reasonModalText.textContent = task.audit_reason || '';
+  reasonModal.classList.add('open');
+}
+
+// 关闭弹窗
+function closeReasonModal() {
+  reasonModal.classList.remove('open');
+}
+
+reasonModalClose.addEventListener('click', closeReasonModal);
+// 点遮罩关闭
+reasonModal.addEventListener('click', (e) => {
+  if (e.target === reasonModal) closeReasonModal();
 });
 
 // ========== 删除任务模态框 ==========

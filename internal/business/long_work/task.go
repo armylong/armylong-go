@@ -34,6 +34,17 @@ func (b *taskBusiness) CreateTask(ctx context.Context, uid, workId int64) (outpu
 		return "", errors.New("工作未开始")
 	}
 
+	// 如果工作需要试标, 则用户只能创建一条任务, 第一条任务审核通过后才能继续创建新任务
+	if workDetailModelData.Work.NeedTrial == longWorkModel.NeedTrialNeeded {
+		taskList, err := longWorkModel.TbLongWorkTaskModel.ListTask(ctx, workId, uid, nil, "", "")
+		if err != nil {
+			return "", err
+		}
+		if len(taskList) == 1 && taskList[0].Status != longWorkModel.TaskStatusPassed {
+			return "", errors.New("试标任务审核通过后才能继续创建新任务")
+		}
+	}
+
 	taskId, err := longWorkModel.TbLongWorkTaskModel.Create(ctx, &longWorkModel.TbLongWorkTask{
 		Uid:         uid,
 		WorkId:      workId,

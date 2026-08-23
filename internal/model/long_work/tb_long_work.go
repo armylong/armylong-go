@@ -18,6 +18,11 @@ const (
 	ConditionOr  = "or"
 )
 
+const (
+	NeedTrialNotNeeded = 0 // 不需要试标
+	NeedTrialNeeded    = 1 // 需要试标
+)
+
 // 远程表格配置
 type RemoteTable struct {
 	Token        string             `json:"token"`         // 远程表格token

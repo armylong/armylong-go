@@ -409,6 +409,26 @@ html, body { height: 100%; overflow: hidden; }
 .task-status.st-rejected  { background: color-mix(in srgb, var(--danger-color) 15%, transparent); color: var(--danger-color); }
 .task-status.st-discarded { background: var(--bg-tertiary); color: var(--text-muted); }
 
+/* 有审核理由的状态标签：可点击 + 鼠标悬停阴影 */
+.task-status.has-reason {
+  cursor: pointer;
+  transition: box-shadow .15s ease;
+}
+.task-status.has-reason:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+/* 审核理由弹窗文本：自动换行，超高滚动 */
+.reason-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
 .task-reject {
   flex: 0 0 auto;
   font-size: 12px;
