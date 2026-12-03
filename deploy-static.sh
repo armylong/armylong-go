@@ -15,11 +15,11 @@ set -e
 # && GOOS=linux GOARCH=amd64 go build -o /tmp/app \
 cd /Users/zhangzelong/code/armylong-go \
 && GOOS=linux GOARCH=amd64 go build -o /tmp/app \
-&& scp /tmp/app ubt2:/tmp/app \
-&& ssh ubt2 "lsof -iTCP:80 -sTCP:LISTEN -c app -t | xargs kill 2>/dev/null; sleep 2" \
-&& ssh ubt2 "mv /tmp/app ~/app && chmod +x ~/app" \
-&& ssh ubt2 "nohup env HTTP_PORT=$HTTP_PORT ~/app > ~/app.log 2>&1 &" \
-&& ssh ubt2 "tail -f ~/app.log"
+&& scp /tmp/app ubt1:/tmp/app \
+&& ssh ubt1 "lsof -iTCP:80 -sTCP:LISTEN -c app -t | xargs kill 2>/dev/null; sleep 2" \
+&& ssh ubt1 "mv /tmp/app ~/app && chmod +x ~/app" \
+&& ssh ubt1 "nohup env HTTP_PORT=$HTTP_PORT ~/app > ~/app.log 2>&1 &" \
+&& ssh ubt1 "tail -f ~/app.log"
 
 
 ######## 想要long-cli的脚本也从静态服务器上获取的话, 

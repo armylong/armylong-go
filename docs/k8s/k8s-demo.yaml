@@ -1,0 +1,92 @@
+# ============ Go 服务 ============
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: go-api }        # Deployment 管哪些 Pod
+  template:
+    metadata:
+      labels: { app: go-api }           # ★ 每个 Pod 出生自带这个标签
+    spec:
+      containers:
+      - name: go-api
+        image: myreg.com/go-api:v1
+        ports: [{ containerPort: 8080 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-api                          # ★ 这个名字就是域名，nginx 规则里写它
+spec:
+  selector:
+    app: go-api                         # ★ 按标签抓人：所有带 app=go-api 的 Pod
+  ports:
+  - { port: 80, targetPort: 8080 }      # Service的80 → Pod的8080
+---
+# ============ Python 服务 ============
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: py-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: py-api }
+  template:
+    metadata:
+      labels: { app: py-api }
+    spec:
+      containers:
+      - name: py-api
+        image: myreg.com/py-api:v1
+        ports: [{ containerPort: 8000 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: py-api
+spec:
+  selector:
+    app: py-api
+  ports:
+  - { port: 80, targetPort: 8000 }
+---
+# ============ 路由规则 ============
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: main
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: armylong.com            # 主站 → web 静态资源
+    http:
+      paths:
+      - path: /                   # 兜底所有路径
+        pathType: Prefix
+        backend: { service: { name: web, port: { number: 80 } } }
+  - host: api.armylong.com        # api → Go 服务
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend: { service: { name: go-api, port: { number: 80 } } }
+  - host: api2.armylong.com       # api2 → Python 服务
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend: { service: { name: py-api, port: { number: 80 } } }
+
+
+
+# kubectl apply -f k8s-demo.yaml
+# │
+# ▼
+# 提交给 API Server → 存进 etcd → 各组件各取所需：
+#   Deployment Controller 看到 Deployment → 造出 3 个 Pod
+#   kube-proxy 看到 Service       → 写 iptables 规则
+#   ingress-nginx 看到 Ingress    → 生成 nginx 配置并 reload

@@ -260,13 +260,13 @@ func (b *taskBusiness) updateTaskStatusByTasks(ctx context.Context, tasks []*lon
 			Body:       reqBody,
 		}
 		feishuApiResp, _err := feishuBusiness.FeishuProxyBusiness.ProxyFeishu(ctx, 1, feishuReq)
+		if _err != nil {
+			return _err
+		}
 		// 反序列化到 SDK 结构体
 		var feishuResp larkbitable.BatchGetAppTableRecordResp
 		if err2 := json.Unmarshal(*feishuApiResp, &feishuResp); err2 != nil {
 			return fmt.Errorf("解析飞书响应失败: %v", err2)
-		}
-		if _err != nil {
-			return _err
 		}
 		if feishuResp.Code != 0 {
 			return fmt.Errorf("查询飞书多维表格记录失败: %s", feishuResp.CodeError)

@@ -36,7 +36,7 @@ func TestCheckSmsVerifyCode(t *testing.T) {
 
 	req := &CheckSmsVerifyCodeRequest{
 		PhoneNumber: "13263371860",
-		VerifyCode:  "590816",
+		VerifyCode:  "499115",
 	}
 	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(ctx, req)
 	if err != nil {
