@@ -18,7 +18,7 @@ func TestSendSmsVerifyCode(t *testing.T) {
 	skipIfNoCredential(t)
 
 	req := &SendSmsVerifyCodeRequest{
-		PhoneNumber: "13263371860",
+		PhoneNumber: "13233334444",
 		ClientIP:    "127.0.0.322",
 	}
 	resp, err := SmsCodeBusiness.SendSmsVerifyCode(ctx, req)
@@ -35,7 +35,7 @@ func TestCheckSmsVerifyCode(t *testing.T) {
 	skipIfNoCredential(t)
 
 	req := &CheckSmsVerifyCodeRequest{
-		PhoneNumber: "13263371860",
+		PhoneNumber: "13233334444",
 		VerifyCode:  "499115",
 	}
 	isSuccess, err := SmsCodeBusiness.CheckSmsVerifyCode(ctx, req)

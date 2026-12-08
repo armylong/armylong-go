@@ -10,7 +10,7 @@ import (
 func TestCreateSuper(t *testing.T) {
 	app := &cli.App{}
 	flagSet := flag.NewFlagSet("test", flag.ContinueOnError)
-	flagSet.Parse([]string{"13263371860", "zzl@123"})
+	flagSet.Parse([]string{"13233334444", "123123"})
 	ctx := cli.NewContext(app, flagSet, nil)
 
 	err := CreateSuperHandler(ctx)
