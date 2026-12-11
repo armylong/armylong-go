@@ -4,7 +4,7 @@ import { COLS, ROWS, SHAPES, COLORS, TETROMINO_TYPES } from './constants.js';
  * 俄罗斯方块类
  * 负责方块的创建、移动、旋转等操作
  */
-export export class Tetromino {
+export class Tetromino {
     constructor(type) {
         this.type = type;
         this.shape = SHAPES[type];
@@ -106,7 +106,7 @@ export export class Tetromino {
  * 方块工厂类
  * 负责随机生成方块
  */
-export export class TetrominoFactory {
+export class TetrominoFactory {
     constructor() {
         this.types = Object.keys(TETROMINO_TYPES);
         this.bag = [];

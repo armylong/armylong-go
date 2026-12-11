@@ -1,4 +1,4 @@
-import { COLORS, PLAYER_CONFIG, LEVELS, ANIMATION_CONFIG } from './config.js';
+import { COLORS, PLAYER_CONFIG, LEVELS, ANIMATION_CONFIG, GAME_STATES } from './config.js';
 
 export class Renderer {
     constructor(canvas) {
@@ -321,6 +321,18 @@ export class Renderer {
         this.ctx.restore();
     }
 
+    getMenuButtonBounds(state) {
+        const isStart = state === GAME_STATES.IDLE;
+        const width = isStart ? 240 : 220;
+
+        return {
+            x: (this.canvas.width - width) / 2,
+            y: this.canvas.height / 2 + (isStart ? 160 : 120),
+            width,
+            height: 55
+        };
+    }
+
     drawStartScreen() {
         this.clear();
         
@@ -366,14 +378,15 @@ export class Renderer {
         this.ctx.fillStyle = '#AAA';
         this.ctx.fillText(fishNames.join(' → '), centerX, centerY + 125);
         
+        const button = this.getMenuButtonBounds(GAME_STATES.IDLE);
         this.ctx.fillStyle = COLORS.BUTTON_BG;
         this.ctx.beginPath();
-        this.ctx.roundRect(centerX - 120, centerY + 160, 240, 55, 12);
+        this.ctx.roundRect(button.x, button.y, button.width, button.height, 12);
         this.ctx.fill();
         
         this.ctx.fillStyle = '#FFFFFF';
         this.ctx.font = 'bold 26px Arial';
-        this.ctx.fillText('开始游戏', centerX, centerY + 195);
+        this.ctx.fillText('开始游戏', centerX, button.y + 35);
         
         this.ctx.restore();
     }
@@ -416,14 +429,15 @@ export class Renderer {
         this.ctx.font = 'bold 38px Arial';
         this.ctx.fillText(`${player.score} 分`, centerX, centerY + 90);
         
+        const button = this.getMenuButtonBounds(GAME_STATES.GAME_OVER);
         this.ctx.fillStyle = COLORS.BUTTON_BG;
         this.ctx.beginPath();
-        this.ctx.roundRect(centerX - 110, centerY + 120, 220, 55, 12);
+        this.ctx.roundRect(button.x, button.y, button.width, button.height, 12);
         this.ctx.fill();
         
         this.ctx.fillStyle = '#FFFFFF';
         this.ctx.font = 'bold 24px Arial';
-        this.ctx.fillText('重新开始', centerX, centerY + 155);
+        this.ctx.fillText('重新开始', centerX, button.y + 35);
         
         this.ctx.restore();
     }

@@ -1,5 +1,3 @@
-import { Auth } from '/static/_common/auth.js';
-
 let config = null;
 let scene, camera, renderer;
 let nameSpheres = [];

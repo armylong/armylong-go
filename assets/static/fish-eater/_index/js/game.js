@@ -62,23 +62,18 @@ export class Game {
     }
 
     _handleClick(e) {
+        if (this.state !== GAME_STATES.IDLE && this.state !== GAME_STATES.GAME_OVER) {
+            return;
+        }
+
         const rect = this.canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        
-        if (this.state === GAME_STATES.IDLE || this.state === GAME_STATES.GAME_OVER) {
-            const centerX = this.canvas.width / 2;
-            const centerY = this.canvas.height / 2;
-            
-            const buttonX = centerX - 100;
-            const buttonY = this.state === GAME_STATES.IDLE ? centerY + 100 : centerY + 110;
-            const buttonWidth = 200;
-            const buttonHeight = 50;
-            
-            if (x >= buttonX && x <= buttonX + buttonWidth &&
-                y >= buttonY && y <= buttonY + buttonHeight) {
-                this.start();
-            }
+        const x = (e.clientX - rect.left) * this.canvas.width / rect.width;
+        const y = (e.clientY - rect.top) * this.canvas.height / rect.height;
+        const button = this.renderer.getMenuButtonBounds(this.state);
+
+        if (x >= button.x && x <= button.x + button.width &&
+            y >= button.y && y <= button.y + button.height) {
+            this.start();
         }
     }
 

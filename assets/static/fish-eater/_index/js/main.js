@@ -1,5 +1,3 @@
-import { Auth } from '/static/_common/auth.js';
-
 /**
  * 入口模块
  * 初始化游戏并绑定事件监听器

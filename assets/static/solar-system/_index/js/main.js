@@ -1,5 +1,3 @@
-import { Auth } from '/static/_common/auth.js';
-
 let scene, camera, renderer;
 let sun, planets = [], orbits = [], satellites = [];
 let stars;

@@ -1,5 +1,3 @@
-import { Auth } from '/static/_common/auth.js';
-
 import { Game } from './game.js';
 
 document.addEventListener('DOMContentLoaded', () => {
